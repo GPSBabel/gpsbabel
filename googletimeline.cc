@@ -24,7 +24,7 @@
 #include <QChar>                // for QChar
 #include <QDateTime>            // for QDateTime
 #include <QDebug>               // for QDebug
-#include <QIODevice>            // for QIODevice, QIODevice::ReadOnly
+#include <QIODevice>            // for QIODevice, gb::File::ReadOnly
 #include <QJsonArray>           // for QJsonArray, QJsonArray::const_iterator
 #include <QJsonDocument>        // for QJsonDocument
 #include <QJsonObject>          // for QJsonObject
@@ -148,13 +148,13 @@ void GoogleTimelineFormat::read()
   if (global_opts.debug_level >= 4) {
     Debug(4) << "reading " << fname;
   }
-  auto* ifd = new gpsbabel::File(fname);
+  auto* ifd = new gb::File(fname);
   /*
    * Deliberately not QIODevice::Text: it translates line endings on read, so
    * the parser would not see the bytes that are actually on disk. JSON treats
    * CR and LF alike as whitespace, so the translation gains nothing.
    */
-  ifd->open(QIODevice::ReadOnly);
+  ifd->open(gb::File::ReadOnly);
   /*
    * Hand the raw bytes to the JSON parser. Decoding to QString first and
    * re-encoding with toUtf8() both copies the whole buffer an extra time and,
@@ -164,10 +164,10 @@ void GoogleTimelineFormat::read()
    * instead.
    */
   QJsonParseError error{};
-  const QJsonDocument doc = QJsonDocument::fromJson(ifd->readAll(), &error);
+  const QJsonDocument doc = QJsonDocument::fromJson(QByteArray::fromStdString(ifd->readAll()), &error);
   if (error.error != QJsonParseError::NoError) {
     timeline_fatal(
-      QString("JSON parse error in ") + ifd->fileName() + ": " + error.errorString()
+      QString("JSON parse error in ") + QString::fromStdString(ifd->fileName()) + ": " + error.errorString()
     );
   }
 
@@ -175,7 +175,7 @@ void GoogleTimelineFormat::read()
   const QJsonValue segmentsIn = root.value(SEMANTIC_SEGMENTS);
   if (!segmentsIn.isArray()) {
     timeline_fatal(
-      ifd->fileName() + " is missing the required \"" + SEMANTIC_SEGMENTS +
+      QString::fromStdString(ifd->fileName()) + " is missing the required \"" + SEMANTIC_SEGMENTS +
       "\" array. If this is an older Google Takeout export (a \"timelineObjects\" "
       "array, or per-year folders), use the \"googletakeout\" format instead."
     );

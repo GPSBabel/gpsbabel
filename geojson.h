@@ -72,8 +72,8 @@ private:
 
   /* Data Members */
 
-  gpsbabel::File* ifd{nullptr};
-  gpsbabel::File* ofd{nullptr};
+  gb::File* ifd{nullptr};
+  gb::File* ofd{nullptr};
   OptionBool compact_opt;
   OptionString name_opt;
   OptionString desc_opt;

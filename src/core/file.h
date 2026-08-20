@@ -25,8 +25,11 @@
 #include <QStringBuilder>
 #include <QIODevice>
 #include <cstdio>
+#include <fstream>
+#include <iostream>
 #include "src/core/logging.h"
 #include "defs.h"
+#include "src/core/gbtypes.h"
 
 // Mimic gbfile open services
 
@@ -70,4 +73,100 @@ public:
 
 } // namespace gpsbabel
 
+
+namespace gb {
+
+class File {
+public:
+  enum OpenMode {
+    ReadOnly = 1,
+    WriteOnly = 2,
+    Text = 4
+  };
+
+  explicit File(const gb::string& s) : filename_(s) {}
+  explicit File(const QString& s) : filename_(s.toUtf8().constData()) {}
+  ~File() { close(); }
+
+  gb::string fileName() const { return filename_; }
+
+  bool open(int mode) {
+    mode_ = mode;
+    std::ios_base::openmode m = (mode & WriteOnly) ? std::ios_base::out : std::ios_base::in;
+    if (!(mode & Text)) {
+      m |= std::ios_base::binary;
+    }
+
+    if (filename_ == "-") {
+      is_stdio_ = true;
+      status_ = true;
+    } else {
+      fs_.open(filename_.c_str(), m);
+      status_ = fs_.is_open();
+    }
+
+    if (!status_) {
+      gbFatal("Cannot open '%s' for %s.", filename_.c_str(), (mode & WriteOnly) ? "write" : "read");
+    }
+    return status_;
+  }
+
+  void close() {
+    if (!is_stdio_ && fs_.is_open()) {
+      fs_.close();
+    }
+    status_ = false;
+  }
+
+  gb::string readAll() {
+    if (is_stdio_) {
+      std::istreambuf_iterator<char> begin(std::cin), end;
+      return gb::string(std::string(begin, end));
+    } else {
+      if (!fs_.is_open()) return gb::string();
+      fs_.seekg(0, std::ios::end);
+      size_t size = fs_.tellg();
+      gb::string buffer(size, ' ');
+      fs_.seekg(0);
+      fs_.read(&buffer[0], size);
+      return buffer;
+    }
+  }
+
+  gb::string readLine() {
+    std::string line;
+    if (is_stdio_) {
+      std::getline(std::cin, line);
+    } else {
+      if (!fs_.is_open()) return gb::string();
+      std::getline(fs_, line);
+      // Keep newline for compatibility with QFile if needed,
+      // but QFile::readLine usually keeps it. Let's add it back if we didn't hit EOF.
+      if (!fs_.eof()) line += '\n';
+    }
+    return gb::string(line);
+  }
+
+  void write(const gb::string& data) {
+    if (is_stdio_) {
+      std::cout << data;
+    } else {
+      fs_.write(data.c_str(), data.size());
+    }
+  }
+
+  bool atEnd() const {
+    if (is_stdio_) return std::cin.eof();
+    return fs_.eof();
+  }
+
+private:
+  gb::string filename_;
+  std::fstream fs_;
+  bool is_stdio_ = false;
+  bool status_ = false;
+  int mode_ = 0;
+};
+
+} // namespace gb
 #endif // SRC_CORE_FILE_INCLUDED_H_

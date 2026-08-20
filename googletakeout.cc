@@ -92,13 +92,13 @@ QList<QJsonObject> GoogleTakeoutFormat::GoogleTakeoutInputStream::readJson(
   if (global_opts.debug_level >= 2) {
     Debug(2) << "Reading from JSON " << source;
   }
-  auto* ifd = new gpsbabel::File(source);
+  auto* ifd = new gb::File(source);
   /*
    * Deliberately not QIODevice::Text: it translates line endings on read, so
    * the parser would not see the bytes that are actually on disk. JSON treats
    * CR and LF alike as whitespace, so the translation gains nothing.
    */
-  ifd->open(QIODevice::ReadOnly);
+  ifd->open(gb::File::ReadOnly);
   /*
    * Hand the bytes to the parser. Decoding to QString and re-encoding with
    * toUtf8() copies the whole buffer an extra time and, worse, launders invalid
@@ -107,10 +107,10 @@ QList<QJsonObject> GoogleTakeoutFormat::GoogleTakeoutInputStream::readJson(
    * QByteArray reports QJsonParseError::IllegalUTF8String instead.
    */
   QJsonParseError error{};
-  const QJsonDocument doc = QJsonDocument::fromJson(ifd->readAll(), &error);
+  const QJsonDocument doc = QJsonDocument::fromJson(QByteArray::fromStdString(ifd->readAll()), &error);
   if (error.error != QJsonParseError::NoError) {
     takeout_fatal(
-      QString("JSON parse error in ") + ifd->fileName() + ": " +
+      QString("JSON parse error in ") + QString::fromStdString(ifd->fileName()) + ": " +
       error.errorString()
     );
   }
@@ -119,7 +119,7 @@ QList<QJsonObject> GoogleTakeoutFormat::GoogleTakeoutInputStream::readJson(
   const QJsonValue timelineObjectsIn = root.value(TIMELINE_OBJECTS);
   if (timelineObjectsIn.isNull()) {
     takeout_fatal(
-      ifd->fileName() + " is missing required \"" +
+      QString::fromStdString(ifd->fileName()) + " is missing required \"" +
       TIMELINE_OBJECTS + "\" section"
     );
   }
@@ -130,7 +130,7 @@ QList<QJsonObject> GoogleTakeoutFormat::GoogleTakeoutInputStream::readJson(
     if (val.isObject()) {
       timeline.append(val.toObject());
     } else {
-      takeout_fatal(ifd->fileName() + " has non-object in timelineObjects");
+      takeout_fatal(QString::fromStdString(ifd->fileName()) + " has non-object in timelineObjects");
     }
   }
   ifd->close();

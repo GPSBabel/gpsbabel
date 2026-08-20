@@ -18,7 +18,7 @@
  */
 
 #include <QByteArray>              // for QByteArray
-#include <QIODevice>               // for QIODevice, QIODevice::ReadOnly, QIODevice::WriteOnly
+#include <QIODevice>               // for QIODevice, gb::File::ReadOnly, gb::File::WriteOnly
 #include <QJsonArray>              // for QJsonArray
 #include <QJsonDocument>           // for QJsonDocument, QJsonDocument::Compact, QJsonDocument::Indented, QJsonDocument::JsonFormat
 #include <QJsonObject>             // for QJsonObject
@@ -35,21 +35,21 @@
 void
 GeoJsonFormat::rd_init(const QString& fname)
 {
-  ifd = new gpsbabel::File(fname);
+  ifd = new gb::File(fname);
   /*
-   * Deliberately not QIODevice::Text: it translates line endings on read, so
+   * Deliberately not gb::File::Text: it translates line endings on read, so
    * the parser would not see the bytes that are actually on disk. JSON treats
    * CR and LF alike as whitespace, so the translation gains nothing.
    */
-  ifd->open(QIODevice::ReadOnly);
+  ifd->open(gb::File::ReadOnly);
 }
 
 void
 GeoJsonFormat::wr_init(const QString& fname)
 {
   feature_collection = new QJsonArray;
-  ofd = new gpsbabel::File(fname);
-  ofd->open(QIODevice::WriteOnly);
+  ofd = new gb::File(fname);
+  ofd->open(gb::File::WriteOnly);
 }
 
 void
@@ -110,7 +110,7 @@ GeoJsonFormat::wr_deinit()
 
   QJsonDocument save(object);
   QJsonDocument::JsonFormat style = compact_opt ? QJsonDocument::Compact : QJsonDocument::Indented;
-  ofd->write(save.toJson(style));
+  auto ba = save.toJson(style); ofd->write(gb::string(ba.constData(), ba.size()));
   ofd->close();
 
   delete ofd;
@@ -156,7 +156,7 @@ GeoJsonFormat::read()
    * QByteArray reports QJsonParseError::IllegalUTF8String instead.
    */
   QJsonParseError error{};
-  QJsonDocument document = QJsonDocument::fromJson(ifd->readAll(), &error);
+  QJsonDocument document = QJsonDocument::fromJson(QByteArray::fromStdString(ifd->readAll()), &error);
   if (error.error != QJsonParseError::NoError) {
     gbFatal(FatalMsg().nospace() << "GeoJSON parse error in " << ifd->fileName() << ": " << error.errorString());
   }
