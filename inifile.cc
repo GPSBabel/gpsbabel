@@ -103,12 +103,14 @@ open_gpsbabel_inifile()
 }
 
 static void
-inifile_load_file(QTextStream* stream, inifile_t* inifile)
+inifile_load_file(gb::File* file, inifile_t* inifile)
 {
   QString buf;
   InifileSection section;
 
-  while (!(buf = stream->readLine()).isNull()) {
+  while (!file->atEnd()) {
+    buf = QString::fromStdString(file->readLine());
+    if (buf.isEmpty()) break;
     buf = buf.trimmed();
 
     if (buf.isEmpty()) {
@@ -186,16 +188,13 @@ inifile_init(const QString& filename)
     name = filename;
   }
 
-  gpsbabel::File file(name);
-  file.open(QFile::ReadOnly);
-  QTextStream stream(&file);
-  // default for QTextStream::setEncoding in Qt6 is QStringConverter::Utf8
-  stream.setAutoDetectUnicode(true);
-
+  gb::File file(name);
+  file.open(gb::File::ReadOnly);
+  
   auto* result = new inifile_t;
-  QFileInfo fileinfo(file);
+  QFileInfo fileinfo(QString::fromStdString(file.fileName()));
   result->source = fileinfo.absoluteFilePath();
-  inifile_load_file(&stream, result);
+  inifile_load_file(&file, result);
 
   file.close();
   return result;

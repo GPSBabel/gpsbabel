@@ -90,10 +90,10 @@ load_args(const QString& filename, const QString& arg0)
 // Use a QTextStream to read the batch file.
 // By default that will use codecForLocale().
 // By default Automatic Unicode detection is enabled.
-  gpsbabel::File file(filename);
-  file.open(QFile::ReadOnly);
-  QTextStream stream(&file);
-  while (!(str = stream.readLine()).isNull()) {
+  gb::File file(filename);
+  file.open(gb::File::ReadOnly);
+  
+  while (!file.atEnd()) { str = QString::fromStdString(file.readLine()); if (str.isEmpty()) break;
     str = str.trimmed();
     if ((str.isEmpty()) || (str.at(0).toLatin1() == '#')) {
       continue;
