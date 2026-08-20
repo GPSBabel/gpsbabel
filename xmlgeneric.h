@@ -181,7 +181,7 @@ private:
       } else {
         tme.tag_cb = std::make_shared<XgFunctionPtrCallback>(entry.tag_fp_cb);
       }
-      std::regex re("^" + entry.tag_pattern.toStdString() + "$");
+      std::regex re(std::string("^") + entry.tag_pattern + "$");
       tme.cb_type = entry.cb_type;
       tme.tag_re = re;
       xg_tag_tbl.append(tme);
