@@ -39,8 +39,8 @@
 #include <QByteArray>           // for QByteArray
 #include <QDate>                // for QDate
 #include <QDateTime>            // for QDateTime
+#include <filesystem>
 #include <QFile>                // for QFile
-#include <QFileInfo>            // for QFileInfo
 #include <QList>                // for QList
 #include <utility>              // for std::pair
 #include <QRegularExpression>   // for QRegularExpressionMatch, QRegularExpression
@@ -941,9 +941,8 @@ ExifFormat::exif_waypt_from_exif_app(ExifApp* app)
   }
 
   if (opt_filename) {
-    QFileInfo fi(fin_->name);
     // No directory, no extension.
-    wpt->shortname = fi.baseName();
+    wpt->shortname = QString::fromStdString(std::filesystem::path(fin_->name.toStdString()).stem().string());
   }
 
   return wpt;

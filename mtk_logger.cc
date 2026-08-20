@@ -69,8 +69,8 @@
 
 #include <QByteArray>          // for QByteArray
 #include <QChar>               // for QChar
+#include <filesystem>
 #include <QDateTime>           // for QDateTime
-#include <QDir>                // for QDir
 #include <QFile>               // for QFile
 #include <QLatin1Char>         // for QLatin1Char
 #include <QMessageLogContext>  // for QtMsgType
@@ -119,7 +119,7 @@ QString MtkLoggerBase::GetTempName(bool backup)
 {
   const char kData[]= "data.bin";
   const char kDataBackup[]= "data_old.bin";
-  return QDir::tempPath() + QDir::separator() + (backup ? kDataBackup : kData);
+  return QString::fromStdString((std::filesystem::temp_directory_path() / (backup ? kDataBackup : kData)).string());
 }
 #define TEMP_DATA_BIN GetTempName(false)
 #define TEMP_DATA_BIN_OLD GetTempName(true)

@@ -80,8 +80,8 @@ for a little more info, see structures:
 #include <QByteArray>      // for QByteArray
 #include <QChar>           // for QChar
 #include <QDate>           // for QDate
+#include <filesystem>
 #include <QDateTime>       // for QDateTime
-#include <QFileInfo>       // for QFileInfo
 #include <QIODevice>       // for QIODevice
 #include <QList>           // for QList
 #include <QStringList>     // for QStringList
@@ -100,7 +100,7 @@ V900Format::rd_init(const QString& fname)
   stream->open(fname, QIODevice::ReadOnly);
 
   utc_offset = opt_utc? opt_utc.get_result() * SECONDS_PER_HOUR : 0;
-  fileName = QFileInfo(fname).fileName();
+  fileName = QString::fromStdString(std::filesystem::path(fname.toStdString()).filename().string());
 }
 
 void

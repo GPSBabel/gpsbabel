@@ -23,9 +23,8 @@
 #include "src/core/file.h"     // for File
 #include <QByteArray>          // for QByteArray
 #include <QChar>               // for operator==, QChar
-#include <QDir>                // for QDir
 #include <QFile>               // for QFile
-#include <QFileInfo>           // for QFileInfo
+#include <filesystem>
 #include <QHash>               // for QHash
 #include <QIODevice>           // for QIODevice::ReadOnly, QIODevice
 #include <QTextStream>         // for QTextStream
@@ -62,7 +61,7 @@ find_gpsbabel_inifile(const QString& path)  /* can be empty or NULL */
   if (path.isNull()) {
     return QString();
   }
-  QString inipath(QDir(path).filePath(GPSBABEL_INIFILE));
+  QString inipath(QString::fromStdString((std::filesystem::path(path.toStdString()) / GPSBABEL_INIFILE).string()));
   return QFile(inipath).open(QIODevice::ReadOnly) ? inipath : QString();
 }
 
@@ -90,7 +89,12 @@ open_gpsbabel_inifile()
 #else
     // Use &&'s early-out behaviour to try successive file locations: first
     // ~/.gpsbabel, then /usr/local/etc, then /etc.
-    (name = find_gpsbabel_inifile(QDir::home().filePath(GPSBABEL_SUBDIR))).
+#ifdef _WIN32
+    QString home = QString::fromUtf8(getenv("USERPROFILE"));
+#else
+    QString home = QString::fromUtf8(getenv("HOME"));
+#endif
+    (name = find_gpsbabel_inifile(QString::fromStdString((std::filesystem::path(home.toStdString()) / GPSBABEL_SUBDIR).string()))).
     isNull()
     && (name = find_gpsbabel_inifile("/usr/local/etc")).isNull()
     && (name = find_gpsbabel_inifile("/etc")).isNull();
@@ -190,10 +194,9 @@ inifile_init(const QString& filename)
 
   gb::File file(name);
   file.open(gb::File::ReadOnly);
-  
+
   auto* result = new inifile_t;
-  QFileInfo fileinfo(QString::fromStdString(file.fileName()));
-  result->source = fileinfo.absoluteFilePath();
+  result->source = QString::fromStdString(std::filesystem::absolute(file.fileName().c_str()).string());
   inifile_load_file(&file, result);
 
   file.close();

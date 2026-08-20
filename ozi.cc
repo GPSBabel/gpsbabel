@@ -42,8 +42,8 @@
 
 #include <QByteArray>             // for QByteArray
 #include <QChar>                  // for operator==, QChar
+#include <filesystem>
 #include <QFile>                  // for QFile
-#include <QFileInfo>              // for QFileInfo
 #include <QFlags>                 // for QFlags
 #include <QIODevice>              // for operator&, QIODevice
 #include <QList>                  // for QList, QList<>::const_iterator
@@ -160,10 +160,10 @@ OziFormat::ozi_openfile(const QString& fname)
 
   /* remove extension and add buff + ozi's extension */
   QString sname(fname);
-  int suffix_len = QFileInfo(fname).suffix().length();
-  if (suffix_len > 0) {
+  int ext_len = std::filesystem::path(fname.toStdString()).extension().string().length();
+  if (ext_len > 0) {
     /* drop the suffix and the period */
-    sname.chop(suffix_len + 1);
+    sname.chop(ext_len);
   }
 
   QString tmpname = QStringLiteral("%1%2.%3").arg(sname, buff, ozi_extensions[ozi_objective]);

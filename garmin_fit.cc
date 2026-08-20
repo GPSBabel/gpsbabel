@@ -30,8 +30,8 @@
 #include <vector>              // for vector
 
 #include <QByteArray>          // for QByteArray
+#include <filesystem>
 #include <QDateTime>           // for QDateTime
-#include <QFileInfo>           // for QFileInfo
 #include <QLatin1Char>         // for QLatin1Char
 #include <QString>             // for QString
 #include <Qt>                  // for CaseInsensitive
@@ -141,8 +141,7 @@ GarminFitFormat::fit_parse_header()
     }
   }
 
-  QFileInfo fi(fin->name);
-  qint64 size = fi.size();
+  qint64 size = std::filesystem::file_size(fin->name.toStdString());
   if ((len + fit_data.len + 2) != size) {
     Warning().nospace() << "File size " << size << " is not expected given header len " << len << ", data length " << fit_data.len << " and a 2 byte file CRC.";
   } else if (global_opts.debug_level >= 1) {

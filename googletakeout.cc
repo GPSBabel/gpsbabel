@@ -23,10 +23,10 @@
 #include "googletakeout.h"
 
 #include <QChar>                // for operator==, QChar
+#include <filesystem>
 #include <QDateTime>            // for QDateTime
 #include <QDebug>               // for QDebug
 #include <QDir>                 // for QDir
-#include <QFileInfo>            // for QFileInfo
 #include <QIODevice>            // for operator|, QIODevice
 #include <QJsonArray>           // for QJsonArray, QJsonArray::const_iterator
 #include <QJsonDocument>        // for QJsonDocument
@@ -150,9 +150,9 @@ QList<QString> GoogleTakeoutFormat::GoogleTakeoutInputStream::readDir(
   if (global_opts.debug_level >= 2) {
     Debug(2) << "Reading from folder " << source;
   }
-  const QDir dir{source};
-  const QFileInfo sourceInfo{source};
-  const QString baseName = sourceInfo.fileName();
+
+
+  const QString baseName = QString::fromStdString(std::filesystem::path(source.toStdString()).filename().string());
   QList<QString> paths;
   /* If a directory's name is a 4-digit number, this is a "year" folder
    * and we will look for YYYY_MONTH.json files.
@@ -166,8 +166,7 @@ QList<QString> GoogleTakeoutFormat::GoogleTakeoutInputStream::readDir(
     };
     for (auto&& month : takeout_month_names) {
       const QString path = source + "/" + baseName + "_" + month + ".json";
-      const QFileInfo info{path};
-      if (info.exists()) {
+      if (std::filesystem::exists(path.toStdString())) {
         if (global_opts.debug_level >= 3) {
           Debug(3) << "Adding file " << path;
         }
@@ -179,19 +178,16 @@ QList<QString> GoogleTakeoutFormat::GoogleTakeoutInputStream::readDir(
       }
     }
   } else {
-    for (auto&& entry : dir.entryInfoList()) {
-      const QString path = dir.filePath(entry.fileName());
-      const QString name = entry.fileName();
-      if (name == "." || name == "..") {
-        continue;
-      }
+    for (const auto& entry : std::filesystem::directory_iterator(source.toStdString())) {
+      const QString path = QString::fromStdString(entry.path().string());
+      const QString name = QString::fromStdString(entry.path().filename().string());
       if (name.length() == 4 && name.toInt() > 0) {
         if (global_opts.debug_level >= 3) {
           Debug(3) << "Adding directory " << path;
         }
         paths.append(path);
       } else {
-        if (entry.isDir()) {
+        if (entry.is_directory()) {
           takeout_warning(QString("Malformed folder name ") + path);
         }
       }
@@ -410,10 +406,9 @@ GoogleTakeoutFormat::add_activity_segment(const QJsonObject& activitySegment)
 }
 
 void GoogleTakeoutFormat::GoogleTakeoutInputStream::loadSource(const QString& source) {
-  const QFileInfo info{source};
-  if (info.isDir()) {
+  if (std::filesystem::is_directory(source.toStdString())) {
     sources += readDir(source);
-  } else if (info.exists()) {
+  } else if (std::filesystem::exists(source.toStdString())) {
     timelineObjects.append(readJson(source));
   } else {
     takeout_fatal(source + ": No such file or directory");

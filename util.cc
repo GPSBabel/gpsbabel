@@ -32,8 +32,8 @@
 #include <QByteArray>                   // for QByteArray
 #include <QChar>                        // for QChar, operator<=, operator>=
 #include <QDate>                        // for QDate
+#include <filesystem>
 #include <QDateTime>                    // for QDateTime
-#include <QFileInfo>                    // for QFileInfo
 #include <QList>                        // for QList
 #include <QRegularExpression>               // for QRegularExpression
 #include <QRegularExpressionMatch>          // for QRegularExpressionMatch
@@ -135,9 +135,8 @@ xfopen(const QString& fname, const char* type)
     // There are some possible vagaries of using Qt for the full pathname
     // vs. the STD C library used for the actual file I/O. It's worth it
     // to get a better error message.
-    QFileInfo info(fname);
     gbFatal("cannot open '%s' for %s.  Error was '%s'.\n",
-          gbLogCStr(info.absoluteFilePath()),
+          gbLogCStr(QString::fromStdString(std::filesystem::absolute(fname.toStdString()).string())),
           am_writing ? "write" : "read",
           strerror(errno));
   }
@@ -853,7 +852,7 @@ QString strip_html(const QString& utfstring)
 
 QString get_filename(const QString& fname)
 {
-  return QFileInfo(fname).fileName();
+  return QString::fromStdString(std::filesystem::path(fname.toStdString()).filename().string());
 }
 
 QTextCodec* get_codec(const QByteArray& cs_name)
