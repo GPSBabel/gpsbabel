@@ -33,7 +33,7 @@
 #include <QHash>                // for QHash
 #include <QList>                // for QList
 #include <QString>              // for QString
-#include <QVariant>             // for QVariant
+#include <variant>
 #include <QVector>              // for QVector
 
 #include "defs.h"
@@ -232,7 +232,7 @@ private:
   uint32_t fit_getuint32();
   QString fit_getstring(int size);
   void fit_parse_definition_message(uint8_t header);
-  QVariant fit_read_field(const fit_field_t& f);
+  std::variant<long long, QString> fit_read_field(const fit_field_t& f);
   void fit_parse_data(const fit_message_def& def, int time_offset);
   void fit_parse_data_message(uint8_t header);
   void fit_parse_compressed_message(uint8_t header);
