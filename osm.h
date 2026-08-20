@@ -24,7 +24,7 @@
 
 #include <QHash>                       // for QHash
 #include <QList>                       // for QList
-#include <QPair>                       // for QPair
+#include <utility>                     // for std::pair
 #include <QString>                     // for QString
 #include <QStringList>                 // for QStringList
 #include <QVector>                     // for QVector
@@ -124,7 +124,7 @@ private:
   QHash<QString, const Waypoint*> waypoints;
 
   QHash<QString, int> keys;
-  QHash<QPair<int, QString>, const osm_icon_mapping_t*> values;
+  QHash<std::pair<int, QString>, const osm_icon_mapping_t*> values;
   QHash<QString, const osm_icon_mapping_t*> icons;
 
   gpsbabel::File* ofile{nullptr};

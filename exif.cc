@@ -42,7 +42,7 @@
 #include <QFile>                // for QFile
 #include <QFileInfo>            // for QFileInfo
 #include <QList>                // for QList
-#include <QPair>                // for QPair
+#include <utility>              // for std::pair
 #include <QRegularExpression>   // for QRegularExpressionMatch, QRegularExpression
 #include <QString>              // for QString
 #include <QTextCodec>           // for QTextCodec
@@ -1341,7 +1341,7 @@ ExifFormat::exif_write_apps()
       // update offsets to point to relocated data.
       ExifTag* tag_offset;
       ExifTag* tag_size;
-      QVector<QPair<uint32_t, uint32_t>> image_data;
+      QVector<std::pair<uint32_t, uint32_t>> image_data;
       if ((tag_offset = exif_find_tag(app, IFD1, IFD1_TAG_JPEG_OFFS))) {
         // IFD1_TAG_COMPRESSION should be 6 indicating JPEG compressed image data.
         tag_size = exif_find_tag(app, IFD1, IFD1_TAG_JPEG_SIZE);
@@ -1350,7 +1350,7 @@ ExifFormat::exif_write_apps()
         }
         auto offset = tag_offset->data.at(0).value<uint32_t>();
         auto size = tag_size->data.at(0).value<uint32_t>();
-        image_data.append(QPair<uint32_t, uint32_t>(offset, size));
+        image_data.append(std::make_pair(offset, size));
         exif_put_long(IFD1, IFD1_TAG_JPEG_OFFS, 0, len);
         len += size;
       } else if ((tag_offset = exif_find_tag(app, IFD1, IFD1_TAG_STRIP_OFFS))) {
@@ -1362,7 +1362,7 @@ ExifFormat::exif_write_apps()
         for (unsigned idx = 0; idx < tag_offset->count; idx++) {
           auto offset = tag_offset->data.at(idx).value<uint32_t>();
           auto size = tag_size->data.at(idx).value<uint32_t>();
-          image_data.append(QPair<uint32_t, uint32_t>(offset, size));
+          image_data.append(std::make_pair(offset, size));
           if (tag_offset->type == EXIF_TYPE_SHORT) {
             exif_put_short(IFD1, IFD1_TAG_STRIP_OFFS, idx, len);
           } else {

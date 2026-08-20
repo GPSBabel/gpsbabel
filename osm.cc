@@ -23,7 +23,7 @@
 #include <QByteArray>                  // for QByteArray
 #include <QIODevice>                   // for operator|, QIODevice, QIODevice::Text, QIODevice::WriteOnly
 #include <QLatin1String>               // for QLatin1String
-#include <QPair>                       // for QPair, operator==
+#include <utility>                     // for std::pair
 #include <QString>                     // for QString, operator==, operator+
 #include <QXmlStreamAttributes>        // for QXmlStreamAttributes
 #include <QtGlobal>                    // for qMax, qPrintable
@@ -374,7 +374,7 @@ OsmFormat::osm_features_init()
   }
 
   for (const auto& mapping : osm_icon_mappings) {
-    QPair<int, QString> key(mapping.key, mapping.value);
+    std::pair<int, QString> key(mapping.key, mapping.value);
     values.insert(key, &mapping);
   }
 }
@@ -388,7 +388,7 @@ OsmFormat::osm_feature_ikey(const QString& key) const
 QString
 OsmFormat::osm_feature_symbol(const int ikey, const QString& value) const
 {
-  QPair<int, QString> key(ikey, value);
+  std::pair<int, QString> key(ikey, value);
 
   QString result;
   if (values.contains(key)) {
