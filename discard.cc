@@ -22,7 +22,7 @@
 #include "discard.h"
 
 #include <QDebug>              // for QDebug
-#include <QRegularExpression>  // for QRegularExpression, QRegularExpression::CaseInsensitiveOption, QRegularExpressionMatch
+#include <regex>
 
 #include "defs.h"              // for Waypoint, gbFatal, route_head (ptr only), del_marked_wpts, route_del_marked_wpts, route_disp_all, track_del_marked_wpts, track_disp_all, waypt_disp_all, fix_none, fix_unknown
 #include "src/core/logging.h"  // for FatalMsg
@@ -72,16 +72,16 @@ void DiscardFilter::fix_process_wpt(const Waypoint* wpt)
     del = true;
   }
 
-  if (nameopt && name_regex.match(wpt->shortname).hasMatch()) {
+  if (nameopt && std::regex_search(wpt->shortname.toStdString(), name_regex)) {
     del = true;
   }
-  if (descopt && desc_regex.match(wpt->description).hasMatch()) {
+  if (descopt && std::regex_search(wpt->description.toStdString(), desc_regex)) {
     del = true;
   }
-  if (cmtopt && cmt_regex.match(wpt->notes).hasMatch()) {
+  if (cmtopt && std::regex_search(wpt->notes.toStdString(), cmt_regex)) {
     del = true;
   }
-  if (iconopt && icon_regex.match(wpt->icon_descr).hasMatch()) {
+  if (iconopt && std::regex_search(wpt->icon_descr.toStdString(), icon_regex)) {
     del = true;
   }
 
@@ -113,17 +113,19 @@ void DiscardFilter::process()
   route_disp_all(nullptr, route_tlr_lambda, waypoint_cb_lambda);
 }
 
-QRegularExpression DiscardFilter::generateRegExp(const QString& glob_pattern)
+std::regex DiscardFilter::generateRegExp(const QString& glob_pattern)
 {
-  QRegularExpression regex;
-  regex.setPatternOptions(QRegularExpression::CaseInsensitiveOption);
-  QString pattern = QRegularExpression::wildcardToRegularExpression(glob_pattern);
-  // un-anchor the pattern, we allow partial matches.
-  if (pattern.startsWith("\\A") && pattern.endsWith("\\z")) {
-    pattern = pattern.mid(2,pattern.size()-4);
+  std::string glob = glob_pattern.toStdString();
+  std::string rx;
+  for (char c : glob) {
+    if (c == '*') rx += ".*";
+    else if (c == '?') rx += ".";
+    else if (std::string("[](){}*+?|^$.\\").find(c) != std::string::npos) {
+      rx += '\\';
+      rx += c;
+    } else rx += c;
   }
-  regex.setPattern(pattern);
-  return regex;
+  return std::regex(rx, std::regex::icase);
 }
 
 void DiscardFilter::init()
@@ -155,26 +157,22 @@ void DiscardFilter::init()
   }
 
   if (nameopt) {
-    name_regex = generateRegExp(nameopt);
-    if (!name_regex.isValid()) {
+    try { name_regex = generateRegExp(nameopt); } catch (...) {
       gbFatal(FatalMsg() << "discard: matchname option is an invalid expression.");
     }
   }
   if (descopt) {
-    desc_regex = generateRegExp(descopt);
-    if (!desc_regex.isValid()) {
+    try { desc_regex = generateRegExp(descopt); } catch (...) {
       gbFatal(FatalMsg() << "discard: matchdesc option is an invalid expression.");
     }
   }
   if (cmtopt) {
-    cmt_regex = generateRegExp(cmtopt);
-    if (!cmt_regex.isValid()) {
+    try { cmt_regex = generateRegExp(cmtopt); } catch (...) {
       gbFatal(FatalMsg() << "discard: matchcmt option is an invalid expression.");
     }
   }
   if (iconopt) {
-    icon_regex = generateRegExp(iconopt);
-    if (!icon_regex.isValid()) {
+    try { icon_regex = generateRegExp(iconopt); } catch (...) {
       gbFatal(FatalMsg() << "discard: matchicon option is an invalid expression.");
     }
   }

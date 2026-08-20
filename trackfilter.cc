@@ -36,8 +36,7 @@ static constexpr bool TRACKF_DBG = false;
 #include <QDateTime>                       // for QDateTime
 #include <QDebug>
 #include <QList>                           // for QList<>::iterator, QList, QList<>::const_iterator
-#include <QRegularExpression>              // for QRegularExpression, QRegularExpression::CaseInsensitiveOption, QRegularExpression::PatternOptions
-#include <QRegularExpressionMatch>         // for QRegularExpressionMatch
+#include <regex>
 #include <QString>                         // for QString
 #ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
 #include <QTimeZone>                       // for QTimeZone
@@ -75,19 +74,21 @@ qint64 TrackFilter::trackfilter_parse_time_opt(const QString& arg)
 {
   qint64 result = 0;
 
-  static const QRegularExpression re(R"(^([+-]?\d+)([wdhmsz])(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?$)", QRegularExpression::CaseInsensitiveOption);
-  assert(re.isValid());
-  QRegularExpressionMatch match = re.match(arg);
-  if (match.hasMatch()) {
-    int lastindex = match.lastCapturedIndex();
+  static const std::regex re(R"(^([+-]?\d+)([wdhmsz])(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?$)", std::regex::icase);
+  std::smatch match;
+  std::string s_arg = QString(arg).toStdString();
+  if (std::regex_match(s_arg, match, re)) {
+    int lastindex = 1;
+    for (int i = 1; i < (int)match.size(); i += 2) {
+      if (match[i].length() > 0) lastindex = i + 1;
+    }
     for (int idx = 1; idx < lastindex; idx += 2) {
-      bool ok;
-      qint64 partial = match.captured(idx).toLong(&ok);
-      if (!ok) {
-        gbFatal("time: invalid quantity in move option \"%s\"!\n", gbLogCStr(match.captured(idx)));
-      }
+      bool ok = true;
+      qint64 partial = 0;
+      try { partial = std::stoll(match[idx].str()); } catch(...) { ok = false; }
+      if (!ok) gbFatal("time: invalid quantity in move option \"%s\"!\n", gbLogCStr(QString::fromStdString(match[idx].str())));
 
-      switch (match.captured(idx+1).at(0).toLower().toLatin1()) {
+      switch (QString::fromStdString(match[idx+1].str()).at(0).toLower().toLatin1()) {
       case 'w':
         partial *= SECONDS_PER_DAY * 1000 * 7;
         break;
@@ -106,7 +107,7 @@ qint64 TrackFilter::trackfilter_parse_time_opt(const QString& arg)
       case 'z':
         break;
       default:
-        gbFatal("time: invalid unit in move option \"%s\"!\n", gbLogCStr(match.captured(idx+1)));
+        gbFatal("time: invalid unit in move option \"%s\"!\n", gbLogCStr(QString::fromStdString(match[idx+1].str())));
       }
 
       result += partial;
@@ -189,12 +190,19 @@ void TrackFilter::trackfilter_fill_track_list_cb(const route_head* track) 	/* ca
   }
 
   if (opt_name) {
-    QRegularExpression regex(QRegularExpression::wildcardToRegularExpression(opt_name),
-                             QRegularExpression::CaseInsensitiveOption);
-    if (!regex.isValid()) {
+    std::string glob = QString(opt_name).toStdString();
+    std::string rx;
+    for (char c : glob) {
+      if (c == '*') rx += ".*";
+      else if (c == '?') rx += ".";
+      else if (std::string("[](){}*+?|^$.\\").find(c) != std::string::npos) { rx += '\\'; rx += c; }
+      else rx += c;
+    }
+    std::regex regex;
+    try { regex = std::regex(rx, std::regex::icase); } catch (...) {
       gbFatal(FatalMsg() << "track: name option is an invalid expression.");
     }
-    if (!regex.match(track->rte_name).hasMatch()) {
+    if (!std::regex_search(track->rte_name.toStdString(), regex)) {
       track_del_head(const_cast<route_head*>(track));
       return;
     }
@@ -434,17 +442,17 @@ void TrackFilter::trackfilter_split()
 
     opt_interval = !opt_split.isEmpty();
     if (opt_interval) {
-      static const QRegularExpression re(R"(^([+-]?(?:\d+(?:\.\d*)?|\.\d+))([dhms])$)", QRegularExpression::CaseInsensitiveOption);
-      assert(re.isValid());
-      QRegularExpressionMatch match = re.match(opt_split);
-      if (match.hasMatch()) {
-        bool ok;
-        interval = match.captured(1).toDouble(&ok);
+      static const std::regex re(R"(^([+-]?(?:\d+(?:\.\d*)?|\.\d+))([dhms])$)", std::regex::icase);
+      std::smatch match;
+      std::string s_opt = QString(opt_split).toStdString();
+      if (std::regex_match(s_opt, match, re)) {
+        bool ok = true;
+        try { interval = std::stod(match[1].str()); } catch (...) { ok = false; }
         if (!ok || interval <= 0.0) {
-          gbFatal("invalid time interval specified \"%s\", must be a positive number.\n", gbLogCStr(match.captured(1)));
+          gbFatal("invalid time interval specified \"%s\", must be a positive number.\n", gbLogCStr(QString::fromStdString(match[1].str())));
         }
 
-        switch (match.captured(2).at(0).toLower().toLatin1()) {
+        switch (QString::fromStdString(match[2].str()).at(0).toLower().toLatin1()) {
         case 'd':
           interval *= SECONDS_PER_DAY;
           break;
@@ -470,17 +478,17 @@ void TrackFilter::trackfilter_split()
 
     opt_distance = !opt_sdistance.isEmpty();
     if (opt_distance) {
-      static const QRegularExpression re(R"(^([+-]?(?:\d+(?:\.\d*)?|\.\d+))([km])$)", QRegularExpression::CaseInsensitiveOption);
-      assert(re.isValid());
-      QRegularExpressionMatch match = re.match(opt_sdistance);
-      if (match.hasMatch()) {
-        bool ok;
-        distance = match.captured(1).toDouble(&ok);
+      static const std::regex re(R"(^([+-]?(?:\d+(?:\.\d*)?|\.\d+))([km])$)", std::regex::icase);
+      std::smatch match;
+      std::string s_dist = QString(opt_sdistance).toStdString();
+      if (std::regex_match(s_dist, match, re)) {
+        bool ok = true;
+        try { distance = std::stod(match[1].str()); } catch (...) { ok = false; }
         if (!ok || distance <= 0.0) {
-          gbFatal("invalid time distance specified \"%s\", must be a positive number.\n", gbLogCStr(match.captured(1)));
+          gbFatal("invalid time distance specified \"%s\", must be a positive number.\n", gbLogCStr(QString::fromStdString(match[1].str())));
         }
 
-        switch (match.captured(2).at(0).toLower().toLatin1()) {
+        switch (QString::fromStdString(match[2].str()).at(0).toLower().toLatin1()) {
         case 'k': /* kilometers */
           distance *= 1000.0;
           break;
@@ -669,12 +677,12 @@ QDateTime TrackFilter::trackfilter_range_check(const QString& timestr)
   QString fmtstart("00000101000000.000");
   fmtstart.replace(0, timestr.size(), timestr);
 
-  static const QRegularExpression re(R"(^\d{14}\.\d{3}$)");
-  assert(re.isValid());
-  QRegularExpressionMatch match = re.match(fmtstart);
-  if (match.hasMatch()) {
+  static const std::regex re(R"(^\d{14}\.\d{3}$)");
+  std::smatch match;
+  std::string s_fmt = fmtstart.toStdString();
+  if (std::regex_match(s_fmt, match, re)) {
     // QTime::fromString zzz expects exactly 3 digits representing milliseconds.
-    result = QDateTime::fromString(match.captured(0), u"yyyyMMddHHmmss.zzz");
+    result = QDateTime::fromString(QString::fromStdString(match[0].str()), u"yyyyMMddHHmmss.zzz");
 #ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
     result.setTimeZone(QTimeZone::UTC);
 #else
@@ -827,13 +835,13 @@ TrackFilter::faketime_t TrackFilter::trackfilter_faketime_check(const QString& t
 {
   faketime_t result;
 
-  static const QRegularExpression re(R"(^(f?)(\d{0,14})(?:\+(\d+(?:\.\d*)?|\.\d+))?$)");
-  assert(re.isValid());
-  QRegularExpressionMatch match = re.match(timestr);
-  if (match.hasMatch()) {
-    result.force = match.capturedLength(1) > 0;
+  static const std::regex re(R"(^(f?)(\d{0,14})(?:\+(\d+(?:\.\d*)?|\.\d+))?$)");
+  std::smatch match;
+  std::string s_time = timestr.toStdString();
+  if (std::regex_match(s_time, match, re)) {
+    result.force = match[1].length() > 0;
 
-    QString start = match.captured(2);
+    QString start = QString::fromStdString(match[2].str());
     QString fmtstart("00000101000000");
     fmtstart.replace(0, start.size(), start);
     result.start = QDateTime::fromString(fmtstart, u"yyyyMMddHHmmss");
@@ -846,11 +854,11 @@ TrackFilter::faketime_t TrackFilter::trackfilter_faketime_check(const QString& t
       gbFatal("faketime-check: Invalid timestamp \"%s\"!\n", gbLogCStr(start));
     }
 
-    if (match.capturedLength(3) > 0) {
-      bool ok;
-      result.step = llround(1000.0 * match.captured(3).toDouble(&ok));
+    if (match[3].length() > 0) {
+      bool ok = true;
+      try { result.step = llround(1000.0 * std::stod(match[3].str())); } catch (...) { ok = false; }
       if (!ok) {
-        gbFatal("faketime-check: Invalid step \"%s\"!\n", gbLogCStr(match.captured(3)));
+        gbFatal("faketime-check: Invalid step \"%s\"!\n", gbLogCStr(QString::fromStdString(match[3].str())));
       }
     } else {
       result.step = 0;

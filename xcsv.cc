@@ -43,7 +43,6 @@
 #include <QHash>                   // for QHash
 #include <QIODevice>               // for QIODevice, operator|, QIODevice::ReadOnly, QIODevice::Text, QIODevice::WriteOnly
 #include <QList>                   // for QList
-#include <QRegularExpression>      // for QRegularExpression
 #include <QString>                 // for QString, operator+, operator==
 #include <QStringList>             // for QStringList
 #include <QTextStream>             // for QTextStream
@@ -1705,8 +1704,8 @@ XcsvStyle::xcsv_parse_style_line(XcsvStyle* style, QString line)
   }
 
   // Separate op and tokens.
-  static const QRegularExpression re(R"(\s+)");
-  int sep = line.indexOf(re);
+  auto sep_idx = line.toStdString().find_first_of(" \t\r\n");
+  int sep = sep_idx == std::string::npos ? -1 : sep_idx;
 
   // the first token is the operation, e.g. "IFIELD"
   QString op = line.mid(0, sep).trimmed().toUpper();

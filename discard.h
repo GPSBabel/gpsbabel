@@ -23,7 +23,7 @@
 #define DISCARD_H_INCLUDED_
 
 #include <QList>               // for QList
-#include <QRegularExpression>  // for QRegularExpression
+#include <regex>
 #include <QString>             // for QString
 #include <QVector>             // for QVector
 
@@ -46,7 +46,7 @@ private:
   /* Member Functions */
 
   void fix_process_wpt(const Waypoint* wpt);
-  static QRegularExpression generateRegExp(const QString& glob_pattern);
+  static std::regex generateRegExp(const QString& glob_pattern);
 
   /* Data Members */
 
@@ -59,13 +59,13 @@ private:
   OptionInt eleminopt;
   OptionInt elemaxopt;
   OptionString nameopt;
-  QRegularExpression name_regex;
+  std::regex name_regex;
   OptionString descopt;
-  QRegularExpression desc_regex;
+  std::regex desc_regex;
   OptionString cmtopt;
-  QRegularExpression cmt_regex;
+  std::regex cmt_regex;
   OptionString iconopt;
-  QRegularExpression icon_regex;
+  std::regex icon_regex;
 
   double hdopf{};
   double vdopf{};
