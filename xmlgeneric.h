@@ -28,7 +28,7 @@
 #include <QByteArray>            // for QByteArray
 #include <QHash>                 // for QHash
 #include <QList>                 // for QList
-#include <QRegularExpression>    // for QRegularExpression
+#include <regex>
 #include <QString>               // for QString
 #include <QStringList>           // for QStringList
 #include <QStringView>           // for QStringView
@@ -152,7 +152,7 @@ private:
   struct xg_tag_map_entry {
     std::shared_ptr<XgCallbackBase> tag_cb{nullptr};
     xg_cb_type cb_type{xg_cb_type::cb_unknown};
-    QRegularExpression tag_re;
+    std::regex tag_re;
   };
 
   enum class xg_shortcut {
@@ -181,8 +181,7 @@ private:
       } else {
         tme.tag_cb = std::make_shared<XgFunctionPtrCallback>(entry.tag_fp_cb);
       }
-      QRegularExpression re(QRegularExpression::anchoredPattern(entry.tag_pattern));
-      assert(re.isValid());
+      std::regex re("^" + entry.tag_pattern.toStdString() + "$");
       tme.cb_type = entry.cb_type;
       tme.tag_re = re;
       xg_tag_tbl.append(tme);

@@ -23,7 +23,7 @@
 
 #include <QByteArray>          // for QByteArray
 #include <QHash>               // for QHash
-#include <QRegularExpression>  // for QRegularExpression, QRegularExpressionMatch
+#include <regex>
 #include <QString>             // for QString, QTypeInfo<>::isRelocatable
 #include <QtGlobal>            // for qPrintable
 
@@ -214,12 +214,13 @@ color_to_bbggrr(const QString& cname)
     return color_num;
   }
 
-  static const QRegularExpression re("^#(?<red>[[:xdigit:]]{2})(?<green>[[:xdigit:]]{2})(?<blue>[[:xdigit:]]{2})$");
-  assert(re.isValid());
-  if (QRegularExpressionMatch match = re.match(cname); match.hasMatch()) {
-    return (match.captured("red").toInt(nullptr, 16) +
-            (match.captured("green").toInt(nullptr, 16) << 8) +
-            (match.captured("blue").toInt(nullptr, 16) << 16));
+  static const std::regex re("^#([[:xdigit:]]{2})([[:xdigit:]]{2})([[:xdigit:]]{2})$");
+  std::smatch match;
+  std::string s = cname.toStdString();
+  if (std::regex_match(s, match, re)) {
+    return (std::stoi(match[1].str(), nullptr, 16) +
+            (std::stoi(match[2].str(), nullptr, 16) << 8) +
+            (std::stoi(match[3].str(), nullptr, 16) << 16));
   }
 
   if (color_table.contains(cname)) {

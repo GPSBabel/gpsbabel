@@ -54,8 +54,7 @@ XmlGenericReader::xml_tbl_lookup(const QString& tag, xg_cb_type cb_type)
 {
   for (const auto& tm : std::as_const(xg_tag_tbl)) {
     if (cb_type == tm.cb_type) {
-      QRegularExpressionMatch match = tm.tag_re.match(tag);
-      if (match.hasMatch()) {
+      if (std::regex_match(tag.toStdString(), tm.tag_re)) {
         return tm.tag_cb.get();
       }
     }

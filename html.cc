@@ -23,8 +23,7 @@
 
 #include <QChar>                   // for QChar
 #include <QIODevice>               // for QIODevice, QIODevice::WriteOnly
-#include <QRegularExpression>      // for QRegularExpression
-#include <QRegularExpressionMatch> // for QRegularExpressionMatch
+#include <regex>
 #include <QString>                 // for QString, operator!=
 #include <QTextStream>             // for QTextStream
 #include <Qt>                      // for CaseInsensitive
@@ -48,9 +47,8 @@ HtmlFormat::wr_init(const QString& fname)
   file_out->open(fname, QIODevice::WriteOnly);
   mkshort_handle = new MakeShort;
 
-  static const QRegularExpression re("^(?:ddd|dmm|dms)$");
-  assert(re.isValid());
-  if (re.match(opt_degformat).hasMatch()) {
+  static const std::regex re("^(?:ddd|dmm|dms)$");
+  if (std::regex_match(opt_degformat.get().toStdString(), re)) {
     degformat = opt_degformat.get().at(2).toLatin1();
   } else {
     gbFatal("Unrecognized degformat %s, expected 'ddd', 'dmm' or 'dms'.\n", gbLogCStr(opt_degformat));

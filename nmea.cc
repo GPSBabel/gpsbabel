@@ -31,7 +31,7 @@
 #include <QDateTime>               // for QDateTime
 #include <QDebug>                  // for QDebug
 #include <QList>                   // for QList
-#include <QRegularExpression>      // for QRegularExpression
+#include <regex>
 #include <QString>                 // for QString
 #include <QStringList>             // for QStringList
 #include <QTextStream>             // for hex
@@ -1052,11 +1052,10 @@ NmeaFormat::rd_position_init(const QString& fname)
 void
 NmeaFormat::safe_print(const QString& b)
 {
-  static const QRegularExpression re("[^[:print:]]");
-  assert(re.isValid());
-
-  QString str(b);
-  qDebug().noquote() << str.replace(re, ".");
+  static const std::regex re("[^[:print:]]");
+  std::string s = b.toStdString();
+  s = std::regex_replace(s, re, ".");
+  qDebug().noquote() << QString::fromStdString(s);
 }
 
 int NmeaFormat::hunt_sirf()

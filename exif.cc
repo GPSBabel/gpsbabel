@@ -43,14 +43,13 @@
 #include <QFile>                // for QFile
 #include <QList>                // for QList
 #include <utility>              // for std::pair
-#include <QRegularExpression>   // for QRegularExpressionMatch, QRegularExpression
+#include <regex>
 #include <QString>              // for QString
 #include <QTextCodec>           // for QTextCodec
 #include <QTime>                // for QTime
 #ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
 #include <QTimeZone>            // for QTimeZone
 #endif
-#include <QVariant>             // for QVariant
 #include <QVector>              // for QVector
 #include <Qt>                   // for UTC, ISODate
 #include <QtGlobal>             // for qPrintable, qint64
@@ -719,13 +718,13 @@ ExifFormat::exif_get_exif_time(ExifApp* app)
     if (offset_tag || opt_offsettime) {
       QString time_tag = opt_offsettime? opt_offsettime : QString(exif_read_str(offset_tag));
       // string should be +HH:MM or -HH:MM
-      static const QRegularExpression re(R"(^([+-])(\d{2}):(\d{2})$)");
-      assert(re.isValid());
-      QRegularExpressionMatch match = re.match(time_tag);
-      if (match.hasMatch()) {
+      static const std::regex re(R"(^([+-])(\d{2}):(\d{2})$)");
+      std::smatch match;
+      std::string s = time_tag.toStdString();
+      if (std::regex_match(s, match, re)) {
         // Correct the date time by supplying the offset from UTC.
-        int offset_hours = match.captured(1).append(match.captured(2)).toInt();
-        int offset_mins = match.captured(1).append(match.captured(3)).toInt();
+        int offset_hours = std::stoi(match[1].str() + match[2].str());
+        int offset_mins = std::stoi(match[1].str() + match[3].str());
 #ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
         res.setTimeZone(QTimeZone::fromSecondsAheadOfUtc(((offset_hours * 60) + offset_mins) * 60));
 #else
