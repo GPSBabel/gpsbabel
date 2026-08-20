@@ -180,7 +180,13 @@ if [ -n "$DEBUG" ]; then ARGS="$ARGS -d"; fi
 
 if parallel --version 2>/dev/null | grep -q GNU; then
   parallel --will-cite --keep-order "$0" $ARGS --worker {} ::: $TESTS
-  exit $?
+  RET=$?
+  if [ $RET -eq 0 ]; then
+    echo "Total Errors: 0"
+  else
+    echo "Parallel execution returned $RET failed test scripts."
+  fi
+  exit $RET
 else
   for t in $TESTS; do
     echo Running `basename $t`
