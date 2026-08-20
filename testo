@@ -17,6 +17,7 @@ do
   -p) PNAME=$2; shift 2;;
   -v) VALGRIND=$2; shift 2;;
   -d) DEBUG=1; shift 1;;
+  --worker) WORKER_TEST=$2; shift 2;;
   *) break;;
   esac
 done
@@ -33,7 +34,11 @@ else
 fi
 XMLWF=xmlwf
 
-TMPDIR=${GBTEMP:-/tmp}/gpsbabel.$$
+if [ -n "$WORKER_TEST" ]; then
+  TMPDIR=${GBTEMP:-/tmp}/gpsbabel_worker.$$.$RANDOM
+else
+  TMPDIR=${GBTEMP:-/tmp}/gpsbabel.$$
+fi
 mkdir -p $TMPDIR
 if test -z  "$DEBUG"; then
   trap "rm -fr $TMPDIR" 0 1 2 3 15
@@ -144,50 +149,57 @@ xmlwfcheck()
 
 errorcount=0
 
+
+if [ -n "$WORKER_TEST" ]; then
+  echo Running `basename $WORKER_TEST`
+  . $WORKER_TEST
+  XMLS=$(find ${TMPDIR} -name "*.gpx" -o -name "*.kml" 2>/dev/null || true)
+  if [ -z "${VALGRIND}" ]; then
+    for xml in ${XMLS}; do
+      utf8bomcheck $xml
+      xmlwfcheck $xml
+    done
+  fi
+  exit $errorcount
+fi
+
+TESTS=""
 if [ $# -ge 1 ]; then
-  while [ $# -ge 1 ];
-  do
-    t=${BASEPATH}/testo.d/$1.test
-    echo Running `basename $t`
-    . $t
-    shift;
+  for t in "$@"; do
+    TESTS="$TESTS ${BASEPATH}/testo.d/$t.test"
   done
 else
-  for i in ${BASEPATH}/testo.d/*.test
-  do
-    if [ "$i" != "${BASEPATH}/testo.d/simulate_q_scale_pos.test" ]; then
-      echo Running `basename $i`
-      . $i
-    fi
-  done
+  TESTS=$(ls ${BASEPATH}/testo.d/*.test | grep -v "simulate_q_scale_pos.test")
 fi
 
-# Multiple tests produce these files in addition to gpx.test and kml.test,
-# e.g. tpo.test has produced problematic gpx and kml files.
-# For this reason this check isn't incorporated into each test.
+# Reconstruct args
+ARGS=""
+if [ -n "$PNAME" ] && [ "$PNAME" != "${BASEPATH}/gpsbabel" ]; then ARGS="$ARGS -p $PNAME"; fi
+if [ -n "$VALGRIND" ]; then ARGS="$ARGS -v \"$VALGRIND\""; fi
+if [ -n "$DEBUG" ]; then ARGS="$ARGS -d"; fi
 
-# reference/basecamp.gpx has a UTF-8 BOM which is useful for verifying this test.
-#cp reference/basecamp.gpx ${TMPDIR}
-#cp LineStyles.gpx.badchar ${TMPDIR}/bad.gpx
-XMLS=$(find ${TMPDIR} -name "*.gpx" -o -name "*.kml")
-
-if [ -z "${VALGRIND}" ]; then
-  echo "Running UTF-8 BOM test"
-  for i in ${XMLS}
-  do
-    utf8bomcheck $i
+if parallel --version 2>/dev/null | grep -q GNU; then
+  parallel --will-cite --keep-order "$0" $ARGS --worker {} ::: $TESTS
+  exit $?
+else
+  for t in $TESTS; do
+    echo Running `basename $t`
+    . $t
   done
-fi
-
-if [ -z "${VALGRIND}" ]; then
-  if command -v ${XMLWF} >/dev/null 2>&1; then
-    echo "Running well-formed XML test"
-    for i in ${XMLS}
-    do
-      xmlwfcheck $i
+  XMLS=$(find ${TMPDIR} -name "*.gpx" -o -name "*.kml" 2>/dev/null || true)
+  if [ -z "${VALGRIND}" ]; then
+    echo "Running UTF-8 BOM test"
+    for xml in ${XMLS}; do
+      utf8bomcheck $xml
     done
-  else
-    echo "Skipping well-formed XML test"
+    if command -v ${XMLWF} >/dev/null 2>&1; then
+      echo "Running well-formed XML test"
+      for xml in ${XMLS}; do
+        xmlwfcheck $xml
+      done
+    else
+      echo "Skipping well-formed XML test"
+    fi
   fi
 fi
 
