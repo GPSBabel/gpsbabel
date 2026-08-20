@@ -312,7 +312,7 @@ GarminFitFormat::fit_parse_definition_message(uint8_t header)
   fit_data.message_def.insert(local_id, def);
 }
 
-std::variant<long long, QString>
+QVariant
 GarminFitFormat::fit_read_field(const fit_field_t& f)
 {
   /* https://forums.garmin.com/showthread.php?223645-Vivoactive-problems-plus-suggestions-for-future-firmwares&p=610929#post610929
@@ -415,10 +415,10 @@ GarminFitFormat::fit_parse_data(const fit_message_def& def, int time_offset)
       Debug(7) << "parsing field " << i;
     }
     const fit_field_t& f = def.fields.at(i);
-    auto field = fit_read_field(f);
+    QVariant field = fit_read_field(f);
     uint32_t val = -1;
-    if (std::holds_alternative<long long>(field)) {
-      val = std::get<long long>(field);
+    if (field.canConvert<uint>()) {
+      val = field.toUInt();
     }
     if (f.id == kFieldTimestamp) {
       if (global_opts.debug_level >= 7) {
@@ -629,13 +629,13 @@ GarminFitFormat::fit_parse_data(const fit_message_def& def, int time_offset)
           }
           break;
         case kFieldLocationName:
-          name = std::get<QString>(field);
+          name = field.toString();
           if (global_opts.debug_level >= 7) {
             Debug(7) << "parsing fit data: location name=" << name;
           }
           break;
         case kFieldLocationDescription:
-          description = std::get<QString>(field);
+          description = field.toString();
           if (global_opts.debug_level >= 7) {
             Debug(7) << "parsing fit data: location description=" << description;
           }

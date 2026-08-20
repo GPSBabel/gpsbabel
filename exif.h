@@ -42,7 +42,7 @@
 #include <QList>       // for QList
 #include <QString>     // for QString
 #include <QTime>       // for QTime
-#include <variant>
+#include <QVariant>    // for QVariant
 #include <QVector>     // for QVector
 
 #include <cstdint>     // for uint32_t, uint16_t, uint8_t, int16_t, int32_t
@@ -90,7 +90,7 @@ private:
     uint16_t type{0};         // field type.
     uint32_t count{0};        // number of values. Note that Count is not the total number of bytes.
     uint32_t offset{0};       // byte offset relative to beginning of TIFF file to value (only for values longer than 4 bytes).
-    QVector<std::variant<QByteArray, uint16_t, int16_t, uint32_t, int32_t, float, double>> data;   // value
+    QVector<QVariant> data;   // value
     uint32_t size{0};         // derived size in bytes of value.
 
     uint32_t tag_offset {0};  // byte offset relative to beginning of TIFF file of this tag, for debug only.
@@ -119,7 +119,7 @@ private:
     // which occurs for multiple specific tags where we need the value.
     uint32_t toLong() const
     {
-      return std::get<uint32_t>(data.at(0));
+      return data.at(0).value<uint32_t>();
     }
   };
 
