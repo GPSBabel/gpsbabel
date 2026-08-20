@@ -29,7 +29,6 @@
 #include <QString>                 // for QString, operator+, operator<
 #include <QThread>                 // for QThread
 #include <Qt>                      // for CaseInsensitive
-#include <QtGlobal>                // for foreach, Q_UNUSED
 
 #include <algorithm>               // for stable_sort
 #include <cctype>                  // for tolower
@@ -591,7 +590,7 @@ GarminGPIFormat::wdata_alloc()
 void
 GarminGPIFormat::wdata_free(writer_data_t* data)
 {
-  foreach (Waypoint* wpt, data->waypt_list) {
+  for (const Waypoint* wpt : data->waypt_list) {
 
     if (wpt->extra_data) {
       auto* dt = (gpi_waypt_t*) wpt->extra_data;
@@ -641,7 +640,7 @@ GarminGPIFormat::wdata_check(writer_data_t* data) const
   /* compute the (mean) center of current bounds */
 
   double center_lat = center_lon = 0;
-  foreach (const Waypoint* wpt, data->waypt_list) {
+  for (const Waypoint* wpt : data->waypt_list) {
     center_lat += wpt->latitude;
     center_lon += wpt->longitude;
   }
@@ -698,7 +697,7 @@ GarminGPIFormat::wdata_compute_size(writer_data_t* data) const
 
   res = 23;  /* bounds, ... of tag 0x80008 */
 
-  foreach (Waypoint* wpt, data->waypt_list) {
+  for (Waypoint* wpt : data->waypt_list) {
     const garmin_fs_t* gmsd;
 
     res += 12;    /* tag/sz/sub-sz */
@@ -854,7 +853,7 @@ GarminGPIFormat::wdata_write(const writer_data_t* data) const
   gbfputint16(1, fout);
   gbfputc(data->alert, fout);
 
-  foreach (const Waypoint* wpt, data->waypt_list) {
+  for (const Waypoint* wpt : data->waypt_list) {
     int s1;
     auto* dt = (gpi_waypt_t*) wpt->extra_data;
 
@@ -1046,7 +1045,7 @@ GarminGPIFormat::write_header() const
 void
 GarminGPIFormat::enum_waypt_cb(const Waypoint* ref) const
 {
-  foreach (const Waypoint* cmp, wdata->waypt_list) {
+  for (const Waypoint* cmp : wdata->waypt_list) {
 
     /* sort out nearly equal waypoints */
     if ((compare_strings(cmp->shortname, ref->shortname) == 0) &&

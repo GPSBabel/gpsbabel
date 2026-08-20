@@ -134,7 +134,7 @@ void ResampleFilter::interpolate_rte(route_head* rte)
   // And add them back, with zero stuffed points interspersed.
   bool first = true;
   const Waypoint* prevwpt;
-  foreach (Waypoint* wpt, wptlist) {
+  for (Waypoint* wpt : wptlist) {
     if (first) {
       first = false;
     } else {
@@ -179,7 +179,7 @@ void ResampleFilter::interpolate_rte(route_head* rte)
 void ResampleFilter::decimate_rte(const route_head* rte)
 {
   int index = 0;
-  foreach (Waypoint* wpt, rte->waypoint_list) {
+  for (Waypoint* wpt : rte->waypoint_list) {
     if (index % decimate_count != 0) {
       wpt->wpt_flags.marked_for_deletion = 1;
     }

@@ -27,7 +27,6 @@
 #include <QString>              // for QString
 #include <QStringLiteral>       // for qMakeStringPrivate, QStringLiteral
 #include <QStringView>          // for QStringView
-#include <QtGlobal>             // for QForeachContainer, qMakeForeachContainer, foreach
 
 #include "defs.h"
 #include "formspec.h"           // for FormatSpecificDataList
@@ -272,7 +271,7 @@ computed_trkdata track_recompute(const route_head* trk)
   double tot_pwr = 0.0;
   computed_trkdata tdata;
 
-  foreach (Waypoint* thisw, trk->waypoint_list) {
+  for (Waypoint* thisw : trk->waypoint_list) {
 
     if (prev != nullptr) {
       /*
@@ -478,7 +477,7 @@ RouteList::del_marked_wpts(route_head* rte)
 void
 RouteList::common_disp_session(const session_t* se, route_hdr rh, route_trl rt, waypt_cb wc)
 {
-  foreach (const route_head* rhp, *this) {
+  for (const route_head* rhp : *this) {
     if (rhp->session == se) {
       if (rh) {
         (*rh)(rhp);

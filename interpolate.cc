@@ -68,7 +68,7 @@ void InterpolateFilter::process_rte(route_head* rte)
   double altitude1 = unknown_alt;
   gpsbabel::DateTime time1;
   bool first = true;
-  foreach (Waypoint* wpt, wptlist) {
+  for (Waypoint* wpt : wptlist) {
     if (first) {
       first = false;
     } else {

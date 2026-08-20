@@ -44,7 +44,7 @@
 #include <QStringList>          // for QStringList
 #include <QTime>                // for operator<, operator==, QTime
 #include <Qt>                   // for UTC, SkipEmptyParts
-#include <QtGlobal>             // for foreach, qPrintable
+#include <QtGlobal>             // for qPrintable
 
 #include "defs.h"
 #include "gbfile.h"             // for gbfprintf, gbfclose, gbfopen, gbfputs, gbfgetstr, gbfile
@@ -959,7 +959,7 @@ void IgcFormat::wr_track()
     }
     // Iterate through waypoints in both tracks simultaneously
     Interpolater interpolater;
-    foreach (const Waypoint* wpt, gnss_track->waypoint_list) {
+    for (const Waypoint* wpt : gnss_track->waypoint_list) {
       double pres_alt = interpolater.interpolate_alt(pres_track, wpt->GetCreationTime().addSecs(time_adj));
       wr_fix_record(wpt, pres_alt, wpt->altitude);
     }
@@ -967,13 +967,13 @@ void IgcFormat::wr_track()
     if (pres_track) {
       // Only the pressure altitude track was found so generate fix
       // records from it alone.
-      foreach (const Waypoint* wpt, pres_track->waypoint_list) {
+      for (const Waypoint* wpt : pres_track->waypoint_list) {
         wr_fix_record(wpt, wpt->altitude, unknown_alt);
       }
     } else if (gnss_track) {
       // Only the GNSS altitude track was found so generate fix
       // records from it alone.
-      foreach (const Waypoint* wpt, gnss_track->waypoint_list) {
+      for (const Waypoint* wpt : gnss_track->waypoint_list) {
         wr_fix_record(wpt, unknown_alt, wpt->altitude);
       }
     } else {

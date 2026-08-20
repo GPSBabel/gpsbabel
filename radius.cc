@@ -24,7 +24,7 @@
 #include <utility>          // for as_const
 
 #include <QString>          // for QString
-#include <QtGlobal>         // QAddConst<>::Type, foreach
+#include <QtGlobal>         // QAddConst<>::Type
 
 #include "defs.h"           // for Waypoint, del_marked_wpts, route_add_head, route_add_wpt, waypt_add, waypt_sort, waypt_swap, route_head, WaypointList, kMilesPerKilometer
 #include "grtcirc.h"         // for gcdist, radtomiles
@@ -34,7 +34,7 @@
 
 void RadiusFilter::process()
 {
-  foreach (Waypoint* waypointp, *global_waypoint_list) {
+  for (Waypoint* waypointp : *global_waypoint_list) {
     double dist = radtometers(gcdist(waypointp->position(),
                                     home_pos->position()));
 

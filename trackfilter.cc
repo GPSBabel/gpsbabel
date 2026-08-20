@@ -43,7 +43,7 @@ static constexpr bool TRACKF_DBG = false;
 #include <QTimeZone>                       // for QTimeZone
 #endif
 #include <Qt>                              // for UTC, CaseInsensitive
-#include <QtGlobal>                        // for foreach, qPrintable, QAddConst<>::Type, qint64
+#include <QtGlobal>                        // for qPrintable, QAddConst<>::Type, qint64
 
 #include "defs.h"
 #include "trackfilter.h"
@@ -202,7 +202,7 @@ void TrackFilter::trackfilter_fill_track_list_cb(const route_head* track) 	/* ca
 
   const Waypoint* prev = nullptr;
 
-  foreach (const Waypoint* wpt, track->waypoint_list) {
+  for (const Waypoint* wpt : track->waypoint_list) {
     if (!(opt_merge && opt_discard) && need_time && (!wpt->creation_time.isValid())) {
       gbFatal("init: Found track point at %f,%f without time!\n",
             wpt->latitude, wpt->longitude);
@@ -338,7 +338,7 @@ void TrackFilter::trackfilter_pack()
       WaypointList curr_wpts;
       track_swap_wpts(curr, curr_wpts);
       // And add them to the master
-      foreach (Waypoint* wpt, curr_wpts) {
+      for (Waypoint* wpt : curr_wpts) {
         wpt->wpt_flags.new_trkseg = 0;
         track_add_wpt(master, wpt);
       }
@@ -367,7 +367,7 @@ void TrackFilter::trackfilter_merge()
       WaypointList wpts;
       track_swap_wpts(track, wpts);
       // add them to the buff or delete them
-      foreach (Waypoint* wpt, wpts) {
+      for (Waypoint* wpt : wpts) {
         if (wpt->creation_time.isValid()) {
           // we will put the merged points in one track segment,
           // as it isn't clear how track segments in the original tracks
@@ -578,7 +578,7 @@ void TrackFilter::trackfilter_move()
   int timeless_points = 0;
 
   for (auto* track : std::as_const(track_list)) {
-    foreach (Waypoint* wpt, track->waypoint_list) {
+    for (Waypoint* wpt : track->waypoint_list) {
       if (wpt->creation_time.isValid()) {
         wpt->creation_time = wpt->creation_time.addMSecs(delta);
       } else {
@@ -608,7 +608,7 @@ void TrackFilter::trackfilter_synth()
 
   for (auto* track : std::as_const(track_list)) {
     bool first = true;
-    foreach (Waypoint* wpt, track->waypoint_list) {
+    for (Waypoint* wpt : track->waypoint_list) {
       if (opt_fix) {
         wpt->fix = fix;
         if (wpt->sat == 0) {
@@ -713,7 +713,7 @@ void TrackFilter::trackfilter_range()
   while (it != track_list.cend()) {
     route_head* track = *it;
 
-    foreach (Waypoint* wpt, track->waypoint_list) {
+    for (Waypoint* wpt : track->waypoint_list) {
       bool inside;
       if (wpt->creation_time.isValid()) {
         bool after_start = !start.isValid() || (wpt->GetCreationTime() >= start);
@@ -765,7 +765,7 @@ void TrackFilter::trackfilter_seg2trk()
       track_swap_wpts(src, src_wpts);
 
       // and add them back to the original or a new route_head.
-      foreach (Waypoint* wpt, src_wpts) {
+      for (Waypoint* wpt : src_wpts) {
         if (wpt->wpt_flags.new_trkseg && !first) {
 
           dest = new route_head;
@@ -807,7 +807,7 @@ void TrackFilter::trackfilter_trk2seg()
       track_swap_wpts(curr, curr_wpts);
       // and add them to the master
       bool first = true;
-      foreach (Waypoint* wpt, curr_wpts) {
+      for (Waypoint* wpt : curr_wpts) {
         track_add_wpt(master, wpt);
         if (first) {
           wpt->wpt_flags.new_trkseg = 1;
@@ -872,7 +872,7 @@ void TrackFilter::trackfilter_faketime()
   faketime_t faketime = trackfilter_faketime_check(opt_faketime);
 
   for (auto* track : std::as_const(track_list)) {
-    foreach (Waypoint* wpt, track->waypoint_list) {
+    for (Waypoint* wpt : track->waypoint_list) {
 
       if (!wpt->creation_time.isValid() || faketime.force) {
         wpt->creation_time = faketime.start;

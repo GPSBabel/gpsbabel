@@ -33,7 +33,7 @@
 #include <QStringLiteral>       // for qMakeStringPrivate, QStringLiteral
 #include <QStringView>          // for QStringView
 #include <QTime>                // for QTime
-#include <QtGlobal>             // for QForeachContainer, qMakeForeachContainer, foreach, qint64
+#include <QtGlobal>             // for qint64
 
 #include "defs.h"
 #include "formspec.h"           // for FormatSpecificDataList
@@ -690,7 +690,7 @@ void
 WaypointList::waypt_compute_bounds(bounds* bounds) const
 {
   waypt_init_bounds(bounds);
-  foreach (const Waypoint* waypointp, *this) {
+  for (const Waypoint* waypointp : *this) {
     waypt_add_to_bounds(bounds, waypointp);
   }
 }
@@ -698,7 +698,7 @@ WaypointList::waypt_compute_bounds(bounds* bounds) const
 Waypoint*
 WaypointList::find_waypt_by_name(const QString& name) const
 {
-  foreach (Waypoint* waypointp, *this) {
+  for (Waypoint* waypointp : *this) {
     if (waypointp->shortname == name) {
       return waypointp;
     }
@@ -722,7 +722,7 @@ WaypointList::copy(WaypointList** dst) const
     *dst = new WaypointList;
   }
 
-  foreach (const Waypoint* wpt_old, *this) {
+  for (const Waypoint* wpt_old : *this) {
     (*dst)->waypt_add(new Waypoint(*wpt_old));
   }
 }

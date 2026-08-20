@@ -25,7 +25,6 @@
 #include <utility>          // for as_const
 
 #include <QString>          // for QString
-#include <QtGlobal>         // for QForeachContainer, qMakeForeachContainer, foreach
 
 #include "defs.h"
 #include "bend.h"
@@ -88,7 +87,7 @@ void BendFilter::process_route(const route_head* route_orig, route_head* route_d
   const Waypoint* wpt_orig_prev = nullptr;
   const Waypoint* wpt_orig = nullptr;
 
-  foreach (const Waypoint* wpt_orig_next, route_orig->waypoint_list) {
+  for (const Waypoint* wpt_orig_next : route_orig->waypoint_list) {
 
     if (wpt_orig_prev == nullptr) {
       if (wpt_orig != nullptr) {

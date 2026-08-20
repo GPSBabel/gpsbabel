@@ -27,7 +27,7 @@
 
 #include <QByteArray>             // for QByteArray
 #include <QString>                // for QString
-#include <QtGlobal>               // for foreach, qPrintable, qint64
+#include <QtGlobal>               // for qPrintable, qint64
 
 #include "defs.h"
 #include "grtcirc.h"              // for RAD, gcdist, linedistprj, radtomi
@@ -49,7 +49,7 @@ void ArcDistanceFilter::arcdist_arc_disp_wpt_cb(const Waypoint* arcpt2)
   if (arcpt2 && arcpt2->latitude != BADVAL && arcpt2->longitude != BADVAL &&
       (ptsopt || (arcpt1 &&
                   (arcpt1->latitude != BADVAL && arcpt1->longitude != BADVAL)))) {
-    foreach (Waypoint* waypointp, *global_waypoint_list) {
+    for (Waypoint* waypointp : *global_waypoint_list) {
       extra_data* ed;
       if (waypointp->extra_data) {
         ed = (extra_data*) waypointp->extra_data;
@@ -152,7 +152,7 @@ void ArcDistanceFilter::process()
   }
 
   unsigned removed = 0;
-  foreach (Waypoint* wp, *global_waypoint_list) {
+  for (Waypoint* wp : *global_waypoint_list) {
     if (wp->extra_data) {
       auto* ed = (extra_data*) wp->extra_data;
       wp->extra_data = nullptr;

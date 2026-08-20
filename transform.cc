@@ -22,8 +22,6 @@
 
 #include <cctype>           // for toupper
 
-#include <QtGlobal>         // for foreach
-
 #include "defs.h"
 #include "transform.h"
 
@@ -42,7 +40,7 @@ void TransformFilter::transform_waypoints()
     track_add_head(rte);
     break;
   }
-  foreach (Waypoint* wpt, *global_waypoint_list) {
+  for (Waypoint* wpt : *global_waypoint_list) {
 
     wpt = new Waypoint(*wpt);
     if (timeless) {

@@ -37,7 +37,7 @@
 #include <QTextStream>             // for hex
 #include <QThread>                 // for QThread
 #include <QTime>                   // for QTime
-#include <QtGlobal>                // for qPrintable, foreach
+#include <QtGlobal>                // for qPrintable
 
 #include "defs.h"
 #include "nmea.h"
@@ -822,7 +822,7 @@ NmeaFormat::nmea_fix_timestamps(route_head* track)
 
     QDateTime prev = QDateTime(opt_tm, QTime(0, 0), QtUTC);
 
-    foreach (Waypoint* wpt, track->waypoint_list) {
+    for (Waypoint* wpt : track->waypoint_list) {
 
       wpt->creation_time.setDate(prev.date());
       if (prev > wpt->creation_time) {

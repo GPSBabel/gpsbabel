@@ -24,7 +24,6 @@
 #include <cstdio>                 // for sscanf
 
 #include <QString>                // for QString
-#include <QtGlobal>               // for foreach
 
 #include "defs.h"
 #include "src/core/textstream.h"  // for TextStream
@@ -251,7 +250,7 @@ void PolygonFilter::process()
               fileline);
     } else if (lat1 != BADVAL && lon1 != BADVAL &&
                lat2 != BADVAL && lon2 != BADVAL) {
-      foreach (Waypoint* waypointp, *global_waypoint_list) {
+      for (Waypoint* waypointp : *global_waypoint_list) {
         if (waypointp->extra_data) {
           ed = (extra_data*) waypointp->extra_data;
         } else {
@@ -295,7 +294,7 @@ void PolygonFilter::process()
   }
   stream.close();
 
-  foreach (Waypoint* wp, *global_waypoint_list) {
+  for (Waypoint* wp : *global_waypoint_list) {
     if (wp->extra_data) {
       ed = (extra_data*) wp->extra_data;
       wp->extra_data = nullptr;

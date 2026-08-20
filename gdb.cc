@@ -32,7 +32,7 @@
 #include <QString>                  // for QString, operator!=, operator==
 #include <QTime>                    // for QTime
 #include <Qt>                       // for CaseInsensitive
-#include <QtGlobal>                 // for Q_UNUSED, qPrintable, foreach
+#include <QtGlobal>                 // for qPrintable,
 
 #include <cmath>                    // for fabs
 #include <cstdio>                   // for SEEK_SET
@@ -1245,7 +1245,7 @@ GdbFormat::write_waypoint(
 #endif
 
     FWRITE_i32(wpt->urls.size());
-    foreach (UrlLink l, wpt->urls) {
+    for (UrlLink l : wpt->urls) {
       gdb_write_cstr(l.url_);
     }
   }
@@ -1273,7 +1273,7 @@ void
 GdbFormat::route_compute_bounds(const route_head* rte, bounds* bounds)
 {
   waypt_init_bounds(bounds);
-  foreach (Waypoint* wpt, rte->waypoint_list) {
+  for (Waypoint* wpt : rte->waypoint_list) {
     gdb_check_waypt(wpt);
     waypt_add_to_bounds(bounds, wpt);
   }
@@ -1428,7 +1428,7 @@ GdbFormat::write_track(const route_head* trk, const QString& trk_name)
 
   FWRITE_i32(points);	/* total number of waypoints in waypoint list */
 
-  foreach (const Waypoint* wpt, trk->waypoint_list) {
+  for (const Waypoint* wpt : trk->waypoint_list) {
 
     trkpt_ct++;	/* increase informational number of written route points */
 

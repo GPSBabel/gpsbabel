@@ -41,7 +41,7 @@
 #include <QVector>                     // for QVector
 #include <QXmlStreamAttributes>        // for QXmlStreamAttributes
 #include <Qt>                          // for ISODate
-#include <QtGlobal>                    // for foreach, qint64, qRound, qPrintable
+#include <QtGlobal>                    // for qint64, qRound, qPrintable
 
 #include "defs.h"
 #include "igc.h"                       // For igc_fsdata
@@ -277,7 +277,7 @@ void KmlFormat::trk_coord(const QString& args, const QXmlStreamAttributes* /*att
         gbFatal("attempt to interpolate TimeSpan with too few points.\n");
       }
       qint64 ms_per_waypoint = timespan_ms / (trk_head->rte_waypt_ct() - 1);
-      foreach (Waypoint* trackpoint, trk_head->waypoint_list) {
+      for (Waypoint* trackpoint : trk_head->waypoint_list) {
         trackpoint->SetCreationTime(wpt_timespan_begin);
         wpt_timespan_begin = wpt_timespan_begin.addMSecs(ms_per_waypoint);
       }
@@ -918,7 +918,7 @@ void KmlFormat::kml_output_tailer(const route_head* header)
   if (export_lines && !header->rte_waypt_empty()) {
     bool needs_multigeometry = false;
 
-    foreach (const Waypoint* tpt, header->waypoint_list) {
+    for (const Waypoint* tpt : header->waypoint_list) {
       int first_in_trk = tpt == header->waypoint_list.front();
       if (!first_in_trk && tpt->wpt_flags.new_trkseg) {
         needs_multigeometry = true;
@@ -954,7 +954,7 @@ void KmlFormat::kml_output_tailer(const route_head* header)
       writer->writeStartElement(QStringLiteral("MultiGeometry"));
     }
 
-    foreach (const Waypoint* tpt, header->waypoint_list) {
+    for (const Waypoint* tpt : header->waypoint_list) {
       int first_in_trk = tpt == header->waypoint_list.front();
       if (tpt->wpt_flags.new_trkseg) {
         if (!first_in_trk) {
@@ -1509,7 +1509,7 @@ void KmlFormat::kml_mt_simple_array(const route_head* header,
   if (global_opts.debug_level >= 3) {
     gbDebug("New KML SimpleArray: %s\n", gbLogCStr(name));
   }
-  foreach (const Waypoint* wpt, header->waypoint_list) {
+  for (const Waypoint* wpt : header->waypoint_list) {
     const auto* fs_igc = reinterpret_cast<igc_fsdata*>(wpt->fs.FsChainFind(kFsIGC));
     switch (member) {
     case wp_field::power:
@@ -1572,7 +1572,7 @@ void KmlFormat::kml_mt_simple_array(const route_head* header,
 bool KmlFormat::track_has_time(const route_head* header)
 {
   int points_with_time = 0;
-  foreach (const Waypoint* tpt, header->waypoint_list) {
+  for (const Waypoint* tpt : header->waypoint_list) {
     if (tpt->GetCreationTime().isValid()) {
       points_with_time++;
       if (points_with_time >= 2) {
@@ -1587,7 +1587,7 @@ bool KmlFormat::track_has_time(const route_head* header)
 void KmlFormat::write_as_linestring(const route_head* header)
 {
   kml_track_hdr(header);
-  foreach (const Waypoint* tpt, header->waypoint_list) {
+  for (const Waypoint* tpt : header->waypoint_list) {
     kml_track_disp(tpt);
   }
   kml_track_tlr(header);
@@ -1598,7 +1598,7 @@ void KmlFormat::kml_accumulate_track_traits(const route_head* rte)
 {
   track_trait_t track_traits;
 
-  foreach (const Waypoint* tpt, rte->waypoint_list) {
+  for (const Waypoint* tpt : rte->waypoint_list) {
     const auto* fs_igc = reinterpret_cast<igc_fsdata*>(tpt->fs.FsChainFind(kFsIGC));
 
     // Capture interesting traits to see if we need to do an ExtendedData
@@ -1686,7 +1686,7 @@ void KmlFormat::kml_mt_hdr(const route_head* header)
   writer->writeStartElement(QStringLiteral("gx:Track"));
   kml_output_positioning(false);
 
-  foreach (const Waypoint* tpt, header->waypoint_list) {
+  for (const Waypoint* tpt : header->waypoint_list) {
 
     if (tpt->GetCreationTime().isValid()) {
       QString time_string = tpt->CreationTimeXML();
@@ -1698,7 +1698,7 @@ void KmlFormat::kml_mt_hdr(const route_head* header)
   }
 
   // TODO: How to handle clamped, floating, extruded, etc.?
-  foreach (const Waypoint* tpt, header->waypoint_list) {
+  for (const Waypoint* tpt : header->waypoint_list) {
 
     if (kml_altitude_known(tpt)) {
       writer->writeTextElement(QStringLiteral("gx:coord"),
