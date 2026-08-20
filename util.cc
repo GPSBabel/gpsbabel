@@ -35,9 +35,7 @@
 #include <filesystem>
 #include <QDateTime>                    // for QDateTime
 #include <QList>                        // for QList
-#include <QRegularExpression>               // for QRegularExpression
-#include <QRegularExpressionMatch>          // for QRegularExpressionMatch
-#include <QRegularExpressionMatchIterator>  // for QRegularExpressionMatchIterator
+#include <regex>
 #include <QString>                      // for QString
 #include <QTextBoundaryFinder>          // for QTextBoundaryFinder, QTextBoundaryFinder::Grapheme
 #include <QTextCodec>                   // for QTextCodec
@@ -764,22 +762,21 @@ pretty_deg_format(double lat, double lon, char fmt, const char* sep, bool html)
 QString
 strip_nastyhtml(const QString& in)
 {
-  static const QRegularExpression htmlre("<html.*?>", QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption);
-  assert(htmlre.isValid());
-  static const QRegularExpression bodyre("<body.*?>", QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption);
-  assert(bodyre.isValid());
-  static const QRegularExpression stylere("<style.*?>.*?</style>", QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption);
-  assert(stylere.isValid());
-  QString out(in);
+  static const std::regex htmlre(R"(<html[\s\S]*?>)", std::regex::icase);
+  static const std::regex bodyre(R"(<body[\s\S]*?>)", std::regex::icase);
+  static const std::regex stylere(R"(<style[\s\S]*?>[\s\S]*?</style>)", std::regex::icase);
 
-  out.replace(bodyre, "");
-  out.replace("</body>", "", Qt::CaseInsensitive);
-  out.replace(htmlre, "");
-  out.replace("</html>", "", Qt::CaseInsensitive);
-  out.replace(stylere, "");
-  out.replace("<image", "<img", Qt::CaseInsensitive);
+  std::string out = in.toStdString();
+  out = std::regex_replace(out, bodyre, "");
+  out = std::regex_replace(out, htmlre, "");
+  out = std::regex_replace(out, stylere, "");
 
-  return out;
+  QString qout = QString::fromStdString(out);
+  qout.replace("</body>", "", Qt::CaseInsensitive);
+  qout.replace("</html>", "", Qt::CaseInsensitive);
+  qout.replace("<image", "<img", Qt::CaseInsensitive);
+
+  return qout;
 }
 
 /*
@@ -798,21 +795,18 @@ QString strip_html(const QString& utfstring)
   doc.setHtml(utfstring);
   return doc.toPlainText().simplified();
 #else
-  static const QRegularExpression re("(?:<(?<tag>[^ >]*).*?>)|(?:&(?<entity>.*?);)|(?<other>[^<&]+)|(?<fragment>.+)",
-                                     QRegularExpression::DotMatchesEverythingOption);
-  assert(re.isValid());
-  static const QRegularExpression newlinespace_re(R"(\s*\n\s*)");
-  assert(newlinespace_re.isValid());
+  static const std::regex re(R"((?:<([^ >]*)(?:[\s\S]*?)>)|(?:&([\s\S]*?);)|([^<&]+)|([\s\S]+))");
+  static const std::regex newlinespace_re(R"(\s*\n\s*)");
   QString out;
-
-  QRegularExpressionMatchIterator it = re.globalMatch(utfstring);
-  while (it.hasNext()) {
-    auto match = it.next();
-    //qDebug() << match.capturedTexts();
-    // TODO: Qt >= 6.3 use match.hasCaptured(...) instead of !match.captured(...).isNull()
-    if (!match.captured(u"tag").isNull()) {
-      QString tag = match.captured(u"tag");
-      //qDebug() << "tag match:" << tag;
+  std::string s_utf = utfstring.toStdString();
+  
+  std::sregex_iterator it(s_utf.begin(), s_utf.end(), re);
+  std::sregex_iterator end;
+  while (it != end) {
+    auto match = *it;
+    ++it;
+    if (match.length(1) > 0) {
+      QString tag = QString::fromStdString(match[1].str());
       if ((tag.compare("p", Qt::CaseInsensitive) == 0) ||
           (tag.compare("br", Qt::CaseInsensitive) == 0) ||
           (tag.compare("/tr", Qt::CaseInsensitive) == 0)) {
@@ -821,31 +815,20 @@ QString strip_html(const QString& utfstring)
         out.append(' ');
       } else if (tag.startsWith("img", Qt::CaseInsensitive)) {
         out.append("[IMG]");
-      } // else eat the tag
-    } else if (!match.captured(u"entity").isNull()) {
-      QString entity = match.captured(u"entity");
-      //qDebug() << "entity match:" << entity;
-      if (entity == "amp") {
-        out.append('&');
-      } else if (entity == "lt") {
-        out.append('<');
-      } else if (entity == "gt") {
-        out.append('>');
-      } else if (entity == "quot") {
-        out.append('"');
-      } else if (entity == "nbsp") {
-        out.append(' ');
-      } else if (entity == "deg") {
-        out.append("deg");
-      } // else eat the entity
-    } else if (!match.captured(u"other").isNull()) {
-      //qDebug() << "other match:" << match.capturedTexts();
-      out.append(match.captured(u"other").replace(newlinespace_re, " "));
-    //} else {
-    //  qDebug() << "unexpected fragment:" << match.capturedTexts();
+      }
+    } else if (match.length(2) > 0) {
+      QString entity = QString::fromStdString(match[2].str());
+      if (entity == "amp") out.append('&');
+      else if (entity == "lt") out.append('<');
+      else if (entity == "gt") out.append('>');
+      else if (entity == "quot") out.append('"');
+      else if (entity == "nbsp") out.append(' ');
+      else if (entity == "deg") out.append("deg");
+    } else if (match.length(3) > 0) {
+      std::string other = std::regex_replace(match[3].str(), newlinespace_re, " ");
+      out.append(QString::fromStdString(other));
     }
   }
-
   return out;
 #endif
 }
