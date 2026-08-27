@@ -31,6 +31,10 @@ class XmlStreamWriter : public QXmlStreamWriter
 {
 public:
   using QXmlStreamWriter::QXmlStreamWriter;
+  using QXmlStreamWriter::writeAttribute;
+  using QXmlStreamWriter::writeCDATA;
+  using QXmlStreamWriter::writeCharacters;
+  using QXmlStreamWriter::writeTextElement;
 
   /* Member Functions */
 
@@ -43,6 +47,28 @@ public:
   void stackTextElement(const QString& name, const QString& text);
 
   void writeOptionalTextElement(const QString& qualifiedName, const QString& text);
+  void writeOptionalTextElement(const QString& qualifiedName, std::string_view text)
+  {
+    if (!text.empty()) {
+      writeOptionalTextElement(qualifiedName, QString::fromUtf8(text.data(), text.size()));
+    }
+  }
+  void writeTextElement(const QString& qualifiedName, std::string_view text)
+  {
+    QXmlStreamWriter::writeTextElement(qualifiedName, QString::fromUtf8(text.data(), text.size()));
+  }
+  void writeAttribute(const QString& qualifiedName, std::string_view value)
+  {
+    QXmlStreamWriter::writeAttribute(qualifiedName, QString::fromUtf8(value.data(), value.size()));
+  }
+  void writeCDATA(std::string_view text)
+  {
+    QXmlStreamWriter::writeCDATA(QString::fromUtf8(text.data(), text.size()));
+  }
+  void writeCharacters(std::string_view text)
+  {
+    QXmlStreamWriter::writeCharacters(QString::fromUtf8(text.data(), text.size()));
+  }
 
 private:
   /* Types */

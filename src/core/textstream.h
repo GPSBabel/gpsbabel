@@ -43,5 +43,10 @@ private:
   gpsbabel::CodecDevice* device_{nullptr};
 };
 
+inline QTextStream& operator<<(QTextStream& s, const gb::string& str)
+{
+  return s << QString::fromUtf8(str.data(), str.size());
+}
+
 } // namespace gpsbabel
 #endif // SRC_CORE_TEXTSTREAM_INCLUDED_H_
