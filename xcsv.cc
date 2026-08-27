@@ -40,7 +40,6 @@
 #include <QDate>                   // for QDate
 #include <QDateTime>               // for QDateTime
 #include <QDebug>                  // for QDebug
-#include <QHash>                   // for QHash
 #include <QIODevice>               // for QIODevice, operator|, QIODevice::ReadOnly, QIODevice::Text, QIODevice::WriteOnly
 #include <QList>                   // for QList
 #include <QString>                 // for QString, operator+, operator==
@@ -64,7 +63,7 @@
 #include "strptime.h"              // for strptime
 
 
-const QHash<QString, XcsvStyle::xcsv_token> XcsvStyle::xcsv_tokens {
+const std::unordered_map<gb::string, XcsvStyle::xcsv_token> XcsvStyle::xcsv_tokens {
   { "ALT_FEET", XT_ALT_FEET },
   { "ALT_METERS", XT_ALT_METERS },
   { "ANYNAME", XT_ANYNAME },
@@ -154,7 +153,7 @@ const QHash<QString, XcsvStyle::xcsv_token> XcsvStyle::xcsv_tokens {
 };
 
 /* a table of config file constants mapped to chars */
-const QHash<QString, QString> XcsvStyle::xcsv_char_table {
+const std::unordered_map<gb::string, gb::string> XcsvStyle::xcsv_char_table {
   { "COMMA",		"," 	},
   { "COMMASPACE",		", " 	},
   { "SINGLEQUOTE",	"'"	},
@@ -176,7 +175,8 @@ QString
 XcsvStyle::xcsv_get_char_from_constant_table(const QString& key)
 {
   // No substitution found? Just return original.
-  return xcsv_char_table.value(key, key);
+  auto it = xcsv_char_table.find(key.toStdString());
+  return (it != xcsv_char_table.end()) ? it->second.c_str() : key;
 }
 
 // Remove outer quotes.
@@ -218,7 +218,9 @@ XcsvStyle::xcsv_ifield_add(XcsvStyle* style, const QString& qkey, const QString&
   QByteArray val = qval.toUtf8();
   QByteArray pfc = qpfc.toUtf8();
 
-  field_map fmp(key, val, pfc, xcsv_tokens.value(qkey, XT_unused));
+  auto tok_it = xcsv_tokens.find(qkey.toStdString());
+  auto tok = (tok_it != xcsv_tokens.end()) ? tok_it->second : XT_unused;
+  field_map fmp(key, val, pfc, tok);
   validate_fieldmap(fmp, false);
 
   style->ifields.append(fmp);
@@ -235,7 +237,9 @@ XcsvStyle::xcsv_ofield_add(XcsvStyle* style, const QString& qkey, const QString&
   QByteArray val = qval.toUtf8();
   QByteArray pfc = qpfc.toUtf8();
 
-  field_map fmp(key, val, pfc, xcsv_tokens.value(qkey, XT_unused), options);
+  auto tok_it = xcsv_tokens.find(qkey.toStdString());
+  auto tok = (tok_it != xcsv_tokens.end()) ? tok_it->second : XT_unused;
+  field_map fmp(key, val, pfc, tok, options);
   validate_fieldmap(fmp, true);
 
   style->ofields.append(fmp);

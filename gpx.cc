@@ -32,7 +32,6 @@
 #include <QByteArray>                       // for QByteArray
 #include <QDate>                            // for QDate
 #include <QDateTime>                        // for QDateTime
-#include <QHash>                            // for QHash
 #include <QIODevice>                        // for QIODevice, operator|, QIODevice::ReadOnly, QIODevice::Text, QIODevice::WriteOnly
 #include <QLatin1Char>                      // for QLatin1Char
 #include <QLatin1String>                    // for QLatin1String
@@ -130,7 +129,8 @@ GpxFormat::tag_mapping
 GpxFormat::get_tag(const QString& t) const
 {
   // returns default constructed value if key not found.
-  return hash.value(t);
+  auto it = hash.find(t.toStdString());
+  return (it != hash.end()) ? it->second : tag_mapping{};
 }
 
 void
@@ -1103,7 +1103,7 @@ GpxFormat::qualifiedName() const
    * file.  So we map from the namespaceUris to the prefixes used in our
    * hash table.
    */
-  static const QHash<QString, QString> tag_ns_prefixes = {
+  static const std::unordered_map<gb::string, gb::string> tag_ns_prefixes = {
     {"http://www.garmin.com/xmlschemas/GpxExtensions/v3", "gpxx"},
     {"http://www.garmin.com/xmlschemas/TrackPointExtension/v1", "gpxtpx"},
     {"http://www.groundspeak.com/cache/1/0", "groundspeak"},
@@ -1111,8 +1111,10 @@ GpxFormat::qualifiedName() const
     {"http://humminbird.com", "h"}
   };
 
-  if (auto uri = reader->namespaceUri().toString(); tag_ns_prefixes.contains(uri)) {
-    return QStringLiteral("%1:%2").arg(tag_ns_prefixes.value(uri)).arg(reader->name());
+  auto uri = reader->namespaceUri().toString();
+  auto it = tag_ns_prefixes.find(uri.toStdString());
+  if (it != tag_ns_prefixes.end()) {
+    return QStringLiteral("%1:%2").arg(it->second.c_str()).arg(reader->name());
   } else {
     return reader->qualifiedName().toString();
   }

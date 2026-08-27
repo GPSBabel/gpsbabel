@@ -29,13 +29,14 @@
 #define IGC_H_INCLUDED_
 
 #include <optional>             // for optional
+#include <string_view>
+#include <unordered_map>
 
 #include <QByteArray>           // for QByteArray
 #include <QDateTime>            // for QDateTime
 #include <QList>                // for QList<>::const_iterator
 #include <QString>              // for QString, operator+, QStringLiteral
 #include <QVector>              // for QVector
-#include <QHash>                // for QHash
 
 #include "defs.h"
 #include "format.h"             // for Format
@@ -151,7 +152,7 @@ private:
   OptionBool opt_acz;
   OptionBool opt_gfo;
 
-  const QHash<igc_ext_type_t, OptionBool*> ext_option_map = {
+  const std::unordered_map<igc_ext_type_t, OptionBool*> ext_option_map = {
     {igc_ext_type_t::ext_rec_enl, &opt_enl},
     {igc_ext_type_t::ext_rec_tas, &opt_tas},
     {igc_ext_type_t::ext_rec_vat, &opt_vat},
@@ -164,7 +165,7 @@ private:
     {igc_ext_type_t::ext_rec_acz, &opt_acz},
   };
 
-  const QHash<QString, igc_ext_type_t> igc_extension_map{
+  const std::unordered_map<gb::string, igc_ext_type_t> igc_extension_map{
     {"ENL", igc_ext_type_t::ext_rec_enl},
     {"TAS", igc_ext_type_t::ext_rec_tas},
     {"VAT", igc_ext_type_t::ext_rec_vat},
@@ -178,14 +179,14 @@ private:
   };
 
   // Will return zero if no match
-  igc_ext_type_t get_ext_type(const QString& type) const
+  igc_ext_type_t get_ext_type(std::string_view type, const igc_ext_type_t& default_value = igc_ext_type_t::ext_rec_unknown) const
   {
-    return igc_extension_map.value(type, igc_ext_type_t::ext_rec_unknown);
+    auto it = igc_extension_map.find(type);
+    return (it != igc_extension_map.end()) ? it->second : default_value;
   }
-  // Overload to specify default value as second argument
-  igc_ext_type_t get_ext_type(const QString& type, const igc_ext_type_t& default_value) const
+  igc_ext_type_t get_ext_type(const QString& type, const igc_ext_type_t& default_value = igc_ext_type_t::ext_rec_unknown) const
   {
-    return igc_extension_map.value(type, default_value);
+    return get_ext_type(type.toStdString(), default_value);
   }
 
   /*

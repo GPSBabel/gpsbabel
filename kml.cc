@@ -32,7 +32,6 @@
 #include <QDate>                       // for QDate
 #include <QDateTime>                   // for QDateTime
 #include <QFile>                       // for QFile
-#include <QHash>                       // for QHash
 #include <QIODevice>                   // for operator|, QIODevice, QIODevice::Text, QIODevice::WriteOnly
 #include <QList>                       // for QList
 #include <QString>                     // for QString, QStringLiteral, operator+, operator!=
@@ -1667,7 +1666,7 @@ void KmlFormat::kml_accumulate_track_traits(const route_head* rte)
   // When doing real time positioning we may already have been here.
   // If so, replace the previous value corresponding to the key.
   // If not, insert a new key value pair.
-  kml_track_traits_hash.insert(rte, track_traits);
+  kml_track_traits_hash[rte] = track_traits;
   kml_track_traits |= track_traits;
 }
 
@@ -1715,7 +1714,8 @@ void KmlFormat::kml_mt_hdr(const route_head* header)
   }
 
 
-  auto track_traits = kml_track_traits_hash.value(header);
+  auto it = kml_track_traits_hash.find(header);
+  auto track_traits = (it != kml_track_traits_hash.end()) ? it->second : track_trait_t{};
   if (track_traits.any()) {
     writer->writeStartElement(QStringLiteral("ExtendedData"));
     writer->writeStartElement(QStringLiteral("SchemaData"));

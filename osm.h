@@ -22,13 +22,15 @@
 #ifndef OSM_H_INCLUDED_
 #define OSM_H_INCLUDED_
 
-#include <QHash>                       // for QHash
-#include <QList>                       // for QList
+#include <unordered_map>
 #include <utility>                     // for std::pair
+
+#include <QList>                       // for QList
 #include <QString>                     // for QString
 #include <QStringList>                 // for QStringList
 #include <QVector>                     // for QVector
 #include <QXmlStreamAttributes>        // for QXmlStreamAttributes
+#include <QtGlobal>                    // for qHashMulti
 
 #include "defs.h"
 #include "format.h"                    // for Format
@@ -121,11 +123,17 @@ private:
     { "created_by", &created_by, "Use this value as custom created_by value","GPSBabel", ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
   };
 
-  QHash<QString, const Waypoint*> waypoints;
+  struct PairIntQStringHash {
+    size_t operator()(const std::pair<int, QString>& p) const noexcept {
+      return qHashMulti(0, p.first, p.second);
+    }
+  };
 
-  QHash<QString, int> keys;
-  QHash<std::pair<int, QString>, const osm_icon_mapping_t*> values;
-  QHash<QString, const osm_icon_mapping_t*> icons;
+  std::unordered_map<QString, const Waypoint*> waypoints;
+
+  std::unordered_map<QString, int> keys;
+  std::unordered_map<std::pair<int, QString>, const osm_icon_mapping_t*, PairIntQStringHash> values;
+  std::unordered_map<QString, const osm_icon_mapping_t*> icons;
 
   gpsbabel::File* ofile{nullptr};
   gpsbabel::XmlStreamWriter* fout{nullptr};

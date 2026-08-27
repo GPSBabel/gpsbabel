@@ -74,7 +74,7 @@ void MakeShort::mkshort_add_to_list(QByteArray& name, bool is_utf8)
     }
   }
 
-  namelist_.insert(name, 0);
+  namelist_[name] = 0;
 }
 
 /*

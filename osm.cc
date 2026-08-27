@@ -370,19 +370,20 @@ OsmFormat::osm_features_init()
 {
   /* the first of osm_features is a place holder */
   for (int i = 1; i < osm_features.size(); ++i) {
-    keys.insert(osm_features[i], i);
+    keys[osm_features[i]] = i;
   }
 
   for (const auto& mapping : osm_icon_mappings) {
     std::pair<int, QString> key(mapping.key, mapping.value);
-    values.insert(key, &mapping);
+    values[key] = &mapping;
   }
 }
 
 int
 OsmFormat::osm_feature_ikey(const QString& key) const
 {
-  return keys.value(key, -1);
+  auto it = keys.find(key);
+  return (it != keys.end()) ? it->second : -1;
 }
 
 QString
@@ -391,8 +392,9 @@ OsmFormat::osm_feature_symbol(const int ikey, const QString& value) const
   std::pair<int, QString> key(ikey, value);
 
   QString result;
-  if (values.contains(key)) {
-    result = values.value(key)->icon;
+  auto it = values.find(key);
+  if (it != values.end()) {
+    result = it->second->icon;
   } else {
     result = QStringLiteral("%1:%2").arg(osm_features[ikey], value);
   }
@@ -426,10 +428,10 @@ OsmFormat::osm_node(const QString& /*unused*/, const QXmlStreamAttributes* attrv
   if (attrv->hasAttribute("id")) {
     QString atstr = attrv->value("id").toString();
     wpt->description =  "osm-id " + atstr;
-    if (waypoints.contains(atstr)) {
+    if (waypoints.find(atstr) != waypoints.end()) {
       gbWarning("Duplicate osm-id %s!\n", gbLogCStr(atstr));
     } else {
-      waypoints.insert(atstr, wpt);
+      waypoints[atstr] = wpt;
       wpt->wpt_flags.fmt_use = 1;
     }
   }
@@ -519,8 +521,9 @@ OsmFormat::osm_way_nd(const QString& /*unused*/, const QXmlStreamAttributes* att
   if (attrv->hasAttribute("ref")) {
     QString atstr = attrv->value("ref").toString();
 
-    if (waypoints.contains(atstr)) {
-      const Waypoint* ctmp = waypoints.value(atstr);
+    auto it = waypoints.find(atstr);
+    if (it != waypoints.end()) {
+      const Waypoint* ctmp = it->second;
       auto* tmp = new Waypoint(*ctmp);
       route_add_wpt(rte, tmp);
     } else {
@@ -604,7 +607,7 @@ OsmFormat::rd_init(const QString& fname)
   rte = nullptr;
 
   waypoints.clear();
-  if (keys.isEmpty()) {
+  if (keys.empty()) {
     osm_features_init();
   }
 
@@ -634,12 +637,12 @@ OsmFormat::rd_deinit()
 void
 OsmFormat::osm_init_icons()
 {
-  if (!icons.isEmpty()) {
+  if (!icons.empty()) {
     return;
   }
 
   for (const auto& mapping : osm_icon_mappings) {
-    icons.insert(mapping.icon, &mapping);
+    icons[mapping.icon] = &mapping;
   }
 }
 
@@ -656,8 +659,9 @@ OsmFormat::osm_write_tag(const QString& key, const QString& value) const
 void
 OsmFormat::osm_disp_feature(const Waypoint* waypoint) const
 {
-  if (icons.contains(waypoint->icon_descr)) {
-    const osm_icon_mapping_t* map = icons.value(waypoint->icon_descr);
+  auto it = icons.find(waypoint->icon_descr);
+  if (it != icons.end()) {
+    const osm_icon_mapping_t* map = it->second;
     osm_write_tag(osm_features[map->key], map->value);
   }
 }
@@ -698,11 +702,11 @@ OsmFormat::osm_waypt_disp(const Waypoint* waypoint)
 {
   QString name = osm_name_from_wpt(waypoint);
 
-  if (waypoints.contains(name)) {
+  if (waypoints.find(name) != waypoints.end()) {
     return;
   }
 
-  waypoints.insert(name, waypoint);
+  waypoints[name] = waypoint;
 
   auto* id = new int;
   *id = --node_id;
@@ -796,8 +800,9 @@ OsmFormat::osm_rtept_disp(const Waypoint* wpt_ref) const
     return;
   }
 
-  if (waypoints.contains(name)) {
-    const Waypoint* waypoint = waypoints.value(name);
+  auto it = waypoints.find(name);
+  if (it != waypoints.end()) {
+    const Waypoint* waypoint = it->second;
     auto* id = static_cast<int*>(waypoint->extra_data);
     fout->writeEmptyElement(QStringLiteral("nd"));
     fout->writeAttribute(QStringLiteral("ref"), QString::number(*id));

@@ -68,33 +68,18 @@ constexpr unsigned int GDB_DEBUG = 0x00;
 #define DBG(a, b)		if ((GDB_DEBUG & (a)) && (b))
 
 
-inline bool operator==(const GdbFormat::WptNameKey& lhs, const GdbFormat::WptNameKey& rhs) noexcept
-{
-  return lhs.shortname.compare(rhs.shortname, Qt::CaseInsensitive) == 0;
-}
-
-inline bool operator==(const GdbFormat::WptNamePosnKey& lhs, const GdbFormat::WptNamePosnKey& rhs) noexcept
-{
-  return
-    (lhs.shortname.compare(rhs.shortname, Qt::CaseInsensitive) == 0) &&
-    lhs.lat == rhs.lat &&
-    lhs.lon == rhs.lon;
-}
-
 void
 GdbFormat::gdb_flush_waypt_queue(WptNamePosnHash& Q)
 {
-
-  for (auto it = Q.cbegin(), end = Q.cend(); it != end; ++it) {
-    const Waypoint* wpt = it.value();
-    if (wpt->extra_data) {
+  for (auto& [key, wpt] : Q) {
+    if (wpt && wpt->extra_data) {
       // wpt->extra_data may be holding a pointer to a QString, courtesy
       // the grossness at the end of write_waypoint_cb().
       delete static_cast<QString*>(wpt->extra_data);
     }
     delete wpt;
   }
-  Q = WptNamePosnHash();
+  Q.clear();
 }
 
 void
@@ -194,17 +179,18 @@ GdbFormat::gdb_fread_strlist() const
 
 Waypoint* GdbFormat::gdb_find_wayptq(const WptNameHash& Q, const Waypoint* wpt)
 {
-  if (Q.contains(wpt->shortname)) {
-    return Q.value(wpt->shortname);
+  auto it = Q.find(WptNameKey(wpt->shortname));
+  if (it != Q.end()) {
+    return it->second;
   }
   return nullptr;
 }
 
 Waypoint* GdbFormat::gdb_find_wayptq(const WptNamePosnHash& Q, const Waypoint* wpt)
 {
-  auto key = WptNamePosnKey(wpt->shortname, wpt->latitude, wpt->longitude);
-  if (Q.contains(key)) {
-    return Q.value(key);
+  auto it = Q.find(WptNamePosnKey(wpt->shortname, wpt->latitude, wpt->longitude));
+  if (it != Q.end()) {
+    return it->second;
   }
   return nullptr;
 }
@@ -957,9 +943,9 @@ GdbFormat::rd_deinit()
 {
   disp_summary(fin);
   gdb_flush_waypt_queue(waypt_nameposn_in_hash);
-  waypt_name_in_hash = WptNameHash(); /* values already flushed */
+  waypt_name_in_hash.clear(); /* values already flushed */
   gdb_flush_waypt_queue(waypt_nameposn_in_hidden_hash);
-  waypt_name_in_hidden_hash = WptNameHash(); /* values already flushed */
+  waypt_name_in_hidden_hash.clear(); /* values already flushed */
   gbfclose(ftmp);
   gbfclose(fin);
 }
@@ -1001,11 +987,11 @@ GdbFormat::read()
       if (!gdb_hide_wpt || (wpt_class == 0)) {
         waypt_add(wpt);
         auto* dupe = new Waypoint(*wpt);
-        waypt_nameposn_in_hash.insert(WptNamePosnKey(wpt->shortname, wpt->latitude, wpt->longitude), dupe);
-        waypt_name_in_hash.insert(wpt->shortname, dupe);
+        waypt_nameposn_in_hash[WptNamePosnKey(wpt->shortname, wpt->latitude, wpt->longitude)] = dupe;
+        waypt_name_in_hash[wpt->shortname] = dupe;
       } else {
-        waypt_nameposn_in_hidden_hash.insert(WptNamePosnKey(wpt->shortname, wpt->latitude, wpt->longitude), wpt);
-        waypt_name_in_hidden_hash.insert(wpt->shortname, wpt);
+        waypt_nameposn_in_hidden_hash[WptNamePosnKey(wpt->shortname, wpt->latitude, wpt->longitude)] = wpt;
+        waypt_name_in_hidden_hash[wpt->shortname] = wpt;
       }
       break;
     case 'R':
@@ -1507,7 +1493,7 @@ GdbFormat::write_waypoint_cb(const Waypoint* refpt)
     auto* wpt = new Waypoint(*refpt);
 
     gdb_check_waypt(wpt);
-    waypt_nameposn_out_hash.insert(WptNamePosnKey(wpt->shortname, wpt->latitude, wpt->longitude), wpt);
+    waypt_nameposn_out_hash[WptNamePosnKey(wpt->shortname, wpt->latitude, wpt->longitude)] = wpt;
 
     gbfile* fsave = fout;
     fout = ftmp;

@@ -58,9 +58,9 @@
 
 #include <cassert>
 #include <iterator>             // for prev
+#include <unordered_map>
 
 #include <QDateTime>            // for QDateTime
-#include <QHash>                // for QHash
 #include <QMap>                 // for QMap
 
 #include "defs.h"
@@ -152,7 +152,7 @@ void SimplifyRouteFilter::routesimple_head(const route_head* rte)
   neighborhood nb;
   trackerror te;
   QMap<trackerror, neighborhood> errormap;
-  QHash<Waypoint*, trackerror> wpthash;
+  std::unordered_map<Waypoint*, trackerror> wpthash;
   for (auto* wpt : rte->waypoint_list) {
     wpt->extra_data = nullptr;
 
@@ -172,7 +172,7 @@ void SimplifyRouteFilter::routesimple_head(const route_head* rte)
       te.wptpos = pos;
 
       errormap.insert(te, nb);
-      wpthash.insert(pwpt, te);
+      wpthash[pwpt] = te;
     }
 
     ppwpt = pwpt;
@@ -187,7 +187,7 @@ void SimplifyRouteFilter::routesimple_head(const route_head* rte)
   te.wptpos = pos;
 
   errormap.insert(te, nb);
-  wpthash.insert(pwpt, te);
+  wpthash[pwpt] = te;
 
   assert(!errormap.isEmpty());
   double totalerror = errormap.lastKey().dist;
@@ -207,25 +207,25 @@ void SimplifyRouteFilter::routesimple_head(const route_head* rte)
     /* recompute neighbors of point marked for deletion. */
     if (goner.prev != nullptr) {
       assert(wpthash.contains(goner.prev));
-      trackerror terr = wpthash.value(goner.prev);
+      trackerror terr = wpthash.at(goner.prev);
       assert(errormap.contains(terr));
       neighborhood nbh = errormap.value(terr);
       nbh.next = goner.next;
       errormap.remove(terr);
       terr.dist = compute_track_error(nbh);
       errormap.insert(terr, nbh);
-      wpthash.insert(goner.prev, terr);
+      wpthash[goner.prev] = terr;
     }
     if (goner.next != nullptr) {
       assert(wpthash.contains(goner.next));
-      trackerror terr = wpthash.value(goner.next);
+      trackerror terr = wpthash.at(goner.next);
       assert(errormap.contains(terr));
       neighborhood nbh = errormap.value(terr);
       nbh.prev = goner.prev;
       errormap.remove(terr);
       terr.dist = compute_track_error(nbh);
       errormap.insert(terr, nbh);
-      wpthash.insert(goner.next, terr);
+      wpthash[goner.next] = terr;
     }
 
     /* compute impact of deleting next point */

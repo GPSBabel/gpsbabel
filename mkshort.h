@@ -22,8 +22,9 @@
 #ifndef MKSHORT_H_INCLUDED_
 #define MKSHORT_H_INCLUDED_
 
+#include <unordered_map>
+
 #include <QByteArray>  // for QByteArray
-#include <QHash>       // for QHash, QHash<>::iterator, qHash, QHash<>::size_type
 #include <QString>     // for QString
 #include <QVector>     // for QVector
 #include <Qt>          // for CaseInsensitive
@@ -53,26 +54,31 @@ private:
 
   /* Types */
 
-  class ShortNameKey;
-  using ShortNameHash = QHash<ShortNameKey, int>;
   class ShortNameKey
   {
   public:
     ShortNameKey(const QByteArray& name) : shortname(name) {} /* converting constructor */
 
-    friend size_t qHash(const ShortNameKey& key, size_t seed = 0) noexcept
-    {
-      // We hash all strings as upper case.
-      return qHash(key.shortname.toUpper(), seed);
-    }
     bool operator==(const ShortNameKey& other) const
     {
       return shortname.compare(other.shortname, Qt::CaseInsensitive) == 0;
     }
 
+    [[nodiscard]] const QByteArray& get() const { return shortname; }
+
   private:
     QByteArray shortname;
   };
+
+  struct ShortNameKeyHash
+  {
+    size_t operator()(const ShortNameKey& key) const noexcept
+    {
+      return qHash(key.get().toUpper());
+    }
+  };
+
+  using ShortNameHash = std::unordered_map<ShortNameKey, int, ShortNameKeyHash>;
 
   struct replacement_t {
     QByteArray orig;

@@ -26,11 +26,13 @@
 #ifndef GDB_H_INCLUDED_
 #define GDB_H_INCLUDED_
 
+#include <unordered_map>
+
 #include <QList>            // for QList
-#include <QHash>            // for QHash<>::const_iterator, QHash<>::key_iterator, qHash, qHashMulti, QHash
 #include <QString>          // for QString
 #include <QStringView>      // for QStringView
 #include <QVector>          // for QVector
+#include <QtGlobal>         // for qHash, qHashMulti
 
 #include "defs.h"           // for arglist_t, Waypoint, route_head, ARGTYPE_BOOL, ARGTYPE_INT, ARG_NOMINMAX, bounds, FF_CAP_RW_ALL, ff_cap, ff_type, ff_type_file
 #include "format.h"         // for Format
@@ -68,16 +70,15 @@ public:
 
   /* Types */
 
-  // see  https://www.kdab.com/how-to-declare-a-qhash-overload/
-  class WptNamePosnKey;
-  using WptNamePosnHash = QHash<WptNamePosnKey, Waypoint*>;
   class WptNamePosnKey {
   public:
     WptNamePosnKey(const QString& name, double lt, double ln) : shortname(name), lat(lt), lon(ln) {}
 
-    friend size_t qHash(const WptNamePosnKey &c, size_t seed = 0) noexcept
+    bool operator==(const WptNamePosnKey& rhs) const noexcept
     {
-      return qHashMulti(seed, c.shortname.toUpper(), c.lat, c.lon);
+      return (shortname.compare(rhs.shortname, Qt::CaseInsensitive) == 0) &&
+             lat == rhs.lat &&
+             lon == rhs.lon;
     }
 
     QString shortname;
@@ -85,19 +86,35 @@ public:
     double lon{};
   };
 
-  class WptNameKey;
-  using WptNameHash = QHash<WptNameKey, Waypoint*>;
+  struct WptNamePosnKeyHash {
+    size_t operator()(const WptNamePosnKey& c) const noexcept
+    {
+      return qHashMulti(0, c.shortname.toUpper(), c.lat, c.lon);
+    }
+  };
+
+  using WptNamePosnHash = std::unordered_map<WptNamePosnKey, Waypoint*, WptNamePosnKeyHash>;
+
   class WptNameKey {
   public:
     WptNameKey(const QString& name) : shortname(name) {} /* converting constructor */
 
-    friend size_t qHash(const WptNameKey &c, size_t seed = 0) noexcept
+    bool operator==(const WptNameKey& rhs) const noexcept
     {
-      return qHash(c.shortname.toUpper(), seed);
+      return shortname.compare(rhs.shortname, Qt::CaseInsensitive) == 0;
     }
 
     QString shortname;
   };
+
+  struct WptNameKeyHash {
+    size_t operator()(const WptNameKey& c) const noexcept
+    {
+      return qHash(c.shortname.toUpper(), 0);
+    }
+  };
+
+  using WptNameHash = std::unordered_map<WptNameKey, Waypoint*, WptNameKeyHash>;
 
 private:
   /* Constants */

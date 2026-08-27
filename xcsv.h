@@ -23,12 +23,12 @@
 
 #include <ctime>
 #include <optional>               // for optional
+#include <unordered_map>
 #include <utility>                // for move
 
 #include <QByteArray>             // for QByteArray
 #include <QDate>                  // for QDate
 #include <QDateTime>              // for QDateTime
-#include <QHash>                  // for QHash
 #include <QList>                  // for QList
 #include <QString>                // for QString
 #include <QStringList>            // for QStringList
@@ -42,6 +42,7 @@
 #include "mkshort.h"              // for MakeShort
 #include "option.h"               // for OptionString, OptionBool
 #include "src/core/datetime.h"    // for DateTime
+#include "src/core/gbtypes.h"     // for gb::string
 #include "src/core/textstream.h"  // for TextStream
 
 /*
@@ -254,10 +255,10 @@ private:
 
   /* Data Members */
 
-  static const QHash<QString, xcsv_token> xcsv_tokens;
+  static const std::unordered_map<gb::string, xcsv_token> xcsv_tokens;
 
   /* a table of config file constants mapped to chars */
-  static const QHash<QString, QString> xcsv_char_table;
+  static const std::unordered_map<gb::string, gb::string> xcsv_char_table;
 };
 
 class XcsvFormat : public Format

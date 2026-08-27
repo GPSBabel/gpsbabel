@@ -21,17 +21,19 @@
 #include <algorithm>            // for nth_element
 #include <cmath>                // for round, floor
 #include <iterator>             // for prev
+#include <string>
+#include <unordered_map>
 #include <utility>              // for as_const
 #include <vector>               // for vector
 
 #include <QDebug>               // for QDebug
-#include <QHash>                // for QHash
 #include <QTextStream>          // for qSetRealNumberPrecision, fixed
 #include <QtGlobal>             // for qDebug, qRound64, qint64
 
 #include "defs.h"               // Waypoint, WaypointList, route_head, wp_flags, RouteList, global_options, global_opts, gbFatal, track_add_wpt, unknown_alt, arglist_t
 #include "option.h"             // for OptionDouble, OptionString
 #include "src/core/datetime.h"  // for DateTime
+#include "src/core/gbtypes.h"   // for gb::string
 #include "src/core/logging.h"   // for FatalMsg
 #include "src/core/nvector.h"   // for NVector
 #include "src/core/vector3d.h"  // for Vector3D
@@ -77,7 +79,7 @@ void Kalman::process() {
         double interp_max_dt; // seconds
         double interp_min_multiplier;
     };
-    static const QHash<QString, profile_params_t> profile_params = {
+    static const std::unordered_map<gb::string, profile_params_t> profile_params = {
     //    profile     max_speed r_scale q_scale_pos q_scal_vel interp_max_dt interp_min_multiplier
         {"walking", {       2.0,  100.0,       0.01,     0.001,         60.0,                  2.0}},
         {"running", {      10.0,   10.0,        0.1,      0.01,        120.0,                  1.8}},
@@ -165,8 +167,9 @@ void Kalman::process() {
             }
         }
 
-        if (profile_params.contains(current_profile)) {
-            auto params = profile_params.value(current_profile);
+        auto it = profile_params.find(current_profile.toStdString());
+        if (it != profile_params.end()) {
+            auto params = it->second;
             if (max_speed_option_.isDefaulted()) {
                 max_speed_ = params.max_speed;
             }

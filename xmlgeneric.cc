@@ -25,14 +25,12 @@
 #include <utility>               // for as_const
 
 #include <QByteArray>            // for QByteArray
-#include <QHash>                 // for QHash
 #include <QIODevice>             // for QIODevice
 #include <QLatin1Char>           // for QLatin1Char
 #include <QStringView>           // for QStringView
 #include <QTextCodec>            // for QTextCodec
 #include <QXmlStreamAttributes>  // for QXmlStreamAttributes, QXmlStreamReader::Characters, QXmlStreamReader::EndElement, QXmlStreamReader::IncludeChildElements, QXmlStreamReader::StartDocument, QXmlStreamReader::StartElement
 #include <QXmlStreamReader>      // for QXmlStreamReader
-//#include <QtCore>                // for QHash, QIODeviceBase::ReadOnly
 #include <QtGlobal>              // for qPrintable
 
 #include "defs.h"                // for gbFatal
@@ -64,7 +62,7 @@ XmlGenericReader::xml_tbl_lookup(const QString& tag, xg_cb_type cb_type)
 
 void
 XmlGenericReader::xml_common_init(const QString& fname, const char* encoding,
-         const QStringList& ignorelist, const QStringList& skiplist)
+                                  const QStringList& ignorelist, const QStringList& skiplist)
 {
   rd_fname = fname;
 
@@ -79,20 +77,20 @@ XmlGenericReader::xml_common_init(const QString& fname, const char* encoding,
 
   xg_shortcut_taglist.clear();
   std::for_each(ignorelist.cbegin(), ignorelist.cend(), [this](const QString& tag)->void {
-    xg_shortcut_taglist.insert(tag, xg_shortcut::sc_ignore);
+    xg_shortcut_taglist[tag.toStdString()] = xg_shortcut::sc_ignore;
   });
 
   std::for_each(skiplist.cbegin(), skiplist.cend(), [this](const QString& tag)->void {
-    xg_shortcut_taglist.insert(tag, xg_shortcut::sc_skip);
+    xg_shortcut_taglist[tag.toStdString()] = xg_shortcut::sc_skip;
   });
 }
 
 XmlGenericReader::xg_shortcut
 XmlGenericReader::xml_shortcut(QStringView name)
 {
-  QString key = name.toString();
-  if (xg_shortcut_taglist.contains(key)) {
-    return xg_shortcut_taglist.value(key);
+  auto it = xg_shortcut_taglist.find(name.toString().toStdString());
+  if (it != xg_shortcut_taglist.end()) {
+    return it->second;
   }
   return xg_shortcut::sc_none;
 }

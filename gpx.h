@@ -21,7 +21,8 @@
 #ifndef GPX_H_INCLUDED_
 #define GPX_H_INCLUDED_
 
-#include <QHash>                       // for QHash
+#include <unordered_map>
+
 #include <QList>                       // for QList
 #include <QString>                     // for QString
 #include <QStringList>                 // for QStringList
@@ -33,6 +34,7 @@
 
 #include "defs.h"
 #include "format.h"                    // for Format
+#include "src/core/gbtypes.h"          // for gb::string
 #include "formspec.h"                  // for FormatSpecificData
 #include "mkshort.h"                   // for MakeShort
 #include "option.h"                    // for OptionBool, OptionString
@@ -347,7 +349,7 @@ private:
 #define GARMIN_TRKPT_EXT "/gpx/trk/trkseg/trkpt/extensions/gpxtpx:TrackPointExtension"
 
 // Maintain a fast mapping from full tag names to the struct above.
-  const QHash<QString, tag_mapping> hash = {
+  const std::unordered_map<gb::string, tag_mapping> hash = {
     {"/gpx", {tag_type::gpx, false}},
     METATAG(tag_type::name, "name"),
     METATAG(tag_type::desc, "desc"),

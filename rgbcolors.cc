@@ -20,14 +20,16 @@
  */
 
 #include <cassert>             // for assert
+#include <regex>
+#include <string>
+#include <unordered_map>
 
 #include <QByteArray>          // for QByteArray
-#include <QHash>               // for QHash
-#include <regex>
-#include <QString>             // for QString, QTypeInfo<>::isRelocatable
+#include <QString>             // for QString
 #include <QtGlobal>            // for qPrintable
 
 #include "defs.h"              // for gbFatal, color_to_bbggrr
+#include "src/core/gbtypes.h"   // for gb::string
 
 /*
  * Colors derived from http://www.w3.org/TR/SVG/types.html#ColorKeywords
@@ -41,7 +43,7 @@ struct rgb_t {
   unsigned char b;
 };
 
-static const QHash<QString, rgb_t> color_table = {
+static const std::unordered_map<gb::string, rgb_t> color_table = {
   {"aliceblue", {240, 248, 255}},
   {"antiquewhite", {250, 235, 215}},
   {"aqua", { 0, 255, 255}},
@@ -223,8 +225,9 @@ color_to_bbggrr(const QString& cname)
             (std::stoi(match[3].str(), nullptr, 16) << 16));
   }
 
-  if (color_table.contains(cname)) {
-    auto entry = color_table.value(cname);
+  auto it = color_table.find(s);
+  if (it != color_table.end()) {
+    const auto& entry = it->second;
     return (entry.b << 16) + (entry.g << 8) + entry.r;
   }
 

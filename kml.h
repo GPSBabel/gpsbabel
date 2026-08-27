@@ -24,8 +24,8 @@
 
 #include <bitset>                      // for bitset
 #include <tuple>                       // for tuple, make_tuple, tie
+#include <unordered_map>
 
-#include <QHash>                       // for QHash
 #include <QList>                       // for QList
 #include <QString>                     // for QString, QStringLiteral, operator+, operator!=
 #include <QStringList>                 // for QStringList
@@ -191,7 +191,7 @@ private:
   static const QStringList kml_tags_to_skip;
   static const QVector<mt_field_t> mt_fields_def;
   track_trait_t kml_track_traits;
-  QHash<const route_head*, track_trait_t> kml_track_traits_hash;
+  std::unordered_map<const route_head*, track_trait_t> kml_track_traits_hash;
 
   // options
   OptionString opt_deficon;

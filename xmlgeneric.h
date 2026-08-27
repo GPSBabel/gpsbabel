@@ -24,15 +24,17 @@
 
 #include <cassert>               // for assert
 #include <memory>                // for make_shared, shared_ptr
+#include <regex>
+#include <unordered_map>
 
 #include <QByteArray>            // for QByteArray
-#include <QHash>                 // for QHash
 #include <QList>                 // for QList
-#include <regex>
 #include <QString>               // for QString
 #include <QStringList>           // for QStringList
 #include <QStringView>           // for QStringView
 #include <QTextCodec>            // for QTextCodec
+
+#include "src/core/gbtypes.h"     // for gb::string
 #include <QXmlStreamAttributes>  // for QXmlStreamAttributes
 #include <QXmlStreamReader>      // for QXmlStreamReader
 
@@ -191,7 +193,7 @@ private:
   /* Data Members */
 
   QList<xg_tag_map_entry> xg_tag_tbl;
-  QHash<QString, xg_shortcut> xg_shortcut_taglist;
+  std::unordered_map<gb::string, xg_shortcut> xg_shortcut_taglist;
 
   QString rd_fname;
   QByteArray reader_data;
