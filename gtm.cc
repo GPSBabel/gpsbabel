@@ -122,6 +122,17 @@ GtmFormat::fwrite_string(gbfile* fd, const char* str)
 }
 
 void
+GtmFormat::fwrite_string(gbfile* fd, std::string_view str)
+{
+  if (!str.empty()) {
+    fwrite_integer(fd, static_cast<int>(str.size()));
+    gbfwrite(str.data(), 1, str.size(), fd);
+  } else {
+    fwrite_integer(fd, 0);
+  }
+}
+
+void
 GtmFormat::fwrite_string(gbfile* fd, const QString& str)
 {
   if (str.isEmpty()) {

@@ -48,6 +48,10 @@ public:
   void set_mustuniq(bool must);
   QByteArray mkshort(const QByteArray& istring, bool is_utf8);
   QString mkshort(const QString& istring);
+  QString mkshort(std::string_view istring)
+  {
+    return mkshort(QString::fromUtf8(istring.data(), istring.size()));
+  }
   QString mkshort_from_wpt(const Waypoint* wpt);
 
 private:

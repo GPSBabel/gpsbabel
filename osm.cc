@@ -657,6 +657,16 @@ OsmFormat::osm_write_tag(const QString& key, const QString& value) const
 }
 
 void
+OsmFormat::osm_write_tag(const QString& key, std::string_view value) const
+{
+  if (!value.empty()) {
+    fout->writeEmptyElement(QStringLiteral("tag"));
+    fout->writeAttribute(QStringLiteral("k"), key);
+    fout->writeAttribute(QStringLiteral("v"), value);
+  }
+}
+
+void
 OsmFormat::osm_disp_feature(const Waypoint* waypoint) const
 {
   auto it = icons.find(waypoint->icon_descr);

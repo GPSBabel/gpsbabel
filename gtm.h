@@ -257,6 +257,7 @@ private:
   static QString fread_fixedstring(gbfile* fd, int len);
   static void fwrite_null(gbfile* fd, int len);
   static void fwrite_string(gbfile* fd, const char* str);
+  static void fwrite_string(gbfile* fd, std::string_view str);
   static void fwrite_string(gbfile* fd, const QString& str);
   static void fwrite_fixedstring(gbfile* fd, const char* str, int fieldlen);
   static void fwrite_fixedstring(gbfile* fd, const QString& str, int fieldlen);

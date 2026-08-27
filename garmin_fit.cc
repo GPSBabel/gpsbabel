@@ -1234,7 +1234,7 @@ GarminFitFormat::fit_collect_track_tlr(const route_head* rte)
   // Write file-level header messages here because we need a name and date
   // and take these from the first track
   if (write_header_msgs) {
-    fit_write_header_msgs(creation_time, rte->rte_name.toStdString());
+    fit_write_header_msgs(creation_time, rte->rte_name);
     write_header_msgs = false;
   }
 

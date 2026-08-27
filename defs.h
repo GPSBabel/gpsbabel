@@ -49,7 +49,9 @@
 #include "src/core/datetime.h"       // for DateTime
 
 
-#define gbLogCStr(qstr) qUtf8Printable(qstr)
+inline const char* gbLogCStr(const QString& qstr) { return qUtf8Printable(qstr); }
+inline const char* gbLogCStr(const std::string& str) { return str.c_str(); }
+inline const char* gbLogCStr(const char* str) { return str ? str : ""; }
 #define CSTR(qstr) ((qstr).toUtf8().constData())
 #define CSTRc(qstr) ((qstr).toLatin1().constData())
 
@@ -633,8 +635,8 @@ class route_head
 {
 public:
   WaypointList waypoint_list;	/* List of child waypoints */
-  QString rte_name;
-  QString rte_desc;
+  gb::string rte_name;
+  gb::string rte_desc;
   UrlList rte_urls;
   int rte_num;
   FormatSpecificDataList fs;

@@ -246,8 +246,8 @@ void GeoJsonFormat::geojson_track_hdr(const route_head* track)
   track_coords = new QJsonArray();
 
   QJsonObject properties;
-  if (!track->rte_name.isEmpty()) {
-    properties[name_opt] = track->rte_name;
+  if (!track->rte_name.empty()) {
+    properties[name_opt] = QString::fromStdString(track->rte_name);
   }
   properties["gpsbabel_feature"] = "track";
   (*track_object)[PROPERTIES] = properties;
@@ -285,8 +285,8 @@ void GeoJsonFormat::geojson_route_hdr(const route_head* route)
   route_coords = new QJsonArray();
 
   QJsonObject properties;
-  if (!route->rte_name.isEmpty()) {
-    properties[name_opt] = route->rte_name;
+  if (!route->rte_name.empty()) {
+    properties[name_opt] = QString::fromStdString(route->rte_name);
   }
   properties["gpsbabel_feature"] = "route";
   (*route_object)[PROPERTIES] = properties;

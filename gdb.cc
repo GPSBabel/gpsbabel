@@ -687,7 +687,7 @@ GdbFormat::read_route()
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_RTE, true)
     gbDebug("rte \"%s\": loading route with %d point(s)...\n",
-            gbLogCStr(rte->rte_name), points);
+            rte->rte_name.c_str(), points);
   }
 
   for (int i = 0; i < points; i++) {
@@ -925,7 +925,7 @@ GdbFormat::read_track()
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_TRK, res->rte_urls.HasUrlLink())
     gbDebug("trk \"%s\": url = %s\n",
-            gbLogCStr(res->rte_name), res->rte_urls.GetUrlLink().url_.c_str());
+            res->rte_name.c_str(), res->rte_urls.GetUrlLink().url_.c_str());
   }
   return res;
 }
@@ -1583,7 +1583,7 @@ GdbFormat::write_route_cb(const route_head* rte)
   }
 
   QString name;
-  if (rte->rte_name.isNull()) {
+  if (rte->rte_name.empty()) {
     name = short_h->mkshort(QString::asprintf("Route%04d", rte->rte_num));
   } else {
     name = short_h->mkshort(rte->rte_name);
@@ -1605,7 +1605,7 @@ GdbFormat::write_track_cb(const route_head* trk)
   }
 
   QString name;
-  if (trk->rte_name.isNull()) {
+  if (trk->rte_name.empty()) {
     name = short_h->mkshort(QString::asprintf("Track%04d", trk->rte_num));
   } else {
     name = short_h->mkshort(trk->rte_name);

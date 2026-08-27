@@ -1482,12 +1482,12 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       break;
     case XcsvStyle::XT_TRACK_NAME:
       if (csv_track) {
-        buff = QString::asprintf(fmp.printfc.constData(), CSTR(csv_track->rte_name));
+        buff = QString::asprintf(fmp.printfc.constData(), csv_track->rte_name.c_str());
       }
       break;
     case XcsvStyle::XT_ROUTE_NAME:
       if (csv_route) {
-        buff = QString::asprintf(fmp.printfc.constData(), CSTR(csv_route->rte_name));
+        buff = QString::asprintf(fmp.printfc.constData(), csv_route->rte_name.c_str());
       }
       break;
 

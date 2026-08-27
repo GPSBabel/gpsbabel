@@ -80,6 +80,7 @@ private:
   /* Member Functions */
 
   QByteArray str_from_unicode(const QString& qstr);
+  QByteArray str_from_unicode(std::string_view str);
   QString str_to_unicode(const QByteArray& cstr);
   static void write_char_string(char* dest, const char* source, size_t destsize);
   void rw_init(const QString& fname);

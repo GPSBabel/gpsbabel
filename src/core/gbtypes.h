@@ -14,9 +14,60 @@ namespace gb {
 class string : public std::string {
 public:
   using std::string::string;
+  using std::string::operator=;
   string(std::string_view sv) : std::string(sv) {}
-  string(const char* c) : std::string(c) {}
+  string(const char* c) : std::string(c ? c : "") {}
   string(const std::string& s) : std::string(s) {}
+
+  template <typename T>
+  requires (!std::is_same_v<std::decay_t<T>, string> &&
+            !std::is_same_v<std::decay_t<T>, std::string> &&
+            requires(const T& t) { { t.toStdString() } -> std::convertible_to<std::string>; })
+  string(const T& t) : std::string(t.toStdString()) {}
+
+  template <typename T>
+  requires (!std::is_same_v<std::decay_t<T>, string> &&
+            !std::is_same_v<std::decay_t<T>, std::string> &&
+            requires(const T& t) { { t.toStdString() } -> std::convertible_to<std::string>; })
+  string& operator=(const T& t) {
+    assign(t.toStdString());
+    return *this;
+  }
+
+  using std::string::operator+=;
+
+  template <typename T>
+  requires (!std::is_same_v<std::decay_t<T>, string> &&
+            !std::is_same_v<std::decay_t<T>, std::string> &&
+            requires(const T& t) { { t.toStdString() } -> std::convertible_to<std::string>; })
+  string& operator+=(const T& t) {
+    append(t.toStdString());
+    return *this;
+  }
+
+  [[nodiscard]] const string& toStdString() const noexcept { return *this; }
+  [[nodiscard]] bool isEmpty() const noexcept { return empty(); }
+  [[nodiscard]] bool isNull() const noexcept { return empty(); }
+
+  bool startsWith(std::string_view prefix) const noexcept {
+    return starts_with(prefix);
+  }
+
+  bool endsWith(std::string_view suffix) const noexcept {
+    return ends_with(suffix);
+  }
+
+  string mid(size_t pos, size_t count = npos) const {
+    return (pos < size()) ? string(substr(pos, count)) : string();
+  }
+
+  string left(size_t n) const {
+    return string(substr(0, n));
+  }
+
+  string right(size_t n) const {
+    return (n >= size()) ? *this : string(substr(size() - n));
+  }
 
   string trimmed() const {
     auto start = std::find_if_not(begin(), end(), [](unsigned char c) { return std::isspace(c); });

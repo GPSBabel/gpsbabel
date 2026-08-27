@@ -101,6 +101,7 @@ private:
   void osm_way_end(const QString& /* unused */, const QXmlStreamAttributes* /* unused */);
   void osm_init_icons();
   void osm_write_tag(const QString& key, const QString& value) const;
+  void osm_write_tag(const QString& key, std::string_view value) const;
   void osm_disp_feature(const Waypoint* waypoint) const;
   void osm_write_opt_tag(const QString& atag);
   static void osm_release_ids(const Waypoint* waypoint);

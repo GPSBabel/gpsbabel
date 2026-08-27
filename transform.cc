@@ -60,14 +60,14 @@ void TransformFilter::transform_waypoints()
 void TransformFilter::transform_rte_disp_hdr_cb(const route_head* rte)
 {
   current_namepart = RPT;
-  if (!rte->rte_name.isEmpty() && use_src_name) {
-    current_namepart = rte->rte_name;
+  if (!rte->rte_name.empty() && use_src_name) {
+    current_namepart = QString::fromStdString(rte->rte_name);
   }
   if (current_target == 'T') {
     current_trk = new route_head;
     track_add_head(current_trk);
-    if (!rte->rte_name.isEmpty()) {
-      current_trk->rte_desc = QStringLiteral("Generated from route %1").arg(rte->rte_name);
+    if (!rte->rte_name.empty()) {
+      current_trk->rte_desc = "Generated from route " + rte->rte_name;
       current_trk->rte_name = rte->rte_name; /* name the new trk */
     }
   }
@@ -76,13 +76,13 @@ void TransformFilter::transform_rte_disp_hdr_cb(const route_head* rte)
 void TransformFilter::transform_trk_disp_hdr_cb(const route_head* trk)
 {
   current_namepart = RPT;
-  if (!trk->rte_name.isEmpty() && use_src_name) {
-    current_namepart = trk->rte_name;
+  if (!trk->rte_name.empty() && use_src_name) {
+    current_namepart = QString::fromStdString(trk->rte_name);
   }
   if (current_target == 'R') {
     current_rte = new route_head;
     route_add_head(current_rte);
-    if (!trk->rte_name.isEmpty()) {
+    if (!trk->rte_name.empty()) {
       current_rte->rte_desc = "Generated from track ";
       current_rte->rte_desc += trk->rte_name;
       current_rte->rte_name = trk->rte_name; /* name the new rte */

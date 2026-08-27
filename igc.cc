@@ -693,7 +693,7 @@ void IgcFormat::wr_header()
 
   // Other header data may have been stored in track description
   if (track && track->rte_desc.startsWith(HDRMAGIC)) {
-    QString desc = track->rte_desc.mid(QString(HDRMAGIC).size());
+    QString desc = QString::fromStdString(track->rte_desc.mid(strlen(HDRMAGIC)));
     const QStringList fields = desc.split(HDRDELIM, Qt::SkipEmptyParts);
     for (const auto& field : fields) {
       gbfprintf(file_out, "%s\r\n", CSTR(field));
@@ -755,9 +755,9 @@ void IgcFormat::wr_task_hdr(const route_head* rte, unsigned int task_num)
   // which gpsbabel::DateTime considers invalid but QDateTime considers valid.
   assert(rte_time.isValid() || gpsbabel_testmode());
 
-  if (!rte->rte_desc.isEmpty()) {
+  if (!rte->rte_desc.empty()) {
     // desc will be something like "IGCDATE160701: 500KTri"
-    sscanf(CSTR(rte->rte_desc), DATEMAGIC "%6[0-9]: %s", flight_date, task_desc);
+    sscanf(rte->rte_desc.c_str(), DATEMAGIC "%6[0-9]: %s", flight_date, task_desc);
   }
 
   gbfprintf(file_out, "C%s%s%s%04u%02u%s\r\n", date2str(rte_time).constData(),

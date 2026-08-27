@@ -1621,7 +1621,7 @@ GpxFormat::gpx_route_hdr(const route_head* rte) const
         writer->writeStartElement(QStringLiteral("extensions"));
         writer->writeStartElement(QStringLiteral("gpxx:RouteExtension"));
         // FIXME: the value to use for IsAutoNamed is questionable.
-        writer->writeTextElement(QStringLiteral("gpxx:IsAutoNamed"), rte->rte_name.isEmpty()? QStringLiteral("true") : QStringLiteral("false")); // Required element
+        writer->writeTextElement(QStringLiteral("gpxx:IsAutoNamed"), rte->rte_name.empty()? QStringLiteral("true") : QStringLiteral("false")); // Required element
         writer->writeTextElement(QStringLiteral("gpxx:DisplayColor"), gt_color_name(ci));
         writer->writeEndElement(); // Close gpxx:RouteExtension tag
         writer->writeEndElement(); // Close extensions tag

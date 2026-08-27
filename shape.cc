@@ -446,7 +446,7 @@ ShapeFormat::poly_deinit(const route_head* rte)
   int iShape = SHPWriteObject(ohandle, -1,  shpobject);
   SHPDestroyObject(shpobject);
   DBFWriteStringAttribute(ohandledb, iShape, nameFieldIdx,
-                          CSTR(rte->rte_name));
+                          rte->rte_name.c_str());
   delete[] polybufx;
   delete[] polybufy;
   delete[] polybufz;

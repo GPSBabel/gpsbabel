@@ -59,6 +59,10 @@ QByteArray GarminFormat::str_from_unicode(const QString& qstr)
 {
   return codec->fromUnicode(qstr);
 }
+QByteArray GarminFormat::str_from_unicode(std::string_view str)
+{
+  return codec->fromUnicode(QString::fromUtf8(str.data(), str.size()));
+}
 QString GarminFormat::str_to_unicode(const QByteArray& cstr)
 {
   return codec->toUnicode(cstr);
@@ -905,7 +909,7 @@ GarminFormat::route_hdr_pr(const route_head* rte)
 {
   (*cur_tx_routelist_entry)->rte_num = rte->rte_num;
   (*cur_tx_routelist_entry)->isrte = 1;
-  if (!rte->rte_name.isEmpty()) {
+  if (!rte->rte_name.empty()) {
     /* for devices that use D201_Rte_Hdr_Type */
     write_char_string((*cur_tx_routelist_entry)->rte_cmnt,
                       str_from_unicode(rte->rte_name).constData(),
@@ -1009,7 +1013,7 @@ void
 GarminFormat::track_hdr_pr(const route_head* trk_head)
 {
   (*cur_tx_tracklist_entry)->ishdr = true;
-  if (!trk_head->rte_name.isEmpty()) {
+  if (!trk_head->rte_name.empty()) {
     write_char_string((*cur_tx_tracklist_entry)->trk_ident,
                       str_from_unicode(trk_head->rte_name).constData(),
                       sizeof((*cur_tx_tracklist_entry)->trk_ident));

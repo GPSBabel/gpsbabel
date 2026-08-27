@@ -333,9 +333,8 @@ GtrnctrFormat::gtc_crs_hdr(const route_head* rte)
   };
   route_disp(rte, gtc_study_lap_lambda);
 
-  if (!rte->rte_name.isEmpty()) {
-    QString name = rte->rte_name.left(kGtcMaxNameLen);
-    fout->writeTextElement(QStringLiteral("Name"), name);
+  if (!rte->rte_name.empty()) {
+    fout->writeTextElement(QStringLiteral("Name"), rte->rte_name.left(kGtcMaxNameLen));
   } else {
     fout->writeTextElement(QStringLiteral("Name"), QStringLiteral("New Course"));
   }

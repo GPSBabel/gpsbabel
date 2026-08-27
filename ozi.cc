@@ -188,7 +188,7 @@ OziFormat::ozi_track_hdr(const route_head* rte)
                      << "Altitude is in " << (altunit == 'f' ? "Feet" : "Meters") << "\r\n"
                      << "Reserved 3\r\n"
                      << "0,2,255,"
-                     << (rte->rte_name.isEmpty() ? "ComplimentsOfGPSBabel" : rte->rte_name)
+                     << (rte->rte_name.empty() ? "ComplimentsOfGPSBabel" : rte->rte_name.c_str())
                      << ",0,0,2,8421376\r\n"
                      << "0\r\n";
   }
@@ -258,8 +258,8 @@ OziFormat::ozi_route_hdr(const route_head* rte)
    */
 
   *stream << "R," << route_out_count << ','
-          << rte->rte_name << ','
-          << rte->rte_desc << ",\r\n";
+          << rte->rte_name.c_str() << ','
+          << rte->rte_desc.c_str() << ",\r\n";
 }
 
 void
