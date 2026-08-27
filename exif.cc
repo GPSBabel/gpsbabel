@@ -36,24 +36,6 @@
 
 #include "exif.h"
 
-#include <QByteArray>           // for QByteArray
-#include <QDate>                // for QDate
-#include <QDateTime>            // for QDateTime
-#include <filesystem>
-#include <QFile>                // for QFile
-#include <QList>                // for QList
-#include <utility>              // for std::pair
-#include <regex>
-#include <QString>              // for QString
-#include <QTextCodec>           // for QTextCodec
-#include <QTime>                // for QTime
-#ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
-#include <QTimeZone>            // for QTimeZone
-#endif
-#include <QVector>              // for QVector
-#include <Qt>                   // for UTC, ISODate
-#include <QtGlobal>             // for qPrintable, qint64
-
 #include <algorithm>            // for sort, min
 #include <cassert>              // for assert
 #include <cctype>               // for isprint, isspace
@@ -63,13 +45,23 @@
 #include <cstdio>               // for SEEK_SET, SEEK_CUR, snprintf
 #include <cstdlib>              // for abs
 #include <cstring>              // for memcmp, strlen
-#include <utility>              // for as_const
+#include <filesystem>
+#include <regex>
+#include <string>
+#include <utility>              // for pair, make_pair
+#include <variant>              // for get, holds_alternative
+#include <vector>
+
+#include <QString>              // for QString
+#include <QTextCodec>           // for QTextCodec
+#include <QtGlobal>             // for qPrintable, qint64
 
 #include "defs.h"               // for Waypoint, gbFatal, gbWarning, global_options, global_opts, unknown_alt, xfree, route_disp_all, track_disp_all, waypt_disp_all, wp_flags, KNOTS_TO_MPS, KPH_TO_MPS, MPH_TO_MPS, MPS_TO_KPH, WAYPT_HAS, case_ignore_strcmp, waypt_add, fix_2d
 #include "garmin_tables.h"      // for gt_lookup_datum_index
 #include "gbfile.h"             // for gbfputuint32, gbfputuint16, gbfgetuint16, gbfgetuint32, gbfseek, gbftell, gbfile, gbfclose, gbfcopyfrom, gbfwrite, gbfopen_be, gbfread, gbfrewind, gbfgetflt, gbfgetint16, gbfopen, gbfputc, gbfputflt, gbsize_t, gbfeof, gbfgetdbl, gbfputdbl, gbfile::(anonymous)
 #include "jeeps/gpsmath.h"      // for GPS_Math_WGS84_To_Known_Datum_M
 #include "src/core/datetime.h"  // for DateTime
+#include "src/core/gbtypes.h"   // for gb::string, gb::Date, gb::Time, gb::DateTime
 
 
 #define IFD0    0
@@ -191,31 +183,32 @@ ExifFormat::exif_type_size(const uint16_t type)
   return size;
 }
 
-QString
-ExifFormat::exif_time_str(const QDateTime& time)
+gb::string
+ExifFormat::exif_time_str(const gb::DateTime& time)
 {
-  QString str = time.toString(u"yyyy/MM/dd hh:mm:ss t");
-  if (time.timeSpec() != Qt::UTC) {
-    str.append(" (");
-    str.append(time.toUTC().toString(u"yyyy/MM/dd hh:mm:ss t"));
+  gb::string str;
+  if (time.isValid()) {
+    str = time.toLocalTime().toString("%Y/%m/%d %H:%M:%S");
+    str.append(" (UTC: ");
+    str.append(time.toUTC().toString("%Y/%m/%d %H:%M:%S"));
     str.append(")");
   }
   return str;
 }
 
-QByteArray
+std::string
 ExifFormat::exif_read_str(ExifTag* tag)
 {
   // Panasonic DMC-TZ10 stores datum with trailing spaces.
   // Kodak stores zero count ASCII tags.
-  QByteArray buf = (tag->count == 0) ? QByteArray("") : tag->data.at(0).toByteArray();
+  std::string buf = (tag->count == 0) ? std::string("") : tag->get_bytes();
   // If the bytearray contains internal NULL(s), get rid of the first and
   // anything after it.
-  if (auto idx = buf.indexOf('\0'); idx >= 0) {
-    buf = buf.left(idx);
+  if (auto idx = buf.find('\0'); idx != std::string::npos) {
+    buf = buf.substr(0, idx);
   }
-  while ((!buf.isEmpty()) && isspace(buf.back())) {
-    buf.chop(1);
+  while (!buf.empty() && isspace(static_cast<unsigned char>(buf.back()))) {
+    buf.pop_back();
   }
   return buf;
 }
@@ -224,13 +217,13 @@ double
 ExifFormat::exif_read_double(const ExifTag* tag, const int index)
 {
   if (tag->type == EXIF_TYPE_RAT) {
-    auto num = tag->data.at(index * 2).value<uint32_t>();
-    auto den = tag->data.at((index * 2) + 1).value<uint32_t>();
-    return (double)num / (double)den;
+    auto num = tag->get<uint32_t>(index * 2);
+    auto den = tag->get<uint32_t>((index * 2) + 1);
+    return den != 0 ? (double)num / (double)den : 0.0;
   } else { // EXIF_TYPE_SRAT
-    auto num = tag->data.at(index * 2).value<int32_t>();
-    auto den = tag->data.at((index * 2) + 1).value<int32_t>();
-    return (double)num / (double)den;
+    auto num = tag->get<int32_t>(index * 2);
+    auto den = tag->get<int32_t>((index * 2) + 1);
+    return den != 0 ? (double)num / (double)den : 0.0;
   }
 }
 
@@ -254,36 +247,38 @@ ExifFormat::exif_read_coord(const ExifTag* tag)
   return res;
 }
 
-QTime
+gb::Time
 ExifFormat::exif_read_timestamp(const ExifTag* tag)
 {
   double hour = exif_read_double(tag, 0);
   double min = exif_read_double(tag, 1);
   double sec = exif_read_double(tag, 2);
 
-  return QTime(0, 0).addMSecs(lround((((hour * 60.0) + min) * 60.0 + sec) * 1000.0));
+  return gb::Time(0, 0, 0, 0).addMSecs(lround((((hour * 60.0) + min) * 60.0 + sec) * 1000.0));
 }
 
-QDate
+gb::Date
 ExifFormat::exif_read_datestamp(const ExifTag* tag)
 {
-  return QDate::fromString(tag->data.at(0).toByteArray().constData(), u"yyyy:MM:dd");
+  return gb::Date::fromString(tag->get_bytes(), "%Y:%m:%d");
 }
 
 void
 ExifFormat::exif_release_apps()
 {
-  for (auto* app : std::as_const(*exif_apps)) {
-    if (app->fcache) {
-      gbfclose(app->fcache);
+  if (exif_apps) {
+    for (auto* app : *exif_apps) {
+      if (app->fcache) {
+        gbfclose(app->fcache);
+      }
+      if (app->fexif) {
+        gbfclose(app->fexif);
+      }
+      delete app;
     }
-    if (app->fexif) {
-      gbfclose(app->fexif);
-    }
-    delete app;
+    delete exif_apps;
+    exif_apps = nullptr;
   }
-  delete exif_apps;
-  exif_apps = nullptr;
 }
 
 uint32_t
@@ -312,8 +307,8 @@ ExifFormat::exif_load_apps()
   exif_app_ = nullptr;
 
   while (! gbfeof(fin_)) {
-    exif_apps->append(new ExifApp);
-    ExifApp* app = exif_apps->last();
+    exif_apps->push_back(new ExifApp);
+    ExifApp* app = exif_apps->back();
     app->fcache = gbfopen(nullptr, "wb");
 
     app->marker = gbfgetuint16(fin_);
@@ -344,11 +339,11 @@ ExifFormat::exif_validate_tag_structure(const ExifTag* tag)
   // The count times the element size should match the saved size.
   assert((tag->count * exif_type_size(tag->type)) == tag->size);
 
-  // for BYTE_TYPE we store a QByteArray as the only component of the QVector,
+  // for BYTE_TYPE we store a std::string as the only component of the data vector,
   // and the count should match the size of the byte array.
   assert((!BYTE_TYPE(tag->type)) ||
          ((tag->data.size() == 0) && (tag->count == 0)) ||
-         ((tag->data.size() == 1) && (static_cast<unsigned>(tag->data.at(0).toByteArray().size()) == tag->count)));
+         ((tag->data.size() == 1) && (tag->get_bytes().size() == tag->count)));
 
   // EXIF_TYPE_RAT and EXIF_TYPE_SRAT are stored as two values per item.
   assert(((tag->type != EXIF_TYPE_RAT) && (tag->type != EXIF_TYPE_SRAT)) ||
@@ -361,7 +356,7 @@ ExifFormat::exif_validate_tag_structure(const ExifTag* tag)
   // For EXIF_TYPE_ASCII the last byte of the value must be NUL (binary 0).
   assert((tag->type != EXIF_TYPE_ASCII) ||
          ((tag->data.size() == 0) && (tag->count == 0)) ||
-         ((tag->data.size() == 1) && (tag->data.at(0).toByteArray().endsWith('\0'))));
+         ((tag->data.size() == 1) && (!tag->get_bytes().empty() && tag->get_bytes().back() == '\0')));
 }
 #endif
 
@@ -371,8 +366,8 @@ ExifFormat::exif_read_ifd(ExifApp* app, const uint16_t ifd_nr, const gbsize_t of
 {
   gbfile* fin = app->fexif;
 
-  app->ifds.append(ExifIfd());
-  ExifIfd* ifd = &app->ifds.last();
+  app->ifds.emplace_back(ExifIfd());
+  ExifIfd* ifd = &app->ifds.back();
   ifd->nr = ifd_nr;
 
   gbfseek(fin, offs, SEEK_SET);
@@ -408,8 +403,8 @@ ExifFormat::exif_read_ifd(ExifApp* app, const uint16_t ifd_nr, const gbsize_t of
   }
 
   for (uint16_t i = 0; i < ifd->count; i++) {
-    ifd->tags.append(ExifTag());
-    ExifTag* tag = &ifd->tags.last();
+    ifd->tags.emplace_back(ExifTag());
+    ExifTag* tag = &ifd->tags.back();
     if (global_opts.debug_level >= 3) {
       tag->tag_offset = gbftell(fin);
     }
@@ -423,24 +418,24 @@ ExifFormat::exif_read_ifd(ExifApp* app, const uint16_t ifd_nr, const gbsize_t of
       if (BYTE_TYPE(tag->type)) {
         assert(tag->count <= 4);
         if (tag->count > 0) {
-          QByteArray qba(tag->count, 0);
-          gbfread(qba.data(), tag->count, 1, fin);
-          tag->data.append(qba);
+          std::string str(tag->count, '\0');
+          gbfread(str.data(), tag->count, 1, fin);
+          tag->data.emplace_back(std::move(str));
         }
       } else if (WORD_TYPE(tag->type)) {
         assert(tag->count <= 2);
         for (unsigned idx=0; idx < tag->count; ++idx) {
-          tag->data.append(gbfgetuint16(fin));
+          tag->data.emplace_back(gbfgetuint16(fin));
         }
       } else if (LONG_TYPE(tag->type)) {
         assert(tag->count <= 1);
         if (tag->count == 1) {
-          tag->data.append(gbfgetuint32(fin));
+          tag->data.emplace_back(gbfgetuint32(fin));
         }
       } else if (tag->type == EXIF_TYPE_FLOAT) {
         assert(tag->count <= 1);
         if (tag->count == 1) {
-          tag->data.append(gbfgetflt(fin));
+          tag->data.emplace_back(gbfgetflt(fin));
         }
       } else {
         gbFatal("Unknown type %d has size <= 4! Please report.\n", tag->type);
@@ -479,37 +474,37 @@ ExifFormat::exif_read_ifd(ExifApp* app, const uint16_t ifd_nr, const gbsize_t of
       gbfseek(fin, tag->offset, SEEK_SET);
 
       if (BYTE_TYPE(tag->type)) {
-        QByteArray qba(tag->count, 0);
-        gbfread(qba.data(), tag->count, 1, fin);
-        tag->data.append(qba);
+        std::string str(tag->count, '\0');
+        gbfread(str.data(), tag->count, 1, fin);
+        tag->data.emplace_back(std::move(str));
       } else for (unsigned i = 0; i < tag->count; i++) {
           switch (tag->type) {
           case EXIF_TYPE_SHORT:
           case EXIF_TYPE_SSHORT:
-            tag->data.append(gbfgetuint16(fin));
+            tag->data.emplace_back(gbfgetuint16(fin));
             break;
           case EXIF_TYPE_IFD:
           case EXIF_TYPE_LONG:
           case EXIF_TYPE_SLONG:
-            tag->data.append(gbfgetuint32(fin));
+            tag->data.emplace_back(gbfgetuint32(fin));
             break;
           case EXIF_TYPE_RAT:
           case EXIF_TYPE_SRAT:
-            tag->data.append(gbfgetuint32(fin));
-            tag->data.append(gbfgetuint32(fin));
+            tag->data.emplace_back(gbfgetuint32(fin));
+            tag->data.emplace_back(gbfgetuint32(fin));
             break;
           case EXIF_TYPE_FLOAT:
-            tag->data.append(gbfgetflt(fin));
+            tag->data.emplace_back(gbfgetflt(fin));
             break;
           case EXIF_TYPE_DOUBLE:
-            tag->data.append(gbfgetdbl(fin));
+            tag->data.emplace_back(gbfgetdbl(fin));
             break;
           default: {
             // We know the size for this tag type, but not the layout.
             // Save it is a byte array we can echo on write.
-            QByteArray qba(tag->count, 0);
-            gbfread(qba.data(), exif_type_size(tag->type), 1, fin);
-            tag->data.append(qba);
+            std::string str(exif_type_size(tag->type), '\0');
+            gbfread(str.data(), exif_type_size(tag->type), 1, fin);
+            tag->data.emplace_back(std::move(str));
           }
           break;
           }
@@ -524,34 +519,34 @@ ExifFormat::exif_read_ifd(ExifApp* app, const uint16_t ifd_nr, const gbsize_t of
         gbDebug(" v=0x%02X%02X%02X%02X", tag->raw[0], tag->raw[1], tag->raw[2], tag->raw[3]);
       }
       if (tag->type == EXIF_TYPE_ASCII) {
-        QByteArray str = exif_read_str(tag);
-        gbDebug(" \"%s\"", str.constData());
+        std::string str = exif_read_str(tag);
+        gbDebug(" \"%s\"", str.c_str());
       } else {
         for (unsigned idx = 0; idx < std::min(tag->count, 4u); ++idx) {
           if (tag->type == EXIF_TYPE_BYTE) {
-            gbDebug(" %u", tag->data.at(0).toByteArray().at(idx));
+            gbDebug(" %u", static_cast<unsigned char>(tag->get_bytes()[idx]));
           } else if (tag->type == EXIF_TYPE_SBYTE) {
-            gbDebug(" %d", tag->data.at(0).toByteArray().at(idx));
+            gbDebug(" %d", static_cast<signed char>(tag->get_bytes()[idx]));
           } else if (tag->type == EXIF_TYPE_UNK) {
-            gbDebug(" 0x%02X", tag->data.at(0).toByteArray().at(idx));
+            gbDebug(" 0x%02X", static_cast<unsigned char>(tag->get_bytes()[idx]));
           } else if (tag->type == EXIF_TYPE_RAT) {
-            gbDebug(" %+#g(%u/%u)", exif_read_double(tag, idx), tag->data.at(idx * 2).value<uint32_t>(), tag->data.at((idx * 2) + 1).value<uint32_t>());
+            gbDebug(" %+#g(%u/%u)", exif_read_double(tag, idx), tag->get<uint32_t>(idx * 2), tag->get<uint32_t>((idx * 2) + 1));
           } else if (tag->type == EXIF_TYPE_SRAT) {
-            gbDebug(" %+#g(%d/%d)", exif_read_double(tag, idx), tag->data.at(idx * 2).value<int32_t>(), tag->data.at((idx * 2) + 1).value<int32_t>());
+            gbDebug(" %+#g(%d/%d)", exif_read_double(tag, idx), tag->get<int32_t>(idx * 2), tag->get<int32_t>((idx * 2) + 1));
           } else if (tag->type == EXIF_TYPE_SHORT) {
-            gbDebug(" %u", tag->data.at(idx).value<uint16_t>());
+            gbDebug(" %u", tag->get<uint16_t>(idx));
           } else if (tag->type == EXIF_TYPE_SSHORT) {
-            gbDebug(" %d", tag->data.at(idx).value<int16_t>());
+            gbDebug(" %d", tag->get<int16_t>(idx));
           } else if (tag->type == EXIF_TYPE_LONG) {
-            gbDebug(" %u", tag->data.at(idx).value<uint32_t>());
+            gbDebug(" %u", tag->get<uint32_t>(idx));
           } else if (tag->type == EXIF_TYPE_SLONG) {
-            gbDebug(" %d", tag->data.at(idx).value<int32_t>());
+            gbDebug(" %d", tag->get<int32_t>(idx));
           } else if (tag->type == EXIF_TYPE_FLOAT) {
-            gbDebug(" %+#g", tag->data.at(idx).value<float>());
+            gbDebug(" %+#g", tag->get<float>(idx));
           } else if (tag->type == EXIF_TYPE_DOUBLE) {
-            gbDebug(" %+#g", tag->data.at(idx).value<double>());
+            gbDebug(" %+#g", tag->get<double>(idx));
           } else {
-            gbDebug(" 0x%0*X", 2 * exif_type_size(tag->type), tag->data.at(idx).value<uint32_t>());
+            gbDebug(" 0x%0*X", 2 * exif_type_size(tag->type), tag->get<uint32_t>(idx));
           }
         }
         if (tag->count > 4) {
@@ -675,10 +670,10 @@ ExifFormat::exif_find_tag(ExifApp* app, const uint16_t ifd_nr, const uint16_t ta
   return nullptr;
 }
 
-QDateTime
+gb::DateTime
 ExifFormat::exif_get_exif_time(ExifApp* app)
 {
-  QDateTime res;
+  gb::DateTime res;
 
   ExifTag* tag = exif_find_tag(app, EXIF_IFD, 0x9003);      /* DateTimeOriginal from EXIF */
   if (! tag) {
@@ -689,15 +684,9 @@ ExifFormat::exif_get_exif_time(ExifApp* app)
   }
 
   if (tag) {
-    QByteArray str = exif_read_str(tag);
-    // This assumes the Qt::TimeSpec is Qt::LocalTime, i.e. the current system time zone.
-    // Note the assumption of local time can be problematic if the data
-    // is processed in a different time zone than was used in recording
-    // the time in the image.
-    res = QDateTime::fromString(str, u"yyyy:MM:dd hh:mm:ss");
+    std::string str = exif_read_str(tag);
+    res = gb::DateTime::fromString(str, "%Y:%m:%d %H:%M:%S");
 
-    // Exif 2.31 added offset tags to record the offset to UTC.
-    // If these are present use them, otherwise assume local time.
     ExifTag* offset_tag = nullptr;
     ExifTag* subsec_tag = nullptr;
     switch (tag->id) {
@@ -716,33 +705,43 @@ ExifFormat::exif_get_exif_time(ExifApp* app)
     }
 
     if (offset_tag || opt_offsettime) {
-      QString time_tag = opt_offsettime? opt_offsettime : QString(exif_read_str(offset_tag));
-      // string should be +HH:MM or -HH:MM
+      std::string time_tag = opt_offsettime ? opt_offsettime.get().toStdString() : exif_read_str(offset_tag);
       static const std::regex re(R"(^([+-])(\d{2}):(\d{2})$)");
       std::smatch match;
-      std::string s = time_tag.toStdString();
-      if (std::regex_match(s, match, re)) {
-        // Correct the date time by supplying the offset from UTC.
-        int offset_hours = std::stoi(match[1].str() + match[2].str());
-        int offset_mins = std::stoi(match[1].str() + match[3].str());
-#ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
-        res.setTimeZone(QTimeZone::fromSecondsAheadOfUtc(((offset_hours * 60) + offset_mins) * 60));
-#else
-        res.setOffsetFromUtc(((offset_hours * 60) + offset_mins) * 60);
-#endif
+      if (std::regex_match(time_tag, match, re)) {
+        int sign = (match[1].str() == "-") ? -1 : 1;
+        int offset_hours = std::stoi(match[2].str());
+        int offset_mins = std::stoi(match[3].str());
+        int total_offset_secs = sign * ((offset_hours * 60) + offset_mins) * 60;
+        res = res.addSecs(-total_offset_secs);
       } else if (opt_offsettime) {
-        // Only warn for user supplied offsets.
-        // Offset tags may indicate the offset was unknown, e.g. "   :  ".
-        gbWarning("OffsetTime is expected to be +HH:MM or -HH:MM, but was %s.\n", gbLogCStr(time_tag));
+        gbWarning("OffsetTime is expected to be +HH:MM or -HH:MM, but was %s.\n", time_tag.c_str());
+      }
+    } else if (res.isValid()) {
+      time_t local_secs = res.toSecsSinceEpoch();
+      struct tm tm_local{};
+#ifdef _WIN32
+      gmtime_s(&tm_local, &local_secs);
+#else
+      gmtime_r(&local_secs, &tm_local);
+#endif
+      tm_local.tm_isdst = -1;
+      time_t utc_secs = mktime(&tm_local);
+      if (utc_secs != -1) {
+        res = gb::DateTime::fromSecsSinceEpoch(utc_secs);
       }
     }
 
     if (subsec_tag) {
-      QByteArray subsec = exif_read_str(subsec_tag);
-      bool ok;
-      double ss = subsec.prepend("0.").toDouble(&ok);
-      if (ok) {
-        res = res.addMSecs(lround(1000.0 * ss));
+      std::string subsec = exif_read_str(subsec_tag);
+      if (!subsec.empty()) {
+        char frac_buf[64];
+        snprintf(frac_buf, sizeof(frac_buf), "0.%s", subsec.c_str());
+        char* endp = nullptr;
+        double ss = strtod(frac_buf, &endp);
+        if (endp && *endp == '\0') {
+          res = res.addMSecs(lround(1000.0 * ss));
+        }
       }
     }
 
@@ -758,13 +757,13 @@ ExifFormat::exif_waypt_from_exif_app(ExifApp* app)
   char lon_ref = '\0';
   char alt_ref = 0;
   char speed_ref = 'K';
-  QByteArray datum;
+  std::string datum;
   char mode = '\0';
   double gpsdop = unknown_alt;
   double alt = unknown_alt;
-  QTime timestamp;
-  QDate datestamp;
-  QDateTime gps_datetime;
+  gb::Time timestamp;
+  gb::Date datestamp;
+  gb::DateTime gps_datetime;
 
   ExifIfd* ifd = exif_find_ifd(app, GPS_IFD);
   if (ifd == nullptr) {
@@ -783,19 +782,19 @@ ExifFormat::exif_waypt_from_exif_app(ExifApp* app)
     case GPS_IFD_TAG_VERSION:
       break;
     case GPS_IFD_TAG_LATREF:
-      lat_ref = tag->data.at(0).toByteArray().at(0);
+      if (!tag->get_bytes().empty()) lat_ref = tag->get_bytes()[0];
       break;
     case GPS_IFD_TAG_LAT:
       wpt->latitude = exif_read_coord(tag);
       break;
     case GPS_IFD_TAG_LONREF:
-      lon_ref = tag->data.at(0).toByteArray().at(0);
+      if (!tag->get_bytes().empty()) lon_ref = tag->get_bytes()[0];
       break;
     case GPS_IFD_TAG_LON:
       wpt->longitude = exif_read_coord(tag);
       break;
     case GPS_IFD_TAG_ALTREF:
-      alt_ref = tag->data.at(0).toByteArray().at(0);
+      if (!tag->get_bytes().empty()) alt_ref = tag->get_bytes()[0];
       break;
     case GPS_IFD_TAG_ALT:
       alt = exif_read_double(tag, 0);
@@ -804,16 +803,16 @@ ExifFormat::exif_waypt_from_exif_app(ExifApp* app)
       timestamp = exif_read_timestamp(tag);
       break;
     case GPS_IFD_TAG_SAT:
-      wpt->sat = tag->data.at(0).toByteArray().toInt();
+      if (!tag->get_bytes().empty()) wpt->sat = std::atoi(tag->get_bytes().c_str());
       break;
     case GPS_IFD_TAG_MODE:
-      mode = tag->data.at(0).toByteArray().at(0);
+      if (!tag->get_bytes().empty()) mode = tag->get_bytes()[0];
       break;
     case GPS_IFD_TAG_DOP:
       gpsdop = exif_read_double(tag, 0);
       break;
     case GPS_IFD_TAG_SPEEDREF:
-      speed_ref = tag->data.at(0).toByteArray().at(0);
+      if (!tag->get_bytes().empty()) speed_ref = tag->get_bytes()[0];
       break;
     case GPS_IFD_TAG_SPEED:
       wpt->set_speed(exif_read_double(tag, 0));
@@ -847,10 +846,10 @@ ExifFormat::exif_waypt_from_exif_app(ExifApp* app)
     gbDebug("GPSLatitude =  %12.7f\n", wpt->latitude);
     gbDebug("GPSLongitude = %12.7f\n", wpt->longitude);
   }
-  if (!datum.isEmpty()) {
-    int idatum = gt_lookup_datum_index(datum);
+  if (!datum.empty()) {
+    int idatum = gt_lookup_datum_index(datum.c_str());
     if (idatum < 0) {
-      gbFatal("Unknown GPSMapDatum \"%s\"!\n", datum.constData());
+      gbFatal("Unknown GPSMapDatum \"%s\"!\n", datum.c_str());
     }
     if (idatum != kDatumWGS84) {
       GPS_Math_WGS84_To_Known_Datum_M(wpt->latitude, wpt->longitude, 0.0,
@@ -913,29 +912,35 @@ ExifFormat::exif_waypt_from_exif_app(ExifApp* app)
     }
   }
 
-  gps_datetime = QDateTime(datestamp, timestamp, QtUTC);
+  gps_datetime = gb::DateTime(datestamp, timestamp);
   if (gps_datetime.isValid()) {
     if (global_opts.debug_level >= 3) {
-      gbDebug("GPSTimeStamp =   %s\n", gbLogCStr(gps_datetime.toString(Qt::ISODateWithMs)));
+      gbDebug("GPSTimeStamp =   %s\n", gps_datetime.toPrettyString().c_str());
     }
-    wpt->SetCreationTime(gps_datetime);
+    wpt->SetCreationTime(gps_datetime.toSecsSinceEpoch(), gps_datetime.time().msec());
   } else {
-    wpt->SetCreationTime(exif_get_exif_time(app));
+    gb::DateTime exif_dt = exif_get_exif_time(app);
+    if (exif_dt.isValid()) {
+      wpt->SetCreationTime(exif_dt.toSecsSinceEpoch(), exif_dt.time().msec());
+    }
   }
 
   tag = exif_find_tag(app, EXIF_IFD, EXIF_IFD_TAG_USER_CMT); /* UserComment */
   if (tag && (tag->size > 8)) {
     // TODO: User comments with JIS and Undefined Code Designations are ignored.
-    if (memcmp(tag->data.at(0).toByteArray().constData(), "ASCII\0\0\0", 8) == 0) {
-      wpt->notes = QString::fromLatin1(tag->data.at(0).toByteArray().constData() + 8, tag->size - 8);
-    } else if (memcmp(tag->data.at(0).toByteArray().constData(), "UNICODE\0", 8) == 0) {
-      QTextCodec* utf16_codec;
-      if (app->fcache->big_endian) {
-        utf16_codec = QTextCodec::codecForName("UTF-16BE");
-      } else {
-        utf16_codec = QTextCodec::codecForName("UTF-16LE");
+    const std::string& bytes = tag->get_bytes();
+    if (bytes.size() >= 8) {
+      if (memcmp(bytes.data(), "ASCII\0\0\0", 8) == 0) {
+        wpt->notes = QString::fromLatin1(bytes.data() + 8, tag->size - 8);
+      } else if (memcmp(bytes.data(), "UNICODE\0", 8) == 0) {
+        QTextCodec* utf16_codec;
+        if (app->fcache->big_endian) {
+          utf16_codec = QTextCodec::codecForName("UTF-16BE");
+        } else {
+          utf16_codec = QTextCodec::codecForName("UTF-16LE");
+        }
+        wpt->notes = utf16_codec->toUnicode(bytes.data() + 8, tag->size - 8);
       }
-      wpt->notes = utf16_codec->toUnicode(tag->data.at(0).toByteArray().constData() + 8, tag->size - 8);
     }
   }
 
@@ -1007,8 +1012,8 @@ ExifFormat::exif_put_value(const int ifd_nr, const uint16_t tag_id, const uint16
 
   ExifIfd* ifd = exif_find_ifd(exif_app_, ifd_nr);
   if (ifd == nullptr) {
-    exif_app_->ifds.append(ExifIfd());
-    ifd = &exif_app_->ifds.last();
+    exif_app_->ifds.emplace_back(ExifIfd());
+    ifd = &exif_app_->ifds.back();
     ifd->nr = ifd_nr;
   } else {
     tag = exif_find_tag(exif_app_, ifd_nr, tag_id);
@@ -1027,8 +1032,8 @@ ExifFormat::exif_put_value(const int ifd_nr, const uint16_t tag_id, const uint16
       return nullptr;
     }
 
-    ifd->tags.append(ExifTag());
-    tag = &ifd->tags.last();
+    ifd->tags.emplace_back(ExifTag());
+    tag = &ifd->tags.back();
 
     tag->id = tag_id;
     tag->type = type;
@@ -1038,7 +1043,7 @@ ExifFormat::exif_put_value(const int ifd_nr, const uint16_t tag_id, const uint16
 
   } else if (size == 0) {	/* remove this tag */
     ifd->count--;
-    ifd->tags.removeOne(*tag);
+    std::erase(ifd->tags, *tag);
     return nullptr;
   } else { /* modify existing tag */
     tag->count = index + count;
@@ -1048,15 +1053,14 @@ ExifFormat::exif_put_value(const int ifd_nr, const uint16_t tag_id, const uint16
   if (BYTE_TYPE(type)) {
     assert(item_size == 1);
     if (tag->data.empty()) {
-      tag->data.append(QByteArray());
+      tag->data.emplace_back(std::string());
     }
-    QByteArray qba = tag->data.at(0).toByteArray();
-    int size_increase = (index + count) - qba.size();
+    std::string& s = std::get<std::string>(tag->data[0]);
+    int size_increase = (index + count) - static_cast<int>(s.size());
     if (size_increase > 0) {
-      qba.append(size_increase, 0);
+      s.append(size_increase, '\0');
     }
-    qba.replace(index, count, static_cast<const char*>(data), count);
-    tag->data[0] = qba;
+    s.replace(index, count, static_cast<const char*>(data), count);
   } else {
     // we haven't coded for insertion of multiple values (except for BYTE_TYPE above).
     assert(count == 1);
@@ -1159,10 +1163,15 @@ ExifFormat::exif_find_wpt_by_time(const Waypoint* wpt)
     return;
   }
 
+  int64_t ref_ms = exif_time_ref.toMSecsSinceEpoch();
+  int64_t wpt_ms = wpt->GetCreationTime().toMSecsSinceEpoch();
   if (exif_wpt_ref == nullptr) {
     exif_wpt_ref = wpt;
-  } else if (std::abs(exif_time_ref.msecsTo(wpt->creation_time)) < std::abs(exif_time_ref.msecsTo(exif_wpt_ref->creation_time))) {
-    exif_wpt_ref = wpt;
+  } else {
+    int64_t cur_ref_ms = exif_wpt_ref->GetCreationTime().toMSecsSinceEpoch();
+    if (std::abs(ref_ms - wpt_ms) < std::abs(ref_ms - cur_ref_ms)) {
+      exif_wpt_ref = wpt;
+    }
   }
 }
 
@@ -1198,22 +1207,22 @@ ExifFormat::exif_write_value(ExifTag* tag, gbfile* fout)
     if BYTE_TYPE(tag->type) {
       assert(tag->count <= 4);
       if (tag->count > 0) {
-        gbfwrite(tag->data.at(0).toByteArray().constData(), tag->count, 1, fout);
+        gbfwrite(tag->get_bytes().data(), tag->count, 1, fout);
       }
     } else if WORD_TYPE(tag->type) {
       assert(tag->count <= 2);
       for (unsigned idx = 0; idx < tag->count; ++idx) {
-        gbfputuint16(tag->data.at(idx).value<uint16_t>(), fout);
+        gbfputuint16(tag->get<uint16_t>(idx), fout);
       }
     } else if LONG_TYPE(tag->type) {
       assert(tag->count <= 1);
       if (tag->count > 0) {
-        gbfputuint32(tag->data.at(0).value<uint32_t>(), fout);
+        gbfputuint32(tag->get<uint32_t>(0), fout);
       }
     } else if (tag->type == EXIF_TYPE_FLOAT) {
       assert(tag->count <= 1);
       if (tag->count > 0) {
-        gbfputflt(tag->data.at(0).value<float>(), fout);
+        gbfputflt(tag->get<float>(0), fout);
       }
     } else {
       gbFatal("Unknown data type %d or wrong tag size %d!\n", tag->type, tag->size);
@@ -1264,33 +1273,33 @@ ExifFormat::exif_write_ifd(ExifIfd* ifd, const char next, gbfile* fout)
 
     if (tag->size > 4) {
       if BYTE_TYPE(tag->type) {
-        gbfwrite(tag->data.at(0).toByteArray().constData(), tag->size, 1, fout);
+        gbfwrite(tag->get_bytes().data(), tag->size, 1, fout);
       } else for (unsigned i = 0; i < tag->count; i++) {
           switch (tag->type) {
           case EXIF_TYPE_SHORT:
           case EXIF_TYPE_SSHORT:
-            gbfputuint16(tag->data.at(i).value<uint16_t>(), fout);
+            gbfputuint16(tag->get<uint16_t>(i), fout);
             break;
           case EXIF_TYPE_LONG:
           case EXIF_TYPE_SLONG:
           case EXIF_TYPE_IFD:
-            gbfputuint32(tag->data.at(i).value<uint32_t>(), fout);
+            gbfputuint32(tag->get<uint32_t>(i), fout);
             break;
           case EXIF_TYPE_RAT:
           case EXIF_TYPE_SRAT:
-            gbfputuint32(tag->data.at(2 * i).value<uint32_t>(), fout);
-            gbfputuint32(tag->data.at((2 * i) + 1).value<uint32_t>(), fout);
+            gbfputuint32(tag->get<uint32_t>(2 * i), fout);
+            gbfputuint32(tag->get<uint32_t>((2 * i) + 1), fout);
             break;
           case EXIF_TYPE_FLOAT:
-            gbfputflt(tag->data.at(i).value<float>(), fout);
+            gbfputflt(tag->get<float>(i), fout);
             break;
           case EXIF_TYPE_DOUBLE:
-            gbfputdbl(tag->data.at(i).value<double>(), fout);
+            gbfputdbl(tag->get<double>(i), fout);
             break;
           default:
             // We know the size for this tag type, but not the layout.
             // Echo saved data from read.
-            gbfwrite(tag->data.at(i).toByteArray().constData(), tag->size, 1, fout);
+            gbfwrite(tag->get_bytes(i).data(), tag->size, 1, fout);
             break;
           }
         }
@@ -1306,7 +1315,7 @@ ExifFormat::exif_write_apps()
 {
   gbfputuint16(0xFFD8, fout_);
 
-  for (auto* app : std::as_const(*exif_apps)) {
+  for (auto* app : *exif_apps) {
 
     gbfputuint16(app->marker, fout_);
 
@@ -1339,16 +1348,16 @@ ExifFormat::exif_write_apps()
       // update offsets to point to relocated data.
       ExifTag* tag_offset;
       ExifTag* tag_size;
-      QVector<std::pair<uint32_t, uint32_t>> image_data;
+      std::vector<std::pair<uint32_t, uint32_t>> image_data;
       if ((tag_offset = exif_find_tag(app, IFD1, IFD1_TAG_JPEG_OFFS))) {
         // IFD1_TAG_COMPRESSION should be 6 indicating JPEG compressed image data.
         tag_size = exif_find_tag(app, IFD1, IFD1_TAG_JPEG_SIZE);
         if (tag_size == nullptr) {
           gbFatal("Invalid image file, in IFD1 both JPEGInterchangeFormat and JPEGInterchangeFormatLength must exist for compressed thumbnails.\n");
         }
-        auto offset = tag_offset->data.at(0).value<uint32_t>();
-        auto size = tag_size->data.at(0).value<uint32_t>();
-        image_data.append(std::make_pair(offset, size));
+        auto offset = tag_offset->get<uint32_t>(0);
+        auto size = tag_size->get<uint32_t>(0);
+        image_data.push_back(std::make_pair(offset, size));
         exif_put_long(IFD1, IFD1_TAG_JPEG_OFFS, 0, len);
         len += size;
       } else if ((tag_offset = exif_find_tag(app, IFD1, IFD1_TAG_STRIP_OFFS))) {
@@ -1358,9 +1367,9 @@ ExifFormat::exif_write_apps()
           gbFatal("Invalid image file, in IFD1 both StripOffsets and StripByteCounts must exist and have equal counts for uncompressed thumbnails.\n");
         }
         for (unsigned idx = 0; idx < tag_offset->count; idx++) {
-          auto offset = tag_offset->data.at(idx).value<uint32_t>();
-          auto size = tag_size->data.at(idx).value<uint32_t>();
-          image_data.append(std::make_pair(offset, size));
+          auto offset = tag_offset->get<uint32_t>(idx);
+          auto size = tag_size->get<uint32_t>(idx);
+          image_data.push_back(std::make_pair(offset, size));
           if (tag_offset->type == EXIF_TYPE_SHORT) {
             exif_put_short(IFD1, IFD1_TAG_STRIP_OFFS, idx, len);
           } else {
@@ -1382,7 +1391,7 @@ ExifFormat::exif_write_apps()
       gbfputuint16(0x2A, ftmp);
       gbfputuint32(0x08, ftmp); /* offset to first IFD */
 
-      for (int i = 0; i < app->ifds.size(); ++i) {
+      for (size_t i = 0; i < app->ifds.size(); ++i) {
         ExifIfd* ifd = &app->ifds[i];
 
         char next = ((ifd->nr == IFD0) && ((i + 1) < app->ifds.size()) && (app->ifds[i+1].nr == IFD1));
@@ -1421,7 +1430,7 @@ void
 ExifFormat::rd_init(const QString& fname)
 {
   fin_ = gbfopen_be(fname, "rb");
-  exif_apps = new QList<ExifApp*>;
+  exif_apps = new std::vector<ExifApp*>;
 }
 
 void
@@ -1456,9 +1465,9 @@ void
 ExifFormat::wr_init(const QString& fname)
 {
   exif_success = 0;
-  exif_fout_name = fname;
+  exif_fout_name = fname.toStdString();
 
-  exif_apps = new QList<ExifApp*>;
+  exif_apps = new std::vector<ExifApp*>;
 
   fin_ = gbfopen_be(fname, "rb");
   if (fin_->is_pipe) {
@@ -1491,16 +1500,16 @@ ExifFormat::wr_deinit()
 {
 
   exif_release_apps();
-  QString tmpname = QString(fout_->name);
+  std::string tmpname = fout_->name.toStdString();
   gbfclose(fout_);
 
   if (exif_success) {
     if (opt_overwrite) {
-      QFile::remove(exif_fout_name);
-      QFile::rename(tmpname, exif_fout_name);
+      std::filesystem::remove(std::filesystem::path(exif_fout_name.c_str()));
+      std::filesystem::rename(std::filesystem::path(tmpname), std::filesystem::path(exif_fout_name.c_str()));
     }
   } else {
-    QFile::remove(tmpname);
+    std::filesystem::remove(std::filesystem::path(tmpname));
   }
 
   exif_fout_name.clear();
@@ -1537,15 +1546,19 @@ ExifFormat::write()
 
     if (exif_wpt_ref == nullptr) {
       gbWarning("No point with a valid timestamp found.\n");
-    } else if (std::abs(exif_time_ref.secsTo(exif_wpt_ref->creation_time)) > frame) {
-      QString time_str = exif_time_str(exif_time_ref);
-      gbWarning("No matching point found for image date %s!\n", gbLogCStr(time_str));
-      if (exif_wpt_ref != nullptr) {
-        QString str = exif_time_str(exif_wpt_ref->creation_time);
-        gbWarning("Best is from %s, %lld second(s) away.\n",
-                gbLogCStr(str), std::abs(exif_time_ref.secsTo(exif_wpt_ref->creation_time)));
+    } else {
+      int64_t diff = std::abs(exif_time_ref.toSecsSinceEpoch() - exif_wpt_ref->GetCreationTime().toSecsSinceEpoch());
+      if (diff > frame) {
+        gb::string time_str = exif_time_str(exif_time_ref);
+        gbWarning("No matching point found for image date %s!\n", time_str.c_str());
+        if (exif_wpt_ref != nullptr) {
+          gb::DateTime wpt_dt = gb::DateTime::fromMSecsSinceEpoch(exif_wpt_ref->GetCreationTime().toMSecsSinceEpoch());
+          gb::string str = exif_time_str(wpt_dt);
+          gbWarning("Best is from %s, %lld second(s) away.\n",
+                  str.c_str(), static_cast<long long>(diff));
+        }
+        exif_wpt_ref = nullptr;
       }
-      exif_wpt_ref = nullptr;
     }
   }
 
@@ -1571,7 +1584,7 @@ ExifFormat::write()
     }
 
     if (wpt->creation_time.isValid()) {
-      const QDateTime dt = wpt->GetCreationTime().toUTC();
+      gb::DateTime dt = gb::DateTime::fromMSecsSinceEpoch(wpt->GetCreationTime().toMSecsSinceEpoch()).toUTC();
 
       exif_put_double(GPS_IFD, GPS_IFD_TAG_TIMESTAMP, 0, dt.time().hour());
       exif_put_double(GPS_IFD, GPS_IFD_TAG_TIMESTAMP, 1, dt.time().minute());
@@ -1579,7 +1592,7 @@ ExifFormat::write()
                       static_cast<double>(dt.time().second()) +
                       static_cast<double>(dt.time().msec())/1000.0);
 
-      exif_put_str(GPS_IFD, GPS_IFD_TAG_DATESTAMP, CSTR(dt.toString(u"yyyy:MM:dd")));
+      exif_put_str(GPS_IFD, GPS_IFD_TAG_DATESTAMP, dt.toString("%Y:%m:%d").c_str());
     } else {
       exif_remove_tag(GPS_IFD, GPS_IFD_TAG_TIMESTAMP);
       exif_remove_tag(GPS_IFD, GPS_IFD_TAG_DATESTAMP);

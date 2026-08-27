@@ -36,21 +36,19 @@
 #ifndef EXIF_H_INCLUDED_
 #define EXIF_H_INCLUDED_
 
-#include <QByteArray>  // for QByteArray
-#include <QDate>       // for QDate
-#include <QDateTime>   // for QDateTime
-#include <QList>       // for QList
-#include <QString>     // for QString
-#include <QTime>       // for QTime
-#include <QVariant>    // for QVariant
-#include <QVector>     // for QVector
-
 #include <cstdint>     // for uint32_t, uint16_t, uint8_t, int16_t, int32_t
+#include <string>      // for string
+#include <variant>     // for variant
+#include <vector>      // for vector
+
+#include <QString>     // for QString
+#include <QVector>     // for QVector
 
 #include "defs.h"      // for arglist_t, ff_cap, Waypoint, ARG_NOMINMAX, ARGTYPE_BOOL, ff_cap_none, ARGTYPE_INT, ARGTYPE_STRING, ff_cap_read, ff_cap_write, ff_type, ff_type_file
 #include "format.h"    // for Format
 #include "gbfile.h"    // for gbfile, gbsize_t
 #include "option.h"    // for OptionString, OptionBool
+#include "src/core/gbtypes.h" // for gb::string, gb::Date, gb::Time, gb::DateTime
 
 
 class ExifFormat : public Format
@@ -85,12 +83,14 @@ public:
 private:
   /* Types */
 
+  using ExifValue = std::variant<uint8_t, int8_t, uint16_t, int16_t, uint32_t, int32_t, float, double, std::string>;
+
   struct ExifTag {
     uint16_t id{0};           // tag that identifies the field.
     uint16_t type{0};         // field type.
     uint32_t count{0};        // number of values. Note that Count is not the total number of bytes.
     uint32_t offset{0};       // byte offset relative to beginning of TIFF file to value (only for values longer than 4 bytes).
-    QVector<QVariant> data;   // value
+    std::vector<ExifValue> data; // value
     uint32_t size{0};         // derived size in bytes of value.
 
     uint32_t tag_offset {0};  // byte offset relative to beginning of TIFF file of this tag, for debug only.
@@ -103,23 +103,39 @@ private:
 
     // grow data vector, initializing any new elements to type T with value 0.
     template <typename T>
-    void grow(const int new_size)
+    void grow(const size_t new_size)
     {
-      int old_size = data.size();
-      if (new_size > old_size) {
-        data.resize(new_size);
-        for (int idx = old_size; idx < new_size; ++idx) {
-          data[idx] = 0;
-        }
+      if (new_size > data.size()) {
+        data.resize(new_size, T{0});
       }
     }
 
+    template <typename T>
+    T get(size_t index) const
+    {
+      if (index >= data.size()) return T{};
+      return std::visit([](auto&& arg) -> T {
+        using ArgT = std::decay_t<decltype(arg)>;
+        if constexpr (std::is_convertible_v<ArgT, T>) {
+          return static_cast<T>(arg);
+        }
+        return T{};
+      }, data[index]);
+    }
+
+    std::string get_bytes(size_t index = 0) const
+    {
+      if (index >= data.size()) return "";
+      if (std::holds_alternative<std::string>(data[index])) {
+        return std::get<std::string>(data[index]);
+      }
+      return "";
+    }
+
     // Return data value interpreted as EXIF_TYPE_LONG.
-    // This is most useful when the type is EXIF_TYPE_LONG and the count is one,
-    // which occurs for multiple specific tags where we need the value.
     uint32_t toLong() const
     {
-      return data.at(0).value<uint32_t>();
+      return get<uint32_t>(0);
     }
   };
 
@@ -127,7 +143,7 @@ private:
     uint32_t next_ifd{0};
     uint16_t nr{0};
     uint16_t count{0};
-    QList<ExifTag> tags;
+    std::vector<ExifTag> tags;
   };
 
   struct ExifApp {
@@ -135,7 +151,7 @@ private:
     gbsize_t len{0};
     gbfile* fcache{nullptr};
     gbfile* fexif{nullptr};
-    QList<ExifIfd> ifds;
+    std::vector<ExifIfd> ifds;
   };
 
   template <class T>
@@ -157,12 +173,12 @@ private:
 
   static void print_buff(const char* buf, int sz, const char* cmt);
   static uint16_t exif_type_size(uint16_t type);
-  static QString exif_time_str(const QDateTime& time);
-  static QByteArray exif_read_str(ExifTag* tag);
+  static gb::string exif_time_str(const gb::DateTime& time);
+  static std::string exif_read_str(ExifTag* tag);
   static double exif_read_double(const ExifTag* tag, int index);
   static double exif_read_coord(const ExifTag* tag);
-  static QTime exif_read_timestamp(const ExifTag* tag);
-  static QDate exif_read_datestamp(const ExifTag* tag);
+  static gb::Time exif_read_timestamp(const ExifTag* tag);
+  static gb::Date exif_read_datestamp(const ExifTag* tag);
   void exif_release_apps();
   static uint32_t exif_ifd_size(ExifIfd* ifd);
   ExifApp* exif_load_apps();
@@ -174,7 +190,7 @@ private:
   static void exif_examine_app(ExifApp* app);
   static ExifIfd* exif_find_ifd(ExifApp* app, uint16_t ifd_nr);
   static ExifTag* exif_find_tag(ExifApp* app, uint16_t ifd_nr, uint16_t tag_id);
-  QDateTime exif_get_exif_time(ExifApp* app);
+  gb::DateTime exif_get_exif_time(ExifApp* app);
   Waypoint* exif_waypt_from_exif_app(ExifApp* app);
   static Rational<int> exif_dec2frac(double val, double tolerance);
   ExifTag* exif_put_value(int ifd_nr, uint16_t tag_id, uint16_t type, int count, int index, const void* data);
@@ -196,12 +212,12 @@ private:
 
   gbfile* fin_{};
   gbfile* fout_{};
-  QList<ExifApp*>* exif_apps{};
+  std::vector<ExifApp*>* exif_apps{};
   ExifApp* exif_app_{};
   const Waypoint* exif_wpt_ref{};
-  QDateTime exif_time_ref;
+  gb::DateTime exif_time_ref;
   char exif_success{};
-  QString exif_fout_name;
+  gb::string exif_fout_name;
 
   OptionBool opt_filename;
   OptionBool opt_overwrite;
