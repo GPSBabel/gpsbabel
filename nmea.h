@@ -22,19 +22,17 @@
 #ifndef NMEA_H_INCLUDED_
 #define NMEA_H_INCLUDED_
 
-#include <QByteArray>  // for QByteArray
-#include <QDate>       // for QDate
-#include <QDateTime>   // for QDateTime
-#include <QList>       // for QList
-#include <QString>     // for QString
-#include <QTime>       // for QTime
-#include <QVector>     // for QVector
+#include <vector>                      // for vector
+
+#include <QString>                     // for QString
+#include <QVector>                     // for QVector
 
 #include "defs.h"
-#include "format.h"    // for Format
-#include "gbfile.h"    // for gbfile
-#include "mkshort.h"   // for MakeShort
-#include "option.h"    // for OptionBool, OptionString
+#include "format.h"                    // for Format
+#include "gbfile.h"                    // for gbfile
+#include "mkshort.h"                   // for MakeShort
+#include "option.h"                    // for OptionBool, OptionString, OptionInt
+#include "src/core/gbtypes.h"          // for gb::string, gb::Date, gb::Time, gb::DateTime
 
 
 class NmeaFormat : public Format
@@ -97,21 +95,21 @@ private:
   Waypoint* nmea_new_wpt();
   void nmea_add_wpt(Waypoint* wpt, route_head* trk) const;
   static void nmea_release_wpt(Waypoint* wpt);
-  void nmea_set_waypoint_time(Waypoint* wpt, QDateTime* prev, const QDate& date, const QTime& time);
-  static QTime nmea_parse_hms(const QString& str);
-  void gpgll_parse(const QString& ibuf);
-  void gpgga_parse(const QString& ibuf);
-  void gprmc_parse(const QString& ibuf);
-  void gpwpl_parse(const QString& ibuf);
-  void gpzda_parse(const QString& ibuf);
-  void gpgsa_parse(const QString& ibuf) const;
-  void gpvtg_parse(const QString& ibuf) const;
+  void nmea_set_waypoint_time(Waypoint* wpt, gb::DateTime* prev, const gb::Date& date, const gb::Time& time);
+  static gb::Time nmea_parse_hms(const gb::string& str);
+  void gpgll_parse(const gb::string& ibuf);
+  void gpgga_parse(const gb::string& ibuf);
+  void gprmc_parse(const gb::string& ibuf);
+  void gpwpl_parse(const gb::string& ibuf);
+  void gpzda_parse(const gb::string& ibuf);
+  void gpgsa_parse(const gb::string& ibuf) const;
+  void gpvtg_parse(const gb::string& ibuf) const;
   static double pcmpt_deg(int d);
   void pcmpt_parse(const char* ibuf);
   void nmea_fix_timestamps(route_head* track);
-  static bool notalkerid_strmatch(const QByteArray& s1, const char* sentenceFormatterMnemonicCode);
-  void nmea_parse_one_line(const QByteArray& ibuf);
-  static void safe_print(const QString& b);
+  static bool notalkerid_strmatch(const gb::string& s1, const char* sentenceFormatterMnemonicCode);
+  void nmea_parse_one_line(const gb::string& ibuf);
+  static void safe_print(const gb::string& b);
   int hunt_sirf();
   void nmea_wayptpr(const Waypoint* wpt) const;
   void nmea_track_init(const route_head* unused);
@@ -126,15 +124,15 @@ private:
   MakeShort* mkshort_handle{};
   preferred_posn_type posn_type{};
   read_mode_type read_mode{};
-  QDateTime prev_datetime;
+  gb::DateTime prev_datetime;
   Waypoint* curr_waypt{};
   Waypoint* last_waypt{};
   void* gbser_handle{};
   QString posn_fname;
-  QList<Waypoint*> pcmpt_head;
+  std::vector<Waypoint*> pcmpt_head;
 
   int without_date{};	/* number of created trackpoints without a valid date */
-  QDate opt_tm;	/* converted "date" parameter */
+  gb::Date opt_tm;	/* converted "date" parameter */
 
   OptionBool opt_gprmc;
   OptionBool opt_gpgga;
@@ -153,9 +151,9 @@ private:
   int getposn{};
   bool amod_waypoint{};
 
-  QDateTime last_write_time;
+  gb::DateTime last_write_time;
   bool first_trkpt{};
-  QTime last_read_time;   /* Last timestamp of GGL, GGA or RMC */
+  gb::Time last_read_time;   /* Last timestamp of GGL, GGA or RMC */
   int datum{};
   bool had_checksum{};
 
