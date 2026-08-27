@@ -249,6 +249,54 @@ public:
     }
   }
 
+  static DateTime make_datetime(const Date& date, const Time& time, bool is_localtime, bool force_utc, int utc_offset) {
+    if (!date.isValid() && !time.isValid()) {
+      return {};
+    }
+    Date d = date.isValid() ? date : Date(1970, 1, 1);
+    Time t = time.isValid() ? time : Time(0, 0, 0, 0);
+
+    struct tm stm{};
+    stm.tm_year = d.year() - 1900;
+    stm.tm_mon = d.month() - 1;
+    stm.tm_mday = d.day();
+    stm.tm_hour = t.hour();
+    stm.tm_min = t.minute();
+    stm.tm_sec = t.second();
+    stm.tm_isdst = -1;
+
+    time_t epoch_sec = -1;
+    if (is_localtime) {
+      if (force_utc) {
+#ifdef _WIN32
+        time_t utc_t = _mkgmtime(&stm);
+#else
+        time_t utc_t = timegm(&stm);
+#endif
+        if (utc_t != -1) {
+          epoch_sec = utc_t - utc_offset;
+        }
+      } else {
+        epoch_sec = mktime(&stm);
+      }
+    } else {
+#ifdef _WIN32
+      epoch_sec = _mkgmtime(&stm);
+#else
+      epoch_sec = timegm(&stm);
+#endif
+    }
+
+    if (epoch_sec != -1) {
+      DateTime dt;
+      dt.tp_ = std::chrono::system_clock::time_point(std::chrono::milliseconds(epoch_sec * 1000LL + t.msec()));
+      dt.valid_ = true;
+      dt.is_utc_ = true;
+      return dt;
+    }
+    return {};
+  }
+
   void get_time_parts(time_t& secs, int& msec) const {
     int64_t ms = std::chrono::duration_cast<std::chrono::milliseconds>(tp_.time_since_epoch()).count();
     secs = ms >= 0 ? ms / 1000 : (ms - 999) / 1000;

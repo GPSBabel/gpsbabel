@@ -29,7 +29,6 @@
 #include <vector>                      // for vector
 
 #include <QByteArray>                  // for QByteArray
-#include <QDateTime>                   // for QDateTime
 #include <QIODevice>                   // for QIODevice, QIODevice::ReadOnly, QIODevice::WriteOnly
 #include <QLatin1Char>                 // for QLatin1Char
 #include <QString>                     // for QString
@@ -331,19 +330,7 @@ UnicsvFormat::unicsv_parse_status(const gb::string& str)
 gb::DateTime
 UnicsvFormat::unicsv_adjust_time(const gb::Date date, const gb::Time time, bool is_localtime) const
 {
-  QDate qd;
-  if (date.isValid()) {
-    qd = QDate(date.year(), date.month(), date.day());
-  }
-  QTime qt;
-  if (time.isValid()) {
-    qt = QTime(time.hour(), time.minute(), time.second(), time.msec());
-  }
-  QDateTime qdt = make_datetime(qd, qt, is_localtime, opt_utc, utc_offset);
-  if (!qdt.isValid()) {
-    return {};
-  }
-  return gb::DateTime::fromMSecsSinceEpoch(qdt.toMSecsSinceEpoch());
+  return gb::DateTime::make_datetime(date, time, is_localtime, opt_utc, utc_offset);
 }
 
 bool
@@ -774,7 +761,7 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
 
     case fld_iso_time:
       need_datetime = false;	/* fix result */
-      wpt->SetCreationTime(QDateTime::fromString(QString::fromStdString(value), Qt::ISODateWithMs));
+      wpt->SetCreationTime(gpsbabel::DateTime::fromString(QString::fromStdString(value), Qt::ISODateWithMs));
       break;
 
     case fld_time:
@@ -930,7 +917,7 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
         if (fdate.isValid() || ftime.isValid()) {
           {
           auto dt = unicsv_adjust_time(fdate, ftime, true);
-          gc_data->last_found = QDateTime::fromMSecsSinceEpoch(dt.toMSecsSinceEpoch()).toUTC();
+          gc_data->last_found = gpsbabel::DateTime::fromMSecsSinceEpoch(dt.toMSecsSinceEpoch()).toUTC();
         }
         }
       }

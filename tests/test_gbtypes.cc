@@ -183,6 +183,27 @@ int main() {
   assert(epoch_date.toJulianDay() == 2440588);
   assert(gb::Date::fromJulianDay(2440588) == epoch_date);
 
+  // Test DateTime::make_datetime
+  gb::Date test_dt_date(2024, 6, 15);
+  gb::Time test_dt_time(12, 30, 45, 500);
+
+  // UTC
+  gb::DateTime mdt_utc = gb::DateTime::make_datetime(test_dt_date, test_dt_time, false, false, 0);
+  assert(mdt_utc.isValid());
+  assert(mdt_utc.date().year() == 2024);
+  assert(mdt_utc.date().month() == 6);
+  assert(mdt_utc.date().day() == 15);
+  assert(mdt_utc.time().hour() == 12);
+  assert(mdt_utc.time().minute() == 30);
+  assert(mdt_utc.time().second() == 45);
+  assert(mdt_utc.time().msec() == 500);
+
+  // Localtime with forced UTC offset (+1 hour = 3600 seconds)
+  gb::DateTime mdt_offset = gb::DateTime::make_datetime(test_dt_date, test_dt_time, true, true, 3600);
+  assert(mdt_offset.isValid());
+  // 12:30:45 +01:00 corresponds to 11:30:45 UTC
+  assert(mdt_offset.toSecsSinceEpoch() == mdt_utc.toSecsSinceEpoch() - 3600);
+
   std::cout << "All gbtypes tests passed!\n";
   return 0;
 }
