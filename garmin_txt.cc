@@ -22,7 +22,7 @@
  */
 #include "garmin_txt.h"
 
-#include <algorithm>               // for for_each, sort
+#include <algorithm>               // for for_each, sort, find
 #include <array>                   // for array, array<>::iterator
 #include <cctype>                  // for toupper
 #include <cmath>                   // for fabs, floor
@@ -31,15 +31,14 @@
 #include <cstdlib>                 // for abs
 #include <cstring>                 // for strstr, strlen
 #include <ctime>                   // for gmtime, time_t, localtime, strftime, tm
-
 #include <optional>                // for optional
 #include <utility>                 // for pair, as_const, make_pair
+#include <vector>                  // for vector
+
 #include <QByteArray>              // for QByteArray
 #include <QChar>                   // for QChar, QChar::Other_Control
-#include <QDateTime>               // for QDateTime
 #include <QDebug>                  // for QDebug
 #include <QIODevice>               // for QIODevice, QIODeviceBase::ReadOnly, QIODeviceBase::WriteOnly
-#include <QList>                   // for QList, QList<>::const_iterator
 #include <QString>                 // for QString, operator!=
 #include <QStringList>             // for QStringList
 #include <QStringLiteral>          // for qMakeStringPrivate, QStringLiteral
@@ -48,18 +47,19 @@
 #include <Qt>                      // for CaseInsensitive
 #include <QtGlobal>                // for qRound, qPrintable
 
+#include "csv_util.h"              // for csv_linesplit
 #include "defs.h"
-#include "csv_shim.h"              // for shim_csv_linesplit
 #include "formspec.h"              // for FormatSpecificDataList
 #include "garmin_fs.h"             // for garmin_fs_t
 #include "garmin_tables.h"         // for gt_display_modes_e, gt_find_desc_from_icon_number, gt_find_icon_number_from_desc, gt_get_mps_grid_longname, gt_lookup_datum_index, gt_lookup_grid_type, GDB, gt_get_icao_cc, gt_get_icao_country, gt_get_mps_datum_name, gt_waypt_class_names, GT_DISPLAY_MODE...
 #include "jeeps/gpsmath.h"         // for GPS_Math_Known_Datum_To_UTM_EN, GPS_Math_WGS84_To_Known_Datum_M, GPS_Math_WGS84_To_Swiss_EN, GPS_Math_WGS84_To_UKOSMap_H
 #include "src/core/datetime.h"     // for DateTime
+#include "src/core/gbtypes.h"      // for gb::string, gb::DateTime
 #include "src/core/logging.h"      // for FatalMsg
 #include "src/core/textstream.h"   // for TextStream
 
 
-const QVector<QString> GarminTxtFormat::headers = {
+const std::vector<gb::string> GarminTxtFormat::headers = {
   "Name\tDescription\tType\tPosition\tAltitude\tDepth\tProximity\tTemperature\t"
   "Display Mode\tColor\tSymbol\tFacility\tCity\tState\tCountry\t"
   "Date Modified\tLink\tCategories",
@@ -87,7 +87,7 @@ GarminTxtFormat::init_date_and_time_format()
 
   QString t1 = convert_human_time_format(opt_time_format);
 
-  date_time_format = QStringLiteral("%1 %2").arg(d1, t1);
+  date_time_format = (d1 + " " + t1).toStdString();
 }
 
 void
@@ -275,7 +275,7 @@ GarminTxtFormat::print_date_and_time(const time_t time, const bool time_only)
     } else {
       tm = *localtime(&time);
     }
-    strftime(tbuf, sizeof(tbuf), CSTR(date_time_format), &tm);
+    strftime(tbuf, sizeof(tbuf), date_time_format.c_str(), &tm);
     *fout << QString::asprintf("%s ", tbuf);
   }
   *fout << "\t";
@@ -620,10 +620,26 @@ GarminTxtFormat::garmin_txt_utc_option()
 }
 
 void
-GarminTxtFormat::garmin_txt_adjust_time(QDateTime& dt) const
+GarminTxtFormat::garmin_txt_adjust_time(gb::DateTime& dt) const
 {
+  if (!dt.isValid()) {
+    return;
+  }
   if (gtxt_flags.utc) {
-    dt = dt.toUTC().addSecs(dt.offsetFromUtc() - utc_offs);
+    dt = dt.addSecs(-utc_offs);
+  } else {
+    time_t local_secs = dt.toSecsSinceEpoch();
+    struct tm tm_local{};
+#ifdef _WIN32
+    gmtime_s(&tm_local, &local_secs);
+#else
+    gmtime_r(&local_secs, &tm_local);
+#endif
+    tm_local.tm_isdst = -1;
+    time_t utc_secs = mktime(&tm_local);
+    if (utc_secs != -1) {
+      dt = gb::DateTime::fromSecsSinceEpoch(utc_secs);
+    }
   }
 }
 
@@ -680,8 +696,7 @@ GarminTxtFormat::wr_deinit()
   delete fout;
   fout = nullptr;
   date_time_format.clear();
-  date_time_format.squeeze();
-}
+  }
 
 void
 GarminTxtFormat::write()
@@ -782,101 +797,25 @@ GarminTxtFormat::free_headers()
                 [](auto& list)->void { list.clear(); });
 }
 
-// Super simple attempt to convert strftime/strptime spec to Qt spec.
-// This misses a LOT of cases and vagaries, but the reality is that we
-// see very few date formats here.
-QString
-GarminTxtFormat::strftime_to_timespec(const char* s)
-{
-  QString q;
-  int l = strlen(s);
-  q.reserve(l * 2); // no penalty if our guess is wrong.
-
-  for (int i = 0; i < l; i++) {
-    switch (s[i]) {
-    case '%':
-      if (i < l-1) {
-        switch (s[++i]) {
-        case 'd':
-          q += "dd";
-          continue;
-        case 'm':
-          q += "MM";
-          continue;
-        case 'y':
-          q += "yy";
-          continue;
-        case 'Y':
-          q += "yyyy";
-          continue;
-        case 'H':
-          q += "HH";
-          continue;
-        case 'M':
-          q += "mm";
-          continue;
-        case 'S':
-          q += "ss";
-          continue;
-        case 'A':
-          q += "dddd";
-          continue;
-        case 'a':
-          q += "ddd";
-          continue;
-        case 'B':
-          q += "MMMM";
-          continue;
-        case 'C':
-          q += "yy";
-          continue;
-        case 'D':
-          q += "MM/dd/yyyy";
-          continue;
-        case 'T':
-          q += "hh:mm:ss";
-          continue;
-        case 'F':
-          q += "yyyy-MM-dd";
-          continue;
-        case 'p':
-          q += "AP";
-          continue;
-        default:
-          gbWarning("omitting unknown strptime conversion \"%%%c\" in \"%s\"\n", s[i], s);
-          break;
-        }
-      }
-      break;
-    default:
-      q += s[i];
-      break;
-    }
-  }
-  return q;
-}
-
-
 /* data parsers */
 
-QDateTime
-GarminTxtFormat::parse_date_and_time(const QString& str)
+gb::DateTime
+GarminTxtFormat::parse_date_and_time(const gb::string& str)
 {
-  QString timespec = strftime_to_timespec(CSTR(date_time_format));
-  return QDateTime::fromString(QString(str).trimmed(), timespec);
+  return gb::DateTime::fromString(str.trimmed(), date_time_format);
 }
 
 uint16_t
-GarminTxtFormat::parse_categories(const QString& str) const
+GarminTxtFormat::parse_categories(const gb::string& str) const
 {
   uint16_t res = 0;
 
-  const QStringList catstrings = str.split(',');
+  const std::vector<gb::string> catstrings = str.split(',');
   for (const auto& catstring : catstrings) {
-    QString cin = catstring.trimmed();
-    if (!cin.isEmpty()) {
-      if (std::optional<uint16_t> cat = garmin_fs_t::convert_category(cin); !cat.has_value()) {
-        gbWarning("Unable to convert category \"%s\" at line %d!\n", gbLogCStr(cin), current_line);
+    gb::string cin = catstring.trimmed();
+    if (!cin.empty()) {
+      if (std::optional<uint16_t> cat = garmin_fs_t::convert_category(cin.c_str()); !cat.has_value()) {
+        gbWarning("Unable to convert category \"%s\" at line %d!\n", cin.c_str(), current_line);
       } else {
         res = res | *cat;
       }
@@ -886,16 +825,16 @@ GarminTxtFormat::parse_categories(const QString& str) const
 }
 
 bool
-GarminTxtFormat::parse_temperature(const QString& str, double* temperature) const
+GarminTxtFormat::parse_temperature(const gb::string& str, double* temperature) const
 {
   double value;
   unsigned char unit;
 
-  if (str.isEmpty()) {
+  if (str.empty()) {
     return false;
   }
 
-  if (sscanf(CSTR(str), "%lf %c", &value, &unit) == 2) {
+  if (sscanf(str.c_str(), "%lf %c", &value, &unit) == 2) {
     unit = toupper(unit);
     switch (unit) {
     case 'C':
@@ -909,34 +848,34 @@ GarminTxtFormat::parse_temperature(const QString& str, double* temperature) cons
     }
     return true;
   } else {
-    gbFatal("Invalid temperature \"%s\" at line %d!\n", gbLogCStr(str), current_line);
+    gbFatal("Invalid temperature \"%s\" at line %d!\n", str.c_str(), current_line);
   }
   return false;
 }
 
 void
-GarminTxtFormat::parse_header(const QStringList& lineparts)
+GarminTxtFormat::parse_header(const std::vector<gb::string>& lineparts)
 {
   header_column_names.clear();
   for (const auto& name : lineparts) {
-    header_column_names.append(name.toUpper());
+    header_column_names.push_back(name.toUpper());
   }
 }
 
 bool
-GarminTxtFormat::parse_display(const QString& str, int* val) const
+GarminTxtFormat::parse_display(const gb::string& str, int* val) const
 {
-  if (str.isEmpty()) {
+  if (str.empty()) {
     return false;
   }
 
-  for (int i = 0; i < gt_display_mode_names.size(); ++i) {
-    if (case_ignore_strcmp(str, gt_display_mode_names[i]) == 0) {
+  for (int i = 0; i < (int)gt_display_mode_names.size(); ++i) {
+    if (case_ignore_strcmp(str.c_str(), gt_display_mode_names[i]) == 0) {
       *val = i;
       return true;
     }
   }
-  gbWarning("Unknown display mode \"%s\" at line %d.\n", gbLogCStr(str), current_line);
+  gbWarning("Unknown display mode \"%s\" at line %d.\n", str.c_str(), current_line);
   return false;
 }
 
@@ -947,40 +886,40 @@ GarminTxtFormat::bind_fields(const header_type ht)
     gbFatal("Incomplete or invalid file header!\n");
   }
 
-  if (header_column_names.isEmpty()) {
+  if (header_column_names.empty()) {
     return;
   }
   header_mapping_info[ht].clear();
 
   /* make a copy of headers[ht], uppercase, split on "\t" */
-  const QStringList altheader = headers.at(ht).toUpper().split('\t');
+  const std::vector<gb::string> altheader = headers.at(ht).toUpper().split('\t');
 
   int i = -1;
-  for (const auto& name : std::as_const(header_column_names)) {
+  for (const auto& name : header_column_names) {
     i++;
 
-    int field_idx = altheader.indexOf(name);
-    if (field_idx >= 0) {
-      int field_no = field_idx + 1;
-      header_mapping_info[ht].append(std::make_pair(name, field_no));
+    auto it = std::find(altheader.begin(), altheader.end(), name);
+    if (it != altheader.end()) {
+      int field_no = std::distance(altheader.begin(), it) + 1;
+      header_mapping_info[ht].push_back(std::make_pair(name, field_no));
       if (global_opts.debug_level >= 2) {
-        gbDebug("Binding field \"%s\" to internal number %d (%d,%d)\n", gbLogCStr(name), field_no, ht, i);
+        gbDebug("Binding field \"%s\" to internal number %d (%d,%d)\n", name.c_str(), field_no, ht, i);
       }
     } else {
-      gbWarning("Field %s not recognized!\n", gbLogCStr(name));
+      gbWarning("Field %s not recognized!\n", name.c_str());
     }
   }
   header_column_names.clear();
 }
 
 void
-GarminTxtFormat::parse_grid(const QStringList& lineparts)
+GarminTxtFormat::parse_grid(const std::vector<gb::string>& lineparts)
 {
   if (lineparts.empty()) {
     gbFatal("Missing grid headline!\n");
   }
 
-  const QString& str = lineparts.at(0);
+  const gb::string& str = lineparts.at(0);
   if (str.contains("dd.ddddd")) {
     grid_index = grid_lat_lon_ddd;
   } else if (str.contains("mm.mmm")) {
@@ -988,23 +927,23 @@ GarminTxtFormat::parse_grid(const QStringList& lineparts)
   } else if (str.contains("mm'ss.s")) {
     grid_index = grid_lat_lon_dms;
   } else {
-    grid_index = gt_lookup_grid_type(str);
+    grid_index = gt_lookup_grid_type(str.c_str());
   }
 }
 
 void
-GarminTxtFormat::parse_datum(const QStringList& lineparts)
+GarminTxtFormat::parse_datum(const std::vector<gb::string>& lineparts)
 {
   if (lineparts.empty()) {
     gbFatal("Missing GPS datum headline!\n");
   }
 
   const auto& str = lineparts.at(0);
-  datum_index = gt_lookup_datum_index(str);
+  datum_index = gt_lookup_datum_index(str.c_str());
 }
 
 void
-GarminTxtFormat::parse_waypoint(const QStringList& lineparts)
+GarminTxtFormat::parse_waypoint(const std::vector<gb::string>& lineparts)
 {
   int column = -1;
 
@@ -1015,7 +954,7 @@ GarminTxtFormat::parse_waypoint(const QStringList& lineparts)
   wpt->fs.FsChainAdd(gmsd);
 
   for (const auto& str : lineparts) {
-    if (++column >= header_mapping_info[waypt_header].size()) {
+    if (++column >= (int)header_mapping_info[waypt_header].size()) {
       gbWarning("too many fields in Waypoint record!\n");
       break;
     }
@@ -1025,39 +964,39 @@ GarminTxtFormat::parse_waypoint(const QStringList& lineparts)
 
     switch (field_no) {
     case  1:
-      if (!str.isEmpty()) {
-        wpt->shortname = str;
+      if (!str.empty()) {
+        wpt->shortname = str.c_str();
       }
       break;
     case  2:
-      if (!str.isEmpty()) {
-        wpt->notes = str;
+      if (!str.empty()) {
+        wpt->notes = str.c_str();
       }
       break;
     case  3:
       for (i = 0; i < gt_waypt_class_names.size(); i++) {
-        if (case_ignore_strcmp(str, gt_waypt_class_names[i]) == 0) {
+        if (case_ignore_strcmp(str.c_str(), gt_waypt_class_names[i]) == 0) {
           garmin_fs_t::set_wpt_class(gmsd, i);
           break;
         }
       }
       break;
     case  4:
-      parse_coordinates(str, datum_index, grid_index,
+      parse_coordinates(str.c_str(), datum_index, grid_index,
                         &wpt->latitude, &wpt->longitude);
       break;
     case  5:
-      if (parse_distance(str, &d, 1)) {
+      if (parse_distance(str.c_str(), &d, 1)) {
         wpt->altitude = d;
       }
       break;
     case  6:
-      if (parse_distance(str, &d, 1)) {
+      if (parse_distance(str.c_str(), &d, 1)) {
         wpt->set_depth(d);
       }
       break;
     case  7:
-      if (parse_distance(str, &d, 1)) {
+      if (parse_distance(str.c_str(), &d, 1)) {
         wpt->set_proximity(d);
       }
       break;
@@ -1074,31 +1013,31 @@ GarminTxtFormat::parse_waypoint(const QStringList& lineparts)
     case 10:
       break;	/* skip color */
     case 11:
-      i = gt_find_icon_number_from_desc(str, GDB);
+      i = gt_find_icon_number_from_desc(str.c_str(), GDB);
       garmin_fs_t::set_icon(gmsd, i);
       wpt->icon_descr = gt_find_desc_from_icon_number(i, GDB);
       break;
     case 12:
-      garmin_fs_t::set_facility(gmsd, str);
+      garmin_fs_t::set_facility(gmsd, str.c_str());
       break;
     case 13:
-      garmin_fs_t::set_city(gmsd, str);
+      garmin_fs_t::set_city(gmsd, str.c_str());
       break;
     case 14:
-      garmin_fs_t::set_state(gmsd, str);
+      garmin_fs_t::set_state(gmsd, str.c_str());
       break;
     case 15:
-      garmin_fs_t::set_country(gmsd, str);
-      garmin_fs_t::set_cc(gmsd, gt_get_icao_cc(str, wpt->shortname));
+      garmin_fs_t::set_country(gmsd, str.c_str());
+      garmin_fs_t::set_cc(gmsd, gt_get_icao_cc(str.c_str(), wpt->shortname));
       break;
     case 16:
-      if (QDateTime dt = parse_date_and_time(str); dt.isValid()) {
+      if (gb::DateTime dt = parse_date_and_time(str); dt.isValid()) {
         garmin_txt_adjust_time(dt);
-        wpt->SetCreationTime(dt);
+        wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
       }
     break;
     case 17: {
-      wpt->AddUrlLink(str);
+      wpt->AddUrlLink(UrlLink(str.c_str()));
     }
     break;
     case 18:
@@ -1112,7 +1051,7 @@ GarminTxtFormat::parse_waypoint(const QStringList& lineparts)
 }
 
 void
-GarminTxtFormat::parse_route_header(const QStringList& lineparts)
+GarminTxtFormat::parse_route_header(const std::vector<gb::string>& lineparts)
 {
   int column = -1;
 
@@ -1120,19 +1059,19 @@ GarminTxtFormat::parse_route_header(const QStringList& lineparts)
 
   bind_fields(route_header);
   for (const auto& str : lineparts) {
-    if (++column >= header_mapping_info[route_header].size()) {
+    if (++column >= (int)header_mapping_info[route_header].size()) {
       gbWarning("too many fields in Route record!\n");
       break;
     }
     const auto& [name, field_no] = header_mapping_info[route_header].at(column);
     switch (field_no) {
     case 1:
-      if (!str.isEmpty()) {
-        rte->rte_name = str;
+      if (!str.empty()) {
+        rte->rte_name = str.c_str();
       }
       break;
     case 5:
-      rte->rte_urls.AddUrlLink(UrlLink(str));
+      rte->rte_urls.AddUrlLink(UrlLink(str.c_str()));
       break;
     }
   }
@@ -1141,26 +1080,26 @@ GarminTxtFormat::parse_route_header(const QStringList& lineparts)
 }
 
 void
-GarminTxtFormat::parse_track_header(const QStringList& lineparts)
+GarminTxtFormat::parse_track_header(const std::vector<gb::string>& lineparts)
 {
   int column = -1;
 
   bind_fields(track_header);
   auto* trk = new route_head;
   for (const auto& str : lineparts) {
-    if (++column >= header_mapping_info[track_header].size()) {
+    if (++column >= (int)header_mapping_info[track_header].size()) {
       gbWarning("too many fields in Track record!\n");
       break;
     }
     const auto& [name, field_no] = header_mapping_info[track_header].at(column);
     switch (field_no) {
     case 1:
-      if (!str.isEmpty()) {
-        trk->rte_name = str;
+      if (!str.empty()) {
+        trk->rte_name = str.c_str();
       }
       break;
     case 6:
-      trk->rte_urls.AddUrlLink(UrlLink(str));
+      trk->rte_urls.AddUrlLink(UrlLink(str.c_str()));
       break;
     }
   }
@@ -1170,7 +1109,7 @@ GarminTxtFormat::parse_track_header(const QStringList& lineparts)
 
 
 void
-GarminTxtFormat::parse_route_waypoint(const QStringList& lineparts)
+GarminTxtFormat::parse_route_waypoint(const std::vector<gb::string>& lineparts)
 {
   int column = -1;
   Waypoint* wpt = nullptr;
@@ -1178,19 +1117,19 @@ GarminTxtFormat::parse_route_waypoint(const QStringList& lineparts)
   bind_fields(rtept_header);
 
   for (const auto& str : lineparts) {
-    if (++column >= header_mapping_info[rtept_header].size()) {
+    if (++column >= (int)header_mapping_info[rtept_header].size()) {
       gbWarning("too many fields in Route Waypoint record!\n");
       break;
     }
     const auto& [name, field_no] = header_mapping_info[rtept_header].at(column);
     switch (field_no) {
     case 1:
-      if (str.isEmpty()) {
+      if (str.empty()) {
         gbFatal("Route waypoint without name at line %d!\n", current_line);
       }
-      wpt = find_waypt_by_name(str);
+      wpt = find_waypt_by_name(str.c_str());
       if (wpt == nullptr) {
-        gbFatal(FatalMsg() << "Route waypoint " << str << " not in waypoint list (line " << current_line<< ")!\n");
+        gbFatal(FatalMsg() << "Route waypoint " << str.c_str() << " not in waypoint list (line " << current_line<< ")!\n");
       }
       wpt = new Waypoint(*wpt);
       break;
@@ -1202,21 +1141,21 @@ GarminTxtFormat::parse_route_waypoint(const QStringList& lineparts)
 }
 
 void
-GarminTxtFormat::parse_track_waypoint(const QStringList& lineparts)
+GarminTxtFormat::parse_track_waypoint(const std::vector<gb::string>& lineparts)
 {
   int column = -1;
-
-  bind_fields(trkpt_header);
   auto* wpt = new Waypoint;
 
+  bind_fields(trkpt_header);
+
   for (const auto& str : lineparts) {
-    if (++column >= header_mapping_info[trkpt_header].size()) {
+    if (++column >= (int)header_mapping_info[trkpt_header].size()) {
       gbWarning("too many fields in Trackpoint record!\n");
       break;
     }
     double x;
 
-    if (str.isEmpty()) {
+    if (str.empty()) {
       continue;
     }
 
@@ -1224,22 +1163,22 @@ GarminTxtFormat::parse_track_waypoint(const QStringList& lineparts)
 
     switch (field_no) {
     case 1:
-      parse_coordinates(str, datum_index, grid_index,
+      parse_coordinates(str.c_str(), datum_index, grid_index,
                         &wpt->latitude, &wpt->longitude);
       break;
     case 2:
-      if (QDateTime dt = parse_date_and_time(str); dt.isValid()) {
+      if (gb::DateTime dt = parse_date_and_time(str); dt.isValid()) {
         garmin_txt_adjust_time(dt);
-        wpt->SetCreationTime(dt);
+        wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
       }
     break;
     case 3:
-      if (parse_distance(str, &x, 1)) {
+      if (parse_distance(str.c_str(), &x, 1)) {
         wpt->altitude = x;
       }
       break;
     case 4:
-      if (parse_distance(str, &x, 1)) {
+      if (parse_distance(str.c_str(), &x, 1)) {
         wpt->set_depth(x);
       }
       break;
@@ -1249,12 +1188,12 @@ GarminTxtFormat::parse_track_waypoint(const QStringList& lineparts)
       }
       break;
     case 8:
-      if (parse_speed(str, &x, 1)) {
+      if (parse_speed(str.c_str(), &x, 1)) {
         wpt->set_speed(x);
       }
       break;
     case 9:
-      wpt->set_course(xstrtoi(CSTR(str), nullptr, 10));
+      wpt->set_course(xstrtoi(str.c_str(), nullptr, 10));
       break;
     }
   }
@@ -1290,50 +1229,49 @@ GarminTxtFormat::rd_deinit()
   delete fin;
   fin = nullptr;
   date_time_format.clear();
-  date_time_format.squeeze();
 }
 
 void
 GarminTxtFormat::read()
 {
-  QString buff;
+  QString qbuff;
 
   current_line = 0;
-  while ((buff = fin->readLine(), !buff.isNull())) {
+  while ((qbuff = fin->readLine(), !qbuff.isNull())) {
     ++current_line;
-    buff = buff.trimmed();
+    gb::string buff = gb::string(qbuff.toStdString()).trimmed();
 
-    if (buff.isEmpty()) {
+    if (buff.empty()) {
       continue;
     }
 
-    QStringList lineparts = shim_csv_linesplit(buff, "\t", "", 0);
+    std::vector<gb::string> lineparts = csv_linesplit(buff, "\t", "", 0);
 
     if (lineparts.empty()) {
       continue;
     }
     auto linetype = lineparts.at(0);
-    lineparts.removeFirst();
+    lineparts.erase(lineparts.begin());
 
-    if (linetype.compare(u"Header", Qt::CaseInsensitive) == 0) {
+    if (case_ignore_strcmp(linetype.c_str(), "Header") == 0) {
       parse_header(lineparts);
-    } else if (linetype.compare(u"Grid", Qt::CaseInsensitive) == 0) {
+    } else if (case_ignore_strcmp(linetype.c_str(), "Grid") == 0) {
       parse_grid(lineparts);
-    } else if (linetype.compare(u"Datum", Qt::CaseInsensitive) == 0) {
+    } else if (case_ignore_strcmp(linetype.c_str(), "Datum") == 0) {
       parse_datum(lineparts);
-    } else if (linetype.compare(u"Waypoint", Qt::CaseInsensitive) == 0) {
+    } else if (case_ignore_strcmp(linetype.c_str(), "Waypoint") == 0) {
       parse_waypoint(lineparts);
-    } else if (linetype.compare(u"Route Waypoint", Qt::CaseInsensitive) == 0) {
+    } else if (case_ignore_strcmp(linetype.c_str(), "Route Waypoint") == 0) {
       parse_route_waypoint(lineparts);
-    } else if (linetype.compare(u"Trackpoint", Qt::CaseInsensitive) == 0) {
+    } else if (case_ignore_strcmp(linetype.c_str(), "Trackpoint") == 0) {
       parse_track_waypoint(lineparts);
-    } else if (linetype.compare(u"Route", Qt::CaseInsensitive) == 0) {
+    } else if (case_ignore_strcmp(linetype.c_str(), "Route") == 0) {
       parse_route_header(lineparts);
-    } else if (linetype.compare(u"Track", Qt::CaseInsensitive) == 0) {
+    } else if (case_ignore_strcmp(linetype.c_str(), "Track") == 0) {
       parse_track_header(lineparts);
-    } else if (linetype.compare(u"Map", Qt::CaseInsensitive) == 0) /* do nothing */ ;
+    } else if (case_ignore_strcmp(linetype.c_str(), "Map") == 0) /* do nothing */ ;
     else {
-      gbFatal("Unknown identifier (%s) at line %d!\n", gbLogCStr(linetype), current_line);
+      gbFatal("Unknown identifier (%s) at line %d!\n", linetype.c_str(), current_line);
     }
 
   }

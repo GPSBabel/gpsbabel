@@ -26,17 +26,17 @@
 #include <array>                  // for array
 #include <cstdint>                // for uint16_t
 #include <ctime>                  // for time_t
+#include <string>                 // for string
 #include <utility>                // for pair
+#include <vector>                 // for vector
 
-#include <QDateTime>              // for QDateTime
-#include <QList>                  // for QList
 #include <QString>                // for QString
-#include <QStringList>            // for QStringList
 #include <QVector>                // for QVector
 
 #include "defs.h"
 #include "format.h"               // for Format
-#include "option.h"               // for OptionString
+#include "option.h"               // for OptionString, OptionInt
+#include "src/core/gbtypes.h"     // for gb::string, gb::DateTime
 #include "src/core/textstream.h"  // for TextStream
 
 
@@ -70,7 +70,7 @@ private:
 
   static constexpr double kGarminUnknownAlt = 1.0e25;
 
-  static const QVector<QString> headers;
+  static const std::vector<gb::string> headers;
 
   /* Types */
 
@@ -131,22 +131,21 @@ private:
   void track_disp_tlr_cb(const route_head* unused);
   void track_disp_wpt_cb(const Waypoint* wpt);
   void garmin_txt_utc_option();
-  void garmin_txt_adjust_time(QDateTime& dt) const;
+  void garmin_txt_adjust_time(gb::DateTime& dt) const;
   void free_headers();
-  static QString strftime_to_timespec(const char* s);
-  QDateTime parse_date_and_time(const QString& str);
-  uint16_t parse_categories(const QString& str) const;
-  bool parse_temperature(const QString& str, double* temperature) const;
-  void parse_header(const QStringList& lineparts);
-  bool parse_display(const QString& str, int* val) const;
+  gb::DateTime parse_date_and_time(const gb::string& str);
+  uint16_t parse_categories(const gb::string& str) const;
+  bool parse_temperature(const gb::string& str, double* temperature) const;
+  void parse_header(const std::vector<gb::string>& lineparts);
+  bool parse_display(const gb::string& str, int* val) const;
   void bind_fields(header_type ht);
-  void parse_grid(const QStringList& lineparts);
-  void parse_datum(const QStringList& lineparts);
-  void parse_waypoint(const QStringList& lineparts);
-  void parse_route_header(const QStringList& lineparts);
-  void parse_track_header(const QStringList& lineparts);
-  void parse_route_waypoint(const QStringList& lineparts);
-  void parse_track_waypoint(const QStringList& lineparts);
+  void parse_grid(const std::vector<gb::string>& lineparts);
+  void parse_datum(const std::vector<gb::string>& lineparts);
+  void parse_waypoint(const std::vector<gb::string>& lineparts);
+  void parse_route_header(const std::vector<gb::string>& lineparts);
+  void parse_track_header(const std::vector<gb::string>& lineparts);
+  void parse_route_waypoint(const std::vector<gb::string>& lineparts);
+  void parse_track_waypoint(const std::vector<gb::string>& lineparts);
 
   /* Data Members */
 
@@ -161,13 +160,13 @@ private:
   grid_type grid_index{};
   int datum_index{};
   int current_line{};
-  QString date_time_format;
+  gb::string date_time_format;
   int precision = 3;
   time_t utc_offs = 0;
   gtxt_flags_t gtxt_flags{};
 
-  std::array<QList<std::pair<QString, int>>, unknown_header> header_mapping_info;
-  QStringList header_column_names;
+  std::array<std::vector<std::pair<gb::string, int>>, unknown_header> header_mapping_info;
+  std::vector<gb::string> header_column_names;
 
   OptionString opt_datum;
   OptionString opt_dist;

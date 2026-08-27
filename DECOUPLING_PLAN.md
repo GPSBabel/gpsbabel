@@ -97,6 +97,7 @@ Defer these subsystems until the 10 cohort formats pass completely:
   * **10-Format Cohort #1 (`unicsv.cc` / `unicsv.h`):** Fully ported to standard C++20 `gbtypes.h` types (`gb::string`, `gb::Date`, `gb::Time`, `gb::DateTime`), passing `unicsv.test`, `unicsv_local.test`, and `unicsv_grids.test`.
   * **10-Format Cohort #2 (`ozi.cc` / `ozi.h`):** Fully ported to standard C++20 `gb::string`, direct `csv_util.h`, and `gbtypes.h`. All route, track, and waypoint tests passing with 0 errors.
   * **10-Format Cohort #3 (`nmea.cc` / `nmea.h`):** Fully ported sentence parsers, timestamp fixups, and serial/file IO to standard C++20 `gb::string`, `gb::Date`, `gb::Time`, `gb::DateTime`, and `std::vector`. Passing `nmea.test` with 0 errors.
+  * **10-Format Cohort #4 (`garmin_txt.cc` / `garmin_txt.h`):** Fully ported tab/field parsing, header binding, category/temperature parsing, and datetime handling directly to `csv_util.h`, `gb::string`, `gb::DateTime`, and `std::vector`. Removed obsolete `strftime_to_timespec` shim. Passing `garmin_txt.test` with 0 errors.
   * **Test Harness Performance:** Parallelized and batched XML validation in `gpx.test` and `kml.test`, cutting suite runtime from ~82s to ~29s (~64% speedup).
-  * **Next Targets:** Format #4 (`garmin_txt.cc`), followed by Format #5 (`geojson.cc` / `geojson.h`).
+  * **Next Targets:** Format #5 (`geojson.cc` / `geojson.h`), followed by Format #6 (`gpx.cc` / `gpx.h`).
 
