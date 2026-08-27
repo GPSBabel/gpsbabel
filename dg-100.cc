@@ -38,7 +38,6 @@
 
 #include <QByteArray>                  // for QByteArray
 #include <QDateTime>                   // for QDateTime
-#include <QList>                       // for QList
 #include <QScopedArrayPointer>         // for QScopedArrayPointer
 #include <QString>                     // for QString
 #include <Qt>                          // for TextDate, UTC
@@ -537,10 +536,10 @@ Dg100Format::dg100_request(uint8_t cmd, const void* sendbuf, void* recvbuf, size
 }
 
 /* higher level communication functions */
-QList<int>
+std::vector<int>
 Dg100Format::dg100_getfileheaders()
 {
-  QList<int> headers;
+  std::vector<int> headers;
   uint8_t request[2];
   uint8_t answer[FRAME_MAXLEN];
 
@@ -563,7 +562,7 @@ Dg100Format::dg100_getfileheaders()
     for (int i = 0; i < numheaders; i++) {
       int offset = 4 + i * 12;
       int seqnum = be_read32(answer + offset + 8);
-      headers.append(seqnum);
+      headers.push_back(seqnum);
       if (global_opts.debug_level) {
         int time   = be_read32(answer + offset) & 0x7FFFFFFF;
         int date   = be_read32(answer + offset + 4);
@@ -602,7 +601,7 @@ Dg100Format::dg100_getfiles()
 {
   route_head* track = nullptr;
 
-  const QList<int> headers = dg100_getfileheaders();
+  const std::vector<int> headers = dg100_getfileheaders();
   for (int filenum : headers) {
     dg100_getfile(filenum, &track);
     if (global_opts.verbose_status) {

@@ -35,7 +35,6 @@
 
 #include "src/core/gbtypes.h"
 #include <QDateTime>  // for QDateTime
-#include <QList>      // for QList
 #include <QString>    // for QString
 #include <vector>    // for std::vector
 
@@ -122,7 +121,7 @@ protected:
   int dg100_recv_frame(const dg100_command** cmdinfo_result, uint8_t** payload);
   int dg100_recv(uint8_t expected_id, void* buf, unsigned int len);
   int dg100_request(uint8_t cmd, const void* sendbuf, void* recvbuf, size_t count);
-  QList<int> dg100_getfileheaders();
+  std::vector<int> dg100_getfileheaders();
   void dg100_getconfig();
   void dg100_getfile(int16_t num, route_head** track);
   void dg100_getfiles();
