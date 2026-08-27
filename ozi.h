@@ -38,7 +38,6 @@
 #ifndef OZI_H_INCLUDED_
 #define OZI_H_INCLUDED_
 
-#include <QList>                  // for QList
 #include <QIODevice>              // for QIODeviceBase, QIODeviceBase::OpenModeFlag
 #include <QString>                // for QString
 #include <QVector>                // for QVector
@@ -48,6 +47,7 @@
 #include "formspec.h"             // for FormatSpecificData, kFsOzi
 #include "mkshort.h"              // for MakeShort
 #include "option.h"               // for OptionString, OptionBool
+#include "src/core/gbtypes.h"     // for gb::string
 #include "src/core/textstream.h"  // for TextStream
 
 
@@ -96,8 +96,8 @@ private:
   void ozi_open_io(const QString& fname, QIODevice::OpenModeFlag mode);
   void ozi_close_io();
   ozi_fsdata* ozi_alloc_fsdata();
-  static QString ozi_get_time_str(const Waypoint* waypointp);
-  static void ozi_set_time_str(const QString& str, Waypoint* waypointp);
+  static gb::string ozi_get_time_str(const Waypoint* waypointp);
+  static void ozi_set_time_str(const gb::string& str, Waypoint* waypointp);
   void ozi_convert_datum(Waypoint* wpt) const;
   void ozi_openfile(const QString& fname);
   void ozi_track_hdr(const route_head* rte);
@@ -107,10 +107,10 @@ private:
   void ozi_route_disp(const Waypoint* waypointp);
   void ozi_route_pr();
   void ozi_init_units(int direction);
-  void ozi_parse_waypt(int field, const QString& str, Waypoint* wpt_tmp, ozi_fsdata* fsdata) const;
-  void ozi_parse_track(int field, const QString& str, Waypoint* wpt_tmp, char* trk_name);
-  static void ozi_parse_routepoint(int field, const QString& str, Waypoint* wpt_tmp);
-  void ozi_parse_routeheader(int field, const QString& str);
+  void ozi_parse_waypt(int field, const gb::string& str, Waypoint* wpt_tmp, ozi_fsdata* fsdata) const;
+  void ozi_parse_track(int field, const gb::string& str, Waypoint* wpt_tmp, char* trk_name);
+  static void ozi_parse_routepoint(int field, const gb::string& str, Waypoint* wpt_tmp);
+  void ozi_parse_routeheader(int field, const gb::string& str);
   void ozi_waypt_pr(const Waypoint* wpt, int index);
 
   /* Data Members */

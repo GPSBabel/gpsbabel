@@ -38,29 +38,29 @@
 
 #include "ozi.h"
 
-#include <cmath>                  // for lround
+#include <cmath>                       // for lround
+#include <cstdio>                      // for snprintf
+#include <filesystem>                  // for path
+#include <vector>                      // for vector
 
-#include <QByteArray>             // for QByteArray
-#include <QChar>                  // for operator==, QChar
-#include <filesystem>
-#include <QFile>                  // for QFile
-#include <QFlags>                 // for QFlags
-#include <QIODevice>              // for operator&, QIODevice
-#include <QList>                  // for QList, QList<>::const_iterator
-#include <QString>                // for QString, operator==
-#include <QStringList>            // for QStringList
-#include <QStringLiteral>         // for qMakeStringPrivate, QStringLiteral
-#include <QTextStream>            // for QTextStream, operator<<, qSetRealNumberPrecision, QTextStream::FixedNotation
-#include <Qt>                     // for CaseInsensitive
-#include <QtGlobal>               // for qPrintable
+#include <QByteArray>                  // for QByteArray
+#include <QFile>                       // for QFile
+#include <QFlags>                      // for QFlags
+#include <QIODevice>                   // for operator&, QIODevice
+#include <QString>                     // for QString
+#include <QStringLiteral>              // for QStringLiteral
+#include <QTextStream>                 // for QTextStream, operator<<, qSetRealNumberPrecision, QTextStream::FixedNotation
+#include <Qt>                          // for CaseInsensitive
+#include <QtGlobal>                    // for qPrintable
 
+#include "csv_util.h"                  // for csv_stringclean
 #include "defs.h"
-#include "csv_shim.h"             // for shim_csv_stringclean
-#include "formspec.h"             // for FormatSpecificDataList, kFsOzi
-#include "jeeps/gpsmath.h"        // for GPS_Lookup_Datum_Index, GPS_Math_Known_Datum_To_WGS84_M
-#include "mkshort.h"              // for MakeShort
-#include "src/core/datetime.h"    // for DateTime
-#include "src/core/textstream.h"  // for TextStream
+#include "formspec.h"                  // for FormatSpecificDataList, kFsOzi
+#include "jeeps/gpsmath.h"             // for GPS_Lookup_Datum_Index, GPS_Math_Known_Datum_To_WGS84_M
+#include "mkshort.h"                   // for MakeShort
+#include "src/core/datetime.h"         // for DateTime
+#include "src/core/gbtypes.h"          // for gb::string
+#include "src/core/textstream.h"       // for TextStream
 
 
 #define BADCHARS	",\r\n"
@@ -100,18 +100,20 @@ OziFormat::ozi_alloc_fsdata()
   return fsdata;
 }
 
-QString
+gb::string
 OziFormat::ozi_get_time_str(const Waypoint* waypointp)
 {
   if (waypointp->creation_time.isValid()) {
     double time = (waypt_time(waypointp) / SECONDS_PER_DAY) + DAYS_SINCE_1990;
-    return QStringLiteral("%1").arg(time, 0, 'f', 7);
+    char buf[64];
+    snprintf(buf, sizeof(buf), "%.7f", time);
+    return gb::string(buf);
   }
-  return QString("");
+  return gb::string();
 }
 
 void
-OziFormat::ozi_set_time_str(const QString& str, Waypoint* waypointp)
+OziFormat::ozi_set_time_str(const gb::string& str, Waypoint* waypointp)
 {
   double ozi_time = str.toDouble();
 
@@ -200,7 +202,7 @@ OziFormat::ozi_track_disp(const Waypoint* waypointp)
 {
   double alt;
 
-  QString ozi_time = ozi_get_time_str(waypointp);
+  gb::string ozi_time = ozi_get_time_str(waypointp);
 
   if (waypointp->altitude == unknown_alt) {
     alt = -777;
@@ -209,10 +211,10 @@ OziFormat::ozi_track_disp(const Waypoint* waypointp)
   }
 
   *stream << qSetRealNumberPrecision(6) << waypointp->latitude << ','
-                   << waypointp->longitude << ','
-                   << new_track << ','
-                   << qSetRealNumberPrecision(1) << alt << ','
-                   << ozi_time << ",,\r\n";
+          << waypointp->longitude << ','
+          << new_track << ','
+          << qSetRealNumberPrecision(1) << alt << ','
+          << ozi_time.c_str() << ",,\r\n";
 
   new_track = 0;
 }
@@ -235,9 +237,9 @@ OziFormat::ozi_route_hdr(const route_head* rte)
   /* prologue on 1st pass only */
   if (route_out_count == 0) {
     *stream << "OziExplorer Route File Version 1.0\r\n"
-                     << "WGS 84\r\n"
-                     << "Reserved 1\r\n"
-                     << "Reserved 2\r\n";
+            << "WGS 84\r\n"
+            << "Reserved 1\r\n"
+            << "Reserved 2\r\n";
   }
 
   route_out_count++;
@@ -256,8 +258,8 @@ OziFormat::ozi_route_hdr(const route_head* rte)
    */
 
   *stream << "R," << route_out_count << ','
-                   << rte->rte_name << ','
-                   << rte->rte_desc << ",\r\n";
+          << rte->rte_name << ','
+          << rte->rte_desc << ",\r\n";
 }
 
 void
@@ -265,7 +267,7 @@ OziFormat::ozi_route_disp(const Waypoint* waypointp)
 {
   route_wpt_count++;
 
-  QString ozi_time = ozi_get_time_str(waypointp);
+  gb::string ozi_time = ozi_get_time_str(waypointp);
 
 /*
   double alt;
@@ -297,12 +299,12 @@ OziFormat::ozi_route_disp(const Waypoint* waypointp)
    */
 
   *stream << "W," << route_out_count << ",,"
-                   << route_wpt_count << ','
-                   << waypointp->shortname << ','
-                   << qSetRealNumberPrecision(6) << waypointp->latitude << ','
-                   << waypointp->longitude << ','
-                   << ozi_time << ",0,1,3,0,65535,"
-                   << waypointp->description << ",0,0\r\n";
+          << route_wpt_count << ','
+          << waypointp->shortname << ','
+          << qSetRealNumberPrecision(6) << waypointp->latitude << ','
+          << waypointp->longitude << ','
+          << ozi_time.c_str() << ",0,1,3,0,65535,"
+          << waypointp->description << ",0,0\r\n";
 
 }
 
@@ -413,11 +415,11 @@ OziFormat::wr_deinit()
 }
 
 void
-OziFormat::ozi_parse_waypt(int field, const QString& str, Waypoint* wpt_tmp, ozi_fsdata* fsdata) const
+OziFormat::ozi_parse_waypt(int field, const gb::string& str, Waypoint* wpt_tmp, ozi_fsdata* fsdata) const
 {
   double alt;
 
-  if (str.isEmpty()) {
+  if (str.empty()) {
     return;
   }
 
@@ -427,7 +429,7 @@ OziFormat::ozi_parse_waypt(int field, const QString& str, Waypoint* wpt_tmp, ozi
     break;
   case 1:
     /* waypoint name */
-    wpt_tmp->shortname = str.trimmed();
+    wpt_tmp->shortname = str.trimmed().c_str();
     break;
   case 2:
     /* degrees latitude */
@@ -448,7 +450,7 @@ OziFormat::ozi_parse_waypt(int field, const QString& str, Waypoint* wpt_tmp, ozi
        other types, but it at least maintains fidelity for an ozi->ozi
        operation. */
     if (str.toInt() > 0) {
-      wpt_tmp->icon_descr = str;
+      wpt_tmp->icon_descr = str.c_str();
     }
     break;
   case 6:
@@ -467,7 +469,7 @@ OziFormat::ozi_parse_waypt(int field, const QString& str, Waypoint* wpt_tmp, ozi
     break;
   case 10:
     /* Description */
-    wpt_tmp->description = str.trimmed();
+    wpt_tmp->description = str.trimmed().c_str();
     break;
   case 11:
     /* pointer direction 0,1,2,3 bottom,top,left,right */
@@ -508,9 +510,9 @@ OziFormat::ozi_parse_waypt(int field, const QString& str, Waypoint* wpt_tmp, ozi
 }
 
 void
-OziFormat::ozi_parse_track(int field, const QString& str, Waypoint* wpt_tmp, char* trk_name)
+OziFormat::ozi_parse_track(int field, const gb::string& str, Waypoint* wpt_tmp, char* trk_name)
 {
-  if (str.isEmpty()) {
+  if (str.empty()) {
     return;
   }
 
@@ -553,9 +555,9 @@ OziFormat::ozi_parse_track(int field, const QString& str, Waypoint* wpt_tmp, cha
 }
 
 void
-OziFormat::ozi_parse_routepoint(int field, const QString& str, Waypoint* wpt_tmp)
+OziFormat::ozi_parse_routepoint(int field, const gb::string& str, Waypoint* wpt_tmp)
 {
-  if (str.isEmpty()) {
+  if (str.empty()) {
     return;
   }
 
@@ -574,7 +576,7 @@ OziFormat::ozi_parse_routepoint(int field, const QString& str, Waypoint* wpt_tmp
     break;
   case 4:
     /* waypoint name */
-    wpt_tmp->shortname = shim_csv_stringclean(str, QString(","));
+    wpt_tmp->shortname = csv_stringclean(str, ",").c_str();
     break;
   case 5:
     /* latitude */
@@ -605,7 +607,7 @@ OziFormat::ozi_parse_routepoint(int field, const QString& str, Waypoint* wpt_tmp
     break;
   case 13:
     /* description */
-    wpt_tmp->description = shim_csv_stringclean(str, QString(","));
+    wpt_tmp->description = csv_stringclean(str, ",").c_str();
     break;
   default:
     break;
@@ -613,7 +615,7 @@ OziFormat::ozi_parse_routepoint(int field, const QString& str, Waypoint* wpt_tmp
 }
 
 void
-OziFormat::ozi_parse_routeheader(int field, const QString& str)
+OziFormat::ozi_parse_routeheader(int field, const gb::string& str)
 {
 
   switch (field) {
@@ -628,11 +630,11 @@ OziFormat::ozi_parse_routeheader(int field, const QString& str)
     break;
   case 2:
     /* route name */
-    rte_head->rte_name = shim_csv_stringclean(str, ",");
+    rte_head->rte_name = csv_stringclean(str, ",").c_str();
     break;
   case 3:
     /* route description */
-    rte_head->rte_desc = shim_csv_stringclean(str, ",");
+    rte_head->rte_desc = csv_stringclean(str, ",").c_str();
     break;
   case 4:
     /* route color */
@@ -645,12 +647,13 @@ OziFormat::ozi_parse_routeheader(int field, const QString& str)
 void
 OziFormat::read()
 {
-  QString buff;
+  QString qbuff;
   char* trk_name = nullptr;
   int linecount = 0;
 
-  while (buff = stream->readLine(), !buff.isNull()) {
+  while (qbuff = stream->readLine(), !qbuff.isNull()) {
     linecount++;
+    gb::string buff = qbuff.toStdString();
 
     /*
      * this is particularly nasty.  use the first line of the file
@@ -667,28 +670,28 @@ OziFormat::read()
         ozi_objective = wptdata;
       }
     } else if (linecount == 2) {
-      datum = GPS_Lookup_Datum_Index(buff);
+      datum = GPS_Lookup_Datum_Index(buff.c_str());
 
       if (datum < 0) {
-        gbFatal("Unsupported datum '%s'.\n", gbLogCStr(buff));
+        gbFatal("Unsupported datum '%s'.\n", buff.c_str());
       }
     } else if (linecount == 3) {
-      if (buff.startsWith( "Altitude is in ", Qt::CaseInsensitive)) {
-        QString unit = buff.mid(15);
-        if (unit.startsWith("Feet", Qt::CaseInsensitive)) {
+      if (buff.starts_with("Altitude is in ") || buff.starts_with("altitude is in ")) {
+        gb::string unit = buff.substr(15);
+        if (unit.starts_with("Feet") || unit.starts_with("feet")) {
           altunit = 'f';
           alt_scale = FEET_TO_METERS(1.0);
-        } else if (unit.startsWith("Meter", Qt::CaseInsensitive)) {
+        } else if (unit.starts_with("Meter") || unit.starts_with("meter")) {
           altunit = 'm';
           alt_scale = 1.0;
         } else {
-          gbFatal("Unknown unit (%s) used by altitude values!\n", gbLogCStr(unit));
+          gbFatal("Unknown unit (%s) used by altitude values!\n", unit.c_str());
         }
       }
     } else if ((linecount == 5) && (ozi_objective == trkdata)) {
-      const QStringList parts = buff.split(',');
+      const std::vector<gb::string> parts = buff.split(',');
       if (parts.size() >= 4) {
-          trk_head->rte_name = parts.at(3).trimmed();
+          trk_head->rte_name = parts[3].trimmed().c_str();
       }
     }
 
@@ -698,7 +701,7 @@ OziFormat::read()
       auto* wpt_tmp = new Waypoint;
 
       /* data delimited by commas. */
-      const QStringList parts = buff.split(',');
+      const std::vector<gb::string> parts = buff.split(',');
 
       int i = 0;
       bool header = false;
@@ -709,7 +712,7 @@ OziFormat::read()
           break;
         case rtedata:
           if (buff[0] == 'R') {
-            ozi_parse_routeheader(i, QString(s));
+            ozi_parse_routeheader(i, s);
             header = true;
           } else {
             ozi_parse_routepoint(i, s, wpt_tmp);
@@ -775,8 +778,8 @@ void
 OziFormat::ozi_waypt_pr(const Waypoint* wpt, int index)
 {
   double alt;
-  QString description;
-  QString shortname;
+  gb::string description;
+  gb::string shortname;
   int faked_fsdata = 0;
   int icon = 0;
 
@@ -787,35 +790,35 @@ OziFormat::ozi_waypt_pr(const Waypoint* wpt, int index)
     faked_fsdata = 1;
   }
 
-  QString ozi_time = ozi_get_time_str(wpt);
+  gb::string ozi_time = ozi_get_time_str(wpt);
 
   if (wpt->altitude == unknown_alt) {
     alt = -777;
   } else {
     alt = wpt->altitude * alt_scale;
   }
-  if ((wpt->shortname.isEmpty()) || (global_opts.synthesize_shortnames)) {
+  if (wpt->shortname.isEmpty() || global_opts.synthesize_shortnames) {
     if (!wpt->description.isEmpty()) {
       if (global_opts.synthesize_shortnames) {
-        shortname = mkshort_handle->mkshort_from_wpt(wpt);
+        shortname = mkshort_handle->mkshort_from_wpt(wpt).toStdString();
       } else {
-        shortname = shim_csv_stringclean(wpt->description, BADCHARS);
+        shortname = csv_stringclean(wpt->description.toStdString(), BADCHARS);
       }
     } else {
       /* no description available */
       shortname = "";
     }
   } else {
-    shortname = shim_csv_stringclean(wpt->shortname, BADCHARS);
+    shortname = csv_stringclean(wpt->shortname.toStdString(), BADCHARS);
   }
   if (wpt->description.isEmpty()) {
-    if (!shortname.isEmpty()) {
-      description = shim_csv_stringclean(shortname, BADCHARS);
+    if (!shortname.empty()) {
+      description = csv_stringclean(shortname, BADCHARS);
     } else {
       description = "";
     }
   } else {
-    description = shim_csv_stringclean(wpt->description, BADCHARS);
+    description = csv_stringclean(wpt->description.toStdString(), BADCHARS);
   }
 
   if (wpt->icon_descr.toInt()) {
@@ -823,15 +826,15 @@ OziFormat::ozi_waypt_pr(const Waypoint* wpt, int index)
   }
 
   *stream << index << ','
-                   << shortname << ','
-                   << qSetRealNumberPrecision(6) << wpt->latitude << ','
-                   << wpt->longitude << ','
-                   << ozi_time << ','
-                   << icon << ','
-                   << "1,3,"
-                   << fs->fgcolor << ','
-                   << fs->bgcolor << ','
-                   << description << ",0,0,";
+          << shortname.c_str() << ','
+          << qSetRealNumberPrecision(6) << wpt->latitude << ','
+          << wpt->longitude << ','
+          << ozi_time.c_str() << ','
+          << icon << ','
+          << "1,3,"
+          << fs->fgcolor << ','
+          << fs->bgcolor << ','
+          << description.c_str() << ",0,0,";
   if (wpt->proximity_has_value() && (wpt->proximity_value() > 0)) {
     *stream << qSetRealNumberPrecision(1) << wpt->proximity_value() * prox_scale << ',';
   } else if (proximity > 0) {
