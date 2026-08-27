@@ -84,6 +84,59 @@ int main() {
   assert(y2k_dt2.isValid());
   assert(y2k_dt2.toPrettyString() == "1975-01-01T12:00:00Z");
 
+  // Test Date
+  gb::Date invalid_d;
+  assert(!invalid_d.isValid());
+  gb::Date d1(2024, 5, 30);
+  assert(d1.isValid());
+  assert(d1.year() == 2024);
+  assert(d1.month() == 5);
+  assert(d1.day() == 30);
+  gb::Date d2(2024, 5, 31);
+  assert(d1 < d2);
+  assert(d1 == d1);
+  assert(d1 != d2);
+
+  // Test Time & addMSecs
+  gb::Time invalid_t;
+  assert(!invalid_t.isValid());
+  assert(!invalid_t.addMSecs(100).isValid());
+
+  gb::Time t1(8, 57, 21, 194);
+  assert(t1.isValid());
+  assert(t1.hour() == 8);
+  assert(t1.minute() == 57);
+  assert(t1.second() == 21);
+  assert(t1.msec() == 194);
+
+  // Normal addition within the same second/minute
+  gb::Time t2 = t1.addMSecs(100);
+  assert(t2.hour() == 8 && t2.minute() == 57 && t2.second() == 21 && t2.msec() == 294);
+
+  // Overflow millisecond to next second
+  gb::Time t3 = t1.addMSecs(900);
+  assert(t3.hour() == 8 && t3.minute() == 57 && t3.second() == 22 && t3.msec() == 94);
+
+  // Forward rollover across midnight (e.g. 23:59:59.500 + 1000ms -> 00:00:00.500)
+  gb::Time t_midnight(23, 59, 59, 500);
+  gb::Time t_nextday = t_midnight.addMSecs(1000);
+  assert(t_nextday.hour() == 0 && t_nextday.minute() == 0 && t_nextday.second() == 0 && t_nextday.msec() == 500);
+
+  // Backward rollover across midnight (e.g. 00:00:00.200 - 500ms -> 23:59:59.700)
+  gb::Time t_early(0, 0, 0, 200);
+  gb::Time t_prevday = t_early.addMSecs(-500);
+  assert(t_prevday.hour() == 23 && t_prevday.minute() == 59 && t_prevday.second() == 59 && t_prevday.msec() == 700);
+
+  // Comparisons for Time
+  assert(t1 < t2);
+  assert(t1 == t1);
+  assert(t1 != t2);
+
+  // Test DateTime comparisons
+  assert(dt < added);
+  assert(dt == dt);
+  assert(dt != added);
+
   std::cout << "All gbtypes tests passed!\n";
   return 0;
 }

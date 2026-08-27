@@ -108,6 +108,7 @@ public:
   int year() const { return year_; }
   int month() const { return month_; }
   int day() const { return day_; }
+  auto operator<=>(const Date&) const = default;
 };
 
 class Time {
@@ -128,6 +129,21 @@ public:
   int minute() const { return min_; }
   int second() const { return sec_; }
   int msec() const { return msec_; }
+  auto operator<=>(const Time&) const = default;
+
+  Time addMSecs(int ms) const {
+    if (!valid_) return Time();
+    int64_t total_ms = (int64_t(hour_) * 3600 + min_ * 60 + sec_) * 1000 + msec_ + ms;
+    const int64_t kDayMs = 86400000;
+    total_ms = (total_ms % kDayMs + kDayMs) % kDayMs;
+    int h = total_ms / 3600000;
+    total_ms %= 3600000;
+    int m = total_ms / 60000;
+    total_ms %= 60000;
+    int s = total_ms / 1000;
+    int rem_ms = total_ms % 1000;
+    return Time(h, m, s, rem_ms);
+  }
 };
 
 class DateTime {
@@ -137,6 +153,18 @@ class DateTime {
 
 public:
   DateTime() = default;
+
+  auto operator<=>(const DateTime& other) const {
+    if (!valid_ && !other.valid_) return std::strong_ordering::equal;
+    if (!valid_) return std::strong_ordering::less;
+    if (!other.valid_) return std::strong_ordering::greater;
+    return tp_ <=> other.tp_;
+  }
+  bool operator==(const DateTime& other) const {
+    if (!valid_ && !other.valid_) return true;
+    if (!valid_ || !other.valid_) return false;
+    return tp_ == other.tp_;
+  }
 
   DateTime(const Date& d, const Time& t) {
     if (!d.isValid() || !t.isValid()) {
