@@ -26,7 +26,6 @@
 
 #include <cstdint>   // for int8_t in heightgrid.h
 
-#include <QList>     // for QList
 #include <QString>   // for QString
 #include <vector>   // for std::vector
 

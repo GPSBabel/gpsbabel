@@ -22,7 +22,6 @@
 #include "defs.h"
 #include "session.h"
 
-#include <QList>         // for QList
 
 static QList<session_t> session_list;
 

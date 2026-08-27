@@ -26,7 +26,6 @@
 #ifndef GTRNCTR_H_INCLUDED_
 #define GTRNCTR_H_INCLUDED_
 
-#include <QList>                       // for QList
 #include <QString>                     // for QString
 #include <QStringList>                 // for QStringList
 #include <vector>                     // for std::vector

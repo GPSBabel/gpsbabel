@@ -39,7 +39,6 @@
 
 #include <cstdint>    // for uint32_t, uint8_t, uint16_t, int16_t
 
-#include <QList>      // for QList
 #include <QString>    // for QString
 #include <QTimeZone>  // for QTimeZone
 #include <vector>    // for std::vector

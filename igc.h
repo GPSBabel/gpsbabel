@@ -34,7 +34,6 @@
 
 #include <QByteArray>           // for QByteArray
 #include <QDateTime>            // for QDateTime
-#include <QList>                // for QList<>::const_iterator
 #include <QString>              // for QString, operator+, QStringLiteral
 #include <vector>              // for std::vector
 

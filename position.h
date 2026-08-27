@@ -22,7 +22,6 @@
 #ifndef POSITION_H_INCLUDED_
 #define POSITION_H_INCLUDED_
 
-#include <QList>     // for QList
 #include <QString>    // for QString
 #include <vector>    // for std::vector
 #include <QtGlobal>   // for qint64

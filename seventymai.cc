@@ -23,7 +23,6 @@
 
 #include <QByteArray>              // for QByteArray
 #include <QIODevice>               // for QIODevice
-#include <QList>                   // for QList
 #include <QString>                 // for QString
 #include <Qt>                      // for CaseSensitivity
 #include <QtGlobal>                // for qPrintable

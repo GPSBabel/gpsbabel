@@ -28,7 +28,6 @@
 
 #include <unordered_map>
 
-#include <QList>            // for QList
 #include <QString>          // for QString
 #include <QStringView>      // for QStringView
 #include <vector>          // for std::vector

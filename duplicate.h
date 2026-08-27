@@ -22,7 +22,6 @@
 #ifndef DUPLICATE_H_INCLUDED_
 #define DUPLICATE_H_INCLUDED_
 
-#include <QList>     // for QList
 #include <QString>   // for QString
 #include <vector>   // for std::vector
 

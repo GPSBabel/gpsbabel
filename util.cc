@@ -34,7 +34,6 @@
 #include <QDate>                        // for QDate
 #include <filesystem>
 #include <QDateTime>                    // for QDateTime
-#include <QList>                        // for QList
 #include <regex>
 #include <QString>                      // for QString
 #include <QTextBoundaryFinder>          // for QTextBoundaryFinder, QTextBoundaryFinder::Grapheme

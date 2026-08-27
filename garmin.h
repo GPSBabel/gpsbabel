@@ -23,7 +23,6 @@
 
 #include <cstdio>             // for size_t
 
-#include <QList>              // for QList
 #include <QByteArray>         // for QByteArray
 #include <QString>            // for QString
 #include <QTextCodec>         // for QTextCodec

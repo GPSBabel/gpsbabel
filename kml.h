@@ -26,7 +26,6 @@
 #include <tuple>                       // for tuple, make_tuple, tie
 #include <unordered_map>
 
-#include <QList>                       // for QList
 #include <QString>                     // for QString, QStringLiteral, operator+, operator!=
 #include <QStringList>                 // for QStringList
 #include <vector>                     // for std::vector

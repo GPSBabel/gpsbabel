@@ -22,7 +22,6 @@
 
 #include <random>     // for mt19937
 
-#include <QList>      // for QList
 #include <QDateTime>  // for QDateTime
 #include <QString>    // for QString
 #include <vector>    // for std::vector

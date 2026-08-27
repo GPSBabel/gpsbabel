@@ -25,7 +25,6 @@
 
 #include <QByteArray>              // for QByteArray, operator==
 #include <QDateTime>               // for QDateTime
-#include <QList>                   // for QList
 #include <QString>                 // for QString, operator+, operator<
 #include <QThread>                 // for QThread
 #include <Qt>                      // for CaseInsensitive

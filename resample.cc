@@ -27,7 +27,6 @@
 #include <utility>              // for as_const
 
 #include <QDebug>               // for QDebug
-#include <QList>                // for QList<>::const_iterator
 #include <QString>              // for QString
 #include <QTextStream>          // for qSetRealNumberPrecision
 #include <QtGlobal>             // for qDebug, qint64

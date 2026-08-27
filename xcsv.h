@@ -29,7 +29,6 @@
 #include <QByteArray>             // for QByteArray
 #include <QDate>                  // for QDate
 #include <QDateTime>              // for QDateTime
-#include <QList>                  // for QList
 #include <QString>                // for QString
 #include <QStringList>            // for QStringList
 #include <QTime>                  // for QTime

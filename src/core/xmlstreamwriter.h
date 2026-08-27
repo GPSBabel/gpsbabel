@@ -20,7 +20,6 @@
 #ifndef XMLSTREAMWRITER_H
 #define XMLSTREAMWRITER_H
 
-#include <QList>             // for QList
 #include <QString>           // for QString
 #include <QXmlStreamWriter>  // for QXmlStreamWriter
 #include <utility>

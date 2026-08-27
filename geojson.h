@@ -19,7 +19,6 @@
 #ifndef GEOJSON_H_INCLUDED_
 #define GEOJSON_H_INCLUDED_
 
-#include <QList>            // for QList
 #include <QJsonArray>       // for QJsonArray
 #include <QJsonObject>      // for QJsonObject
 #include <QString>          // for QString, QStringLiteral

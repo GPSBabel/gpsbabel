@@ -24,7 +24,6 @@
 
 #include <optional>   // for optional
 
-#include <QList>      // for QList
 #include <QDateTime>  // for QDateTime, operator<<
 #include <QString>    // for QString
 #include <QTime>      // for QTime

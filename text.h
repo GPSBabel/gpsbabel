@@ -21,7 +21,6 @@
 #ifndef TEXT_H_INCLUDED_
 #define TEXT_H_INCLUDED_
 
-#include <QList>                  // for QList
 #include <QString>                // for QString
 #include <vector>                // for std::vector
 

@@ -24,7 +24,6 @@
 #include <cmath>                // for abs
 #include <cstdlib>              // for abs
 
-#include <QList>                // for QList
 #include <QtGlobal>             // for qRound64, qint64
 
 #include "defs.h"

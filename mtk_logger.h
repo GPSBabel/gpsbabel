@@ -57,7 +57,6 @@
 #include <cstdio>    // for FILE
 #include <ctime>     // for time_t
 
-#include <QList>     // for QList
 #include <QString>   // for QString
 #include <vector>   // for std::vector
 

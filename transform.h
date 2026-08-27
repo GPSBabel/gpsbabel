@@ -23,7 +23,6 @@
 #ifndef TRANSFORM_H_INCLUDED_
 #define TRANSFORM_H_INCLUDED_
 
-#include <QList>     // for QList
 #include <QString>   // for QString
 #include <vector>   // for std::vector
 

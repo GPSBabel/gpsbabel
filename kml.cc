@@ -33,7 +33,6 @@
 #include <QDateTime>                   // for QDateTime
 #include <QFile>                       // for QFile
 #include <QIODevice>                   // for operator|, QIODevice, QIODevice::Text, QIODevice::WriteOnly
-#include <QList>                       // for QList
 #include <QString>                     // for QString, QStringLiteral, operator+, operator!=
 #include <QStringList>                 // for QStringList
 #include <QStringLiteral>              // for qMakeStringPrivate, QStringLit...

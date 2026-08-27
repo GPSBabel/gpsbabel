@@ -24,7 +24,6 @@
 
 #include <tuple>               // for tuple
 
-#include <QList>               // for QList
 #include <QString>             // for QString
 #include <vector>             // for std::vector
 

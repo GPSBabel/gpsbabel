@@ -21,7 +21,6 @@
 #include <QByteArray>
 #include <QChar>
 #include <QLatin1Char>
-#include <QList>
 #include <QString>
 
 // The availability of a US-ASCII codec is not promised by QTextCodec.

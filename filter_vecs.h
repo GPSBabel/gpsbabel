@@ -21,7 +21,6 @@
 #ifndef FILTER_VECS_H_INCLUDED_
 #define FILTER_VECS_H_INCLUDED_
 
-#include <QList>        // for QList
 #include <QString>      // for QString
 #include <QStringList>  // for QStringList
 

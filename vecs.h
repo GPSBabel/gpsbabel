@@ -23,7 +23,6 @@
 
 #include <cstdint>      // for uint32_t
 
-#include <QList>        // for QList
 #include <QString>      // for QString
 #include <QStringList>  // for QStringList
 #include <vector>      // for std::vector<>::iterator, std::vector

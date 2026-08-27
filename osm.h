@@ -25,7 +25,6 @@
 #include <unordered_map>
 #include <utility>                     // for std::pair
 
-#include <QList>                       // for QList
 #include <QString>                     // for QString
 #include <QStringList>                 // for QStringList
 #include <vector>                     // for std::vector

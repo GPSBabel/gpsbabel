@@ -23,7 +23,6 @@
 
 #include <unordered_map>
 
-#include <QList>                       // for QList
 #include <QString>                     // for QString
 #include <QStringList>                 // for QStringList
 #include <QStringView>                 // for QStringView
