@@ -102,6 +102,7 @@ Defer these subsystems until the 10 cohort formats pass completely:
   * **10-Format Cohort #6 (`v900.cc` / `v900.h`):** Fully ported dynamic header parsing to `std::unordered_map` and `std::vector`, record tokenization to `gb::string`, and timestamps to `gb::Date`, `gb::Time`, `gb::DateTime`. Overloaded `parse_double` and `parse_integer` in `parse.h` with `std::string_view`. Passing `v900.test` with 0 errors.
   * **10-Format Cohort #7 (`humminbird.cc` / `humminbird.h`):** Fully ported waypoint lookup hashes to `std::unordered_map`, icon tables to `std::vector<gb::string>`, and route/track record names to standard string types. Added `std::hash<gb::string>` specialization in `gbtypes.h`. Passing `humminbird.test` with 0 errors.
   * **10-Format Cohort #8 (`garmin_fit.cc` / `garmin_fit.h`):** Fully ported message definition fields to `std::vector`, definition dictionary to `std::unordered_map`, dynamic field variant to `std::variant<uint32_t, gb::string>`, and strings to `gb::string`/`std::string_view`. Passing `garmin_fit.test` (including binary output comparison) and full `./testo` with 0 errors.
+  * **10-Format Cohort #9 (`inifile.cc` / `inifile.h`):** Fully ported INI sections and key-value entries to `std::unordered_map`, `gb::string`, `std::optional<gb::string>`, `std::filesystem`, and `std::string_view`. Passing all tests with 0 errors.
   * **Test Harness Performance:** Parallelized and batched XML validation in `gpx.test` and `kml.test`, cutting suite runtime from ~82s to ~29s (~64% speedup).
-  * **Next Targets:** Format #9 (`inifile.cc` / `inifile.h`), followed by Format #10 (`lowranceusr.cc` / `lowranceusr.h`).
+  * **Next Targets:** Format #10 (`lowranceusr.cc` / `lowranceusr.h`), completing the 10-format diversity cohort!
 
