@@ -414,4 +414,11 @@ public:
 
 } // namespace gb
 
+template <>
+struct std::hash<gb::string> {
+  std::size_t operator()(const gb::string& s) const noexcept {
+    return std::hash<std::string_view>{}(std::string_view(s.data(), s.size()));
+  }
+};
+
 #endif // GBTYPES_H

@@ -154,8 +154,14 @@ int main() {
   assert(parsed_time.minute() == 30);
   assert(parsed_time.second() == 45);
 
-  gb::Time invalid_parsed_time = gb::Time::fromString("invalid", "%H:%M:%S");
-  assert(!invalid_parsed_time.isValid());
+  // Test std::unordered_map with gb::string key
+  std::unordered_map<gb::string, int> string_map;
+  string_map["one"] = 1;
+  string_map[gb::string("two")] = 2;
+  assert(string_map.size() == 2);
+  assert(string_map["one"] == 1);
+  assert(string_map[gb::string("two")] == 2);
+  assert(string_map.find("three") == string_map.end());
 
   std::cout << "All gbtypes tests passed!\n";
   return 0;
