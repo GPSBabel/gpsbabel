@@ -57,6 +57,16 @@ public:
     return ends_with(suffix);
   }
 
+  int indexOf(char c, size_t from = 0) const noexcept {
+    auto pos = find(c, from);
+    return (pos == npos) ? -1 : static_cast<int>(pos);
+  }
+
+  int indexOf(std::string_view sv, size_t from = 0) const noexcept {
+    auto pos = find(sv, from);
+    return (pos == npos) ? -1 : static_cast<int>(pos);
+  }
+
   string mid(size_t pos, size_t count = npos) const {
     return (pos < size()) ? string(substr(pos, count)) : string();
   }

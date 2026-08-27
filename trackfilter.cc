@@ -139,23 +139,24 @@ fix_type TrackFilter::trackfilter_parse_fix(int* nsats)
   if (!opt_fix) {
     return fix_unknown;
   }
-  if (!case_ignore_strcmp(opt_fix, "pps")) {
+  std::string_view option_fix = opt_fix.get().toStdString();
+  if (gb::case_ignore_equal(option_fix, "pps")) {
     *nsats = 4;
     return fix_pps;
   }
-  if (!case_ignore_strcmp(opt_fix, "dgps")) {
+  if (gb::case_ignore_equal(option_fix, "dgps")) {
     *nsats = 4;
     return fix_dgps;
   }
-  if (!case_ignore_strcmp(opt_fix, "3d")) {
+  if (gb::case_ignore_equal(option_fix, "3d")) {
     *nsats = 4;
     return fix_3d;
   }
-  if (!case_ignore_strcmp(opt_fix, "2d")) {
+  if (gb::case_ignore_equal(option_fix, "2d")) {
     *nsats = 3;
     return fix_2d;
   }
-  if (!case_ignore_strcmp(opt_fix, "none")) {
+  if (gb::case_ignore_equal(option_fix, "none")) {
     *nsats = 0;
     return fix_none;
   }

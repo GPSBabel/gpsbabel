@@ -1346,8 +1346,8 @@ void KmlFormat::kml_geocache_pr(const Waypoint* waypointp) const
   writer->writeEndElement(); // Close Style tag
 
   writer->writeStartElement(QStringLiteral("ExtendedData"));
-  if (!waypointp->shortname.isEmpty()) {
-    kml_write_data_element("gc_num", waypointp->shortname);
+  if (!waypointp->shortname.empty()) {
+    kml_write_data_element("gc_num", QString::fromStdString(waypointp->shortname));
   }
 
   if (waypointp->HasUrlLink()) {

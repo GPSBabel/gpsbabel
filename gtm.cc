@@ -144,25 +144,27 @@ GtmFormat::fwrite_string(gbfile* fd, const QString& str)
 }
 
 void
-GtmFormat::fwrite_fixedstring(gbfile* fd, const char* str, int fieldlen)
+GtmFormat::fwrite_fixedstring(gbfile* fd, std::string_view str, int fieldlen)
 {
-  int len = str ? strlen(str) : 0;
-
-  if (len > fieldlen) {
-    len = fieldlen;
+  int len = static_cast<int>(std::min<size_t>(str.size(), static_cast<size_t>(fieldlen)));
+  if (len > 0) {
+    gbfwrite(str.data(), 1, len, fd);
   }
-  if (str) {
-    gbfwrite(str, 1, len, fd);
-  }
-  for (; len != fieldlen; len++) {
+  for (; len < fieldlen; len++) {
     gbfputc(' ', fd);
   }
 }
 
 void
+GtmFormat::fwrite_fixedstring(gbfile* fd, const char* str, int fieldlen)
+{
+  fwrite_fixedstring(fd, std::string_view(str ? str : ""), fieldlen);
+}
+
+void
 GtmFormat::fwrite_fixedstring(gbfile* fd, const QString& str, int fieldlen)
 {
-  fwrite_fixedstring(fd, CSTR(str), fieldlen);
+  fwrite_fixedstring(fd, str.toStdString(), fieldlen);
 }
 
 /* Auxiliary functions */

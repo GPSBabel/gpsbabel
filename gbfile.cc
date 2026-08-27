@@ -1297,14 +1297,15 @@ gbfputcstr(const char* s, gbfile* file)
 int
 gbfputpstr(const QString& s, gbfile* file)
 {
-  QString out(s);
-  // Pascal strings can be a max of 255 bytes.
-  out.truncate(255);
+  return gbfputpstr(s.toStdString(), file);
+}
 
-  gbfputc(out.size(), file);
-  QByteArray qs = s.toUtf8();
-  int rv =  gbfwrite(qs.constData(), 1, qs.size(), file);
-  return rv;
+int
+gbfputpstr(std::string_view s, gbfile* file)
+{
+  auto len = static_cast<unsigned char>(std::min<size_t>(s.size(), 255));
+  gbfputc(len, file);
+  return gbfwrite(s.data(), 1, len, file);
 }
 
 /* Much more higher level functions */

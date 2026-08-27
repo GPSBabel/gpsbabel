@@ -1458,7 +1458,7 @@ GpxFormat::gpx_write_common_description(const Waypoint* waypointp, const gpx_poi
   QString oname;
   if (!((point_type == gpxpt_track) && waypointp->wpt_flags.shortname_is_synthetic)) {
     oname = global_opts.synthesize_shortnames ?
-            mkshort_handle->mkshort_from_wpt(waypointp) : waypointp->shortname;
+            mkshort_handle->mkshort_from_wpt(waypointp) : QString::fromStdString(waypointp->shortname);
   }
   writer->writeOptionalTextElement(QStringLiteral("name"), oname);
 

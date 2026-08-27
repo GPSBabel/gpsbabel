@@ -118,7 +118,7 @@ GarminTxtFormat::enum_waypt_cb(const Waypoint* wpt)
     }
     for (int i = 0; i < wpt_a_ct; i++) {		/* check for duplicates */
       const Waypoint* tmp = wpt_a[i];
-      if (tmp->shortname.compare(wpt->shortname, Qt::CaseInsensitive) == 0) {
+      if (gb::case_ignore_equal(tmp->shortname, wpt->shortname)) {
         wpt_a[i] = wpt;
         waypoints--;
         return;
@@ -425,7 +425,7 @@ GarminTxtFormat::write_waypt(const Waypoint* wpt)
     wpt_type = gt_waypt_class_names[0];
   }
 
-  *fout << "Waypoint\t" << wpt->shortname << "\t";
+  *fout << "Waypoint\t" << wpt->shortname.c_str() << "\t";
   if (wpt_class <= gt_waypt_class_airport_ndb) {
     gb::string temp = wpt->notes;
     if (temp.empty()) {
@@ -528,7 +528,7 @@ GarminTxtFormat::route_disp_wpt_cb(const Waypoint* wpt)
 {
   const Waypoint* prev = cur_info->prev_wpt;
 
-  *fout << "Route Waypoint\t" << wpt->shortname << "\t";
+  *fout << "Route Waypoint\t" << wpt->shortname.c_str() << "\t";
 
   if (prev != nullptr) {
     double dist = waypt_distance_ex(prev, wpt);
@@ -763,7 +763,7 @@ GarminTxtFormat::write()
     waypt_disp_all(enum_waypt_cb_lambda);
     route_disp_all(nullptr, nullptr, enum_waypt_cb_lambda);
     auto sort_waypt_lambda = [](const Waypoint* wa, const Waypoint* wb)->bool {
-      return wa->shortname.compare(wb->shortname, Qt::CaseInsensitive) < 0;
+      return wa->shortname.toLower() == wb->shortname.toLower();
     };
     std::sort(wpt_a, wpt_a + waypoints, sort_waypt_lambda);
 
@@ -882,7 +882,7 @@ GarminTxtFormat::parse_display(const gb::string& str, int* val) const
   }
 
   for (int i = 0; i < (int)gt_display_mode_names.size(); ++i) {
-    if (case_ignore_strcmp(str.c_str(), gt_display_mode_names[i]) == 0) {
+    if (gb::case_ignore_equal(str, gt_display_mode_names[i].toStdString())) {
       *val = i;
       return true;
     }
@@ -987,7 +987,7 @@ GarminTxtFormat::parse_waypoint(const std::vector<gb::string>& lineparts)
       break;
     case  3:
       for (i = 0; i < gt_waypt_class_names.size(); i++) {
-        if (case_ignore_strcmp(str.c_str(), gt_waypt_class_names[i]) == 0) {
+        if (gb::case_ignore_equal(str, gt_waypt_class_names[i].toStdString())) {
           garmin_fs_t::set_wpt_class(gmsd, i);
           break;
         }
@@ -1040,7 +1040,7 @@ GarminTxtFormat::parse_waypoint(const std::vector<gb::string>& lineparts)
       break;
     case 15:
       garmin_fs_t::set_country(gmsd, str.c_str());
-      garmin_fs_t::set_cc(gmsd, gt_get_icao_cc(str.c_str(), wpt->shortname));
+      garmin_fs_t::set_cc(gmsd, gt_get_icao_cc(str.c_str(), wpt->shortname.c_str()));
       break;
     case 16:
       if (gb::DateTime dt = parse_date_and_time(str); dt.isValid()) {
@@ -1265,23 +1265,23 @@ GarminTxtFormat::read()
     auto linetype = lineparts.at(0);
     lineparts.erase(lineparts.begin());
 
-    if (case_ignore_strcmp(linetype.c_str(), "Header") == 0) {
+    if (gb::case_ignore_equal(linetype, "Header")) {
       parse_header(lineparts);
-    } else if (case_ignore_strcmp(linetype.c_str(), "Grid") == 0) {
+    } else if (gb::case_ignore_equal(linetype, "Grid")) {
       parse_grid(lineparts);
-    } else if (case_ignore_strcmp(linetype.c_str(), "Datum") == 0) {
+    } else if (gb::case_ignore_equal(linetype, "Datum")) {
       parse_datum(lineparts);
-    } else if (case_ignore_strcmp(linetype.c_str(), "Waypoint") == 0) {
+    } else if (gb::case_ignore_equal(linetype, "Waypoint")) {
       parse_waypoint(lineparts);
-    } else if (case_ignore_strcmp(linetype.c_str(), "Route Waypoint") == 0) {
+    } else if (gb::case_ignore_equal(linetype, "Route Waypoint")) {
       parse_route_waypoint(lineparts);
-    } else if (case_ignore_strcmp(linetype.c_str(), "Trackpoint") == 0) {
+    } else if (gb::case_ignore_equal(linetype, "Trackpoint")) {
       parse_track_waypoint(lineparts);
-    } else if (case_ignore_strcmp(linetype.c_str(), "Route") == 0) {
+    } else if (gb::case_ignore_equal(linetype, "Route")) {
       parse_route_header(lineparts);
-    } else if (case_ignore_strcmp(linetype.c_str(), "Track") == 0) {
+    } else if (gb::case_ignore_equal(linetype, "Track")) {
       parse_track_header(lineparts);
-    } else if (case_ignore_strcmp(linetype.c_str(), "Map") == 0) /* do nothing */ ;
+    } else if (gb::case_ignore_equal(linetype, "Map")) /* do nothing */ ;
     else {
       gbFatal("Unknown identifier (%s) at line %d!\n", linetype.c_str(), current_line);
     }

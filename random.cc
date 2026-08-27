@@ -109,7 +109,7 @@ RandomFormat::random_generate_wpt(int i, const QDateTime& time, const Waypoint* 
 
   do {
     wpt->shortname = rand_str(8, "Wpt_%s");
-  } while (wpt->shortname == nullptr);
+  } while (wpt->shortname.empty());
 
   wpt->latitude = rand_dbl(180.0) - 90.0;
   wpt->longitude = rand_dbl(360.0) - 180.0;

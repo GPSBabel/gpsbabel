@@ -162,8 +162,8 @@ TpgFormat::tpg_waypt_pr(const Waypoint* wpt)
   double lat;
   double amt;
   char ocount;
-  QString shortname;
-  QString description;
+  gb::string shortname;
+  gb::string description;
   int i;
 
   /* our personal waypoint counter */
@@ -173,12 +173,12 @@ TpgFormat::tpg_waypt_pr(const Waypoint* wpt)
    * and a shortname
    */
 
-  if ((wpt->shortname.isEmpty()) || (global_opts.synthesize_shortnames)) {
+  if (wpt->shortname.empty() || global_opts.synthesize_shortnames) {
     if (!wpt->description.empty()) {
       if (global_opts.synthesize_shortnames) {
         shortname = mkshort_handle->mkshort_from_wpt(wpt);
       } else {
-        shortname = QString::fromStdString(wpt->description);
+        shortname = wpt->description;
       }
     } else {
       /* no description available */
@@ -188,13 +188,13 @@ TpgFormat::tpg_waypt_pr(const Waypoint* wpt)
     shortname = wpt->shortname;
   }
   if (wpt->description.empty()) {
-    if (!shortname.isEmpty()) {
+    if (!shortname.empty()) {
       description = shortname;
     } else {
       description = "";
     }
   } else {
-    description = QString::fromStdString(wpt->description);
+    description = wpt->description;
   }
 
   /* convert lat/long to NAD27/CONUS datum */
@@ -215,25 +215,25 @@ TpgFormat::tpg_waypt_pr(const Waypoint* wpt)
   auto elev = (short int) METERS_TO_FEET(wpt->altitude);
 
   /* 1 bytes stringsize for shortname */
-  char c = shortname.length();
+  auto c = shortname.length();
   ocount = 0;
   /*
    * It's reported the only legal characters are upper case
    * A-Z and 0-9.  Wow.   We have to make two passes: one to
    * count and one to output.
    */
-  for (i = 0; i < c; i++) {
-    char oc = shortname[i].toUpper().cell();
-    if (isalnum(oc) || oc == ' ') {
+  for (size_t idx = 0; idx < c; idx++) {
+    char oc = static_cast<char>(toupper(static_cast<unsigned char>(shortname[idx])));
+    if (isalnum(static_cast<unsigned char>(oc)) || oc == ' ') {
       ocount++;
     }
   }
 
   gbfwrite(&ocount, 1, 1, tpg_file_out);
 
-  for (i = 0; i < c; i++) {
-    char oc = shortname[i].toUpper().cell();
-    if (isalnum(oc) || oc == ' ') {
+  for (size_t idx = 0; idx < c; idx++) {
+    char oc = static_cast<char>(toupper(static_cast<unsigned char>(shortname[idx])));
+    if (isalnum(static_cast<unsigned char>(oc)) || oc == ' ') {
       gbfputc(oc, tpg_file_out);
     }
   }

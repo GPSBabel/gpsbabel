@@ -956,7 +956,7 @@ GarminFormat::route_waypt_pr(const Waypoint* wpt)
     rte->alt = 0;
   }
 
-  QString cleanname = wpt->shortname;
+  QString cleanname = QString::fromStdString(wpt->shortname);
   /*
    * Until Garmin documents how to determine valid character space
    * for the new models, we just release this safety check manually.

@@ -549,7 +549,7 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
       break;
 
     case fld_shortname:
-      wpt->shortname = QString::fromStdString(value);
+      wpt->shortname = value;
       break;
 
     case fld_description:
@@ -1097,7 +1097,7 @@ UnicsvFormat::read()
 {
   *fout << "#####\n";
   gbFatal("%s (%s) is outside of convertible area of grid \"%s\"!\n",
-        wpt->shortname.isEmpty() ? "Waypoint" : gbLogCStr(wpt->shortname),
+        wpt->shortname.empty() ? "Waypoint" : wpt->shortname.c_str(),
         gbLogCStr(pretty_deg_format(wpt->latitude, wpt->longitude, 'd', nullptr, false)),
         gbLogCStr(gt_get_mps_grid_longname(unicsv_grid_idx)));
 }
@@ -1138,10 +1138,10 @@ UnicsvFormat::unicsv_print_date_time(const gb::DateTime& idt) const
 void
 UnicsvFormat::unicsv_waypt_enum_cb(const Waypoint* wpt)
 {
-  const QString& shortname = wpt->shortname;
+  const auto& shortname = wpt->shortname;
   const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
 
-  if (!shortname.isEmpty()) {
+  if (!shortname.empty()) {
     unicsv_outp_flags[fld_shortname] = true;
   }
   if (wpt->altitude != unknown_alt) {
@@ -1150,11 +1150,11 @@ UnicsvFormat::unicsv_waypt_enum_cb(const Waypoint* wpt)
   if (!wpt->icon_descr.isNull()) {
     unicsv_outp_flags[fld_symbol] = true;
   }
-  if (!wpt->description.isEmpty() && shortname != wpt->description) {
+  if (!wpt->description.empty() && shortname != wpt->description) {
     unicsv_outp_flags[fld_description] = true;
   }
-  if (!wpt->notes.isEmpty() && shortname != wpt->notes) {
-    if ((wpt->description.isEmpty()) || (wpt->description != wpt->notes)) {
+  if (!wpt->notes.empty() && shortname != wpt->notes) {
+    if (wpt->description.empty() || (wpt->description != wpt->notes)) {
       unicsv_outp_flags[fld_notes] = true;
     }
   }
@@ -1291,7 +1291,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   const Geocache* gc_data = nullptr;
   unicsv_waypt_ct++;
 
-  QString shortname = wpt->shortname;
+  const auto& shortname = wpt->shortname;
   const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
 
   if (unicsv_datum_idx == kDatumWGS84) {
@@ -1375,7 +1375,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   }
 
   if (unicsv_outp_flags[fld_shortname]) {
-    unicsv_print_str(shortname.toStdString());
+    unicsv_print_str(shortname);
   }
   if (unicsv_outp_flags[fld_altitude]) {
     if (wpt->altitude != unknown_alt) {

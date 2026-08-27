@@ -300,7 +300,7 @@ OziFormat::ozi_route_disp(const Waypoint* waypointp)
 
   *stream << "W," << route_out_count << ",,"
           << route_wpt_count << ','
-          << waypointp->shortname << ','
+          << waypointp->shortname.c_str() << ','
           << qSetRealNumberPrecision(6) << waypointp->latitude << ','
           << waypointp->longitude << ','
           << ozi_time.c_str() << ",0,1,3,0,65535,"
@@ -797,7 +797,7 @@ OziFormat::ozi_waypt_pr(const Waypoint* wpt, int index)
   } else {
     alt = wpt->altitude * alt_scale;
   }
-  if (wpt->shortname.isEmpty() || global_opts.synthesize_shortnames) {
+  if (wpt->shortname.empty() || global_opts.synthesize_shortnames) {
     if (!wpt->description.empty()) {
       if (global_opts.synthesize_shortnames) {
         shortname = mkshort_handle->mkshort_from_wpt(wpt).toStdString();
@@ -809,7 +809,7 @@ OziFormat::ozi_waypt_pr(const Waypoint* wpt, int index)
       shortname = "";
     }
   } else {
-    shortname = csv_stringclean(wpt->shortname.toStdString(), BADCHARS);
+    shortname = csv_stringclean(wpt->shortname, BADCHARS);
   }
   if (wpt->description.empty()) {
     if (!shortname.empty()) {

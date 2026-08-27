@@ -71,16 +71,16 @@ public:
 
   class WptNamePosnKey {
   public:
-    WptNamePosnKey(const QString& name, double lt, double ln) : shortname(name), lat(lt), lon(ln) {}
+    WptNamePosnKey(gb::string name, double lt, double ln) : shortname(std::move(name)), lat(lt), lon(ln) {}
 
     bool operator==(const WptNamePosnKey& rhs) const noexcept
     {
-      return (shortname.compare(rhs.shortname, Qt::CaseInsensitive) == 0) &&
+      return (case_ignore_strcmp(shortname, rhs.shortname) == 0) &&
              lat == rhs.lat &&
              lon == rhs.lon;
     }
 
-    QString shortname;
+    gb::string shortname;
     double lat{};
     double lon{};
   };
@@ -88,7 +88,7 @@ public:
   struct WptNamePosnKeyHash {
     size_t operator()(const WptNamePosnKey& c) const noexcept
     {
-      return qHashMulti(0, c.shortname.toUpper(), c.lat, c.lon);
+      return qHashMulti(0, QString::fromStdString(c.shortname.toUpper()), c.lat, c.lon);
     }
   };
 
@@ -96,20 +96,20 @@ public:
 
   class WptNameKey {
   public:
-    WptNameKey(const QString& name) : shortname(name) {} /* converting constructor */
+    WptNameKey(gb::string name) : shortname(std::move(name)) {} /* converting constructor */
 
     bool operator==(const WptNameKey& rhs) const noexcept
     {
-      return shortname.compare(rhs.shortname, Qt::CaseInsensitive) == 0;
+      return case_ignore_strcmp(shortname, rhs.shortname) == 0;
     }
 
-    QString shortname;
+    gb::string shortname;
   };
 
   struct WptNameKeyHash {
     size_t operator()(const WptNameKey& c) const noexcept
     {
-      return qHash(c.shortname.toUpper(), 0);
+      return qHash(QString::fromStdString(c.shortname.toUpper()), 0);
     }
   };
 

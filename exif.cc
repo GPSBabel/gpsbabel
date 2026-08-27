@@ -1180,7 +1180,7 @@ ExifFormat::exif_find_wpt_by_name(const Waypoint* wpt)
 {
   if (exif_wpt_ref != nullptr) {
     return;
-  } else if ((wpt->shortname != nullptr) && (case_ignore_strcmp(wpt->shortname, opt_name) == 0)) {
+  } else if (!wpt->shortname.empty() && (case_ignore_strcmp(wpt->shortname, opt_name) == 0)) {
     exif_wpt_ref = wpt;
   }
 }

@@ -107,11 +107,11 @@ TextFormat::text_disp(const Waypoint* wpt)
   if (wpt->altitude != unknown_alt) {
     position += QStringLiteral(" alt:%1").arg((int)((altunits == 'f') ? METERS_TO_FEET(wpt->altitude) : wpt->altitude));
   }
-  QString sn = global_opts.synthesize_shortnames ? mkshort_handle->mkshort_from_wpt(wpt) : wpt->shortname;
+  QString sn = global_opts.synthesize_shortnames ? mkshort_handle->mkshort_from_wpt(wpt) : QString::fromStdString(wpt->shortname);
   *file_out << sn.leftJustified(16) << "  " <<  position.rightJustified(59) << "\n";
 
   if (wpt->description != wpt->shortname) {
-    *file_out << wpt->description;
+    *file_out << wpt->description.c_str();
     if (!wpt->gc_data->placer.isEmpty()) {
       *file_out << " by " << wpt->gc_data->placer;
     }

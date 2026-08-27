@@ -71,8 +71,8 @@ GeoJsonFormat::geojson_waypt_pr(const Waypoint* waypoint) const
 
   // Build up the properties.
   QJsonObject properties;
-  if (!waypoint->shortname.isEmpty()) {
-    properties[name_opt] = waypoint->shortname;
+  if (!waypoint->shortname.empty()) {
+    properties[name_opt] = QString::fromStdString(waypoint->shortname);
   }
   if (!waypoint->description.empty()) {
     properties[desc_opt] = QString::fromStdString(waypoint->description);
@@ -307,7 +307,7 @@ void GeoJsonFormat::geojson_route_disp(const Waypoint* routepoint) const
   QJsonObject pt_obj;
   pt_obj["lat"] = routepoint->latitude;
   pt_obj["lng"] = routepoint->longitude;
-  pt_obj["name"] = routepoint->shortname;
+  pt_obj["name"] = routepoint->shortname.c_str();
   routepoints_array.append(pt_obj);
   props["routepoints"] = routepoints_array;
   (*route_object)[PROPERTIES] = props;

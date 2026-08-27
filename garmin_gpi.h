@@ -305,6 +305,8 @@ private:
   static void load_bitmap_from_file(const QString& fname, const unsigned char** data, int* data_sz);
   static char parse_units(const QString& str);
   QByteArray str_from_unicode(const QString& qstr) const {return codec->fromUnicode(qstr);}
+  QByteArray str_from_unicode(std::string_view sv) const {return codec->fromUnicode(QString::fromUtf8(sv.data(), sv.size()));}
+  QByteArray str_from_unicode(const char* s) const {return str_from_unicode(std::string_view(s ? s : ""));}
   QString str_to_unicode(const QByteArray& cstr) const {return codec->toUnicode(cstr);}
 
   /* Data Members */

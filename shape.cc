@@ -410,7 +410,7 @@ ShapeFormat::write_wpt(const Waypoint* wpt) const
   int iShape = SHPWriteObject(ohandle, -1, shpobject);
   SHPDestroyObject(shpobject);
   DBFWriteStringAttribute(ohandledb, iShape, nameFieldIdx,
-                          CSTR(wpt->shortname));
+                          wpt->shortname.c_str());
 }
 
 void

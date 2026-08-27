@@ -720,7 +720,7 @@ void IgcFormat::wr_header()
 void IgcFormat::wr_task_wpt_name(const Waypoint* wpt, const char* alt_name)
 {
   gbfprintf(file_out, "C%s%s\r\n", latlon2str(wpt).constData(),
-            !wpt->description.empty() ? wpt->description.c_str() : !wpt->shortname.isEmpty() ? CSTR(wpt->shortname) : alt_name);
+            !wpt->description.empty() ? wpt->description.c_str() : !wpt->shortname.empty() ? wpt->shortname.c_str() : alt_name);
 }
 
 void IgcFormat::wr_task_hdr(const route_head* rte, unsigned int task_num)
@@ -778,9 +778,9 @@ void IgcFormat::wr_task_tlr(const route_head* rte)
 {
   // If the landing waypoint is not supplied we need to generate it.
   const Waypoint* wpt = rte->waypoint_list.back();
-  QString sn = wpt->shortname;
+  const auto& sn = wpt->shortname;
 //  if (!wpt->shortname || strncmp(wpt->shortname, "LANDIN", 6) != 0) {
-  if (sn.isEmpty() || !sn.startsWith("LANDIN")) {
+  if (sn.empty() || !sn.startsWith("LANDIN")) {
     wr_task_wpt_name(wpt, "LANDING");
   }
 }

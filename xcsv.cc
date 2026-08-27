@@ -1007,8 +1007,8 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
 
   QString description;
   QString shortname;
-  if (wpt->shortname.isEmpty() || global_opts.synthesize_shortnames) {
-    if (!wpt->description.isEmpty()) {
+  if (wpt->shortname.empty() || global_opts.synthesize_shortnames) {
+    if (!wpt->description.empty()) {
       if (global_opts.synthesize_shortnames) {
         shortname = xcsv_file->mkshort_handle.mkshort_from_wpt(wpt);
       } else {
@@ -1086,7 +1086,7 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
 
       break;
     case XcsvStyle::XT_ANYNAME: {
-      QString anyname = wpt->shortname;
+      QString anyname = QString::fromStdString(wpt->shortname);
       if (anyname.isEmpty()) {
         anyname = xcsv_file->mkshort_handle.mkshort(wpt->description);
       }

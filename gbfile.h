@@ -153,6 +153,10 @@ int gbfputflt(float f, gbfile* file);	// write a float value
 int gbfputcstr(const char* s, gbfile* file);	// write string including '\0'
 
 int gbfputpstr(const QString& s, gbfile* file);	// write as pascal string
+int gbfputpstr(std::string_view s, gbfile* file);	// write as pascal string
+inline int gbfputpstr(const char* s, gbfile* file) {
+  return gbfputpstr(std::string_view(s ? s : ""), file);
+}
 
 gbsize_t gbfcopyfrom(gbfile* file, gbfile* src, gbsize_t count);
 

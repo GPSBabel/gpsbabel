@@ -203,7 +203,6 @@ double parse_double(const QString& str, const QString& id, bool* ok, QString* en
   }
   return res;
 }
-
 /*
  * parse_distance:
  *
@@ -219,35 +218,35 @@ parse_distance(const QString& str, double* val, double scale)
     return 0;
   }
 
-  QString unit;
+  std::string unit;
   constexpr bool* dieonfailure = nullptr;
-  *val = parse_double(str, "", dieonfailure, &unit);
+  *val = parse_double(str.toStdString(), "", dieonfailure, &unit);
 
   if (fabs(*val) + 1 >= 1.0e25) {
     return 0; /* not only Garmin uses this as 'unknown value' */
   }
 
-  unit = unit.trimmed();
+  gb::string trimmed_unit = gb::string(unit).trimmed();
 
-  if (unit.isEmpty()) {
+  if (trimmed_unit.empty()) {
     *val *= scale;
     return 1;
   }
 
-  if (case_ignore_strcmp(unit, "m") == 0) /* do nothing, that's our standard */;
-  else if (case_ignore_strcmp(unit, "ft") == 0) {
+  if (gb::case_ignore_equal(trimmed_unit, "m")) /* do nothing, that's our standard */;
+  else if (gb::case_ignore_equal(trimmed_unit, "ft")) {
     *val = FEET_TO_METERS(*val);
-  } else if (case_ignore_strcmp(unit, "feet") == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "feet")) {
     *val = FEET_TO_METERS(*val);
-  } else if (case_ignore_strcmp(unit, "k") == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "k")) {
     *val *= 1000.0;
-  } else if (case_ignore_strcmp(unit, "km") == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "km")) {
     *val *= 1000.0;
-  } else if (case_ignore_strcmp(unit, "nm") == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "nm")) {
     *val = NMILES_TO_METERS(*val);
-  } else if (case_ignore_strcmp(unit, "mi") == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "mi")) {
     *val = MILES_TO_METERS(*val);
-  } else if (case_ignore_strcmp(unit, "fa") == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "fa")) {
     *val = FATHOMS_TO_METERS(*val);
   } else {
     gbFatal("Unsupported distance unit in item '%s'!\n", gbLogCStr(str));
@@ -270,37 +269,37 @@ parse_speed(const QString& str, double* val, const double scale)
     return 0;
   }
 
-  QString unit;
+  std::string unit;
   constexpr bool* dieonfailure = nullptr;
-  *val = parse_double(str, "", dieonfailure, &unit);
+  *val = parse_double(str.toStdString(), "", dieonfailure, &unit);
 
-  unit = unit.trimmed();
+  gb::string trimmed_unit = gb::string(unit).trimmed();
 
-  if (unit.isEmpty()) {
+  if (trimmed_unit.empty()) {
     *val *= scale;
     return 1;
   }
 
-  if (case_ignore_strcmp(unit, "m/s") == 0) ;
-  else if (case_ignore_strcmp(unit, "mps") == 0) ;
-  else if (case_ignore_strcmp(unit, "kph") == 0) {
+  if (gb::case_ignore_equal(trimmed_unit, "m/s")) ;
+  else if (gb::case_ignore_equal(trimmed_unit, "mps")) ;
+  else if (gb::case_ignore_equal(trimmed_unit, "kph")) {
     *val = KPH_TO_MPS(*val);
-  } else if (case_ignore_strcmp(unit, "km/h") == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "km/h")) {
     *val = KPH_TO_MPS(*val);
-  } else if (case_ignore_strcmp(unit, "kmh") == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "kmh")) {
     *val = KPH_TO_MPS(*val);
-  } else if (case_ignore_strcmp(unit, "kt") == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "kt")) {
     *val = KNOTS_TO_MPS(*val);
-  } else if (case_ignore_strcmp(unit, "knot") == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "knot")) {
     *val = KNOTS_TO_MPS(*val);
-  } else if (case_ignore_strcmp(unit, "mph") == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "mph")) {
     *val = MPH_TO_MPS(*val);
-  } else if (case_ignore_strcmp(unit, "mi/h") == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "mi/h")) {
     *val = MPH_TO_MPS(*val);
-  } else if (case_ignore_strcmp(unit, "mih") == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "mih")) {
     *val = MPH_TO_MPS(*val);
   } else {
-    gbWarning("Unsupported speed unit '%s' in item '%s'!\n", gbLogCStr(unit), gbLogCStr(str));
+    gbWarning("Unsupported speed unit '%s' in item '%s'!\n", trimmed_unit.c_str(), gbLogCStr(str));
   }
 
   return 2;

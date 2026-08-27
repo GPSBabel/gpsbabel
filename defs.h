@@ -436,7 +436,7 @@ public:
    * minimum length for shortname is 6 characters for NMEA units,
    * 8 for Magellan and 10 for Vista.   These are only guidelines.
    */
-  QString shortname;
+  gb::string shortname;
   /*
    * description is typically a human readable description of the
    * waypoint.   It may be used as a comment field in some receivers.
@@ -494,7 +494,7 @@ public:
   //        and/or implement pop_back() a.k.a. removeLast(), and/or pop_front() a.k.a. removeFirst().
   void del_rte_waypt(Waypoint* wpt);
   void waypt_compute_bounds(bounds* bounds) const;
-  Waypoint* find_waypt_by_name(const QString& name) const;
+  Waypoint* find_waypt_by_name(const gb::string& name) const;
   void flush(); // a.k.a. clear()
   void copy(WaypointList** dst) const;
   void restore(WaypointList* src);
@@ -543,7 +543,16 @@ void waypt_init_bounds(bounds* bounds);
 bool waypt_bounds_valid(bounds* bounds);
 void waypt_add_to_bounds(bounds* bounds, const Waypoint* waypointp);
 void waypt_compute_bounds(bounds* bounds);
-Waypoint* find_waypt_by_name(const QString& name);
+Waypoint* find_waypt_by_name(const gb::string& name);
+inline Waypoint* find_waypt_by_name(std::string_view name) {
+  return find_waypt_by_name(gb::string(name));
+}
+inline Waypoint* find_waypt_by_name(const char* name) {
+  return find_waypt_by_name(gb::string(name ? name : ""));
+}
+inline Waypoint* find_waypt_by_name(const QString& name) {
+  return find_waypt_by_name(gb::string(name.toStdString()));
+}
 void waypt_flush_all();
 void waypt_deinit();
 void waypt_append(WaypointList* src);
@@ -557,11 +566,11 @@ void waypt_sort(Compare cmp)
 
   global_waypoint_list->sort(cmp);
 }
-void waypt_add_url(Waypoint* wpt, const QString& link,
-                   const QString& url_link_text);
-void waypt_add_url(Waypoint* wpt, const QString& link,
-                   const QString& url_link_text,
-                   const QString& url_link_type);
+void waypt_add_url(Waypoint* wpt, const gb::string& link,
+                   const gb::string& url_link_text);
+void waypt_add_url(Waypoint* wpt, const gb::string& link,
+                   const gb::string& url_link_text,
+                   const gb::string& url_link_type);
 double gcgeodist(double lat1, double lon1, double lat2, double lon2);
 double waypt_time(const Waypoint* wpt);
 double waypt_distance_ex(const Waypoint* A, const Waypoint* B);
@@ -962,14 +971,91 @@ FILE* ufopen(const QString& fname, const char* mode);
 // just be replaced at the call sites.  These shims are just here to make
 // them more accommodating of QString input.
 inline int
+case_ignore_strcmp(std::string_view s1, std::string_view s2)
+{
+  return QString::compare(QString::fromUtf8(s1.data(), s1.size()), QString::fromUtf8(s2.data(), s2.size()), Qt::CaseInsensitive);
+}
+inline int
 case_ignore_strcmp(const QString& s1, const QString& s2)
 {
   return QString::compare(s1, s2, Qt::CaseInsensitive);
 }
+inline int
+case_ignore_strcmp(std::string_view s1, const QString& s2)
+{
+  return QString::compare(QString::fromUtf8(s1.data(), s1.size()), s2, Qt::CaseInsensitive);
+}
+inline int
+case_ignore_strcmp(const QString& s1, std::string_view s2)
+{
+  return QString::compare(s1, QString::fromUtf8(s2.data(), s2.size()), Qt::CaseInsensitive);
+}
+inline int
+case_ignore_strcmp(const char* s1, const char* s2)
+{
+  return case_ignore_strcmp(std::string_view(s1 ? s1 : ""), std::string_view(s2 ? s2 : ""));
+}
+inline int
+case_ignore_strcmp(const char* s1, const QString& s2)
+{
+  return case_ignore_strcmp(std::string_view(s1 ? s1 : ""), s2);
+}
+inline int
+case_ignore_strcmp(const QString& s1, const char* s2)
+{
+  return case_ignore_strcmp(s1, std::string_view(s2 ? s2 : ""));
+}
+inline int
+case_ignore_strcmp(const char* s1, std::string_view s2)
+{
+  return case_ignore_strcmp(std::string_view(s1 ? s1 : ""), s2);
+}
+inline int
+case_ignore_strcmp(std::string_view s1, const char* s2)
+{
+  return case_ignore_strcmp(s1, std::string_view(s2 ? s2 : ""));
+}
+
 // In 95% of the callers, this could be s1.startsWith(s2)...
-inline int case_ignore_strncmp(const QString& s1, const QString& s2, int n)
+inline int case_ignore_strncmp(std::string_view s1, std::string_view s2, size_t n)
+{
+  auto sv1 = s1.substr(0, n);
+  auto sv2 = s2.substr(0, n);
+  return QString::compare(QString::fromUtf8(sv1.data(), sv1.size()), QString::fromUtf8(sv2.data(), sv2.size()), Qt::CaseInsensitive);
+}
+inline int case_ignore_strncmp(const QString& s1, const QString& s2, size_t n)
 {
   return s1.left(n).compare(s2.left(n), Qt::CaseInsensitive);
+}
+inline int case_ignore_strncmp(std::string_view s1, const QString& s2, size_t n)
+{
+  auto sv1 = s1.substr(0, n);
+  return QString::compare(QString::fromUtf8(sv1.data(), sv1.size()), s2.left(n), Qt::CaseInsensitive);
+}
+inline int case_ignore_strncmp(const QString& s1, std::string_view s2, size_t n)
+{
+  auto sv2 = s2.substr(0, n);
+  return QString::compare(s1.left(n), QString::fromUtf8(sv2.data(), sv2.size()), Qt::CaseInsensitive);
+}
+inline int case_ignore_strncmp(const char* s1, const char* s2, size_t n)
+{
+  return case_ignore_strncmp(std::string_view(s1 ? s1 : ""), std::string_view(s2 ? s2 : ""), n);
+}
+inline int case_ignore_strncmp(const char* s1, const QString& s2, size_t n)
+{
+  return case_ignore_strncmp(std::string_view(s1 ? s1 : ""), s2, n);
+}
+inline int case_ignore_strncmp(const QString& s1, const char* s2, size_t n)
+{
+  return case_ignore_strncmp(s1, std::string_view(s2 ? s2 : ""), n);
+}
+inline int case_ignore_strncmp(const char* s1, std::string_view s2, size_t n)
+{
+  return case_ignore_strncmp(std::string_view(s1 ? s1 : ""), s2, n);
+}
+inline int case_ignore_strncmp(std::string_view s1, const char* s2, size_t n)
+{
+  return case_ignore_strncmp(s1, std::string_view(s2 ? s2 : ""), n);
 }
 
 QDateTime make_datetime(QDate date, QTime time, bool is_localtime, bool force_utc, int utc_offset);
@@ -1056,7 +1142,20 @@ int parse_coordinates(const char* str, int datum, grid_type grid,
 int parse_coordinates(const QString& str, int datum, grid_type grid,
                       double* latitude, double* longitude);
 int parse_distance(const QString& str, double* val, double scale);
+inline int parse_distance(std::string_view str, double* val, double scale) {
+  return parse_distance(QString::fromUtf8(str.data(), str.size()), val, scale);
+}
+inline int parse_distance(const char* str, double* val, double scale) {
+  return parse_distance(std::string_view(str ? str : ""), val, scale);
+}
+
 int parse_speed(const QString& str, double* val, double scale);
+inline int parse_speed(std::string_view str, double* val, double scale) {
+  return parse_speed(QString::fromUtf8(str.data(), str.size()), val, scale);
+}
+inline int parse_speed(const char* str, double* val, double scale) {
+  return parse_speed(std::string_view(str ? str : ""), val, scale);
+}
 
 /*
  * Color helpers.

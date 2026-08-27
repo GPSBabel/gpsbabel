@@ -1211,7 +1211,7 @@ GdbFormat::write_waypoint(
     gb::string descr = (wpt_class < gt_waypt_class_map_point) ?
                     ld : wpt->description;
     if (!descr.empty() && (wpt_class >= gt_waypt_class_map_point) && \
-        descr == CSTRc(wpt->shortname)) {
+        descr == wpt->shortname) {
       descr.clear();
     }
     gdb_write_cstr(descr);
@@ -1555,7 +1555,7 @@ GdbFormat::write_waypoint_cb(const Waypoint* refpt)
       break;
     }
 
-    QString name = wpt->shortname;
+    QString name = QString::fromStdString(wpt->shortname);
 
     if (global_opts.synthesize_shortnames || name.isEmpty()) {
       name = QString::fromStdString(wpt->notes);
@@ -1563,7 +1563,7 @@ GdbFormat::write_waypoint_cb(const Waypoint* refpt)
         name = QString::fromStdString(wpt->description);
       }
       if (name.isEmpty()) {
-        name = wpt->shortname;
+        name = QString::fromStdString(wpt->shortname);
       }
     }
 

@@ -95,7 +95,7 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
 
   *file_out << "  <div id=\"" << create_id(waypoint_number) << "\"><hr>\n";
   *file_out << "    <table style=\"width:100%\">\n";
-  QString sn = global_opts.synthesize_shortnames ? mkshort_handle->mkshort_from_wpt(wpt) : wpt->shortname;
+  QString sn = global_opts.synthesize_shortnames ? mkshort_handle->mkshort_from_wpt(wpt) : QString::fromStdString(wpt->shortname);
   *file_out << "      <tr>\n";
   *file_out << "        <td>\n";
   *file_out << "          <p class=\"gpsbabelwaypoint\">" << sn << " - ";
@@ -110,7 +110,7 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
               .arg((int)((altunits == 'f') ? METERS_TO_FEET(wpt->altitude) : wpt->altitude));
   }
   *file_out << "<br>\n";
-  if (wpt->description != wpt->shortname.toStdString()) {
+  if (wpt->description != wpt->shortname) {
     if (wpt->HasUrlLink()) {
       *file_out << "<a href=\"" << wpt->GetUrlLink().url_.c_str() << "\">"
                 << wpt->description.toHtmlEscaped().c_str() << "</a>";
@@ -226,7 +226,7 @@ void
 HtmlFormat::html_index(const Waypoint* wpt) const
 {
   *file_out << "    <a href=\"#" << create_id(waypoint_number) << "\">"
-            << wpt->shortname.toHtmlEscaped() << " - " << wpt->description.toHtmlEscaped().c_str()
+            << wpt->shortname.toHtmlEscaped().c_str() << " - " << wpt->description.toHtmlEscaped().c_str()
             << "</a><br>\n";
 }
 

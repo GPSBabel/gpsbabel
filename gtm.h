@@ -259,6 +259,7 @@ private:
   static void fwrite_string(gbfile* fd, const char* str);
   static void fwrite_string(gbfile* fd, std::string_view str);
   static void fwrite_string(gbfile* fd, const QString& str);
+  static void fwrite_fixedstring(gbfile* fd, std::string_view str, int fieldlen);
   static void fwrite_fixedstring(gbfile* fd, const char* str, int fieldlen);
   static void fwrite_fixedstring(gbfile* fd, const QString& str, int fieldlen);
   void set_datum(int n);

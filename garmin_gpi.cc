@@ -387,8 +387,8 @@ GarminGPIFormat::read_tag(const char* caller, const int tag, Waypoint* wpt)
         } else {
           speed = MPS_TO_KPH(speed);
         }
-        QString base = wpt->shortname.isEmpty() ? "WPT" : wpt->shortname;
-        wpt->shortname = base + QStringLiteral("@%1").arg(speed,0,'f',0);
+        QString base = wpt->shortname.empty() ? "WPT" : QString::fromStdString(wpt->shortname);
+        wpt->shortname = (base + QStringLiteral("@%1").arg(speed, 0, 'f', 0)).toStdString();
       }
     }
 
