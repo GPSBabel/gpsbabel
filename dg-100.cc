@@ -37,19 +37,18 @@
 #include <cstring>                     // for memcpy, memcmp, strcmp
 
 #include <QByteArray>                  // for QByteArray
-#include <QDate>                       // for QDate
 #include <QDateTime>                   // for QDateTime
 #include <QList>                       // for QList
 #include <QScopedArrayPointer>         // for QScopedArrayPointer
 #include <QString>                     // for QString
-#include <QTime>                       // for QTime
 #include <Qt>                          // for TextDate, UTC
 #include <QtGlobal>                    // for qPrintable
 
 #include "defs.h"
 #include "dg-100.h"
 #include "gbfile.h"                    // for gbfread, gbfclose, gbfgetc, gbfopen, gbfile
-#include "gbser.h"                     // for gbser_deinit, gbser_flush, gbser_init, gbser_read_wait, gbser_readc_wait, gbser_set_speed, gbser_write, gbser_ERROR, gbser_OK, gbser_NOTHING
+#include "gbser.h"
+#include "src/core/gbtypes.h"          // for gb::Date, gb::Time                     // for gbser_deinit, gbser_flush, gbser_init, gbser_read_wait, gbser_readc_wait, gbser_set_speed, gbser_write, gbser_ERROR, gbser_OK, gbser_NOTHING
 
 
 const Dg100Format::dg100_command Dg100Format::dg100_commands[] = {
@@ -91,7 +90,7 @@ Dg100Format::dg100_findcmd(int id)
   return nullptr;
 }
 
-QDateTime
+gb::DateTime
 Dg100Format::bintime2utc(int date, int time)
 {
   int sec   = time % 100;
@@ -107,7 +106,7 @@ Dg100Format::bintime2utc(int date, int time)
   date /= 100;
   int day  = date;
 
-  return QDateTime(QDate(year, mon, day), QTime(hour, min, sec), QtUTC);
+  return gb::DateTime(gb::Date(year, mon, day), gb::Time(hour, min, sec));
 }
 
 void
@@ -198,8 +197,8 @@ Dg100Format::process_gpsfile(uint8_t data[], route_head** track)
     if (*track == nullptr) {
       int bintime = be_read32(data + i +  8) & 0x7FFFFFFF;
       int bindate = be_read32(data + i + 12);
-      QDateTime creation_time = bintime2utc(bindate, bintime);
-      QString datetime = creation_time.toString(u"yyyy/MM/dd hh:mm:ss");
+      gb::DateTime creation_time = bintime2utc(bindate, bintime);
+      QString datetime = QString::fromStdString(creation_time.toString("%Y/%m/%d %H:%M:%S"));
       *track = new route_head;
       (*track)->rte_name = QStringLiteral("%1 tracklog (%2)").arg(model->name, datetime);
       (*track)->rte_desc = "GPS tracklog data";
@@ -221,7 +220,7 @@ Dg100Format::process_gpsfile(uint8_t data[], route_head** track)
     if (style >= 1) {
       int bintime = be_read32(data + i +  8) & 0x7FFFFFFF;
       int bindate = be_read32(data + i + 12);
-      wpt->SetCreationTime(bintime2utc(bindate, bintime));
+      wpt->SetCreationTime(QDateTime::fromMSecsSinceEpoch(bintime2utc(bindate, bintime).toMSecsSinceEpoch()).toUTC());
       /* The device presents the speed as a fixed-point number
        * with a scaling factor of 100, in km/h.
        * The waypoint struct wants the speed as a
@@ -568,8 +567,8 @@ Dg100Format::dg100_getfileheaders()
       if (global_opts.debug_level) {
         int time   = be_read32(answer + offset) & 0x7FFFFFFF;
         int date   = be_read32(answer + offset + 4);
-        QDateTime ti = bintime2utc(date, time);
-        QByteArray datetime = ti.toLocalTime().toString(Qt::TextDate).toUtf8();
+        gb::DateTime ti = bintime2utc(date, time);
+        QByteArray datetime = QByteArray(ti.toLocalTime().toString("%c").c_str());
         dg100_log("Header #%d: Seq: %d Time: %s\n",
                   i, seqnum, datetime.constData());
       }

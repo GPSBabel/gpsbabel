@@ -33,6 +33,7 @@
 #include <cstdint>    // for uint8_t, int16_t, uint16_t
 #include <cstdio>     // for size_t
 
+#include "src/core/gbtypes.h"
 #include <QDateTime>  // for QDateTime
 #include <QList>      // for QList
 #include <QString>    // for QString
@@ -109,7 +110,7 @@ protected:
   /* Member Functions */
 
   const dg100_command* dg100_findcmd(int id);
-  static QDateTime bintime2utc(int date, int time);
+  static gb::DateTime bintime2utc(int date, int time);
   static void dg100_debug(const char* hdr, int include_nl, size_t sz, unsigned char* buf);
   [[gnu::format(printf, 1, 2)]] static void dg100_log(const char* fmt, ...);
   static float bin2deg(int val);

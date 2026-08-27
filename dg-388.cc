@@ -24,20 +24,18 @@
 
 #include "dg-388.h"
 
-#include <QChar>               // for QChar
-#include <QDate>               // for QDate
-#include <QDataStream>         // for QDataStream
-#include <QDateTime>           // for QDateTime
-#include <QIODevice>           // for QIODevice
-#include <QLatin1Char>         // for QLatin1Char
-#include <QString>             // for QString
-#include <QStringLiteral>      // for QStringLiteral
-#include <QTime>               // for QTime
+#include <QChar>                       // for QChar
+#include <QDataStream>                 // for QDataStream
+#include <QIODevice>                   // for QIODevice
+#include <QLatin1Char>                 // for QLatin1Char
+#include <QString>                     // for QString
+#include <QStringLiteral>              // for QStringLiteral
 
 #include "defs.h"              // for Waypoint, route_head, waypt_add,
                                //     track_add_head, track_add_wpt,
-                               //     KPH_TO_MPS, QtUTC
-#include "src/core/file.h"     // for File
+                               //     KPH_TO_MPS,
+#include "src/core/file.h"
+#include "src/core/gbtypes.h"          // for gb::DateTime     // for File
 #include "src/core/logging.h"  // for Warning
 
 
@@ -79,9 +77,9 @@ Dg388Format::is_valid_record(const Dg388Format::record& buf)
   int minute = (buf.time_int / 100) % 100;
   int second = buf.time_int % 100;
 
-  QDate date(year, month, day);
-  QTime time(hour, minute, second);
-  QDateTime dt(date, time, QtUTC);
+  gb::Date date(year, month, day);
+  gb::Time time(hour, minute, second);
+  gb::DateTime dt(date, time);
   if (!dt.isValid()) {
     return false;
   }
@@ -112,9 +110,9 @@ Dg388Format::record_to_waypoint(const Dg388Format::record& buf)
   int minute = (buf.time_int / 100) % 100;
   int second = buf.time_int % 100;
 
-  QDate date(year, month, day);
-  QTime time(hour, minute, second);
-  QDateTime dt(date, time, QtUTC);
+  gb::Date date(year, month, day);
+  gb::Time time(hour, minute, second);
+  gb::DateTime dt(date, time);
 
   auto* wpt = new Waypoint;
 
@@ -122,7 +120,7 @@ Dg388Format::record_to_waypoint(const Dg388Format::record& buf)
   wpt->longitude = buf.lon_raw / 1.0e7;
   wpt->altitude  = buf.alt_raw / 10.0;          /* decimeters -> meters */
 
-  wpt->SetCreationTime(dt);
+  wpt->SetCreationTime(QDateTime::fromMSecsSinceEpoch(dt.toMSecsSinceEpoch()).toUTC());
 
   wpt->set_speed(KPH_TO_MPS(buf.speed_raw / 100.0));   /* cm-kph -> m/s */
   wpt->set_course(buf.hdg_raw / 100.0);                 /* centi-degrees -> degrees */
