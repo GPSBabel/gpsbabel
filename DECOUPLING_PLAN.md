@@ -78,3 +78,23 @@ Defer these subsystems until the 10 cohort formats pass completely:
 
 * **Jules (Headless Cloud Agent):** Execute Phase 1 mechanical search-and-replace tasks across the repo, followed by isolated single-format porting PRs in Phase 3.
 * **Antigravity IDE / Local Workspace:** Develop and refine Phase 2 core architecture (`gbtypes.h` and `test_gbtypes.cc`), and debug low-level binary test failures.
+
+---
+
+## Status & Progress Log
+
+### Completed / In-Flight Milestones:
+* **Phase 1 Progress:**
+  * Clean sweeps for `QFileInfo` / `QDir` -> `std::filesystem::path` (complete).
+  * `QRegularExpression` -> `std::regex` (complete).
+  * `QVariant` -> `std::variant` paused on `exif.cc` & `garmin_fit.cc` to avoid blocking format decoupling.
+* **Phase 2 (`gbtypes.h` Foundation):**
+  * Implemented standard C++20 `gb::string`, `gb::Date`, `gb::Time`, `gb::DateTime` in `src/core/gbtypes.h`.
+  * Unit test suite `tests/test_gbtypes.cc` integrated via CMake / CTest and passing.
+* **Phase 3 (Formats & Shared Utilities):**
+  * **Proof-of-Concept:** Ported `dg-100.cc` and `dg-388.cc` to `gb::Date`/`Time`/`DateTime` without regressions.
+  * **Shared Utility Decoupling:** Decoupled `csv_util.h` and `csv_util.cc` completely from `QString` and `QStringList` to `gb::string` / `std::vector<gb::string>`.
+  * **10-Format Cohort #1 (`unicsv.cc` / `unicsv.h`):** Fully ported to standard C++20 `gbtypes.h` types (`gb::string`, `gb::Date`, `gb::Time`, `gb::DateTime`), passing `unicsv.test`, `unicsv_local.test`, and `unicsv_grids.test`.
+  * **Test Harness Performance:** Parallelized and batched XML validation in `gpx.test` and `kml.test`, cutting suite runtime from ~82s to ~29s (~64% speedup).
+  * **Next Targets:** Format #2 (`ozi.cc` / `ozi.h`), followed by Format #3 (`nmea.cc` / `nmea.h`).
+

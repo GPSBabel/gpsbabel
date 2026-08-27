@@ -21,21 +21,19 @@
 #ifndef UNICSV_H_INCLUDED_
 #define UNICSV_H_INCLUDED_
 
-#include <bitset>                 // for bitset
-#include <cstdint>                // for uint32_t
+#include <bitset>                      // for bitset
+#include <cstdint>                     // for uint32_t
+#include <vector>                      // for vector
 
-#include <QDate>                  // for QDate
-#include <QDateTime>              // for QDateTime
-#include <QList>                  // for QList
-#include <QString>                // for QString
-#include <QTime>                  // for QTime
-#include <QVector>                // for QVector
+#include <QString>                     // for QString
+#include <QVector>                     // for QVector
 
 #include "defs.h"
-#include "format.h"               // for Format
-#include "geocache.h"             // for Geocache, Geocache::status_t
-#include "option.h"               // for OptionString, OptionBool
-#include "src/core/textstream.h"  // for TextStream
+#include "format.h"                    // for Format
+#include "geocache.h"                  // for Geocache, Geocache::status_t
+#include "option.h"                    // for OptionString, OptionBool
+#include "src/core/gbtypes.h"          // for gb::string, gb::Date, gb::Time, gb::DateTime
+#include "src/core/textstream.h"       // for TextStream
 
 
 class UnicsvFormat : public Format
@@ -143,7 +141,7 @@ private:
   };
 
   struct field_t {
-    const QString name;
+    const gb::string name;
     field_e type;
     uint32_t options;
   };
@@ -166,27 +164,27 @@ private:
 
   /* Member Functions */
 
-  static long long int unicsv_parse_gc_code(const QString& str);
-  static QDate unicsv_parse_date(const char* str, int* consumed);
-  static QTime unicsv_parse_time(const char* str, QDate& date);
-  static QTime unicsv_parse_time(const QString& str, QDate& date);
-  static Geocache::status_t unicsv_parse_status(const QString& str);
-  QDateTime unicsv_adjust_time(QDate date, QTime time, bool is_localtime) const;
-  static bool unicsv_compare_fields(const QString& s, const field_t& f);
-  void unicsv_fondle_header(QString header);
-  void unicsv_parse_one_line(const QString& ibuf);
+  static long long int unicsv_parse_gc_code(const gb::string& str);
+  static gb::Date unicsv_parse_date(const char* str, int* consumed);
+  static gb::Time unicsv_parse_time(const char* str, gb::Date& date);
+  static gb::Time unicsv_parse_time(const gb::string& str, gb::Date& date);
+  static Geocache::status_t unicsv_parse_status(const gb::string& str);
+  gb::DateTime unicsv_adjust_time(gb::Date date, gb::Time time, bool is_localtime) const;
+  static bool unicsv_compare_fields(const gb::string& s, const field_t& f);
+  void unicsv_fondle_header(gb::string header);
+  void unicsv_parse_one_line(const gb::string& ibuf);
   [[noreturn]] void unicsv_fatal_outside(const Waypoint* wpt) const;
-  void unicsv_print_str(const QString& s) const;
-  void unicsv_print_date_time(const QDateTime& idt) const;
+  void unicsv_print_str(const gb::string& s) const;
+  void unicsv_print_date_time(const gb::DateTime& idt) const;
   void unicsv_waypt_enum_cb(const Waypoint* wpt);
   void unicsv_waypt_disp_cb(const Waypoint* wpt);
   static void unicsv_check_modes(bool test);
 
   /* Data Members */
 
-  static const QVector<field_t> fields_def;
+  static const std::vector<field_t> fields_def;
 
-  QVector<field_e> unicsv_fields_tab;
+  std::vector<field_e> unicsv_fields_tab;
   double unicsv_altscale{};
   double unicsv_depthscale{};
   double unicsv_proximityscale{};

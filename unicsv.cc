@@ -21,44 +21,41 @@
 
 #include "unicsv.h"
 
-#include <algorithm>               // for find_if
-#include <cmath>                   // for fabs, lround
-#include <cstdio>                  // for NULL, sscanf
-#include <ctime>                   // for tm
-#include <utility>                 // for as_const
+#include <algorithm>                   // for find_if
+#include <cmath>                       // for fabs, lround
+#include <cstdio>                      // for NULL, sscanf, snprintf
+#include <ctime>                       // for tm
+#include <utility>                     // for as_const
+#include <vector>                      // for vector
 
-#include <QByteArray>              // for QByteArray
-#include <QChar>                   // for QChar
-#include <QDateTime>               // for QDateTime
-#include <QIODevice>               // for QIODevice, QIODevice::ReadOnly, QIODevice::WriteOnly
-#include <QLatin1Char>             // for QLatin1Char
-#include <QList>                   // for QList, QList<>::const_iterator
-#include <QString>                 // for QString, operator!=, operator==
-#include <QStringList>             // for QStringList
-#include <QTextStream>             // for QTextStream, operator<<, qSetRealNumberPrecision, qSetFieldWidth, QTextStream::FixedNotation
-#include <QTime>                   // for QTime
-#include <QVector>                 // for QVector
-#include <Qt>                      // for CaseInsensitive
-#include <QtGlobal>                // for qPrintable
+#include <QByteArray>                  // for QByteArray
+#include <QDateTime>                   // for QDateTime
+#include <QIODevice>                   // for QIODevice, QIODevice::ReadOnly, QIODevice::WriteOnly
+#include <QLatin1Char>                 // for QLatin1Char
+#include <QString>                     // for QString
+#include <QTextStream>                 // for QTextStream, operator<<, qSetRealNumberPrecision, qSetFieldWidth, QTextStream::FixedNotation
+#include <QVector>                     // for QVector
+#include <QtGlobal>                    // for qPrintable
 
+#include "csv_util.h"                  // for csv_linesplit, csv_enquote, human_to_dec
 #include "defs.h"
-#include "csv_util.h"              // for csv_linesplit, human_to_dec
-#include "formspec.h"              // for FormatSpecificDataList
-#include "garmin_fs.h"             // for garmin_fs_t
-#include "garmin_tables.h"         // for gt_lookup_datum_index, gt_get_mps_grid_longname, gt_lookup_grid_type
-#include "geocache.h"              // for Geocache, Geocache::status_t, Geoc...
-#include "jeeps/gpsmath.h"         // for GPS_Math_UKOSMap_To_WGS84_H, GPS_Math_EN_To_UKOSNG_Map, GPS_Math_Known_Datum_To_UTM_EN, GPS_Math_Known_Datum_To_WGS84_M, GPS_Math_Swiss_EN_To_WGS84, GPS_Math_UTM_EN_To_Known_Datum, GPS_Math_WGS84_To_Known_Datum_M, GPS_Math_WGS84_To_Swiss_EN, GPS_Math_WGS...
-#include "session.h"               // for session_t
-#include "src/core/datetime.h"     // for DateTime
-#include "src/core/logging.h"      // for Warning, Fatal
-#include "src/core/textstream.h"   // for TextStream
+#include "formspec.h"                  // for FormatSpecificDataList
+#include "garmin_fs.h"                 // for garmin_fs_t
+#include "garmin_tables.h"             // for gt_lookup_datum_index, gt_get_mps_grid_longname, gt_lookup_grid_type
+#include "geocache.h"                  // for Geocache, Geocache::status_t
+#include "jeeps/gpsmath.h"             // for GPS_Math_UKOSMap_To_WGS84_H, GPS_Math_EN_To_UKOSNG_Map, GPS_Math_Known_Datum_To_UTM_EN, GPS_Math_Known_Datum_To_WGS84_M, GPS_Math_Swiss_EN_To_WGS84, GPS_Math_UTM_EN_To_Known_Datum, GPS_Math_WGS84_To_Known_Datum_M, GPS_Math_WGS84_To_Swiss_EN
+#include "session.h"                   // for session_t
+#include "src/core/datetime.h"         // for DateTime
+#include "src/core/gbtypes.h"          // for gb::string, gb::Date, gb::Time, gb::DateTime
+#include "src/core/logging.h"          // for Warning, Fatal
+#include "src/core/textstream.h"       // for TextStream
 
 
 /*
  * ! Please use always underscores in field names !
  * we check a second time after replacing underscores with spaces
  */
-const QVector<UnicsvFormat::field_t> UnicsvFormat::fields_def = {
+const std::vector<UnicsvFormat::field_t> UnicsvFormat::fields_def = {
   /* unhandled columns */
   { "index",	fld_terminator, kStrAny },
   { "no",		fld_terminator, kStrEqual },
@@ -166,35 +163,27 @@ const QVector<UnicsvFormat::field_t> UnicsvFormat::fields_def = {
 // Parse GC-Code / geo cache reference code into int64 (GC-ID)
 // (see also https://api.groundspeak.com/documentation#referencecodes)
 long long
-UnicsvFormat::unicsv_parse_gc_code(const QString& str)
+UnicsvFormat::unicsv_parse_gc_code(const gb::string& str)
 {
-  if (! str.startsWith("GC")) {
+  if (!str.starts_with("GC")) {
     return 0;
   }
 
   // Remove "GC" prefix
-  QString s = str.mid(2);
+  gb::string s = str.substr(2);
   // Replacements according to groundspeak api documentation
-  s.replace('S', '5');
-  s.replace('O', '0');
+  s = s.replace('S', '5').replace('O', '0');
   // Remove leading zeros. some online converters do that as well.
-  while (s.startsWith('0')) {
-    s.remove(0, 1);
+  while (s.starts_with('0')) {
+    s.erase(0, 1);
   }
 
-  // We have these cases:
-  // *  1-3 digits                   => base 16
-  // *    4 digits, first one is 0-F => base 16
-  // *    4 digits, first one G-Z    => base 31
-  // * 5-12 digits                   => base 31
-  // *  13- digits                   => exceeds int64_t
-  //
   int base;
-  const QString kBase31 = "0123456789ABCDEFGHJKMNPQRTVWXYZ"; //  ILOSU are omitted.
-  if (!s.isEmpty() && s.size() <= 3) {
+  const gb::string kBase31 = "0123456789ABCDEFGHJKMNPQRTVWXYZ"; //  ILOSU are omitted.
+  if (!s.empty() && s.size() <= 3) {
     base = 16;
   } else if (s.size() == 4) {
-    if (kBase31.indexOf(s[0]) < 16) {
+    if (kBase31.find(s[0]) < 16) {
       base = 16;
     } else {
       base = 31;
@@ -206,9 +195,9 @@ UnicsvFormat::unicsv_parse_gc_code(const QString& str)
   }
 
   long long res = 0;
-  for (auto c : std::as_const(s)) {
-    int val = kBase31.indexOf(c);
-    if (val < 0 || (base == 16 && val > 15)) {
+  for (char c : s) {
+    auto val = kBase31.find(c);
+    if (val == gb::string::npos || (base == 16 && val > 15)) {
       return 0;
     }
     res = res * base + val;
@@ -222,7 +211,7 @@ UnicsvFormat::unicsv_parse_gc_code(const QString& str)
   return res;
 }
 
-QDate
+gb::Date
 UnicsvFormat::unicsv_parse_date(const char* str, int* consumed)
 {
   int p1;
@@ -273,15 +262,15 @@ UnicsvFormat::unicsv_parse_date(const char* str, int* consumed)
     gbFatal(FatalMsg() << "Could not parse date string (" << str << ").");
   }
 
-  QDate result{tm.tm_year, tm.tm_mon, tm.tm_mday};
+  gb::Date result{tm.tm_year, tm.tm_mon, tm.tm_mday};
   if (!result.isValid()) {
     gbFatal(FatalMsg() << "Invalid date parsed from string (" << str << ").");
   }
   return result;
 }
 
-QTime
-UnicsvFormat::unicsv_parse_time(const char* str, QDate& date)
+gb::Time
+UnicsvFormat::unicsv_parse_time(const char* str, gb::Date& date)
 {
   int hour;
   int min;
@@ -293,7 +282,7 @@ UnicsvFormat::unicsv_parse_time(const char* str, QDate& date)
   /* If we have something we're pretty sure is a date, parse that
    * first, skip over it, and pass that back to the caller)
    */
-  QDate ldate = unicsv_parse_date(str, &consumed);
+  gb::Date ldate = unicsv_parse_date(str, &consumed);
   if (consumed && ldate.isValid()) {
     str += consumed;
     date = ldate;
@@ -310,46 +299,58 @@ UnicsvFormat::unicsv_parse_time(const char* str, QDate& date)
     msec = 0;
   }
 
-  QTime result{hour, min, sec, msec};
+  gb::Time result{hour, min, sec, msec};
   if (!result.isValid()) {
     gbFatal(FatalMsg() << "Invalid time parsed from string (" << str << ").");
   }
   return result;
 }
 
-QTime
-UnicsvFormat::unicsv_parse_time(const QString& str, QDate& date)
+gb::Time
+UnicsvFormat::unicsv_parse_time(const gb::string& str, gb::Date& date)
 {
-  return unicsv_parse_time(CSTR(str), date);
+  return unicsv_parse_time(str.c_str(), date);
 }
 
 Geocache::status_t
-UnicsvFormat::unicsv_parse_status(const QString& str)
+UnicsvFormat::unicsv_parse_status(const gb::string& str)
 {
-  if (str.compare(u"true", Qt::CaseInsensitive) == 0 ||
-      str.compare(u"yes", Qt::CaseInsensitive) == 0 ||
-      str == '1') {
+  if (str.toLower() == "true" ||
+      str.toLower() == "yes" ||
+      str == "1") {
     return Geocache::status_t::gs_true;
   }
-  if (str.compare(u"false", Qt::CaseInsensitive) == 0 ||
-      str.compare(u"no", Qt::CaseInsensitive) == 0 ||
-      str == '0') {
+  if (str.toLower() == "false" ||
+      str.toLower() == "no" ||
+      str == "0") {
     return Geocache::status_t::gs_false;
   }
   return Geocache::status_t::gs_unknown;
 }
 
-QDateTime
-UnicsvFormat::unicsv_adjust_time(const QDate date, const QTime time, bool is_localtime) const
+gb::DateTime
+UnicsvFormat::unicsv_adjust_time(const gb::Date date, const gb::Time time, bool is_localtime) const
 {
-  return make_datetime(date, time, is_localtime, opt_utc, utc_offset);
+  QDate qd;
+  if (date.isValid()) {
+    qd = QDate(date.year(), date.month(), date.day());
+  }
+  QTime qt;
+  if (time.isValid()) {
+    qt = QTime(time.hour(), time.minute(), time.second(), time.msec());
+  }
+  QDateTime qdt = make_datetime(qd, qt, is_localtime, opt_utc, utc_offset);
+  if (!qdt.isValid()) {
+    return {};
+  }
+  return gb::DateTime::fromMSecsSinceEpoch(qdt.toMSecsSinceEpoch());
 }
 
 bool
-UnicsvFormat::unicsv_compare_fields(const QString& s, const field_t& f)
+UnicsvFormat::unicsv_compare_fields(const gb::string& s, const field_t& f)
 {
-  QString name = f.name;
-  QString test = s;
+  gb::string name = f.name;
+  gb::string test = s;
   bool result = false;
 
   if (!(f.options & kStrCase)) {
@@ -358,13 +359,13 @@ UnicsvFormat::unicsv_compare_fields(const QString& s, const field_t& f)
   }
 
   if (f.options & kStrEqual) {
-    result = test == name;
+    result = (test == name);
   } else if (f.options & kStrAny) {
     result = test.contains(name);
   } else if (f.options & kStrLeft) {
-    result = test.startsWith(name);
+    result = test.starts_with(name);
   } else if (f.options & kStrRight) {
-    result = test.endsWith(name);
+    result = test.ends_with(name);
   }
 
   if ((! result) && test.contains(' ')) {
@@ -380,7 +381,7 @@ UnicsvFormat::unicsv_compare_fields(const QString& s, const field_t& f)
 }
 
 void
-UnicsvFormat::unicsv_fondle_header(QString header)
+UnicsvFormat::unicsv_fondle_header(gb::string header)
 {
   /* Convert the entire header to lower case for convenience.
    */
@@ -392,9 +393,9 @@ UnicsvFormat::unicsv_fondle_header(QString header)
    * Otherwise, if we see an unenclosed vertical bar that is the separator.
    * Otherwise the separator is a comma.
    */
-  const QList<const char*> delimiters = {"\t", ";", "|", ","};
-  unicsv_fieldsep = delimiters.last();
-  QStringList values;
+  const std::vector<const char*> delimiters = {"\t", ";", "|", ","};
+  unicsv_fieldsep = delimiters.back();
+  std::vector<gb::string> values;
   bool delimiter_detected;
   for (const auto* delimiter : delimiters) {
     values = csv_linesplit(header, delimiter, kUnicsvQuoteChar, unicsv_lineno, CsvQuoteMethod::rfc4180, &delimiter_detected);
@@ -404,10 +405,10 @@ UnicsvFormat::unicsv_fondle_header(QString header)
     }
   }
 
-  for (auto value : std::as_const(values)) {
+  for (auto value : values) {
     value = value.trimmed();
 
-    unicsv_fields_tab.append(fld_terminator); // default
+    unicsv_fields_tab.push_back(fld_terminator); // default
 
     const auto it = std::find_if(fields_def.cbegin(), fields_def.cend(), [&value](const field_t& f)->bool {
       return unicsv_compare_fields(value, f);
@@ -415,14 +416,14 @@ UnicsvFormat::unicsv_fondle_header(QString header)
 
     if (it == fields_def.cend()) { // not found
       if (global_opts.debug_level) {
-        gbWarning("Unhandled column \"%s\".\n", gbLogCStr(value));
+        gbWarning("Unhandled column \"%s\".\n", value.c_str());
       }
     } else { // found
       const field_t& f = *it;
-      unicsv_fields_tab.last() = f.type;
+      unicsv_fields_tab.back() = f.type;
 
       if (global_opts.debug_level) {
-        gbWarning("Interpreting column \"%s\" as %s(%d).\n", gbLogCStr(value), gbLogCStr(f.name), f.type);
+        gbWarning("Interpreting column \"%s\" as %s(%d).\n", value.c_str(), f.name.c_str(), f.type);
       }
 
       /* handle some special items */
@@ -443,7 +444,7 @@ UnicsvFormat::unicsv_fondle_header(QString header)
       }
       if ((f.type == fld_time) || (f.type == fld_date)) {
         if (value.contains("iso")) {
-          unicsv_fields_tab.last() = fld_iso_time;
+          unicsv_fields_tab.back() = fld_iso_time;
         }
       }
     }
@@ -471,10 +472,10 @@ UnicsvFormat::rd_init(const QString& fname)
   if (opt_fields) {
     QString fields = opt_fields;
     fields.replace('+', ',');
-    unicsv_fondle_header(fields);
+    unicsv_fondle_header(fields.toStdString());
   } else if (buff = fin->readLine(); !buff.isNull()) {
     ++unicsv_lineno;
-    unicsv_fondle_header(buff);
+    unicsv_fondle_header(buff.toStdString());
   } else {
     unicsv_fieldsep = nullptr;
   }
@@ -492,23 +493,23 @@ UnicsvFormat::rd_deinit()
 }
 
 void
-UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
+UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
 {
   int  utm_zone = -9999;
   double utm_easting = 0;
   double utm_northing = 0;
   char utm_zc = 'N';
   // Zones are always two bytes.
-  QString bng_zone;
+  gb::string bng_zone;
   double bng_easting = kUnicsvUnknown;
   double bng_northing = kUnicsvUnknown;
   double swiss_easting = kUnicsvUnknown;
   double swiss_northing = kUnicsvUnknown;
   int checked = 0;
-  QDate local_date;
-  QTime local_time;
-  QDate utc_date;
-  QTime utc_time;
+  gb::Date local_date;
+  gb::Time local_time;
+  gb::Date utc_date;
+  gb::Time utc_time;
   bool need_datetime = true;
   garmin_fs_t* gmsd;
   double d;
@@ -522,15 +523,15 @@ UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
   wpt->longitude = kUnicsvUnknown;
 
   int column = -1;
-  const QStringList values = csv_linesplit(ibuf, unicsv_fieldsep, kUnicsvQuoteChar, unicsv_lineno, CsvQuoteMethod::rfc4180);
+  const std::vector<gb::string> values = csv_linesplit(ibuf, unicsv_fieldsep, kUnicsvQuoteChar, unicsv_lineno, CsvQuoteMethod::rfc4180);
   for (auto value : values) {
-    if (++column >= unicsv_fields_tab.size()) {
+    if (++column >= (int)unicsv_fields_tab.size()) {
       break;  /* ignore extra fields on line */
     }
 
     checked++;
     value = value.trimmed();
-    if (value.isEmpty()) {
+    if (value.empty()) {
       continue;  /* skip empty columns */
     }
     switch (unicsv_fields_tab[column]) {
@@ -551,34 +552,34 @@ UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
     switch (unicsv_fields_tab[column]) {
 
     case fld_latitude:
-      human_to_dec(CSTR(value), &wpt->latitude, nullptr, 1);
+      human_to_dec(value, &wpt->latitude, nullptr, 1);
       wpt->latitude = wpt->latitude * ns;
       break;
 
     case fld_longitude:
-      human_to_dec(CSTR(value), nullptr, &wpt->longitude, 2);
+      human_to_dec(value, nullptr, &wpt->longitude, 2);
       wpt->longitude = wpt->longitude * ew;
       break;
 
     case fld_shortname:
-      wpt->shortname = value;
+      wpt->shortname = QString::fromStdString(value);
       break;
 
     case fld_description:
-      wpt->description = value;
+      wpt->description = QString::fromStdString(value);
       break;
 
     case fld_notes:
-      wpt->notes = value;
+      wpt->notes = QString::fromStdString(value);
       break;
 
     case fld_url: {
-      wpt->AddUrlLink(value);
+      wpt->AddUrlLink(QString::fromStdString(value));
     }
     break;
 
     case fld_altitude:
-      if (parse_distance(value, &d, unicsv_altscale)) {
+      if (parse_distance(QString::fromStdString(value), &d, unicsv_altscale)) {
         if (fabs(d) < fabs(unknown_alt)) {
           wpt->altitude = d;
         }
@@ -598,11 +599,11 @@ UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
       break;
 
     case fld_utm_zone_char:
-      utm_zc = value.at(0).toUpper().toLatin1();
+      utm_zc = std::toupper((unsigned char)value.at(0));
       break;
 
     case fld_utm:
-      parse_coordinates(value, unicsv_datum_idx, grid_utm,
+      parse_coordinates(value.c_str(), unicsv_datum_idx, grid_utm,
                         &wpt->latitude, &wpt->longitude);
       /* coordinates from parse_coordinates are in WGS84
          don't convert a second time */
@@ -610,7 +611,7 @@ UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
       break;
 
     case fld_bng:
-      parse_coordinates(value, kDatumOSGB36, grid_bng,
+      parse_coordinates(value.c_str(), kDatumOSGB36, grid_bng,
                         &wpt->latitude, &wpt->longitude);
       /* coordinates from parse_coordinates are in WGS84
          don't convert a second time */
@@ -630,7 +631,7 @@ UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
       break;
 
     case fld_swiss:
-      parse_coordinates(value, kDatumWGS84, grid_swiss,
+      parse_coordinates(value.c_str(), kDatumWGS84, grid_swiss,
                         &wpt->latitude, &wpt->longitude);
       /* coordinates from parse_coordinates are in WGS84
          don't convert a second time */
@@ -677,15 +678,15 @@ UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
       if (unicsv_detect) {
         unicsv_data_type = trkdata;
       }
-      if (value.compare(u"none", Qt::CaseInsensitive) == 0) {
+      if (value.toLower() == "none") {
         wpt->fix = fix_none;
-      } else if (value.compare(u"2d", Qt::CaseInsensitive) == 0) {
+      } else if (value.toLower() == "2d") {
         wpt->fix = fix_2d;
-      } else if (value.compare(u"3d", Qt::CaseInsensitive) == 0) {
+      } else if (value.toLower() == "3d") {
         wpt->fix = fix_3d;
-      } else if (value.compare(u"dgps", Qt::CaseInsensitive) == 0) {
+      } else if (value.toLower() == "dgps") {
         wpt->fix = fix_dgps;
-      } else if (value.compare(u"pps", Qt::CaseInsensitive) == 0) {
+      } else if (value.toLower() == "pps") {
         wpt->fix = fix_pps;
       } else {
         wpt->fix = fix_unknown;
@@ -694,7 +695,7 @@ UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
 
     case fld_utc_date:
       if (need_datetime && !utc_date.isValid()) {
-        utc_date = unicsv_parse_date(CSTR(value), nullptr);
+        utc_date = unicsv_parse_date(value.c_str(), nullptr);
       }
       break;
 
@@ -705,7 +706,7 @@ UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
       break;
 
     case fld_speed:
-      if (parse_speed(value, &d, 1.0)) {
+      if (parse_speed(QString::fromStdString(value), &d, 1.0)) {
         wpt->set_speed(d);
         if (unicsv_detect) {
           unicsv_data_type = trkdata;
@@ -756,24 +757,24 @@ UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
       break;
 
     case fld_proximity:
-      if (parse_distance(value, &d, unicsv_proximityscale)) {
+      if (parse_distance(QString::fromStdString(value), &d, unicsv_proximityscale)) {
         wpt->set_proximity(d);
       }
       break;
 
     case fld_depth:
-      if (parse_distance(value, &d, unicsv_depthscale)) {
+      if (parse_distance(QString::fromStdString(value), &d, unicsv_depthscale)) {
         wpt->set_depth(d);
       }
       break;
 
     case fld_symbol:
-      wpt->icon_descr = value;
+      wpt->icon_descr = QString::fromStdString(value);
       break;
 
     case fld_iso_time:
       need_datetime = false;	/* fix result */
-      wpt->SetCreationTime(QDateTime::fromString(value, Qt::ISODateWithMs));
+      wpt->SetCreationTime(QDateTime::fromString(QString::fromStdString(value), Qt::ISODateWithMs));
       break;
 
     case fld_time:
@@ -784,7 +785,7 @@ UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
 
     case fld_date:
       if (need_datetime && !local_date.isValid()) {
-        local_date = unicsv_parse_date(CSTR(value), nullptr);
+        local_date = unicsv_parse_date(value.c_str(), nullptr);
       }
       break;
 
@@ -819,12 +820,12 @@ UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
       break;
 
     case fld_ns:
-      ns = value.startsWith('n', Qt::CaseInsensitive) ? 1 : -1;
+      ns = value.toLower().starts_with('n') ? 1 : -1;
       wpt->latitude *= ns;
       break;
 
     case fld_ew:
-      ew = value.startsWith('e', Qt::CaseInsensitive) ? 1 : -1;
+      ew = value.toLower().starts_with('e') ? 1 : -1;
       wpt->longitude *= ew;
       break;
 
@@ -845,34 +846,34 @@ UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
       }
       switch (unicsv_fields_tab[column]) {
       case fld_garmin_city:
-        garmin_fs_t::set_city(gmsd, value);
+        garmin_fs_t::set_city(gmsd, QString::fromStdString(value));
         break;
       case fld_garmin_postal_code:
-        garmin_fs_t::set_postal_code(gmsd, value);
+        garmin_fs_t::set_postal_code(gmsd, QString::fromStdString(value));
         break;
       case fld_garmin_state:
-        garmin_fs_t::set_state(gmsd, value);
+        garmin_fs_t::set_state(gmsd, QString::fromStdString(value));
         break;
       case fld_garmin_country:
-        garmin_fs_t::set_country(gmsd, value);
+        garmin_fs_t::set_country(gmsd, QString::fromStdString(value));
         break;
       case fld_garmin_addr:
-        garmin_fs_t::set_addr(gmsd, value);
+        garmin_fs_t::set_addr(gmsd, QString::fromStdString(value));
         break;
       case fld_garmin_phone_nr:
-        garmin_fs_t::set_phone_nr(gmsd, value);
+        garmin_fs_t::set_phone_nr(gmsd, QString::fromStdString(value));
         break;
       case fld_garmin_phone_nr2:
-        garmin_fs_t::set_phone_nr2(gmsd, value);
+        garmin_fs_t::set_phone_nr2(gmsd, QString::fromStdString(value));
         break;
       case fld_garmin_fax_nr:
-        garmin_fs_t::set_fax_nr(gmsd, value);
+        garmin_fs_t::set_fax_nr(gmsd, QString::fromStdString(value));
         break;
       case fld_garmin_email:
-        garmin_fs_t::set_email(gmsd, value);
+        garmin_fs_t::set_email(gmsd, QString::fromStdString(value));
         break;
       case fld_garmin_facility:
-        garmin_fs_t::set_facility(gmsd, value);
+        garmin_fs_t::set_facility(gmsd, QString::fromStdString(value));
         break;
       default:
         break;
@@ -905,10 +906,10 @@ UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
         }
         break;
       case fld_gc_type:
-        gc_data->set_type(value);
+        gc_data->set_type(QString::fromStdString(value));
         break;
       case fld_gc_container:
-        gc_data->set_container(value);
+        gc_data->set_container(QString::fromStdString(value));
         break;
       case fld_gc_terr:
         gc_data->terr = value.toDouble() * 10;
@@ -923,22 +924,25 @@ UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
         gc_data->is_available = unicsv_parse_status(value);
         break;
       case fld_gc_last_found: {
-        QTime ftime;
-        QDate fdate;
+        gb::Time ftime;
+        gb::Date fdate;
         ftime = unicsv_parse_time(value, fdate);
         if (fdate.isValid() || ftime.isValid()) {
-          gc_data->last_found = unicsv_adjust_time(fdate, ftime, true);
+          {
+          auto dt = unicsv_adjust_time(fdate, ftime, true);
+          gc_data->last_found = QDateTime::fromMSecsSinceEpoch(dt.toMSecsSinceEpoch()).toUTC();
+        }
         }
       }
       break;
       case fld_gc_placer:
-        gc_data->placer = value;
+        gc_data->placer = QString::fromStdString(value);
         break;
       case fld_gc_placer_id:
         gc_data->placer_id = value.toInt();
         break;
       case fld_gc_hint:
-        gc_data->hint = value;
+        gc_data->hint = QString::fromStdString(value);
         break;
 
       default:
@@ -958,17 +962,35 @@ UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
 
   if (need_datetime) {	/* not fixed */
     if (utc_date.isValid() && utc_time.isValid()) {
-      wpt->SetCreationTime(unicsv_adjust_time(utc_date, utc_time, false));
+      {
+      auto dt = unicsv_adjust_time(utc_date, utc_time, false);
+      wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
+    }
     } else if (local_date.isValid() && local_time.isValid()) {
-      wpt->SetCreationTime(unicsv_adjust_time(local_date, local_time, true));
+      {
+      auto dt = unicsv_adjust_time(local_date, local_time, true);
+      wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
+    }
     } else if (utc_date.isValid()) {
-      wpt->SetCreationTime(unicsv_adjust_time(utc_date, utc_time, false));
+      {
+      auto dt = unicsv_adjust_time(utc_date, utc_time, false);
+      wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
+    }
     } else if (local_date.isValid()) {
-      wpt->SetCreationTime(unicsv_adjust_time(local_date, local_time, true));
+      {
+      auto dt = unicsv_adjust_time(local_date, local_time, true);
+      wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
+    }
     } else if (utc_time.isValid()) {
-      wpt->SetCreationTime(unicsv_adjust_time(utc_date, utc_time, false));
+      {
+      auto dt = unicsv_adjust_time(utc_date, utc_time, false);
+      wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
+    }
     } else if (local_time.isValid()) {
-      wpt->SetCreationTime(unicsv_adjust_time(local_date, local_time, true));
+      {
+      auto dt = unicsv_adjust_time(local_date, local_time, true);
+      wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
+    }
     } else if (ymd.tm_year || ymd.tm_mon || ymd.tm_mday) {
       if (ymd.tm_year < 100) {
         if (ymd.tm_year <= 70) {
@@ -985,15 +1007,15 @@ UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
         ymd.tm_mday = 1;
       }
 
-      wpt->SetCreationTime(unicsv_adjust_time(
-                             QDate(ymd.tm_year, ymd.tm_mon, ymd.tm_mday),
-                             QTime(ymd.tm_hour, ymd.tm_min, ymd.tm_sec),
-                             true));
+      {
+        auto dt = unicsv_adjust_time(gb::Date(ymd.tm_year, ymd.tm_mon, ymd.tm_mday), gb::Time(ymd.tm_hour, ymd.tm_min, ymd.tm_sec), true);
+        wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
+      }
     } else if (ymd.tm_hour || ymd.tm_min || ymd.tm_sec) {
-      wpt->SetCreationTime(unicsv_adjust_time(
-                             QDate(),
-                             QTime(ymd.tm_hour, ymd.tm_min, ymd.tm_sec),
-                             true));
+      {
+        auto dt = unicsv_adjust_time(gb::Date(), gb::Time(ymd.tm_hour, ymd.tm_min, ymd.tm_sec), true);
+        wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
+      }
     }
 
   }
@@ -1005,7 +1027,7 @@ UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
       GPS_Math_UTM_EN_To_Known_Datum(&wpt->latitude, &wpt->longitude,
                                      utm_easting, utm_northing, utm_zone, utm_zc, unicsv_datum_idx);
     } else if ((bng_easting != kUnicsvUnknown) && (bng_northing != kUnicsvUnknown)) {
-      if (bng_zone.isEmpty()) { // OS easting northing
+      if (bng_zone.empty()) { // OS easting northing
         // Grid references may also be quoted as a pair of numbers: eastings then northings in metres, measured from the southwest corner of the SV square.
         double bnge;
         double bngn;
@@ -1023,10 +1045,10 @@ UnicsvFormat::unicsv_parse_one_line(const QString& ibuf)
                 bngz, bnge, bngn);
       } else { // traditional zone easting northing
         if (! GPS_Math_UKOSMap_To_WGS84_H(
-              CSTR(bng_zone), bng_easting, bng_northing,
+              bng_zone.c_str(), bng_easting, bng_northing,
               &wpt->latitude, &wpt->longitude))
           gbFatal("Unable to convert BNG coordinates (%s %.f %.f)!\n",
-                CSTR(bng_zone), bng_easting, bng_northing);
+                bng_zone.c_str(), bng_easting, bng_northing);
       }
       src_datum = kDatumWGS84;	/* don't convert afterwards */
     } else if ((swiss_easting != kUnicsvUnknown) && (swiss_northing != kUnicsvUnknown)) {
@@ -1078,7 +1100,7 @@ UnicsvFormat::read()
     if (buff.isEmpty() || buff.startsWith('#')) {
       continue;
     }
-    unicsv_parse_one_line(buff);
+    unicsv_parse_one_line(buff.toStdString());
   }
 }
 
@@ -1094,36 +1116,36 @@ UnicsvFormat::read()
 }
 
 void
-UnicsvFormat::unicsv_print_str(const QString& s) const
+UnicsvFormat::unicsv_print_str(const gb::string& s) const
 {
   *fout << unicsv_fieldsep;
-  QString t;
-  if (!s.isEmpty()) {
+  gb::string t;
+  if (!s.empty()) {
     t = csv_enquote(s, kUnicsvQuoteChar);
-    // I'm not sure these three replacements are necessary; they're just a
-    // slavish re-implementation of (what I think) the original C code
-    // was doing.
-    t.replace("\r\n", ",");
-    t.replace('\r', ',');
-    t.replace('\n', ',');
+    size_t pos = 0;
+    while ((pos = t.find("\r\n", pos)) != gb::string::npos) {
+      t.replace(pos, 2, ",");
+      pos += 1;
+    }
+    t = t.replace('\r', ',').replace('\n', ',');
   }
-  *fout << t.trimmed();
+  *fout << QString::fromStdString(t.trimmed());
 }
 
 void
-UnicsvFormat::unicsv_print_date_time(const QDateTime& idt) const
+UnicsvFormat::unicsv_print_date_time(const gb::DateTime& idt) const
 {
   if (!idt.isValid()) {
     return;
   }
-  QDateTime dt;
+  gb::DateTime dt;
   if (opt_utc) {
-    dt = idt.toOffsetFromUtc(utc_offset);
+    dt = idt.addSecs(utc_offset);
   } else {
     dt = idt.toLocalTime();
   }
 
-  unicsv_print_str(dt.toString(u"yyyy/MM/dd hh:mm:ss"));
+  unicsv_print_str(dt.toString("%Y/%m/%d %H:%M:%S"));
 }
 
 void
@@ -1309,10 +1331,10 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   case grid_lat_lon_dms: {
     QString position = pretty_deg_format(lat, lon, 's', unicsv_fieldsep, false);
     auto sep = position.indexOf(unicsv_fieldsep);
-    QString tmp = csv_enquote(position.left(sep), kUnicsvQuoteChar);
-    *fout << tmp << unicsv_fieldsep;
-    tmp = csv_enquote(position.mid(sep+1), kUnicsvQuoteChar);
-    *fout << tmp;
+    gb::string tmp = csv_enquote(position.left(sep).toStdString(), kUnicsvQuoteChar);
+    *fout << QString::fromStdString(tmp) << unicsv_fieldsep;
+    tmp = csv_enquote(position.mid(sep+1).toStdString(), kUnicsvQuoteChar);
+    *fout << QString::fromStdString(tmp);
   }
   break;
 
@@ -1366,7 +1388,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   }
 
   if (unicsv_outp_flags[fld_shortname]) {
-    unicsv_print_str(shortname);
+    unicsv_print_str(shortname.toStdString());
   }
   if (unicsv_outp_flags[fld_altitude]) {
     if (wpt->altitude != unknown_alt) {
@@ -1377,13 +1399,13 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
     }
   }
   if (unicsv_outp_flags[fld_description]) {
-    unicsv_print_str(wpt->description);
+    unicsv_print_str(wpt->description.toStdString());
   }
   if (unicsv_outp_flags[fld_notes]) {
-    unicsv_print_str(wpt->notes);
+    unicsv_print_str(wpt->notes.toStdString());
   }
   if (unicsv_outp_flags[fld_symbol]) {
-    unicsv_print_str(wpt->icon_descr.isNull() ? "Waypoint" : wpt->icon_descr);
+    unicsv_print_str(wpt->icon_descr.isNull() ? "Waypoint" : wpt->icon_descr.toStdString());
   }
   if (unicsv_outp_flags[fld_depth]) {
     if (wpt->depth_has_value()) {
@@ -1507,33 +1529,35 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   }
   if (unicsv_outp_flags[fld_date]) {
     if (wpt->creation_time.toTime_t() >= 2 * SECONDS_PER_DAY) {
-      QDateTime dt;
+      gb::DateTime dt = gb::DateTime::fromMSecsSinceEpoch(wpt->GetCreationTime().toMSecsSinceEpoch());
       if (opt_utc) {
-        dt = wpt->GetCreationTime().toOffsetFromUtc(utc_offset);
+        dt = dt.addSecs(utc_offset);
       } else {
-        dt = wpt->GetCreationTime().toLocalTime();
+        dt = dt.toLocalTime();
       }
-      QString date = dt.toString(u"yyyy/MM/dd");
-      *fout << unicsv_fieldsep << date;
+      gb::string date = dt.toString("%Y/%m/%d");
+      *fout << unicsv_fieldsep << QString::fromStdString(date);
     } else {
       *fout << unicsv_fieldsep;
     }
   }
   if (unicsv_outp_flags[fld_time]) {
     if (wpt->creation_time.isValid()) {
-      QDateTime dt;
+      gb::DateTime dt = gb::DateTime::fromMSecsSinceEpoch(wpt->GetCreationTime().toMSecsSinceEpoch());
       if (opt_utc) {
-        dt = wpt->GetCreationTime().toOffsetFromUtc(utc_offset);
+        dt = dt.addSecs(utc_offset);
       } else {
-        dt = wpt->GetCreationTime().toLocalTime();
+        dt = dt.toLocalTime();
       }
-      QString out;
+      gb::string out;
       if (dt.time().msec() > 0) {
-        out = dt.toString(u"hh:mm:ss.zzz");
+        char buf[32];
+        snprintf(buf, sizeof(buf), "%s.%03d", dt.toString("%H:%M:%S").c_str(), dt.time().msec());
+        out = buf;
       } else {
-        out = dt.toString(u"hh:mm:ss");
+        out = dt.toString("%H:%M:%S");
       }
-      *fout << unicsv_fieldsep << out;
+      *fout << unicsv_fieldsep << QString::fromStdString(out);
     } else {
       *fout << unicsv_fieldsep;
     }
@@ -1543,39 +1567,39 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
       unicsv_print_str("");
     } else {
       const UrlLink& l = wpt->GetUrlLink();
-      unicsv_print_str(l.url_);
+      unicsv_print_str(l.url_.toStdString());
     }
   }
 
   if (unicsv_outp_flags[fld_garmin_facility]) {
-    unicsv_print_str(garmin_fs_t::get_facility(gmsd, nullptr));
+    unicsv_print_str(garmin_fs_t::get_facility(gmsd, nullptr).toStdString());
   }
   if (unicsv_outp_flags[fld_garmin_addr]) {
-    unicsv_print_str(garmin_fs_t::get_addr(gmsd, nullptr));
+    unicsv_print_str(garmin_fs_t::get_addr(gmsd, nullptr).toStdString());
   }
   if (unicsv_outp_flags[fld_garmin_city]) {
-    unicsv_print_str(garmin_fs_t::get_city(gmsd, nullptr));
+    unicsv_print_str(garmin_fs_t::get_city(gmsd, nullptr).toStdString());
   }
   if (unicsv_outp_flags[fld_garmin_postal_code]) {
-    unicsv_print_str(garmin_fs_t::get_postal_code(gmsd, nullptr));
+    unicsv_print_str(garmin_fs_t::get_postal_code(gmsd, nullptr).toStdString());
   }
   if (unicsv_outp_flags[fld_garmin_state]) {
-    unicsv_print_str(garmin_fs_t::get_state(gmsd, nullptr));
+    unicsv_print_str(garmin_fs_t::get_state(gmsd, nullptr).toStdString());
   }
   if (unicsv_outp_flags[fld_garmin_country]) {
-    unicsv_print_str(garmin_fs_t::get_country(gmsd, nullptr));
+    unicsv_print_str(garmin_fs_t::get_country(gmsd, nullptr).toStdString());
   }
   if (unicsv_outp_flags[fld_garmin_phone_nr]) {
-    unicsv_print_str(garmin_fs_t::get_phone_nr(gmsd, nullptr));
+    unicsv_print_str(garmin_fs_t::get_phone_nr(gmsd, nullptr).toStdString());
   }
   if (unicsv_outp_flags[fld_garmin_phone_nr2]) {
-    unicsv_print_str(garmin_fs_t::get_phone_nr2(gmsd, nullptr));
+    unicsv_print_str(garmin_fs_t::get_phone_nr2(gmsd, nullptr).toStdString());
   }
   if (unicsv_outp_flags[fld_garmin_fax_nr]) {
-    unicsv_print_str(garmin_fs_t::get_fax_nr(gmsd, nullptr));
+    unicsv_print_str(garmin_fs_t::get_fax_nr(gmsd, nullptr).toStdString());
   }
   if (unicsv_outp_flags[fld_garmin_email]) {
-    unicsv_print_str(garmin_fs_t::get_email(gmsd, nullptr));
+    unicsv_print_str(garmin_fs_t::get_email(gmsd, nullptr).toStdString());
   }
 
   if (wpt->EmptyGCData()) {
@@ -1592,14 +1616,14 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   }
   if (unicsv_outp_flags[fld_gc_type]) {
     if (gc_data) {
-      unicsv_print_str(gc_data->get_type());
+      unicsv_print_str(gc_data->get_type().toStdString());
     } else {
       *fout << unicsv_fieldsep;
     }
   }
   if (unicsv_outp_flags[fld_gc_container]) {
     if (gc_data) {
-      unicsv_print_str(gc_data->get_container());
+      unicsv_print_str(gc_data->get_container().toStdString());
     } else {
       *fout << unicsv_fieldsep;
     }
@@ -1632,14 +1656,14 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   }
   if (unicsv_outp_flags[fld_gc_last_found]) {
     if (gc_data) {
-      unicsv_print_date_time(gc_data->last_found);
+      unicsv_print_date_time(gb::DateTime::fromMSecsSinceEpoch(gc_data->last_found.toMSecsSinceEpoch()));
     } else {
       *fout << unicsv_fieldsep;
     }
   }
   if (unicsv_outp_flags[fld_gc_placer]) {
     if (gc_data) {
-      unicsv_print_str(gc_data->placer);
+      unicsv_print_str(gc_data->placer.toStdString());
     } else {
       *fout << unicsv_fieldsep;
     }
@@ -1652,16 +1676,16 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   }
   if (unicsv_outp_flags[fld_gc_hint]) {
     if (gc_data) {
-      unicsv_print_str(gc_data->hint);
+      unicsv_print_str(gc_data->hint.toStdString());
     } else {
       *fout << unicsv_fieldsep;
     }
   }
   if (opt_format) {
-    unicsv_print_str(wpt->session->name);
+    unicsv_print_str(wpt->session->name.toStdString());
   }
   if (opt_filename) {
-    unicsv_print_str(wpt->session->filename);
+    unicsv_print_str(wpt->session->filename.toStdString());
   }
 
   *fout << kUnicsvLineSep;
