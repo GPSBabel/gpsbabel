@@ -21,10 +21,9 @@
 
 #include "duplicate.h"
 
+#include <unordered_map>
 #include <utility>               // for as_const
-
-#include <QList>                 // for QList, QList<>::iterator, QList<>::const_iterator
-#include <QMultiHash>            // for QMultiHash
+#include <vector>
 
 #include "defs.h"
 
@@ -40,7 +39,7 @@ void DuplicateFilter::init()
 
 void DuplicateFilter::process()
 {
-  QMultiHash<QString, Waypoint*> wpthash;
+  std::unordered_map<QString, std::vector<Waypoint*>> wpthash;
   for (Waypoint* waypointp : std::as_const(*global_waypoint_list)) {
 
     QString key;
@@ -58,16 +57,14 @@ void DuplicateFilter::process()
       key.append(waypointp->shortname);
     }
 
-    wpthash.insert(key, waypointp);
+    wpthash[key].push_back(waypointp);
   }
 
-  const QList<QString> keys = wpthash.uniqueKeys();
-  for (const auto& key : keys) {
-    const QList<Waypoint*> values = wpthash.values(key);
+  for (const auto& [key, values] : wpthash) {
     if (values.size() > 1) {
-      Waypoint* wptfirst = values.last(); // first inserted
+      Waypoint* wptfirst = values.front(); // first inserted
       if (correct_coords) {
-        Waypoint* wptlast = values.front(); // last inserted
+        Waypoint* wptlast = values.back(); // last inserted
         wptfirst->latitude = wptlast->latitude;
         wptfirst->longitude = wptlast->longitude;
       }
