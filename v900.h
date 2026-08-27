@@ -25,15 +25,17 @@
 #ifndef V900_H_INCLUDED_
 #define V900_H_INCLUDED_
 
-#include <QHash>                  // for QHash
-#include <QList>                  // for QList
-#include <QString>                // for QString
-#include <QStringList>            // for QStringList
-#include <QVector>                // for QVector
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+#include <QString>                // for QString in Format base
+#include <QVector>                // for QVector in Format base
 
 #include "defs.h"                 // for ff_cap, ff_type
 #include "format.h"               // for Format
 #include "option.h"               // for OptionInt
+#include "src/core/gbtypes.h"     // for gb::string, gb::Date, gb::Time, gb::DateTime
 #include "src/core/textstream.h"  // for TextStream
 
 
@@ -69,79 +71,18 @@ private:
     unknown,index,tag,date,time,latitude,longitude,height,speed,heading,fix,valid,pdop,hdop,vdop,vox,pres,temp
   };
 
-  using V900Map = QHash<field_id_t, QString>;
-
-//  /* This is retained only for documentation of the traditional basic and advanced modes. */
-//  /* the start of each record (line) is common to both advanced and basic mode.
-//     it will be parsed by a single common code. hence, it will be easier and clearer
-//     to have a common structure for it.
-//   */
-//  struct one_line_common_start {
-//    char index[6];          /* record number */
-//    char comma1;            /* ',' */
-//    char tag;               /* tag type. T=trackpoint. TODO: more options??? */
-//    char comma2;            /* ',' */
-//    char date[6];           /* YYMMDD. YY=09 is 2009. */
-//    char comma3;            /* ',' */
-//    char time[6];           /* HHMMSS */
-//    char comma4;            /* ',' */
-//    char latitude_num[9];   /* example: "31.768380" */
-//    char latitude_NS;       /* 'N' or 'S' */
-//    char comma5;            /* ',' */
-//    char longitude_num[10]; /* example: "035.209656" */
-//    char longitude_EW;      /* 'E' or 'W' */
-//    char comma6;            /* ',' */
-//    char height[5];         /* Altitude in meters.
-//                                 * (not corrected to WGS84 ??) */
-//    char comma7;            /* ',' */
-//    char speed[4];          /* speed in km/h. no decimal point. */
-//    char comma8;            /* ',' */
-//    char heading[3];        /* heading in degrees */
-//    char comma9;            /* ',' */
-//  };
-//
-//  /* this structure holds one record (line) in advanced logging mode.
-//     advanced mode lines looks like this ('*' means NULL):
-//  1717**,T,090204,062634,31.765528N,035.207730E,772**,0***,0**,2D,SPS ,2.1**,1.9**,1.0**,*********
-//  */
-//  struct one_line_advanced_mode {
-//    one_line_common_start common;
-//    char fixmode[2]; /* "2D" or "3D" */
-//    char comma10;    /* ',' */
-//    char valid[4];   /* "SPS " or "DGPS" */
-//    char comma11;    /* ',' */
-//    char pdop[5];
-//    char comma12;    /* ',' */
-//    char hdop[5];
-//    char comma13;    /* ',' */
-//    char vdop[5];
-//    char comma14;    /* ',' */
-//    char vox[9];     /* voicetag recorded */
-//    char cr;         /* '\r' */
-//    char lf;         /* '\n' */
-//  };
-//
-//  /* this structure holds one record (line) in basic logging mode.
-//     basic mode lines looks like this ('*' means NULL):
-//  1*****,T,090404,063401,31.765931N,035.206969E,821**,0***,0**,*********
-//  */
-//  struct one_line_basic_mode {
-//    one_line_common_start common;
-//    char vox[9];    /* voicetag recorded */
-//    char cr;        /* '\r' */
-//    char lf;        /* '\n' */
-//  };
+  using V900Map = std::unordered_map<field_id_t, gb::string>;
 
   /* Member Functions */
 
-  static QList<field_id_t> parse_header(const QString& line);
-  static V900Map parse_line(const QStringList& parts, const QList<field_id_t>& ids);
+  static std::vector<field_id_t> parse_header(const gb::string& line);
+  static V900Map parse_line(const std::vector<gb::string>& parts, const std::vector<field_id_t>& ids);
   static bool isDupe(const V900Map& a, const V900Map& b);
 
   /* Data Members */
 
   gpsbabel::TextStream* stream{nullptr};
-  QString fileName;
+  gb::string fileName;
 
   OptionInt opt_utc;
   int utc_offset{};
