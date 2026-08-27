@@ -241,7 +241,7 @@ waypt_distance_ex(const Waypoint* A, const Waypoint* B)
     return 0;
   }
 
-  if (const garmin_fs_t* gmsd = garmin_fs_t::find(A); (gmsd != nullptr) && (!gmsd->ilinks.isEmpty())) {
+  if (const garmin_fs_t* gmsd = garmin_fs_t::find(A); (gmsd != nullptr) && (!gmsd->ilinks.empty())) {
     auto prev_lat = A->latitude;
     auto prev_lon = A->longitude;
     for (const auto& link : gmsd->ilinks) {
@@ -249,7 +249,7 @@ waypt_distance_ex(const Waypoint* A, const Waypoint* B)
       prev_lat = link.lat;
       prev_lon = link.lon;
     }
-    res += gcgeodist(gmsd->ilinks.last().lat, gmsd->ilinks.last().lon, B->latitude, B->longitude);
+    res += gcgeodist(gmsd->ilinks.back().lat, gmsd->ilinks.back().lon, B->latitude, B->longitude);
   } else {
     res = gcgeodist(A->latitude, A->longitude, B->latitude, B->longitude);
   }

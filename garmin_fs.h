@@ -26,8 +26,8 @@
 
 #include <cstdint>     // for int32_t, int16_t, uint16_t
 #include <optional>    // for optional
+#include <vector>
 
-#include <QList>       // for QList
 #include <QString>     // for QString
 
 #include "defs.h"
@@ -99,7 +99,7 @@ public:
   QString email;				/* email address */
   unsigned int duration{0}; /* expected travel time to next route point, in seconds, only when auto-routed */
 
-  QList<garmin_ilink_t> ilinks;
+  std::vector<garmin_ilink_t> ilinks;
 #ifdef GMSD_EXPERIMENTAL
   char subclass[22]{};
 #endif

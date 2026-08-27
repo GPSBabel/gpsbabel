@@ -705,7 +705,7 @@ GdbFormat::read_route()
     }
 
     int links = FREAD_i32;
-    QList<garmin_ilink_t> il_list;
+    std::vector<garmin_ilink_t> il_list;
     if constexpr(GDB_DEBUG) {
       DBG(GDB_DBG_RTE, links)
       gbDebug("rte_pt \"%s\" (%d): %d interlink step(s)\n",
@@ -728,7 +728,7 @@ GdbFormat::read_route()
         wpt->altitude = il_step.alt;
       }
 
-      il_list.append(il_step);
+      il_list.push_back(il_step);
 
       if constexpr(GDB_DEBUG) {
         DBG(GDB_DBG_RTEe, true) {

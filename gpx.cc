@@ -1410,7 +1410,7 @@ GpxFormat::gpx_write_common_extensions(const Waypoint* waypointp, const gpx_poin
       writer->stackEndElement(); // gpxx:WaypointExtension
       break;
     case gpxpt_route:
-      if (gmsd != nullptr && !gmsd->ilinks.isEmpty()) {
+      if (gmsd != nullptr && !gmsd->ilinks.empty()) {
         writer->stackOptionalStartElement(QStringLiteral("gpxx:RoutePointExtension"));
         double prior_lat; // GDB files sometime contain repeated point; omit them
         double prior_lon;
