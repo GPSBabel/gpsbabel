@@ -1324,7 +1324,7 @@ void KmlFormat::kml_geocache_pr(const Waypoint* waypointp) const
   writer->writeStartElement(QStringLiteral("name"));
   if (waypointp->HasUrlLink()) {
     const UrlLink& link = waypointp->GetUrlLink();
-    writer->writeCDATA(link.url_link_text_);
+    writer->writeCDATA(QString::fromStdString(link.url_link_text_));
   }
   writer->writeEndElement(); // Close name tag
 
@@ -1352,7 +1352,7 @@ void KmlFormat::kml_geocache_pr(const Waypoint* waypointp) const
 
   if (waypointp->HasUrlLink()) {
     const UrlLink& link = waypointp->GetUrlLink();
-    kml_write_data_element("gc_name", link.url_link_text_);
+    kml_write_data_element("gc_name", QString::fromStdString(link.url_link_text_));
   }
 
   if (!waypointp->gc_data->placer.isEmpty()) {
@@ -1427,14 +1427,14 @@ void KmlFormat::kml_waypt_pr(const Waypoint* waypointp) const
   if (waypointp->HasUrlLink()) {
     writer->writeEmptyElement(QStringLiteral("snippet"));
     const UrlLink& link = waypointp->GetUrlLink();
-    if (!link.url_link_text_.isEmpty()) {
-      QString odesc = link.url_;
-      QString olink = link.url_link_text_;
+    if (!link.url_link_text_.empty()) {
+      QString odesc = QString::fromStdString(link.url_);
+      QString olink = QString::fromStdString(link.url_link_text_);
       writer->writeStartElement(QStringLiteral("description"));
       writer->writeCDATA(QStringLiteral("<a href=\"%1\">%2</a>").arg(odesc, olink));
       writer->writeEndElement(); // Close description tag
     } else {
-      writer->writeTextElement(QStringLiteral("description"), link.url_);
+      writer->writeTextElement(QStringLiteral("description"), QString::fromStdString(link.url_));
     }
   } else {
     if (waypointp->shortname != waypointp->description) {

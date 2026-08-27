@@ -290,6 +290,15 @@ void GdbFormat::gdb_write_cstr(QStringView a) const
   }
 }
 
+void GdbFormat::gdb_write_cstr(std::string_view a) const
+{
+  if (a.empty()) {
+    gbfputc(0, fout);
+    return;
+  }
+  gbfputcstr(a.data(), fout);
+}
+
 #define FWRITE_i16(a) gbfputint16((a), fout)
 #define FWRITE_i32(a) gbfputint32((a), fout)
 #define FWRITE(a, b) gbfwrite(a, (b), 1, fout)
@@ -302,6 +311,17 @@ void
 GdbFormat::gdb_write_cstr_list(QStringView str) const
 {
   if (!str.isEmpty()) {
+    gbfputint32(1, fout);
+    gdb_write_cstr(str);
+  } else {
+    gbfputint32(0, fout);
+  }
+}
+
+void
+GdbFormat::gdb_write_cstr_list(std::string_view str) const
+{
+  if (!str.empty()) {
     gbfputint32(1, fout);
     gdb_write_cstr(str);
   } else {
@@ -527,7 +547,7 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
       res->AddUrlLink(l);
     }
     if (wpt_class != 0) {
-      res->description = l.url_;
+      res->description = QString::fromStdString(l.url_);
     }
   } else { // if (gdb_ver >= kGDBVer3)
 
@@ -568,7 +588,7 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
             gbLogCStr(res->shortname), wpt_class, gbLogCStr(res->description));
     DBG(GDB_DBG_WPTe, res->urls.HasUrlLink())
     gbDebug("wpt \"%s\" (%d): url = %s\n",
-            gbLogCStr(res->shortname), wpt_class, gbLogCStr(res->urls.GetUrlLink().url_));
+            gbLogCStr(res->shortname), wpt_class, res->urls.GetUrlLink().url_.c_str());
   }
   int category = FREAD_i16;
   if (category != 0) {
@@ -905,7 +925,7 @@ GdbFormat::read_track()
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_TRK, res->rte_urls.HasUrlLink())
     gbDebug("trk \"%s\": url = %s\n",
-            gbLogCStr(res->rte_name), gbLogCStr(res->rte_urls.GetUrlLink().url_));
+            gbLogCStr(res->rte_name), res->rte_urls.GetUrlLink().url_.c_str());
   }
   return res;
 }
@@ -1186,7 +1206,7 @@ GdbFormat::write_waypoint(
     QString ld;
     if (wpt->HasUrlLink()) {
       const UrlLink& l = wpt->GetUrlLink();
-      ld = l.url_;
+      ld = QString::fromStdString(l.url_);
     }
     QString descr = (wpt_class < gt_waypt_class_map_point) ?
                     ld : wpt->description;

@@ -99,7 +99,7 @@ VcfFormat::vcf_disp(const Waypoint* wpt)
 
   if (wpt->HasUrlLink()) {
     const UrlLink& link = wpt->GetUrlLink();
-    *file_out << "URL:" << link.url_ << "\n";
+    *file_out << "URL:" << link.url_.c_str() << "\n";
   }
 
   *file_out << "NOTE:";

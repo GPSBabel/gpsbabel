@@ -143,7 +143,9 @@ private:
   Waypoint* gdb_add_route_waypt(route_head* rte, Waypoint* ref, int wpt_class) const;
   static QString gdb_to_ISO8601_duration(unsigned int seconds);
   void gdb_write_cstr(QStringView a = QStringView()) const;
+  void gdb_write_cstr(std::string_view a) const;
   void gdb_write_cstr_list(QStringView str = QStringView()) const;
+  void gdb_write_cstr_list(std::string_view str) const;
   void gdb_write_dbl(double value, double def) const;
   void gdb_write_time(int time) const;
   void read_file_header();

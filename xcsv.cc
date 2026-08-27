@@ -416,13 +416,13 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
     if (!parse_data->link_) {
       parse_data->link_ = new UrlLink;
     }
-    parse_data->link_->url_ = value.trimmed();
+    parse_data->link_->url_ = value.trimmed().toStdString();
     break;
   case XcsvStyle::XT_URL_LINK_TEXT:
     if (!parse_data->link_) {
       parse_data->link_ = new UrlLink;
     }
-    parse_data->link_->url_link_text_ = value.trimmed();
+    parse_data->link_->url_link_text_ = value.trimmed().toStdString();
     break;
   case XcsvStyle::XT_ICON_DESCR:
     wpt->icon_descr = value.trimmed();
@@ -1117,7 +1117,7 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       }
       if (wpt->HasUrlLink()) {
         const UrlLink& l = wpt->GetUrlLink();
-        buff += QString::asprintf(fmp.printfc.constData(), CSTR(l.url_));
+        buff += QString::asprintf(fmp.printfc.constData(), l.url_.c_str());
       } else {
         buff += QString::asprintf(fmp.printfc.constData(), fmp.val.constData() && *fmp.val.constData() ? fmp.val.constData() : "\"\"");
       }
@@ -1127,7 +1127,7 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       if (wpt->HasUrlLink()) {
         const UrlLink& l = wpt->GetUrlLink();
         buff = QString::asprintf(fmp.printfc.constData(),
-                                 !l.url_link_text_.isEmpty() ? CSTR(l.url_link_text_) : fmp.val.constData());
+                                 !l.url_link_text_.empty() ? l.url_link_text_.c_str() : fmp.val.constData());
       }
       break;
     case XcsvStyle::XT_ICON_DESCR:

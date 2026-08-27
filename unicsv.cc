@@ -1554,7 +1554,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
       unicsv_print_str("");
     } else {
       const UrlLink& l = wpt->GetUrlLink();
-      unicsv_print_str(l.url_.toStdString());
+      unicsv_print_str(l.url_);
     }
   }
 

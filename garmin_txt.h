@@ -123,6 +123,8 @@ private:
   void print_speed(double distance, time_t time);
   void print_temperature(float temperature);
   void print_string(const char* fmt, const QString& string);
+  void print_string(const char* fmt, const gb::string& string);
+  void print_string(const char* fmt, const char* string);
   void write_waypt(const Waypoint* wpt);
   void route_disp_hdr_cb(const route_head* rte);
   void route_disp_tlr_cb(const route_head* unused);

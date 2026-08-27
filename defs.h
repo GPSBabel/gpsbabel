@@ -195,24 +195,36 @@ class UrlLink
 {
 public:
   UrlLink() = default;
-  UrlLink(QString url) :
+  UrlLink(gb::string url) :
     url_(std::move(url))
   { }
-  explicit UrlLink(const char* url) :
-    url_(url)
+  UrlLink(const QString& url) :
+    url_(url.toStdString())
   { }
-  UrlLink(QString url, QString url_link_text) :
+  explicit UrlLink(const char* url) :
+    url_(url ? url : "")
+  { }
+  UrlLink(gb::string url, gb::string url_link_text) :
     url_(std::move(url)),
     url_link_text_(std::move(url_link_text))
   { }
-  UrlLink(QString url, QString url_link_text, QString url_link_type) :
+  UrlLink(const QString& url, const QString& url_link_text) :
+    url_(url.toStdString()),
+    url_link_text_(url_link_text.toStdString())
+  { }
+  UrlLink(gb::string url, gb::string url_link_text, gb::string url_link_type) :
     url_(std::move(url)),
     url_link_text_(std::move(url_link_text)),
     url_link_type_(std::move(url_link_type))
   { }
-  QString url_;
-  QString url_link_text_;
-  QString url_link_type_;
+  UrlLink(const QString& url, const QString& url_link_text, const QString& url_link_type) :
+    url_(url.toStdString()),
+    url_link_text_(url_link_text.toStdString()),
+    url_link_type_(url_link_type.toStdString())
+  { }
+  gb::string url_;
+  gb::string url_link_text_;
+  gb::string url_link_type_;
 };
 
 class UrlList : public std::vector<UrlLink>

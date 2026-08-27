@@ -582,7 +582,7 @@ GpxFormat::gpx_end(QStringView /*unused*/)
    */
   case tag_type::wpt:
     if (link_) {
-      if (!link_->url_.isEmpty()) {
+      if (!link_->url_.empty()) {
         wpt_tmp->AddUrlLink(*link_);
       }
       delete link_;
@@ -685,7 +685,7 @@ GpxFormat::gpx_end(QStringView /*unused*/)
     break;
   case tag_type::rte:
     if (rh_link_) {
-      if (!rh_link_->url_.isEmpty()) {
+      if (!rh_link_->url_.empty()) {
         rte_head->rte_urls.AddUrlLink(*rh_link_);
       }
       delete rh_link_;
@@ -695,7 +695,7 @@ GpxFormat::gpx_end(QStringView /*unused*/)
     break;
   case tag_type::rte_rtept:
     if (link_) {
-      if (!link_->url_.isEmpty()) {
+      if (!link_->url_.empty()) {
         wpt_tmp->AddUrlLink(*link_);
       }
       delete link_;
@@ -732,7 +732,7 @@ GpxFormat::gpx_end(QStringView /*unused*/)
     break;
   case tag_type::trk:
     if (rh_link_) {
-      if (!rh_link_->url_.isEmpty()) {
+      if (!rh_link_->url_.empty()) {
         trk_head->rte_urls.AddUrlLink(*rh_link_);
       }
       delete rh_link_;
@@ -746,7 +746,7 @@ GpxFormat::gpx_end(QStringView /*unused*/)
     break;
   case tag_type::trk_trkseg_trkpt:
     if (link_) {
-      if (!link_->url_.isEmpty()) {
+      if (!link_->url_.empty()) {
         wpt_tmp->AddUrlLink(*link_);
       }
       delete link_;
@@ -793,11 +793,11 @@ GpxFormat::gpx_end(QStringView /*unused*/)
    */
   case tag_type::rte_url:
   case tag_type::trk_url:
-    rh_link_->url_ = cdatastr;
+    rh_link_->url_ = cdatastr.toStdString();
     break;
   case tag_type::rte_urlname:
   case tag_type::trk_urlname:
-    rh_link_->url_link_text_ = cdatastr;
+    rh_link_->url_link_text_ = cdatastr.toStdString();
     break;
   case tag_type::rte_link_text:
   case tag_type::trk_link_text:
@@ -886,10 +886,10 @@ GpxFormat::gpx_end(QStringView /*unused*/)
     }
     break;
   case tag_type::wpttype_url:
-    link_->url_ = cdatastr;
+    link_->url_ = cdatastr.toStdString();
     break;
   case tag_type::wpttype_urlname:
-    link_->url_link_text_ = cdatastr;
+    link_->url_link_text_ = cdatastr.toStdString();
     break;
   case tag_type::wpttype_link:
     waypt_add_url(wpt_tmp, link_url, link_text, link_type);
@@ -1057,9 +1057,9 @@ GpxFormat::wr_init(const QString& fname)
       // TODO: gpx 1.1 copyright goes here
       for (const auto& l : std::as_const(gpx_global->link)) {
         writer->writeStartElement(QStringLiteral("link"));
-        writer->writeAttribute(QStringLiteral("href"), l.url_);
-        writer->writeOptionalTextElement(QStringLiteral("text"), l.url_link_text_);
-        writer->writeOptionalTextElement(QStringLiteral("type"), l.url_link_type_);
+        writer->writeAttribute(QStringLiteral("href"), QString::fromStdString(l.url_));
+        writer->writeOptionalTextElement(QStringLiteral("text"), QString::fromStdString(l.url_link_text_));
+        writer->writeOptionalTextElement(QStringLiteral("type"), QString::fromStdString(l.url_link_type_));
         writer->writeEndElement();
       }
     }
@@ -1224,19 +1224,19 @@ GpxFormat::write_gpx_url(const UrlList& urls) const
 {
   if (gpx_write_version > gpx_1_0) {
     for (const auto& l : urls) {
-      if (!l.url_.isEmpty()) {
+      if (!l.url_.empty()) {
         writer->writeStartElement(QStringLiteral("link"));
-        writer->writeAttribute(QStringLiteral("href"), l.url_);
-        writer->writeOptionalTextElement(QStringLiteral("text"), l.url_link_text_);
-        writer->writeOptionalTextElement(QStringLiteral("type"), l.url_link_type_);
+        writer->writeAttribute(QStringLiteral("href"), QString::fromStdString(l.url_));
+        writer->writeOptionalTextElement(QStringLiteral("text"), QString::fromStdString(l.url_link_text_));
+        writer->writeOptionalTextElement(QStringLiteral("type"), QString::fromStdString(l.url_link_type_));
         writer->writeEndElement();
       }
     }
   } else {
     const UrlLink& l = urls.GetUrlLink();
-    if (!l.url_.isEmpty()) {
-      writer->writeTextElement(QStringLiteral("url"), QString(urlbase) + l.url_);
-      writer->writeOptionalTextElement(QStringLiteral("urlname"), l.url_link_text_);
+    if (!l.url_.empty()) {
+      writer->writeTextElement(QStringLiteral("url"), QString(urlbase) + QString::fromStdString(l.url_));
+      writer->writeOptionalTextElement(QStringLiteral("urlname"), QString::fromStdString(l.url_link_text_));
     }
   }
 }

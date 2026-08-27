@@ -112,7 +112,7 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
   *file_out << "<br>\n";
   if (wpt->description != wpt->shortname) {
     if (wpt->HasUrlLink()) {
-      *file_out << "<a href=\"" << wpt->GetUrlLink().url_ << "\">"
+      *file_out << "<a href=\"" << wpt->GetUrlLink().url_.c_str() << "\">"
                 << wpt->description.toHtmlEscaped() << "</a>";
     } else {
       *file_out << wpt->description.toHtmlEscaped();

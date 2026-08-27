@@ -390,6 +390,18 @@ GarminTxtFormat::print_string(const char* fmt, const QString& string)
   *fout << QString::asprintf(fmt, CSTR(cleanstring));
 }
 
+void
+GarminTxtFormat::print_string(const char* fmt, const gb::string& string)
+{
+  print_string(fmt, QString::fromStdString(string));
+}
+
+void
+GarminTxtFormat::print_string(const char* fmt, const char* string)
+{
+  print_string(fmt, QString(string ? string : ""));
+}
+
 
 /* main cb's */
 

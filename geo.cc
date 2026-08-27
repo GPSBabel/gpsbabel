@@ -153,7 +153,7 @@ void GeoFormat::geo_waypt_pr(const Waypoint* waypointp, QXmlStreamWriter& writer
     writer.writeStartElement(QStringLiteral("link"));
     writer.writeAttribute(QStringLiteral("text "), QStringLiteral("Cache Details"));
     const UrlLink& link = waypointp->GetUrlLink();
-    writer.writeCharacters(link.url_);
+    writer.writeCharacters(QString::fromStdString(link.url_));
     writer.writeEndElement();
   }
 

@@ -79,11 +79,11 @@ GeoJsonFormat::geojson_waypt_pr(const Waypoint* waypoint) const
   }
   if (waypoint->HasUrlLink()) {
     const UrlLink& link = waypoint->GetUrlLink();
-    if (!link.url_.isEmpty()) {
-      properties[URL] = link.url_;
+    if (!link.url_.empty()) {
+      properties[URL] = QString::fromStdString(link.url_);
     }
-    if (!link.url_link_text_.isEmpty()) {
-      properties[URLNAME] = link.url_link_text_;
+    if (!link.url_link_text_.empty()) {
+      properties[URLNAME] = QString::fromStdString(link.url_link_text_);
     }
   }
   if (!properties.empty()) {
