@@ -13,6 +13,12 @@ int main() {
   assert(s2.toLower() == "hello");
   assert(s2.toUpper() == "HELLO");
 
+  // Test contains / replace
+  assert(s2.contains('e'));
+  assert(s2.contains("Ll"));
+  assert(!s2.contains('z'));
+  assert(s2.replace('L', 'X') == "HeXXO");
+
   // Test toInt
   bool ok;
   gb::string num1("1234");

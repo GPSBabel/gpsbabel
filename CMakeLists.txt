@@ -472,6 +472,10 @@ list(SORT TESTS)
 
 if(UNIX)
   enable_testing()
+
+add_executable(test_gbtypes tests/test_gbtypes.cc)
+target_compile_features(test_gbtypes PRIVATE cxx_std_20)
+add_test(NAME test_gbtypes COMMAND test_gbtypes)
   foreach(TESTNAME IN LISTS TESTS)
     add_test(NAME test-${TESTNAME}
              COMMAND ${CMAKE_SOURCE_DIR}/testo -p $<TARGET_FILE:gpsbabel> ${TESTNAME}

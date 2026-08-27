@@ -16,6 +16,7 @@ public:
   using std::string::string;
   string(std::string_view sv) : std::string(sv) {}
   string(const char* c) : std::string(c) {}
+  string(const std::string& s) : std::string(s) {}
 
   string trimmed() const {
     auto start = std::find_if_not(begin(), end(), [](unsigned char c) { return std::isspace(c); });
@@ -37,10 +38,17 @@ public:
     return res;
   }
 
+    long long toLongLong(bool* ok = nullptr, int base = 10) const {
+    long long value = 0;
+    auto [ptr, ec] = std::from_chars(data(), data() + size(), value, base);
+    if (ok) *ok = (ec == std::errc() && ptr == data() + size());
+    return value;
+  }
+
   int toInt(bool* ok = nullptr, int base = 10) const {
     int value = 0;
     auto [ptr, ec] = std::from_chars(data(), data() + size(), value, base);
-    if (ok) *ok = (ec == std::errc());
+    if (ok) *ok = (ec == std::errc() && ptr == data() + size());
     return value;
   }
 
@@ -55,6 +63,16 @@ public:
       return 0.0;
     }
   }
+  bool contains(char c) const { return find(c) != npos; }
+  bool contains(std::string_view sv) const { return find(sv) != npos; }
+
+  using std::string::replace;
+  string replace(char old_c, char new_c) const {
+    string res = *this;
+    std::replace(res.begin(), res.end(), old_c, new_c);
+    return res;
+  }
+
   std::vector<gb::string> split(char separator, bool keepEmpty = true) const {
     std::vector<gb::string> result;
     size_t start = 0;
@@ -73,6 +91,45 @@ public:
   }
 };
 
+
+class Date {
+  int year_{0};
+  int month_{0};
+  int day_{0};
+  bool valid_{false};
+
+public:
+  Date() = default;
+  Date(int y, int m, int d) : year_(y), month_(m), day_(d) {
+    valid_ = (y > 0 && m >= 1 && m <= 12 && d >= 1 && d <= 31); // Very basic validation
+  }
+
+  bool isValid() const { return valid_; }
+  int year() const { return year_; }
+  int month() const { return month_; }
+  int day() const { return day_; }
+};
+
+class Time {
+  int hour_{0};
+  int min_{0};
+  int sec_{0};
+  int msec_{0};
+  bool valid_{false};
+
+public:
+  Time() = default;
+  Time(int h, int m, int s, int ms = 0) : hour_(h), min_(m), sec_(s), msec_(ms) {
+    valid_ = (h >= 0 && h < 24 && m >= 0 && m < 60 && s >= 0 && s < 60 && ms >= 0 && ms < 1000);
+  }
+
+  bool isValid() const { return valid_; }
+  int hour() const { return hour_; }
+  int minute() const { return min_; }
+  int second() const { return sec_; }
+  int msec() const { return msec_; }
+};
+
 class DateTime {
   std::chrono::system_clock::time_point tp_;
   bool valid_ = false;
@@ -80,6 +137,68 @@ class DateTime {
 
 public:
   DateTime() = default;
+
+  DateTime(const Date& d, const Time& t) {
+    if (!d.isValid() || !t.isValid()) {
+      valid_ = false;
+      return;
+    }
+    struct tm stm{};
+    stm.tm_year = d.year() - 1900;
+    stm.tm_mon = d.month() - 1;
+    stm.tm_mday = d.day();
+    stm.tm_hour = t.hour();
+    stm.tm_min = t.minute();
+    stm.tm_sec = t.second();
+    stm.tm_isdst = -1;
+#ifdef _WIN32
+    time_t tp = _mkgmtime(&stm);
+#else
+    time_t tp = timegm(&stm);
+#endif
+    if (tp != -1) {
+      tp_ = std::chrono::system_clock::time_point(std::chrono::milliseconds(tp * 1000 + t.msec()));
+      valid_ = true;
+      is_utc_ = true;
+    } else {
+      valid_ = false;
+    }
+  }
+
+  void get_time_parts(time_t& secs, int& msec) const {
+    int64_t ms = std::chrono::duration_cast<std::chrono::milliseconds>(tp_.time_since_epoch()).count();
+    secs = ms >= 0 ? ms / 1000 : (ms - 999) / 1000;
+    msec = ms >= 0 ? ms % 1000 : (int)((ms % 1000 + 1000) % 1000);
+  }
+
+  Date date() const {
+    if (!valid_) return Date();
+    time_t secs;
+    int msec;
+    get_time_parts(secs, msec);
+    struct tm tm_buf;
+#ifdef _WIN32
+    if (is_utc_) gmtime_s(&tm_buf, &secs); else localtime_s(&tm_buf, &secs);
+#else
+    if (is_utc_) gmtime_r(&secs, &tm_buf); else localtime_r(&secs, &tm_buf);
+#endif
+    return Date(tm_buf.tm_year + 1900, tm_buf.tm_mon + 1, tm_buf.tm_mday);
+  }
+
+  Time time() const {
+    if (!valid_) return Time();
+    time_t secs;
+    int msec;
+    get_time_parts(secs, msec);
+    struct tm tm_buf;
+#ifdef _WIN32
+    if (is_utc_) gmtime_s(&tm_buf, &secs); else localtime_s(&tm_buf, &secs);
+#else
+    if (is_utc_) gmtime_r(&secs, &tm_buf); else localtime_r(&secs, &tm_buf);
+#endif
+    return Time(tm_buf.tm_hour, tm_buf.tm_min, tm_buf.tm_sec, msec);
+  }
+
 
   // Simple copy of current time
   static DateTime current() {
@@ -100,7 +219,11 @@ public:
   }
 
   int64_t toSecsSinceEpoch() const {
-    return toMSecsSinceEpoch() / 1000;
+    if (!valid_) return 0;
+    time_t secs;
+    int msec;
+    get_time_parts(secs, msec);
+    return secs;
   }
 
   static DateTime fromMSecsSinceEpoch(int64_t msecs) {
@@ -145,11 +268,28 @@ public:
     return addMSecs(days * 24 * 60 * 60 * 1000);
   }
   // Mimic QDateTime's toPrettyString with trailing .000 stripped
+
+  gb::string toString(const char* fmt) const {
+    if (!valid_) return "";
+    time_t secs;
+    int msec;
+    get_time_parts(secs, msec);
+    struct tm tm_buf;
+#ifdef _WIN32
+    if (is_utc_) gmtime_s(&tm_buf, &secs); else localtime_s(&tm_buf, &secs);
+#else
+    if (is_utc_) gmtime_r(&secs, &tm_buf); else localtime_r(&secs, &tm_buf);
+#endif
+    char buf[64];
+    strftime(buf, sizeof(buf), fmt, &tm_buf);
+    return gb::string(buf);
+  }
+
   gb::string toPrettyString() const {
     if (!valid_) return "";
-    auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(tp_.time_since_epoch()).count();
-    time_t secs = ms / 1000;
-    int msec = ms % 1000;
+    time_t secs;
+    int msec;
+    get_time_parts(secs, msec);
 
     struct tm tm_buf;
 #ifdef _WIN32
