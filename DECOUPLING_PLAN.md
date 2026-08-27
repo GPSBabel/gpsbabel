@@ -88,6 +88,9 @@ Defer these subsystems until the 10 cohort formats pass completely:
   * Clean sweeps for `QFileInfo` / `QDir` -> `std::filesystem::path` (complete).
   * `QRegularExpression` -> `std::regex` (complete).
   * `QHash` -> `std::unordered_map` (complete across entire repository).
+  * `QPair` -> `std::pair` (complete across entire repository).
+  * `QMap` -> `std::map` (complete across entire repository).
+  * Core list containers (`WaypointList`, `RouteList`, `UrlList`) converted from `QList` to `std::vector` (complete).
   * `QVariant` -> `std::variant` (complete in exif and garmin_fit).
 * **Phase 2 (`gbtypes.h` Foundation):**
   * Implemented standard C++20 `gb::string`, `gb::Date`, `gb::Time`, `gb::DateTime` in `src/core/gbtypes.h`.
