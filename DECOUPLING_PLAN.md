@@ -90,6 +90,7 @@ Defer these subsystems until the 10 cohort formats pass completely:
   * `QHash` -> `std::unordered_map` (complete across entire repository).
   * `QPair` -> `std::pair` (complete across entire repository).
   * `QMap` -> `std::map` (complete across entire repository).
+  * `QVector` -> `std::vector` (complete across all formats, filters, and core engine).
   * Core list containers (`WaypointList`, `RouteList`, `UrlList`) converted from `QList` to `std::vector` (complete).
   * `QVariant` -> `std::variant` (complete in exif and garmin_fit).
 * **Phase 2 (`gbtypes.h` Foundation):**
