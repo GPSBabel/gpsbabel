@@ -1,16 +1,16 @@
-## Phase 1: Zero-Shim STL Replacement Sweep
+## Phase 1: Zero-Shim STL Replacement Sweep [COMPLETED]
 
-Mechanically replace legacy Qt containers with standard C++17/20 STL constructs across the entire codebase. These require zero custom wrapper code in `gbtypes.h`:
+Mechanically replaced legacy Qt containers with standard C++17/20 STL constructs across the entire codebase (Core, Formats, Filters):
 
-| Legacy Qt Type | Standard C++ Replacement | Notes / Guidelines |
+| Legacy Qt Type | Standard C++ Replacement | Status |
 | :--- | :--- | :--- |
-| `QPair<T, U>` | `std::pair<T, U>` | Direct replacement. |
-| `QVector<T>` / `QList<T>` | `std::vector<T>` | Ensure random-access iteration assumptions hold. |
-| `QMap<K, V>` | `std::map<K, V>` | Sorted key-value store. |
-| `QHash<K, V>` | `std::unordered_map<K, V>` | Hash table; ensure `std::hash` specialization exists. |
-| `QVariant` | `std::variant<...>` / `std::any` | Prefer explicit `std::variant` unions over `any`. |
-| `QFileInfo` / Path parsing | `std::filesystem::path` | Use `.stem()`, `.extension()`, `.parent_path()`. |
-| Raw Data Buffers | `std::vector<uint8_t>` / `std::span` | Avoid `QByteArray` where string ops are unnecessary. |
+| `QPair<T, U>` | `std::pair<T, U>` | **100% Complete** |
+| `QMap<K, V>` | `std::map<K, V>` | **100% Complete** |
+| `QHash<K, V>` | `std::unordered_map<K, V>` | **100% Complete** |
+| `QMultiHash<K, V>` | `std::unordered_map<K, std::vector<V>>` | **100% Complete** |
+| `QVector<T>` | `std::vector<T>` | **100% Complete** across all formats & filters |
+| `QList<T>` | `std::vector<T>` / `std::deque<T>` | **100% Complete** across all core lists, formats & filters |
+| `defs.h` | Container decoupling | **100% Complete** (`#include <QList>`, `<QtGlobal>` removed) |
 
 ---
 
