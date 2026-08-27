@@ -143,7 +143,7 @@ private:
   route_head* rte{};
   Waypoint* wpt{};
 
-  QList<XmlGenericReader::xg_fmt_map_entry<OsmFormat>> osm_map  {
+  std::vector<XmlGenericReader::xg_fmt_map_entry<OsmFormat>> osm_map  {
     {&OsmFormat::osm_node, xg_cb_type::cb_start,	"/osm/node"},
     {&OsmFormat::osm_node_tag, xg_cb_type::cb_start,	"/osm/node/tag"},
     {&OsmFormat::osm_node_end, xg_cb_type::cb_end,		"/osm/node"},

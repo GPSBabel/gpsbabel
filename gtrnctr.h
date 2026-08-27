@@ -156,7 +156,7 @@ private:
     },
   };
 
-  QList<XmlGenericReader::xg_fmt_map_entry<GtrnctrFormat>> gtc_map = {
+  std::vector<XmlGenericReader::xg_fmt_map_entry<GtrnctrFormat>> gtc_map = {
     /* courses tcx v1 & v2 */
     { &GtrnctrFormat::gtc_trk_s, xg_cb_type::cb_start, "/Courses/Course" },
     { &GtrnctrFormat::gtc_trk_ident, xg_cb_type::cb_cdata, "/Courses/Course/Name"},

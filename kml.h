@@ -319,7 +319,7 @@ private:
     gb_color color;
   } kml_color_sequencer;
 
-  QList<XmlGenericReader::xg_fmt_map_entry<KmlFormat>> kml_map = {
+  std::vector<XmlGenericReader::xg_fmt_map_entry<KmlFormat>> kml_map = {
     {&KmlFormat::wpt_s, xg_cb_type::cb_start, "/Placemark"},
     {&KmlFormat::wpt_e, xg_cb_type::cb_end, "/Placemark"},
     {&KmlFormat::wpt_name, xg_cb_type::cb_cdata, "/Placemark/name"},

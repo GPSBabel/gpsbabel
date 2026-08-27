@@ -89,7 +89,7 @@ public:
   /* Member Functions */
 
   template<class MyFormat>
-  void xml_init(const QString& fname, MyFormat* instance, const QList<xg_fmt_map_entry<MyFormat>>& tbl,
+  void xml_init(const QString& fname, MyFormat* instance, const std::vector<xg_fmt_map_entry<MyFormat>>& tbl,
                 const char* encoding = nullptr,
                 const QStringList& ignorelist = QStringList(),
                 const QStringList& skiplist = QStringList())
@@ -173,7 +173,7 @@ private:
 
   // translate xg_fmt_map_entries to xg_tag_map_entries.
   template<class MyFormat>
-  void build_xg_tag_map(MyFormat* instance, const QList<xg_fmt_map_entry<MyFormat>>& map)
+  void build_xg_tag_map(MyFormat* instance, const std::vector<xg_fmt_map_entry<MyFormat>>& map)
   {
     xg_tag_tbl.clear();
     for (const auto& entry : map) {
@@ -186,13 +186,13 @@ private:
       std::regex re(std::string("^") + entry.tag_pattern + "$");
       tme.cb_type = entry.cb_type;
       tme.tag_re = re;
-      xg_tag_tbl.append(tme);
+      xg_tag_tbl.push_back(tme);
     }
   }
 
   /* Data Members */
 
-  QList<xg_tag_map_entry> xg_tag_tbl;
+  std::vector<xg_tag_map_entry> xg_tag_tbl;
   std::unordered_map<gb::string, xg_shortcut> xg_shortcut_taglist;
 
   QString rd_fname;
