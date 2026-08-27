@@ -47,7 +47,6 @@
 */
 
 #include <QByteArray>   // for QByteArray
-#include <QList>        // for QList
 #include <QString>      // for QString
 #include <QTextCodec>   // for QTextCodec
 #include <vector>      // for std::vector
@@ -106,7 +105,7 @@ private:
   };
 
   struct writer_data_t {
-    QList<Waypoint*> waypt_list;
+    std::vector<Waypoint*> waypt_list;
     int sz{0};
     int alert{0};
     bounds bds{};

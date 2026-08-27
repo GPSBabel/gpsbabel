@@ -618,7 +618,7 @@ GarminGPIFormat::wdata_free(writer_data_t* data)
 void
 GarminGPIFormat::wdata_add_wpt(writer_data_t* data, Waypoint* wpt)
 {
-  data->waypt_list.append(wpt);
+  data->waypt_list.push_back(wpt);
   waypt_add_to_bounds(&data->bds, wpt);
 }
 
@@ -647,8 +647,7 @@ GarminGPIFormat::wdata_check(writer_data_t* data) const
   center_lat /= data->waypt_list.size();
   center_lon /= data->waypt_list.size();
 
-  while (!data->waypt_list.isEmpty()) {
-    Waypoint* wpt = data->waypt_list.takeFirst();
+  for (Waypoint* wpt : data->waypt_list) {
     writer_data_t** ref;
 
     if (wpt->latitude < center_lat) {
@@ -671,6 +670,7 @@ GarminGPIFormat::wdata_check(writer_data_t* data) const
 
     wdata_add_wpt(*ref, wpt);
   }
+  data->waypt_list.clear();
 
   if (data->top_left) {
     wdata_check(data->top_left);
@@ -691,7 +691,7 @@ GarminGPIFormat::wdata_compute_size(writer_data_t* data) const
 {
   int res = 0;
 
-  if (data->waypt_list.isEmpty()) {
+  if (data->waypt_list.empty()) {
     goto skip_empty_block;  /* do not issue an empty block */
   }
 
@@ -826,7 +826,7 @@ skip_empty_block:
 
   data->sz = res;
 
-  if (data->waypt_list.isEmpty()) {
+  if (data->waypt_list.empty()) {
     return res;
   }
 
@@ -836,7 +836,7 @@ skip_empty_block:
 void
 GarminGPIFormat::wdata_write(const writer_data_t* data) const
 {
-  if (data->waypt_list.isEmpty()) {
+  if (data->waypt_list.empty()) {
     goto skip_empty_block;  /* do not issue an empty block */
   }
 
