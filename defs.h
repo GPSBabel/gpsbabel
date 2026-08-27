@@ -33,7 +33,6 @@
 #include <QTime>                     // for QTime
 #include <QDateTime>                 // for QDateTime
 #include <QDebug>                    // for QDebug
-#include <QList>                     // for QList, QList<>::const_iterator, QList<>::const_reverse_iterator, QList<>::count, QList<>::reverse_iterator
 #include <QString>                   // for QString
 #include <QStringView>               // for QStringView
 #include <QTextCodec>                // for QTextCodec
@@ -41,7 +40,6 @@
 #include <QTimeZone>                 // for QTimeZone
 #endif
 #include <Qt>                        // for CaseInsensitive
-#include <QtGlobal>                  // for QForeachContainer, qMakeForeachContainer, foreach, qint64
 
 #include "geocache.h"                // for Geocache
 #include "formspec.h"                // for FormatSpecificData
