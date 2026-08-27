@@ -19,7 +19,7 @@
 
  */
 
-#include <QList>         // for QList
+#include <vector>
 
 #include "defs.h"
 #include "formspec.h"    // for FormatSpecificData, FsChainAdd, FsChainCopy, FsChainDestroy, FsChainFind
@@ -28,16 +28,17 @@ FormatSpecificDataList FormatSpecificDataList::FsChainCopy() const
 {
   FormatSpecificDataList dest;
   for (const auto* item : *this) {
-    dest.append(item->clone());
+    dest.push_back(item->clone());
   }
   return dest;
 }
 
 void FormatSpecificDataList::FsChainDestroy()
 {
-  while (!isEmpty()) {
-    delete takeFirst();
+  for (auto* item : *this) {
+    delete item;
   }
+  clear();
 }
 
 FormatSpecificData* FormatSpecificDataList::FsChainFind(FsType type) const
@@ -53,6 +54,6 @@ FormatSpecificData* FormatSpecificDataList::FsChainFind(FsType type) const
 void FormatSpecificDataList::FsChainAdd(FormatSpecificData* data)
 {
   if (data != nullptr) {
-    append(data);
+    push_back(data);
   }
 }
