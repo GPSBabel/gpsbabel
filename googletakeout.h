@@ -22,11 +22,12 @@
 #ifndef GOOGLETAKEOUT_H_INCLUDED_
 #define GOOGLETAKEOUT_H_INCLUDED_
 
+#include <deque>
+#include <vector>
+
 #include <QJsonObject>     // for QJsonObject
 #include <QJsonValue>      // for QJsonValue
-#include <QList>           // for QList
 #include <QString>         // for QString
-#include <vector>         // for std::vector
 
 #include "defs.h"
 #include "format.h"        // for Format
@@ -108,14 +109,14 @@ private:
   private:
     /* Member Functions */
 
-    static QList<QJsonObject> readJson(const QString& source);
-    static QList<QString> readDir(const QString& source);
+    static std::vector<QJsonObject> readJson(const QString& source);
+    static std::vector<QString> readDir(const QString& source);
     void loadSource(const QString& source);
 
     /* Data Members */
 
-    QList<QString> sources;
-    QList<QJsonObject> timelineObjects;
+    std::deque<QString> sources;
+    std::deque<QJsonObject> timelineObjects;
   };
 
   /* Member Functions */

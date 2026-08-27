@@ -86,7 +86,7 @@ bool GoogleTakeoutFormat::track_maybe_add_wpt(route_head* route, Waypoint* waypo
   return true;
 }
 
-QList<QJsonObject> GoogleTakeoutFormat::GoogleTakeoutInputStream::readJson(
+std::vector<QJsonObject> GoogleTakeoutFormat::GoogleTakeoutInputStream::readJson(
     const QString& source)
 {
   if (global_opts.debug_level >= 2) {
@@ -125,17 +125,17 @@ QList<QJsonObject> GoogleTakeoutFormat::GoogleTakeoutInputStream::readJson(
   }
 
   const QJsonArray timelineJson = timelineObjectsIn.toArray();
-  QList<QJsonObject> timeline;
+  std::vector<QJsonObject> timeline;
   for (QJsonValue&& val : timelineJson) {
     if (val.isObject()) {
-      timeline.append(val.toObject());
+      timeline.push_back(val.toObject());
     } else {
       takeout_fatal(QString::fromStdString(ifd->fileName()) + " has non-object in timelineObjects");
     }
   }
   ifd->close();
   delete ifd;
-  if (timeline.isEmpty()) {
+  if (timeline.empty()) {
     takeout_warning(QString(source) + " does not contain any timelineObjects");
   }
   if (global_opts.debug_level >= 2) {
@@ -144,7 +144,7 @@ QList<QJsonObject> GoogleTakeoutFormat::GoogleTakeoutInputStream::readJson(
   return timeline;
 }
 
-QList<QString> GoogleTakeoutFormat::GoogleTakeoutInputStream::readDir(
+std::vector<QString> GoogleTakeoutFormat::GoogleTakeoutInputStream::readDir(
     const QString& source)
 {
   if (global_opts.debug_level >= 2) {
@@ -153,14 +153,14 @@ QList<QString> GoogleTakeoutFormat::GoogleTakeoutInputStream::readDir(
 
 
   const QString baseName = QString::fromStdString(std::filesystem::path(source.toStdString()).filename().string());
-  QList<QString> paths;
+  std::vector<QString> paths;
   /* If a directory's name is a 4-digit number, this is a "year" folder
    * and we will look for YYYY_MONTH.json files.
    * Otherwise, this is the all-time folder that _contains_ the month
    * folders
    */
   if (baseName.length() == 4 && baseName.toInt() > 0) {
-    static const QList<QString> takeout_month_names{
+    static const std::vector<QString> takeout_month_names{
       "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY",
       "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"
     };
@@ -170,7 +170,7 @@ QList<QString> GoogleTakeoutFormat::GoogleTakeoutInputStream::readDir(
         if (global_opts.debug_level >= 3) {
           Debug(3) << "Adding file " << path;
         }
-        paths.append(path);
+        paths.push_back(path);
       } else {
         if (global_opts.debug_level >= 4) {
           Debug(4) << "Did not find " << path;
@@ -185,7 +185,7 @@ QList<QString> GoogleTakeoutFormat::GoogleTakeoutInputStream::readDir(
         if (global_opts.debug_level >= 3) {
           Debug(3) << "Adding directory " << path;
         }
-        paths.append(path);
+        paths.push_back(path);
       } else {
         if (entry.is_directory()) {
           takeout_warning(QString("Malformed folder name ") + path);
@@ -407,24 +407,26 @@ GoogleTakeoutFormat::add_activity_segment(const QJsonObject& activitySegment)
 
 void GoogleTakeoutFormat::GoogleTakeoutInputStream::loadSource(const QString& source) {
   if (std::filesystem::is_directory(source.toStdString())) {
-    sources += readDir(source);
+    const auto dir_sources = readDir(source);
+    sources.insert(sources.end(), dir_sources.begin(), dir_sources.end());
   } else if (std::filesystem::exists(source.toStdString())) {
-    timelineObjects.append(readJson(source));
+    const auto objs = readJson(source);
+    timelineObjects.insert(timelineObjects.end(), objs.begin(), objs.end());
   } else {
     takeout_fatal(source + ": No such file or directory");
   }
 }
 
 QJsonValue GoogleTakeoutFormat::GoogleTakeoutInputStream::next() {
-  if (!timelineObjects.isEmpty()) {
-    QJsonValue nextObject = timelineObjects.first();
-    timelineObjects.removeFirst();
+  if (!timelineObjects.empty()) {
+    QJsonValue nextObject = timelineObjects.front();
+    timelineObjects.pop_front();
     return nextObject;
   }
 
-  if (!sources.isEmpty()) {
-    const QString filename = sources.first();
-    sources.removeFirst();
+  if (!sources.empty()) {
+    const QString filename = sources.front();
+    sources.pop_front();
     loadSource(filename);
     return next();
   }
