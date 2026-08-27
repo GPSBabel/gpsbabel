@@ -74,8 +74,8 @@ GeoJsonFormat::geojson_waypt_pr(const Waypoint* waypoint) const
   if (!waypoint->shortname.isEmpty()) {
     properties[name_opt] = waypoint->shortname;
   }
-  if (!waypoint->description.isEmpty()) {
-    properties[desc_opt] = waypoint->description;
+  if (!waypoint->description.empty()) {
+    properties[desc_opt] = QString::fromStdString(waypoint->description);
   }
   if (waypoint->HasUrlLink()) {
     const UrlLink& link = waypoint->GetUrlLink();

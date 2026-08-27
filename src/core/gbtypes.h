@@ -69,6 +69,25 @@ public:
     return (n >= size()) ? *this : string(substr(size() - n));
   }
 
+  string simplified() const {
+    string res;
+    bool in_space = false;
+    auto start = std::find_if_not(begin(), end(), [](unsigned char c) { return std::isspace(c); });
+    auto stop = std::find_if_not(rbegin(), rend(), [](unsigned char c) { return std::isspace(c); }).base();
+    for (auto it = start; it < stop; ++it) {
+      if (std::isspace(static_cast<unsigned char>(*it))) {
+        if (!in_space) {
+          res.push_back(' ');
+          in_space = true;
+        }
+      } else {
+        res.push_back(*it);
+        in_space = false;
+      }
+    }
+    return res;
+  }
+
   string trimmed() const {
     auto start = std::find_if_not(begin(), end(), [](unsigned char c) { return std::isspace(c); });
     auto stop = std::find_if_not(rbegin(), rend(), [](unsigned char c) { return std::isspace(c); }).base();
@@ -116,6 +135,21 @@ public:
   }
   bool contains(char c) const { return find(c) != npos; }
   bool contains(std::string_view sv) const { return find(sv) != npos; }
+
+  string toHtmlEscaped() const {
+    string res;
+    res.reserve(size());
+    for (char c : *this) {
+      switch (c) {
+      case '&': res += "&amp;"; break;
+      case '<': res += "&lt;"; break;
+      case '>': res += "&gt;"; break;
+      case '"': res += "&quot;"; break;
+      default: res += c; break;
+      }
+    }
+    return res;
+  }
 
   using std::string::replace;
   string replace(char old_c, char new_c) const {

@@ -9,6 +9,10 @@ inline QString shim_csv_stringclean(const QString& source, const QString& to_nuk
     return QString::fromStdString(csv_stringclean(gb::string(source.toStdString()), gb::string(to_nuke.toStdString())));
 }
 
+inline QString shim_csv_stringclean(std::string_view source, const QString& to_nuke) {
+    return QString::fromStdString(csv_stringclean(gb::string(source), gb::string(to_nuke.toStdString())));
+}
+
 inline QString shim_csv_stringtrim(const QString& string, const QString& enclosure, int strip_max) {
     return QString::fromStdString(csv_stringtrim(gb::string(string.toStdString()), gb::string(enclosure.toStdString()), strip_max));
 }

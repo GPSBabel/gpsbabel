@@ -237,12 +237,12 @@ public:
     }
     printposn(wpt->latitude, true);
     printposn(wpt->longitude, false);
-    if (!wpt->description.isEmpty()) {
+    if (!wpt->description.empty()) {
       printf("%s/%s",
              global_opts.synthesize_shortnames ?
              qPrintable(mkshort_handle.mkshort(wpt->description)) :
              qPrintable(wpt->shortname),
-             qPrintable(wpt->description));
+             wpt->description.c_str());
     }
 
     if (wpt->altitude != unknown_alt) {

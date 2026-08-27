@@ -613,7 +613,7 @@ WaypointList::waypt_add(Waypoint* wpt)
   // This is kind of goofy, but it emulates the C string implementation.
   if (wpt->shortname.isNull()) {
     if (!wpt->description.isNull()) {
-      wpt->shortname = wpt->description;
+      wpt->shortname = QString::fromStdString(wpt->description);
     } else if (!wpt->notes.isNull()) {
       wpt->shortname = QString::fromStdString(wpt->notes);
     } else {
@@ -623,7 +623,7 @@ WaypointList::waypt_add(Waypoint* wpt)
 
   if (wpt->description.isEmpty()) {
     if (!wpt->notes.isNull()) {
-      wpt->description = QString::fromStdString(wpt->notes);
+      wpt->description = wpt->notes;
     } else {
       if (!wpt->shortname.isNull()) {
         wpt->description = wpt->shortname;

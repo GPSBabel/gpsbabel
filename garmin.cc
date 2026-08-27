@@ -795,8 +795,8 @@ GarminFormat::waypoint_prepare()
     char obuf[256];
 
     QString src;
-    if (!wpt->description.isEmpty()) {
-      src = wpt->description;
+    if (!wpt->description.empty()) {
+      src = QString::fromStdString(wpt->description);
     }
     if (!wpt->notes.empty()) {
       src = QString::fromStdString(wpt->notes);

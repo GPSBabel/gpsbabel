@@ -174,11 +174,11 @@ TpgFormat::tpg_waypt_pr(const Waypoint* wpt)
    */
 
   if ((wpt->shortname.isEmpty()) || (global_opts.synthesize_shortnames)) {
-    if (!wpt->description.isEmpty()) {
+    if (!wpt->description.empty()) {
       if (global_opts.synthesize_shortnames) {
         shortname = mkshort_handle->mkshort_from_wpt(wpt);
       } else {
-        shortname = wpt->description;
+        shortname = QString::fromStdString(wpt->description);
       }
     } else {
       /* no description available */
@@ -187,14 +187,14 @@ TpgFormat::tpg_waypt_pr(const Waypoint* wpt)
   } else {
     shortname = wpt->shortname;
   }
-  if (wpt->description.isEmpty()) {
+  if (wpt->description.empty()) {
     if (!shortname.isEmpty()) {
       description = shortname;
     } else {
       description = "";
     }
   } else {
-    description = wpt->description;
+    description = QString::fromStdString(wpt->description);
   }
 
   /* convert lat/long to NAD27/CONUS datum */

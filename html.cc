@@ -110,12 +110,12 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
               .arg((int)((altunits == 'f') ? METERS_TO_FEET(wpt->altitude) : wpt->altitude));
   }
   *file_out << "<br>\n";
-  if (wpt->description != wpt->shortname) {
+  if (wpt->description != wpt->shortname.toStdString()) {
     if (wpt->HasUrlLink()) {
       *file_out << "<a href=\"" << wpt->GetUrlLink().url_.c_str() << "\">"
-                << wpt->description.toHtmlEscaped() << "</a>";
+                << wpt->description.toHtmlEscaped().c_str() << "</a>";
     } else {
-      *file_out << wpt->description.toHtmlEscaped();
+      *file_out << wpt->description.toHtmlEscaped().c_str();
     }
     if (!wpt->gc_data->placer.isEmpty()) {
       *file_out << " by " << wpt->gc_data->placer;
@@ -226,7 +226,7 @@ void
 HtmlFormat::html_index(const Waypoint* wpt) const
 {
   *file_out << "    <a href=\"#" << create_id(waypoint_number) << "\">"
-            << wpt->shortname.toHtmlEscaped() << " - " << wpt->description.toHtmlEscaped()
+            << wpt->shortname.toHtmlEscaped() << " - " << wpt->description.toHtmlEscaped().c_str()
             << "</a><br>\n";
 }
 

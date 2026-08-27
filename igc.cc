@@ -700,16 +700,16 @@ void IgcFormat::wr_header()
     }
   } else {
     // IGC header info not found so synthesise it.
-    QString pilot;
+    gb::string pilot;
     // If a waypoint is supplied with a short name of "PILOT", use
     // its description as the pilot's name in the header.
     const Waypoint* wpt = find_waypt_by_name("PILOT");
-    if ((nullptr != wpt) && !wpt->description.isEmpty()) {
+    if ((nullptr != wpt) && !wpt->description.empty()) {
       pilot = wpt->description;
     } else {
       pilot = "Unknown";
     }
-    gbfprintf(file_out, "HFPLTPILOT:%s\r\n", CSTRc(pilot));
+    gbfprintf(file_out, "HFPLTPILOT:%s\r\n", pilot.c_str());
   }
 }
 
@@ -720,7 +720,7 @@ void IgcFormat::wr_header()
 void IgcFormat::wr_task_wpt_name(const Waypoint* wpt, const char* alt_name)
 {
   gbfprintf(file_out, "C%s%s\r\n", latlon2str(wpt).constData(),
-            !wpt->description.isEmpty() ? CSTR(wpt->description) : !wpt->shortname.isEmpty() ? CSTR(wpt->shortname) : alt_name);
+            !wpt->description.empty() ? wpt->description.c_str() : !wpt->shortname.isEmpty() ? CSTR(wpt->shortname) : alt_name);
 }
 
 void IgcFormat::wr_task_hdr(const route_head* rte, unsigned int task_num)

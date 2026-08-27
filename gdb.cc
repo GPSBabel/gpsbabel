@@ -1203,14 +1203,14 @@ GdbFormat::write_waypoint(
   if (gdb_ver <= kGDBVer2) {
     FWRITE(zbuf, 3);
     FWRITE(zbuf, 4);
-    QString ld;
+    gb::string ld;
     if (wpt->HasUrlLink()) {
       const UrlLink& l = wpt->GetUrlLink();
-      ld = QString::fromStdString(l.url_);
+      ld = l.url_;
     }
-    QString descr = (wpt_class < gt_waypt_class_map_point) ?
+    gb::string descr = (wpt_class < gt_waypt_class_map_point) ?
                     ld : wpt->description;
-    if ((descr != nullptr) && (wpt_class >= gt_waypt_class_map_point) && \
+    if (!descr.empty() && (wpt_class >= gt_waypt_class_map_point) && \
         descr == CSTRc(wpt->shortname)) {
       descr.clear();
     }
@@ -1231,8 +1231,8 @@ GdbFormat::write_waypoint(
     /* GBD doesn't have a native description field */
     /* here we misuse the instruction field */
 #if 1
-    QString d = wpt->description;
-    if (wpt->description == wpt->shortname) {
+    gb::string d = wpt->description;
+    if (wpt->description == wpt->shortname.toStdString()) {
       d.clear();
     }
     if (str == wpt->notes) {
@@ -1560,7 +1560,7 @@ GdbFormat::write_waypoint_cb(const Waypoint* refpt)
     if (global_opts.synthesize_shortnames || name.isEmpty()) {
       name = QString::fromStdString(wpt->notes);
       if (name.isEmpty()) {
-        name = wpt->description;
+        name = QString::fromStdString(wpt->description);
       }
       if (name.isEmpty()) {
         name = wpt->shortname;

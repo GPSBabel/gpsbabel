@@ -304,7 +304,7 @@ OziFormat::ozi_route_disp(const Waypoint* waypointp)
           << qSetRealNumberPrecision(6) << waypointp->latitude << ','
           << waypointp->longitude << ','
           << ozi_time.c_str() << ",0,1,3,0,65535,"
-          << waypointp->description << ",0,0\r\n";
+          << waypointp->description.c_str() << ",0,0\r\n";
 
 }
 
@@ -798,11 +798,11 @@ OziFormat::ozi_waypt_pr(const Waypoint* wpt, int index)
     alt = wpt->altitude * alt_scale;
   }
   if (wpt->shortname.isEmpty() || global_opts.synthesize_shortnames) {
-    if (!wpt->description.isEmpty()) {
+    if (!wpt->description.empty()) {
       if (global_opts.synthesize_shortnames) {
         shortname = mkshort_handle->mkshort_from_wpt(wpt).toStdString();
       } else {
-        shortname = csv_stringclean(wpt->description.toStdString(), BADCHARS);
+        shortname = csv_stringclean(wpt->description, BADCHARS);
       }
     } else {
       /* no description available */
@@ -811,14 +811,14 @@ OziFormat::ozi_waypt_pr(const Waypoint* wpt, int index)
   } else {
     shortname = csv_stringclean(wpt->shortname.toStdString(), BADCHARS);
   }
-  if (wpt->description.isEmpty()) {
+  if (wpt->description.empty()) {
     if (!shortname.empty()) {
       description = csv_stringclean(shortname, BADCHARS);
     } else {
       description = "";
     }
   } else {
-    description = csv_stringclean(wpt->description.toStdString(), BADCHARS);
+    description = csv_stringclean(wpt->description, BADCHARS);
   }
 
   if (wpt->icon_descr.toInt()) {
