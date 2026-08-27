@@ -763,7 +763,7 @@ GarminTxtFormat::write()
     waypt_disp_all(enum_waypt_cb_lambda);
     route_disp_all(nullptr, nullptr, enum_waypt_cb_lambda);
     auto sort_waypt_lambda = [](const Waypoint* wa, const Waypoint* wb)->bool {
-      return wa->shortname.toLower() == wb->shortname.toLower();
+      return wa->shortname.toLower() < wb->shortname.toLower();
     };
     std::sort(wpt_a, wpt_a + waypoints, sort_waypt_lambda);
 
