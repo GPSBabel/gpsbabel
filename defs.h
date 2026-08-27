@@ -217,7 +217,7 @@ public:
   QString url_link_type_;
 };
 
-class UrlList : public QList<UrlLink>
+class UrlList : public std::vector<UrlLink>
 {
 public:
   void AddUrlLink(const UrlLink& l)
@@ -227,12 +227,12 @@ public:
 
   bool HasUrlLink() const
   {
-    return !isEmpty();
+    return !empty();
   }
 
   const UrlLink& GetUrlLink() const
   {
-    return first();
+    return front();
   }
 };
 
@@ -469,7 +469,7 @@ public:
 using waypt_cb = void (*)(const Waypoint*);
 
 // TODO: Consider using composition instead of private inheritance.
-class WaypointList : private QList<Waypoint*>
+class WaypointList : private std::vector<Waypoint*>
 {
 public:
   void waypt_add(Waypoint* wpt); // a.k.a. append(), push_back()
@@ -494,25 +494,28 @@ public:
 
   // Expose limited methods for portability.
   // public types
-  using QList<Waypoint*>::const_iterator;
-  using QList<Waypoint*>::const_reverse_iterator;
-  using QList<Waypoint*>::iterator;
-  using QList<Waypoint*>::reverse_iterator;
+  using std::vector<Waypoint*>::const_iterator;
+  using std::vector<Waypoint*>::const_reverse_iterator;
+  using std::vector<Waypoint*>::iterator;
+  using std::vector<Waypoint*>::reverse_iterator;
   // public functions
-  using QList<Waypoint*>::back; // a.k.a. last()
-  using QList<Waypoint*>::begin;
-  using QList<Waypoint*>::cbegin;
-  using QList<Waypoint*>::cend;
-  using QList<Waypoint*>::count; // a.k.a. size()
-  using QList<Waypoint*>::crbegin;
-  using QList<Waypoint*>::crend;
-  using QList<Waypoint*>::detach; // silence Qt6 foreach warnings
-  using QList<Waypoint*>::empty; // a.k.a. isEmpty()
-  using QList<Waypoint*>::end;
-  using QList<Waypoint*>::front; // a.k.a. first()
-  using QList<Waypoint*>::rbegin;
-  using QList<Waypoint*>::rend;
-  using QList<Waypoint*>::size_type;
+  using std::vector<Waypoint*>::at;
+  using std::vector<Waypoint*>::operator[];
+  using std::vector<Waypoint*>::back;
+  using std::vector<Waypoint*>::begin;
+  using std::vector<Waypoint*>::cbegin;
+  using std::vector<Waypoint*>::cend;
+  using std::vector<Waypoint*>::size;
+  [[nodiscard]] size_type count() const noexcept { return size(); }
+  using std::vector<Waypoint*>::crbegin;
+  using std::vector<Waypoint*>::crend;
+  using std::vector<Waypoint*>::empty;
+  [[nodiscard]] bool isEmpty() const noexcept { return empty(); }
+  using std::vector<Waypoint*>::end;
+  using std::vector<Waypoint*>::front;
+  using std::vector<Waypoint*>::rbegin;
+  using std::vector<Waypoint*>::rend;
+  using std::vector<Waypoint*>::size_type;
 };
 
 void waypt_init();
@@ -562,7 +565,7 @@ void
 WaypointList::waypt_disp_session(const session_t* se, T cb)
 {
   int i = 0;
-  foreach (Waypoint* waypointp, *this) {
+  for (Waypoint* waypointp : *this) {
     if ((se == nullptr) || (waypointp->session == se)) {
       if (global_opts.verbose_status) {
         i++;
@@ -646,7 +649,7 @@ using route_hdr = void (*)(const route_head*);
 using route_trl = void (*)(const route_head*);
 
 // TODO: Consider using composition instead of private inheritance.
-class RouteList : private QList<route_head*>
+class RouteList : private std::vector<route_head*>
 {
 public:
   int waypt_count() const;
@@ -682,24 +685,28 @@ public:
   // and we maintain a total count the elements in these contained containers, i.e.
   // the total number of waypoints in all the routes in the RouteList.
   // public types
-  using QList<route_head*>::const_iterator;
-  using QList<route_head*>::const_reverse_iterator;
-  using QList<route_head*>::iterator;
-  using QList<route_head*>::reverse_iterator;
+  using std::vector<route_head*>::const_iterator;
+  using std::vector<route_head*>::const_reverse_iterator;
+  using std::vector<route_head*>::iterator;
+  using std::vector<route_head*>::reverse_iterator;
   // public functions
-  using QList<route_head*>::back; // a.k.a. last()
-  using QList<route_head*>::begin;
-  using QList<route_head*>::cbegin;
-  using QList<route_head*>::cend;
-  using QList<route_head*>::count; // a.k.a. size()
-  using QList<route_head*>::crbegin;
-  using QList<route_head*>::crend;
-  using QList<route_head*>::detach; // silence Qt6 foreach warnings
-  using QList<route_head*>::empty; // a.k.a. isEmpty()
-  using QList<route_head*>::end;
-  using QList<route_head*>::front; // a.k.a. first()
-  using QList<route_head*>::rbegin;
-  using QList<route_head*>::rend;
+  using std::vector<route_head*>::at;
+  using std::vector<route_head*>::operator[];
+  using std::vector<route_head*>::back;
+  using std::vector<route_head*>::begin;
+  using std::vector<route_head*>::cbegin;
+  using std::vector<route_head*>::cend;
+  using std::vector<route_head*>::size;
+  [[nodiscard]] size_type count() const noexcept { return size(); }
+  using std::vector<route_head*>::crbegin;
+  using std::vector<route_head*>::crend;
+  using std::vector<route_head*>::empty;
+  [[nodiscard]] bool isEmpty() const noexcept { return empty(); }
+  using std::vector<route_head*>::end;
+  using std::vector<route_head*>::front;
+  using std::vector<route_head*>::rbegin;
+  using std::vector<route_head*>::rend;
+  using std::vector<route_head*>::size_type;
 
 private:
   int waypt_ct{0};
@@ -762,7 +769,7 @@ void
 route_disp(const route_head* rh, T cb)
 {
 // cb != nullptr, caught with an overload of route_disp
-  foreach (const Waypoint* waypointp, rh->waypoint_list) {
+  for (const Waypoint* waypointp : rh->waypoint_list) {
     cb(waypointp);
   }
 }
@@ -771,7 +778,7 @@ template <typename T1, typename T2, typename T3>
 void
 RouteList::disp_all(T1 rh, T2 rt, T3 wc)
 {
-  foreach (const route_head* rhp, *this) {
+  for (const route_head* rhp : *this) {
 // rh != nullptr, caught with an overload of common_disp_all
     rh(rhp);
     route_disp(rhp, wc);
@@ -784,7 +791,7 @@ template <typename T2, typename T3>
 void
 RouteList::disp_all(std::nullptr_t /* rh */, T2 rt, T3 wc)
 {
-  foreach (const route_head* rhp, *this) {
+  for (const route_head* rhp : *this) {
 // rh == nullptr
     route_disp(rhp, wc);
 // rt != nullptr, caught with an overload of common_disp_all
@@ -796,7 +803,7 @@ template <typename T1, typename T3>
 void
 RouteList::disp_all(T1 rh, std::nullptr_t /* rt */, T3 wc)
 {
-  foreach (const route_head* rhp, *this) {
+  for (const route_head* rhp : *this) {
 // rh != nullptr, caught with an overload of common_disp_all
     rh(rhp);
     route_disp(rhp, wc);
@@ -808,7 +815,7 @@ template <typename T3>
 void
 RouteList::disp_all(std::nullptr_t /* rh */, std::nullptr_t /* rt */, T3 wc)
 {
-  foreach (const route_head* rhp, *this) {
+  for (const route_head* rhp : *this) {
 // rh == nullptr
     route_disp(rhp, wc);
 // rt == nullptr

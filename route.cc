@@ -17,13 +17,15 @@
 
  */
 
+#include <algorithm>            // for find, as_const, swap
 #include <cassert>              // for assert
 #include <cstddef>              // for nullptr_t
+#include <iterator>             // for next
 #include <optional>             // for optional, operator>, operator<
 #include <utility>              // for as_const
+#include <vector>               // for vector
 
 #include <QDateTime>            // for operator>, QDateTime, operator<
-#include <QList>                // for QList<>::const_iterator
 #include <QString>              // for QString
 #include <QStringLiteral>       // for qMakeStringPrivate, QStringLiteral
 #include <QStringView>          // for QStringView
@@ -410,25 +412,25 @@ int RouteList::waypt_count() const
 void
 RouteList::add_head(route_head* rte)
 {
-  this->append(rte);
+  this->push_back(rte);
 }
 
 void
 RouteList::del_head(route_head* rte)
 {
   waypt_ct -= rte->rte_waypt_ct();
-  const int idx = this->indexOf(rte);
-  assert(idx >= 0);
-  removeAt(idx);
+  auto it = std::find(begin(), end(), rte);
+  assert(it != end());
+  erase(it);
   delete rte;
 }
 
 void
 RouteList::insert_head(route_head* rte, route_head* predecessor)
 {
-  const int idx = this->indexOf(predecessor);
-  assert(idx >= 0);
-  this->insert(idx + 1, rte);
+  auto it = std::find(begin(), end(), predecessor);
+  assert(it != end());
+  this->insert(std::next(it), rte);
 }
 
 // Synthesizing names based on the total number of waypoints in the RouteList makes
@@ -452,7 +454,7 @@ RouteList::del_wpt(route_head* rte, Waypoint* wpt)
 void
 RouteList::del_marked_wpts(route_head* rte)
 {
-  // For lineary complexity build a new list from the points we keep.
+  // For linear complexity build a new list from the points we keep.
   WaypointList oldlist;
   swap_wpts(rte, oldlist);
 
@@ -493,9 +495,10 @@ RouteList::common_disp_session(const session_t* se, route_hdr rh, route_trl rt, 
 void
 RouteList::flush()
 {
-  while (!isEmpty()) {
-    delete takeFirst();
+  for (auto* rte : *this) {
+    delete rte;
   }
+  clear();
   waypt_ct = 0;
 }
 
@@ -540,9 +543,8 @@ RouteList::restore(RouteList* src)
 
 void RouteList::swap(RouteList& other)
 {
-  const RouteList tmp_list = *this;
-  *this = other;
-  other = tmp_list;
+  std::vector<route_head*>::swap(other);
+  std::swap(this->waypt_ct, other.waypt_ct);
 }
 
 void RouteList::swap_wpts(route_head* rte, WaypointList& other)

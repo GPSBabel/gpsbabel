@@ -28,15 +28,15 @@ static constexpr bool TRACKF_DBG = false;
 #include <cstdlib>                         // for abs
 #include <ctime>                           // for gmtime, strftime, time_t, tm
 #include <iterator>                        // for next
+#include <regex>
 #include <utility>                         // for as_const
+#include <vector>                          // for vector
 
 #include <QByteArray>                      // for QByteArray
 #include <QChar>                           // for QChar
 #include <QDate>                           // for QDate
 #include <QDateTime>                       // for QDateTime
 #include <QDebug>
-#include <QList>                           // for QList<>::iterator, QList, QList<>::const_iterator
-#include <regex>
 #include <QString>                         // for QString
 #ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
 #include <QTimeZone>                       // for QTimeZone
@@ -226,7 +226,7 @@ void TrackFilter::trackfilter_fill_track_list_cb(const route_head* track) 	/* ca
     prev = wpt;
   }
 
-  track_list.append(const_cast<route_head*>(track));
+  track_list.push_back(const_cast<route_head*>(track));
 }
 
 void TrackFilter::trackfilter_minpoint_list_cb(const route_head* track)
@@ -311,16 +311,16 @@ void TrackFilter::trackfilter_title()
 }
 
 /*******************************************************************************
-* option "pack" (default)
+* option "pack"
 *******************************************************************************/
 
 void TrackFilter::trackfilter_pack()
 {
-  if (!track_list.isEmpty()) {
+  if (!track_list.empty()) {
     int i;
     int j;
 
-    for (i = 1, j = 0; i < track_list.size(); i++, j++) {
+    for (i = 1, j = 0; static_cast<size_t>(i) < track_list.size(); i++, j++) {
       auto prev_last_time = trackfilter_get_last_time(track_list.at(j));
       auto curr_first_time = trackfilter_get_first_time(track_list.at(i));
       if (prev_last_time >= curr_first_time) {
@@ -332,7 +332,7 @@ void TrackFilter::trackfilter_pack()
 
     /* we fill up the first track by all other track points */
 
-    route_head* master = track_list.first();
+    route_head* master = track_list.front();
 
     if (!master->waypoint_list.empty()) {
       std::for_each(std::next(master->waypoint_list.cbegin()), master->waypoint_list.cend(),
@@ -340,7 +340,8 @@ void TrackFilter::trackfilter_pack()
     }
 
     while (track_list.size() > 1) {
-      route_head* curr = track_list.takeAt(1);
+      route_head* curr = track_list[1];
+      track_list.erase(track_list.begin() + 1);
 
       // Steal all the waypoints
       WaypointList curr_wpts;
@@ -361,15 +362,15 @@ void TrackFilter::trackfilter_pack()
 
 void TrackFilter::trackfilter_merge()
 {
-  if (!track_list.isEmpty()) {
-    route_head* master = track_list.first();
+  if (!track_list.empty()) {
+    route_head* master = track_list.front();
 
     int original_waypt_count = track_waypt_count();
 
-    QList<Waypoint*> buff;
+    std::vector<Waypoint*> buff;
 
-    auto it = track_list.cbegin();
-    while (it != track_list.cend()) { /* put all points into temp buffer */
+    auto it = track_list.begin();
+    while (it != track_list.end()) { /* put all points into temp buffer */
       route_head* track = *it;
       // steal all the wpts
       WaypointList wpts;
@@ -381,14 +382,14 @@ void TrackFilter::trackfilter_merge()
           // as it isn't clear how track segments in the original tracks
           // should relate to the merged track.
           wpt->wpt_flags.new_trkseg = 0;
-          buff.append(wpt);
+          buff.push_back(wpt);
         } else {
           delete wpt;
         }
       }
-      if (it != track_list.cbegin()) {
+      if (it != track_list.begin()) {
         track_del_head(track);
-        it = static_cast<RouteList::const_iterator>(track_list.erase(it));
+        it = track_list.erase(it);
       } else {
         ++it;
       }
@@ -398,24 +399,30 @@ void TrackFilter::trackfilter_merge()
 
     const Waypoint* prev = nullptr;
 
-    for (auto* wpt : buff) {
-      if ((prev == nullptr) || (prev->GetCreationTime() != wpt->GetCreationTime())) {
-        track_add_wpt(master, wpt);
-        prev = wpt;
-      } else {
+    for (Waypoint* wpt : buff) {
+      if (prev && (prev->GetCreationTime() == wpt->GetCreationTime())) {
+        /* Drop identical timestamp */
         delete wpt;
+        continue;
+      }
+      prev = wpt;
+      track_add_wpt(master, wpt);
+    }
+
+    /* throw away all remaining track headers */
+
+    if (track_list.size() > 1) {
+      auto it2 = std::next(track_list.begin());
+      while (it2 != track_list.end()) {
+        route_head* track = *it2;
+        track_del_head(track);
+        it2 = track_list.erase(it2);
       }
     }
 
-    if (master->rte_waypt_empty()) {
+    if (original_waypt_count && (track_waypt_count() == 0)) {
       track_del_head(master);
       track_list.clear();
-    }
-
-    if (global_opts.verbose_status > 0) {
-      gbInfo("merge: %d track point(s) merged, %d dropped.\n", track_waypt_count(), original_waypt_count - track_waypt_count());
-    }
-    if ((original_waypt_count > 0) && (track_waypt_count() == 0)) {
       gbWarning("merge: All %d track points have been dropped!\n", original_waypt_count);
     }
   }
@@ -429,8 +436,8 @@ void TrackFilter::trackfilter_split()
 {
   if (track_list.size() > 1) {
     gbFatal("split: Cannot split more than one track, please pack (or merge) before!\n");
-  } else if (!track_list.isEmpty()) {
-    route_head* master = track_list.first();
+  } else if (!track_list.empty()) {
+    route_head* master = track_list.front();
     if (master->rte_waypt_ct() <= 1) {
       return;
     }
@@ -564,7 +571,7 @@ void TrackFilter::trackfilter_split()
         curr = new route_head;
         trackfilter_split_init_rte_name(curr, wpt->GetCreationTime());
         track_add_head(curr);
-        track_list.append(curr);
+        track_list.push_back(curr);
       }
       wpt->wpt_flags.new_trkseg = 0;
       track_add_wpt(curr, wpt);
@@ -691,10 +698,6 @@ QDateTime TrackFilter::trackfilter_range_check(const QString& timestr)
     if (!result.isValid()) {
       gbFatal("range-check: Invalid timestamp \"%s\"!\n", gbLogCStr(timestr));
     }
-
-    if constexpr(TRACKF_DBG) {
-      qDebug() << "range-check: " << result;
-    }
   } else {
     gbFatal("range-check: Invalid value for option \"%s\"!\n", gbLogCStr(timestr));
   }
@@ -717,8 +720,8 @@ void TrackFilter::trackfilter_range()
 
   int original_waypt_count = track_waypt_count();
 
-  auto it = track_list.cbegin();
-  while (it != track_list.cend()) {
+  auto it = track_list.begin();
+  while (it != track_list.end()) {
     route_head* track = *it;
 
     for (Waypoint* wpt : track->waypoint_list) {
@@ -742,7 +745,7 @@ void TrackFilter::trackfilter_range()
 
     if (track->rte_waypt_empty()) {
       track_del_head(track);
-      it = static_cast<RouteList::const_iterator>(track_list.erase(it));
+      it = track_list.erase(it);
     } else {
       ++it;
     }
@@ -759,10 +762,10 @@ void TrackFilter::trackfilter_range()
 
 void TrackFilter::trackfilter_seg2trk()
 {
-  if (!track_list.isEmpty()) {
-    QList<route_head*> new_track_list;
+  if (!track_list.empty()) {
+    std::vector<route_head*> new_track_list;
     for (auto* src : std::as_const(track_list)) {
-      new_track_list.append(src);
+      new_track_list.push_back(src);
       route_head* dest = src;
       route_head* insert_point = src;
       int trk_seg_num = 1;
@@ -787,14 +790,14 @@ void TrackFilter::trackfilter_seg2trk()
            * created track */
           track_insert_head(dest, insert_point);
           insert_point = dest;
-          new_track_list.append(dest);
+          new_track_list.push_back(dest);
         }
 
         track_add_wpt(dest, wpt);
         first = false;
       }
     }
-    track_list = new_track_list;
+    track_list = std::move(new_track_list);
   }
 }
 
@@ -804,11 +807,12 @@ void TrackFilter::trackfilter_seg2trk()
 
 void TrackFilter::trackfilter_trk2seg()
 {
-  if (!track_list.isEmpty()) {
-    route_head* master = track_list.first();
+  if (!track_list.empty()) {
+    route_head* master = track_list.front();
 
     while (track_list.size() > 1) {
-      route_head* curr = track_list.takeAt(1);
+      route_head* curr = track_list[1];
+      track_list.erase(track_list.begin() + 1);
 
       // steal all the wpts
       WaypointList curr_wpts;
@@ -816,11 +820,11 @@ void TrackFilter::trackfilter_trk2seg()
       // and add them to the master
       bool first = true;
       for (Waypoint* wpt : curr_wpts) {
-        track_add_wpt(master, wpt);
         if (first) {
           wpt->wpt_flags.new_trkseg = 1;
-          first = false;
         }
+        track_add_wpt(master, wpt);
+        first = false;
       }
       track_del_head(curr);
     }
@@ -998,7 +1002,7 @@ void TrackFilter::process()
 {
   RteHdFunctor<TrackFilter> trackfilter_minpoint_list_cb_f(this, &TrackFilter::trackfilter_minpoint_list_cb);
 
-  if (track_list.isEmpty()) {
+  if (track_list.empty()) {
     return;  /* no track(s), no fun */
   }
 
@@ -1049,7 +1053,7 @@ void TrackFilter::process()
     deinit();       /* reinitialize */
     init();
 
-    if (track_list.isEmpty()) {
+    if (track_list.empty()) {
       return;  /* no more track(s), no more fun */
     }
   }
@@ -1073,7 +1077,7 @@ void TrackFilter::process()
     deinit();	/* reinitialize */
     init();
 
-    if (track_list.isEmpty()) {
+    if (track_list.empty()) {
       return;  /* no more track(s), no more fun */
     }
   }

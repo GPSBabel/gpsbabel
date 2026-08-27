@@ -19,16 +19,18 @@
 
  */
 
+#include <algorithm>            // for find, as_const
 #include <cassert>              // for assert
 #include <cmath>                // for fabs
 #include <cstdio>               // for fflush, fprintf, stdout
+#include <iterator>             // for next
 #include <utility>              // for as_const
+#include <vector>               // for vector
 
 #include <QChar>                // for QChar
 #include <QDateTime>            // for QDateTime
 #include <QDebug>               // for QDebug
 #include <QLatin1Char>          // for QLatin1Char
-#include <QList>                // for QList<>::const_iterator
 #include <QString>              // for QString, operator==
 #include <QStringLiteral>       // for qMakeStringPrivate, QStringLiteral
 #include <QStringView>          // for QStringView
@@ -597,7 +599,7 @@ void Waypoint::NormalizePosition()
 void
 WaypointList::waypt_add(Waypoint* wpt)
 {
-  append(wpt);
+  push_back(wpt);
 
   wpt->NormalizePosition();
 
@@ -634,7 +636,7 @@ WaypointList::waypt_add(Waypoint* wpt)
 void
 WaypointList::add_rte_waypt(int waypt_ct, Waypoint* wpt, bool synth, QStringView namepart, int number_digits)
 {
-  append(wpt);
+  push_back(wpt);
 
   wpt->NormalizePosition();
 
@@ -647,15 +649,15 @@ WaypointList::add_rte_waypt(int waypt_ct, Waypoint* wpt, bool synth, QStringView
 void
 WaypointList::waypt_del(Waypoint* wpt)
 {
-  const int idx = this->indexOf(wpt);
-  assert(idx >= 0);
-  removeAt(idx);
+  auto it = std::find(begin(), end(), wpt);
+  assert(it != end());
+  erase(it);
 }
 
 void
 WaypointList::del_marked_wpts()
 {
-  // For lineary complexity build a new list from the points we keep.
+  // For linear complexity build a new list from the points we keep.
   WaypointList oldlist;
   swap(oldlist);
 
@@ -671,14 +673,14 @@ WaypointList::del_marked_wpts()
 void
 WaypointList::del_rte_waypt(Waypoint* wpt)
 {
-  const int idx = indexOf(wpt);
-  assert(idx >= 0);
-  if (wpt->wpt_flags.new_trkseg && ((idx+1) < size())) {
-    auto* wpt_next = at(idx+1);
+  auto it = std::find(begin(), end(), wpt);
+  assert(it != end());
+  if (wpt->wpt_flags.new_trkseg && (std::next(it) != end())) {
+    auto* wpt_next = *std::next(it);
     wpt_next->wpt_flags.new_trkseg = 1;
   }
   wpt->wpt_flags.new_trkseg = 0;
-  removeAt(idx);
+  erase(it);
 }
 
 /*
@@ -710,9 +712,10 @@ WaypointList::find_waypt_by_name(const QString& name) const
 void
 WaypointList::flush()
 {
-  while (!isEmpty()) {
-    delete takeFirst();
+  for (auto* wpt : *this) {
+    delete wpt;
   }
+  clear();
 }
 
 void
@@ -741,7 +744,5 @@ WaypointList::restore(WaypointList* src)
 
 void WaypointList::swap(WaypointList& other)
 {
-  const WaypointList tmp_list = *this;
-  *this = other;
-  other = tmp_list;
+  std::vector<Waypoint*>::swap(other);
 }

@@ -22,8 +22,9 @@
 #ifndef TRACKFILTER_H_INCLUDED_
 #define TRACKFILTER_H_INCLUDED_
 
+#include <vector>
+
 #include <QDateTime>            // for QDateTime
-#include <QList>                // for QList
 #include <QString>              // for QString
 #include <QVector>              // for QVector
 #include <QtGlobal>             // for qint64
@@ -199,7 +200,7 @@ private:
     },
   };
 
-  QList<route_head*> track_list;
+  std::vector<route_head*> track_list;
   bool opt_interval = false;
   bool opt_distance = false;
   bool need_time{};		/* initialized within trackfilter_init */
