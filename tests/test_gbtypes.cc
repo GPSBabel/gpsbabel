@@ -17,7 +17,13 @@ int main() {
   assert(s2.contains('e'));
   assert(s2.contains("Ll"));
   assert(!s2.contains('z'));
-  assert(s2.replace('L', 'X') == "HeXXO");
+  assert(s2.replace('L', 'X') == "HeXlO");
+  assert(s2.toUpper().replace('L', 'X') == "HEXXO");
+
+  // Test case_ignore_equal
+  assert(gb::case_ignore_equal("Waypoint", "WAYPOINT"));
+  assert(gb::case_ignore_equal("Waypoint", "waypoint"));
+  assert(!gb::case_ignore_equal("Waypoint", "Waypoints"));
 
   // Test toInt
   bool ok;
@@ -162,6 +168,20 @@ int main() {
   assert(string_map["one"] == 1);
   assert(string_map[gb::string("two")] == 2);
   assert(string_map.find("three") == string_map.end());
+
+  // Test Julian Day conversion
+  gb::Date test_jd_date(2024, 5, 30);
+  int64_t jd = test_jd_date.toJulianDay();
+  gb::Date roundtrip_jd_date = gb::Date::fromJulianDay(jd);
+  assert(roundtrip_jd_date.isValid());
+  assert(roundtrip_jd_date.year() == 2024);
+  assert(roundtrip_jd_date.month() == 5);
+  assert(roundtrip_jd_date.day() == 30);
+
+  // Test Unix epoch (1970-01-01 -> JD 2440588)
+  gb::Date epoch_date(1970, 1, 1);
+  assert(epoch_date.toJulianDay() == 2440588);
+  assert(gb::Date::fromJulianDay(2440588) == epoch_date);
 
   std::cout << "All gbtypes tests passed!\n";
   return 0;

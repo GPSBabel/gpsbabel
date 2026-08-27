@@ -91,6 +91,12 @@ public:
   }
 };
 
+inline bool case_ignore_equal(std::string_view s1, std::string_view s2)
+{
+  return std::ranges::equal(s1, s2, [](char a, char b) {
+    return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
+  });
+}
 
 class Date {
   int year_{0};
@@ -109,6 +115,27 @@ public:
   int month() const { return month_; }
   int day() const { return day_; }
   auto operator<=>(const Date&) const = default;
+
+  int64_t toJulianDay() const {
+    if (!isValid()) return 0;
+    int a = (14 - month_) / 12;
+    int y = year_ + 4800 - a;
+    int m = month_ + 12 * a - 3;
+    return day_ + (153 * m + 2) / 5 + 365 * y + y / 4 - y / 100 + y / 400 - 32045;
+  }
+
+  static Date fromJulianDay(int64_t jd) {
+    int64_t a = jd + 32044;
+    int64_t b = (4 * a + 3) / 146097;
+    int64_t c = a - (146097 * b) / 4;
+    int64_t d = (4 * c + 3) / 1461;
+    int64_t e = c - (1461 * d) / 4;
+    int64_t m = (5 * e + 2) / 153;
+    int day = static_cast<int>(e - (153 * m + 2) / 5 + 1);
+    int month = static_cast<int>(m + 3 - 12 * (m / 10));
+    int year = static_cast<int>(100 * b + d - 4800 + m / 10);
+    return Date(year, month, day);
+  }
 
   static Date fromString(std::string_view str, const char* format) {
     struct tm stm{};
