@@ -45,17 +45,17 @@
  *  base:    conversion base
  */
 
-int parse_integer(const QString& str, const QString& id, bool* ok, QString* end, int base)
+int parse_integer(std::string_view str, std::string_view id, bool* ok, std::string* end, int base)
 {
-  auto ss = str.toStdString();
+  std::string ss(str);
   size_t pos = 0;
   int result = 0;
   try {
-    result = stoi(ss, &pos, base);
+    result = std::stoi(ss, &pos, base);
   } catch (const std::invalid_argument&) {
     if (ok == nullptr) {
       gbFatal("%s: conversion to integer failed: invalid argument \"%s\".\n",
-            gbLogCStr(id), gbLogCStr(str));
+            std::string(id).c_str(), ss.c_str());
     } else {
       *ok = false;
       return 0;
@@ -63,7 +63,7 @@ int parse_integer(const QString& str, const QString& id, bool* ok, QString* end,
   } catch (const std::out_of_range&) {
     if (ok == nullptr) {
       gbFatal("%s: conversion to integer failed: out of range \"%s\".\n",
-            gbLogCStr(id), gbLogCStr(str));
+            std::string(id).c_str(), ss.c_str());
     } else {
       *ok = false;
       return 0;
@@ -71,24 +71,31 @@ int parse_integer(const QString& str, const QString& id, bool* ok, QString* end,
   } catch (...) {
     if (ok == nullptr) {
       gbFatal("%s: conversion to integer failed: unknown exception \"%s\".\n",
-            gbLogCStr(id), gbLogCStr(str));
+            std::string(id).c_str(), ss.c_str());
     } else {
       *ok = false;
       return 0;
     }
   }
 
-  QString remainder = QString::fromStdString(ss.erase(0, pos));
-  if ((end == nullptr) && !remainder.trimmed().isEmpty()) {
+  std::string remainder = ss.substr(pos);
+  bool non_space = false;
+  for (char c : remainder) {
+    if (!isspace(static_cast<unsigned char>(c))) {
+      non_space = true;
+      break;
+    }
+  }
+  if ((end == nullptr) && non_space) {
     if (ok == nullptr) {
       gbFatal("%s: conversion to integer failed: conversion of \"%s\" failed due to unexpected trailing data \"%s\".\n",
-            gbLogCStr(id), gbLogCStr(str), gbLogCStr(remainder));
+            std::string(id).c_str(), ss.c_str(), remainder.c_str());
     } else {
       *ok = false;
       return 0;
     }
   }
-  if (end != nullptr) { // return possibly empty trailing portion of str
+  if (end != nullptr) {
     *end = remainder;
   }
 
@@ -97,6 +104,18 @@ int parse_integer(const QString& str, const QString& id, bool* ok, QString* end,
   }
 
   return result;
+}
+
+int parse_integer(const QString& str, const QString& id, bool* ok, QString* end, int base)
+{
+  std::string s_end;
+  std::string s_str = str.toStdString();
+  std::string s_id = id.toStdString();
+  int res = parse_integer(s_str, s_id, ok, end ? &s_end : nullptr, base);
+  if (end) {
+    *end = QString::fromStdString(s_end);
+  }
+  return res;
 }
 
 /*
@@ -112,17 +131,17 @@ int parse_integer(const QString& str, const QString& id, bool* ok, QString* end,
  *
  */
 
-double parse_double(const QString& str, const QString& id, bool* ok, QString* end)
+double parse_double(std::string_view str, std::string_view id, bool* ok, std::string* end)
 {
-  auto ss = str.toStdString();
+  std::string ss(str);
   size_t pos = 0;
   double result = 0.0;
   try {
-    result = stod(ss, &pos);
+    result = std::stod(ss, &pos);
   } catch (const std::invalid_argument&) {
     if (ok == nullptr) {
       gbFatal("%s: conversion to double failed: invalid argument \"%s\".\n",
-            gbLogCStr(id), gbLogCStr(str));
+            std::string(id).c_str(), ss.c_str());
     } else {
       *ok = false;
       return 0.0;
@@ -130,7 +149,7 @@ double parse_double(const QString& str, const QString& id, bool* ok, QString* en
   } catch (const std::out_of_range&) {
     if (ok == nullptr) {
       gbFatal("%s: conversion to double failed: out of range \"%s\".\n",
-            gbLogCStr(id), gbLogCStr(str));
+            std::string(id).c_str(), ss.c_str());
     } else {
       *ok = false;
       return 0.0;
@@ -138,24 +157,31 @@ double parse_double(const QString& str, const QString& id, bool* ok, QString* en
   } catch (...) {
     if (ok == nullptr) {
       gbFatal("%s: conversion to double failed: unknown exception \"%s\".\n",
-            gbLogCStr(id), gbLogCStr(str));
+            std::string(id).c_str(), ss.c_str());
     } else {
       *ok = false;
       return 0.0;
     }
   }
 
-  QString remainder = QString::fromStdString(ss.erase(0, pos));
-  if ((end == nullptr) && !remainder.trimmed().isEmpty()) {
+  std::string remainder = ss.substr(pos);
+  bool non_space = false;
+  for (char c : remainder) {
+    if (!isspace(static_cast<unsigned char>(c))) {
+      non_space = true;
+      break;
+    }
+  }
+  if ((end == nullptr) && non_space) {
     if (ok == nullptr) {
       gbFatal("%s: conversion to double failed: conversion of \"%s\" failed due to unexpected trailing data \"%s\".\n",
-            gbLogCStr(id), gbLogCStr(str), gbLogCStr(remainder));
+            std::string(id).c_str(), ss.c_str(), remainder.c_str());
     } else {
       *ok = false;
       return 0.0;
     }
   }
-  if (end != nullptr) { // return possibly empty trailing portion of str
+  if (end != nullptr) {
     *end = remainder;
   }
 
@@ -164,6 +190,18 @@ double parse_double(const QString& str, const QString& id, bool* ok, QString* en
   }
 
   return result;
+}
+
+double parse_double(const QString& str, const QString& id, bool* ok, QString* end)
+{
+  std::string s_end;
+  std::string s_str = str.toStdString();
+  std::string s_id = id.toStdString();
+  double res = parse_double(s_str, s_id, ok, end ? &s_end : nullptr);
+  if (end) {
+    *end = QString::fromStdString(s_end);
+  }
+  return res;
 }
 
 /*
