@@ -87,7 +87,8 @@ Defer these subsystems until the 10 cohort formats pass completely:
 * **Phase 1 Progress:**
   * Clean sweeps for `QFileInfo` / `QDir` -> `std::filesystem::path` (complete).
   * `QRegularExpression` -> `std::regex` (complete).
-  * `QVariant` -> `std::variant` paused on `exif.cc` & `garmin_fit.cc` to avoid blocking format decoupling.
+  * `QHash` -> `std::unordered_map` (complete across entire repository).
+  * `QVariant` -> `std::variant` (complete in exif and garmin_fit).
 * **Phase 2 (`gbtypes.h` Foundation):**
   * Implemented standard C++20 `gb::string`, `gb::Date`, `gb::Time`, `gb::DateTime` in `src/core/gbtypes.h`.
   * Unit test suite `tests/test_gbtypes.cc` integrated via CMake / CTest and passing.
