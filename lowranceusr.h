@@ -90,13 +90,12 @@
 #include <cmath>                // for round, atan, exp, log, tan
 #include <cstdint>              // for int64_t
 #include <numbers>              // for pi
+#include <string>               // for string
+#include <string_view>          // for string_view
+#include <vector>               // for vector
 
-#include <QList>                // for QList
-#include <QString>              // for QString
-#include <QTextCodec>           // for QTextCodec
-#include <QVector>              // for QVector
-#include <Qt>                   // for CaseInsensitive
-#include <QtGlobal>             // for uint
+#include <QString>              // for Format interface
+#include <QVector>              // for Format interface
 
 #include "defs.h"
 #include "format.h"
@@ -105,6 +104,7 @@
 #include "mkshort.h"            // for MakeShort
 #include "option.h"             // for OptionBool, OptionString
 #include "src/core/datetime.h"  // for DateTime
+#include "src/core/gbtypes.h"   // for gb::string
 
 
 class LowranceusrFormat : public Format
@@ -391,16 +391,16 @@ private:
   void register_waypt(const Waypoint* wpt);
   static const Waypoint* lowranceusr4_find_waypt(uint uid_unit, int uid_seq_low, int uid_seq_high);
   static const Waypoint* lowranceusr4_find_global_waypt(uint id1, uint id2, uint id3, uint id4);
-  QString lowranceusr4_readstr(gbfile* file, int bytes_per_char) const;
-  void lowranceusr4_writestr(const QString& buf, gbfile* file, int bytes_per_char) const;
+  gb::string lowranceusr4_readstr(gbfile* file, int bytes_per_char) const;
+  void lowranceusr4_writestr(std::string_view buf, gbfile* file, int bytes_per_char) const;
   static gpsbabel::DateTime lowranceusr4_get_timestamp(unsigned int jd_number, unsigned int msecs);
   static Lowranceusr4Timestamp lowranceusr4_jd_from_timestamp(const gpsbabel::DateTime& qdt);
-  static QString lowranceusr_find_desc_from_icon_number(int icon);
-  static int lowranceusr_find_icon_number_from_desc(const QString& desc);
-  static QString lowranceusr4_find_desc_from_icon_number(int icon);
-  static int lowranceusr4_find_icon_number_from_desc(const QString& desc);
+  static gb::string lowranceusr_find_desc_from_icon_number(int icon);
+  static int lowranceusr_find_icon_number_from_desc(std::string_view desc);
+  static gb::string lowranceusr4_find_desc_from_icon_number(int icon);
+  static int lowranceusr4_find_icon_number_from_desc(std::string_view desc);
   static const char* lowranceusr4_find_color_from_icon_number_plus_color_index(int icon, int index);
-  static int lowranceusr4_find_index_from_icon_desc_and_color_desc(const QString& icon, const QString& color);
+  static int lowranceusr4_find_index_from_icon_desc_and_color_desc(std::string_view icon, std::string_view color);
   static double lon_mm_to_deg(double x);
   static double lat_mm_to_deg(double x);
   static long int lon_deg_to_mm(double x);
@@ -454,7 +454,7 @@ private:
   OptionInt  opt_serialnum;
   int            opt_serialnum_i{};
 
-  QList<const Waypoint*>* waypt_table{nullptr};
+  std::vector<const Waypoint*>* waypt_table{nullptr};
 
   unsigned short waypt_out_count{};
   int            trail_count{}, lowrance_route_count{};
@@ -465,10 +465,9 @@ private:
   int            reading_version{};
   int            rstream_version{};
   int            writing_version{};
-  QTextCodec*    utf16le_codec{nullptr};
 
   template <typename T>
-  static QString lowranceusr_common_find_desc_from_icon_number(const int icon, const T icon_value_table[])
+  static gb::string lowranceusr_common_find_desc_from_icon_number(const int icon, const T icon_value_table[])
   {
     for (const T* i = icon_value_table; i->icon; ++i) {
       if (icon == i->value) {
@@ -477,13 +476,15 @@ private:
     }
 
     // Didn't find it in table, default to leave it as the number found
-    return QStringLiteral("icon-%1").arg(icon);
+    char buf[32];
+    snprintf(buf, sizeof(buf), "icon-%d", icon);
+    return buf;
   }
 
   template <typename T>
-  static int lowranceusr_common_find_icon_number_from_desc(const QString& desc, const T icon_value_table[], const int def_icon)
+  static int lowranceusr_common_find_icon_number_from_desc(std::string_view desc, const T icon_value_table[], const int def_icon)
   {
-    if (desc.isNull()) {
+    if (desc.empty()) {
       return def_icon;
     }
 
@@ -493,13 +494,20 @@ private:
      * Also return the icon number for descriptions of "icon-"
      * followed by a numeric icon number.
      */
-    int n = desc.mid(desc.startsWith("icon-") ? 5 : 0).toInt();
-    if (n)  {
-      return n;
+    std::string_view num_part = desc;
+    if (num_part.starts_with("icon-")) {
+      num_part.remove_prefix(5);
     }
+    try {
+      size_t pos = 0;
+      int n = std::stoi(std::string(num_part), &pos);
+      if (pos == num_part.size() && n != 0) {
+        return n;
+      }
+    } catch (...) {}
 
     for (const T* i = icon_value_table; i->icon; ++i) {
-      if (desc.compare(i->icon,Qt::CaseInsensitive) == 0) {
+      if (gb::case_ignore_equal(desc, i->icon)) {
         return i->value;
       }
     }

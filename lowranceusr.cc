@@ -87,31 +87,27 @@
 
 #include "lowranceusr.h"
 
+#include <algorithm>
 #include <cinttypes>            // for PRId64
-#include <cmath>                // for round, atan, exp, log, tan
-#include <cstdio>               // for SEEK_CUR
-#include <cstdint>              // for int64_t
+#include <cmath>                // for round, atan, exp, log, tan, isnan, abs
+#include <cstdio>               // for SEEK_CUR, snprintf
+#include <cstdint>              // for int64_t, uint8_t, uint16_t, uint32_t
 #include <cstdlib>              // for abs
 #include <numbers>              // for pi
+#include <string>               // for string
+#include <string_view>          // for string_view
 #include <utility>              // for as_const
+#include <vector>               // for vector
 
-#include <QByteArray>           // for QByteArray
-#include <QDate>                // for QDate
-#include <QDateTime>            // for QDateTime
-#include <QList>                // for QList
-#include <QScopedPointer>       // for QScopedPointer
-#include <QString>              // for QString, operator+, operator==, operator!=
-#include <QTextCodec>           // for QTextCodec, QTextCodec::IgnoreHeader
-#include <QTextEncoder>         // for QTextEncoder
-#include <QTime>                // for QTime
-#include <Qt>                   // for CaseInsensitive, UTC
-#include <QtGlobal>             // for qPrintable, uint, QAddConst<>::Type
+#include <QString>              // for Format interface and shims
+#include <QTimeZone>            // for QTimeZone
 
 #include "defs.h"
 #include "formspec.h"           // for FsChainFind, FsChainAdd, kFsLowranceusr4, FormatSpecificData
 #include "gbfile.h"             // for gbfgetint32, gbfputint32, gbfputint16, gbfgetc, gbfgetint16, gbfwrite, gbfputc, gbfeof, gbfgetflt, gbfclose, gbfgetdbl, gbfopen_le, gbfputdbl, gbfputs, gbfile, gbfputflt, gbfread, gbfseek
-#include "geocache.h"           // for Geocache, Geocache::status_t, Geocach...
+#include "geocache.h"           // for Geocache, Geocache::status_t
 #include "src/core/datetime.h"  // for DateTime
+#include "src/core/gbtypes.h"   // for gb::string, gb::Date, gb::Time
 #include "src/core/logging.h"   // for Warning
 
 
@@ -140,11 +136,11 @@ LowranceusrFormat::register_waypt(const Waypoint* wpt)
   }
 
   if (global_opts.debug_level >= 2) {
-    gbDebug("adding waypt %s (%s) to table at index %s\n",
-           gbLogCStr(wpt->shortname), gbLogCStr(wpt->description), QByteArray::number(waypt_table->size()).constData());
+    gbDebug("adding waypt %s (%s) to table at index %zu\n",
+           gbLogCStr(wpt->shortname), gbLogCStr(wpt->description), waypt_table->size());
   }
 
-  waypt_table->append(wpt);
+  waypt_table->push_back(wpt);
 }
 
 /* end borrowed from raymarine.c */
@@ -192,33 +188,105 @@ LowranceusrFormat::lowranceusr4_find_global_waypt(uint id1, uint id2, uint id3, 
   return nullptr;
 }
 
+static gb::string
+utf16le_bytes_to_utf8(const char* data, size_t byte_len)
+{
+  gb::string out;
+  size_t num_chars = byte_len / 2;
+  const auto* u16 = reinterpret_cast<const uint8_t*>(data);
+  for (size_t i = 0; i < num_chars; ++i) {
+    uint16_t cp = u16[2 * i] | (u16[2 * i + 1] << 8);
+    if (cp == 0) {
+      break;
+    }
+    if (cp < 0x80) {
+      out.push_back(static_cast<char>(cp));
+    } else if (cp < 0x800) {
+      out.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+      out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+    } else if (cp >= 0xD800 && cp <= 0xDBFF && i + 1 < num_chars) {
+      uint16_t cp2 = u16[2 * (i + 1)] | (u16[2 * (i + 1) + 1] << 8);
+      if (cp2 >= 0xDC00 && cp2 <= 0xDFFF) {
+        uint32_t full_cp = 0x10000 + (((cp & 0x3FF) << 10) | (cp2 & 0x3FF));
+        out.push_back(static_cast<char>(0xF0 | (full_cp >> 18)));
+        out.push_back(static_cast<char>(0x80 | ((full_cp >> 12) & 0x3F)));
+        out.push_back(static_cast<char>(0x80 | ((full_cp >> 6) & 0x3F)));
+        out.push_back(static_cast<char>(0x80 | (full_cp & 0x3F)));
+        ++i;
+      }
+    } else {
+      out.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+      out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+      out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+    }
+  }
+  return out;
+}
+
+static std::vector<uint8_t>
+utf8_to_utf16le_bytes(std::string_view s)
+{
+  std::vector<uint8_t> out;
+  size_t i = 0;
+  while (i < s.size()) {
+    auto c = static_cast<unsigned char>(s[i]);
+    uint32_t cp = 0;
+    if (c < 0x80) {
+      cp = c;
+      i += 1;
+    } else if ((c & 0xE0) == 0xC0 && i + 1 < s.size()) {
+      cp = ((c & 0x1F) << 6) | (static_cast<unsigned char>(s[i + 1]) & 0x3F);
+      i += 2;
+    } else if ((c & 0xF0) == 0xE0 && i + 2 < s.size()) {
+      cp = ((c & 0x0F) << 12) | ((static_cast<unsigned char>(s[i + 1]) & 0x3F) << 6) | (static_cast<unsigned char>(s[i + 2]) & 0x3F);
+      i += 3;
+    } else if ((c & 0xF8) == 0xF0 && i + 3 < s.size()) {
+      cp = ((c & 0x07) << 18) | ((static_cast<unsigned char>(s[i + 1]) & 0x3F) << 12) | ((static_cast<unsigned char>(s[i + 2]) & 0x3F) << 6) | (static_cast<unsigned char>(s[i + 3]) & 0x3F);
+      i += 4;
+    } else {
+      cp = c;
+      i += 1;
+    }
+    if (cp < 0x10000) {
+      out.push_back(static_cast<uint8_t>(cp & 0xFF));
+      out.push_back(static_cast<uint8_t>((cp >> 8) & 0xFF));
+    } else {
+      cp -= 0x10000;
+      uint16_t high = 0xD800 + ((cp >> 10) & 0x3FF);
+      uint16_t low = 0xDC00 + (cp & 0x3FF);
+      out.push_back(static_cast<uint8_t>(high & 0xFF));
+      out.push_back(static_cast<uint8_t>((high >> 8) & 0xFF));
+      out.push_back(static_cast<uint8_t>(low & 0xFF));
+      out.push_back(static_cast<uint8_t>((low >> 8) & 0xFF));
+    }
+  }
+  return out;
+}
+
 //  Starting with USR 4, adopted a UTF-16 character string format
-QString
+gb::string
 LowranceusrFormat::lowranceusr4_readstr(gbfile* file, int bytes_per_char) const
 {
-  QString retval;
+  gb::string retval;
 
   const int len = gbfgetint32(file); /* bytes */
-  if (len < 0) {
-    /* seems len=-1 means no string */
-    retval = QString();
-  } else if (len == 0) {
-    /* len == 0 means an empty string */
-    retval = QString("");
+  if (len <= 0) {
+    return retval;
+  }
+  std::vector<char> buf(len);
+  int bytesread = gbfread(buf.data(), 1, len, file);
+  if (bytes_per_char == 1) {
+    for (int i = 0; i < bytesread; ++i) {
+      if (buf[i] == 0x01) {
+        buf[i] = '*'; // IWay 350C puts 0x01 for the accented o in the street name of the Montreal Holiday Inn.
+      }
+    }
+    retval = gb::string(buf.data(), bytesread);
   } else {
-    QByteArray buf;
-    buf.resize(len);
-    int bytesread = gbfread(buf.data(), 1, len, file);
-    buf.truncate(bytesread);
-    if (bytes_per_char == 1) {
-      buf.replace((char)0x01, '*');  // IWay 350C puts 0x01 for the accented o in the street name of the Montreal Holiday Inn.
-      retval = QString(buf);
-    } else {
-      retval = utf16le_codec->toUnicode(buf);
-    }
-    if (len > bytesread) {
-      (void) gbfseek(file, (len - bytesread), SEEK_CUR);
-    }
+    retval = utf16le_bytes_to_utf8(buf.data(), bytesread);
+  }
+  if (len > bytesread) {
+    (void) gbfseek(file, (len - bytesread), SEEK_CUR);
   }
 
   return retval;
@@ -226,58 +294,65 @@ LowranceusrFormat::lowranceusr4_readstr(gbfile* file, int bytes_per_char) const
 
 //  Starting with USR 4, adopted a UTF-16 character string format
 void
-LowranceusrFormat::lowranceusr4_writestr(const QString& buf, gbfile* file, int bytes_per_char) const
+LowranceusrFormat::lowranceusr4_writestr(std::string_view buf, gbfile* file, int bytes_per_char) const
 {
-  QByteArray qba;
   if (bytes_per_char == 1) {
-    qba = buf.toUtf8();
-    qba.truncate(MAXUSRSTRINGSIZE);
+    std::string_view sv = buf.substr(0, MAXUSRSTRINGSIZE);
+    int len = static_cast<int>(sv.size());
+    gbfputint32(len, file_out);
+    gbfwrite(sv.data(), 1, len, file);
   } else {
-    QScopedPointer<QTextEncoder> encoder(utf16le_codec->makeEncoder(QTextCodec::IgnoreHeader));
-    qba = encoder->fromUnicode(buf);
+    std::vector<uint8_t> u16 = utf8_to_utf16le_bytes(buf);
+    int len = static_cast<int>(u16.size());
+    gbfputint32(len, file_out);
+    gbfwrite(u16.data(), 1, len, file);
   }
-  int len = qba.size();
-  gbfputint32(len, file_out);
-  gbfwrite(qba.constData(), 1, len, file);
 }
 
 gpsbabel::DateTime
 LowranceusrFormat::lowranceusr4_get_timestamp(unsigned int jd_number, unsigned int msecs)
 {
-  QDateTime qdt = QDateTime(QDate::fromJulianDay(jd_number), QTime(0, 0, 0), QtUTC).addMSecs(msecs);
-  return qdt;
+  gb::Date date = gb::Date::fromJulianDay(jd_number);
+  unsigned int secs = msecs / 1000;
+  unsigned int ms = msecs % 1000;
+  unsigned int s = secs % 60;
+  unsigned int mins = (secs / 60) % 60;
+  unsigned int h = (secs / 3600);
+  QDateTime qdt(QDate(date.year(), date.month(), date.day()), QTime(h, mins, s, ms), QTimeZone::UTC);
+  return gpsbabel::DateTime(qdt);
 }
 
 LowranceusrFormat::Lowranceusr4Timestamp
-LowranceusrFormat::lowranceusr4_jd_from_timestamp(const gpsbabel::DateTime& qdt)
+LowranceusrFormat::lowranceusr4_jd_from_timestamp(const gpsbabel::DateTime& dt)
 {
-  QDateTime jdt = qdt.toUTC();
-  unsigned int jd_number = jdt.date().toJulianDay();
+  gpsbabel::DateTime jdt = dt.toUTC();
+  gb::Date date(jdt.date().year(), jdt.date().month(), jdt.date().day());
+  unsigned int jd_number = static_cast<unsigned int>(date.toJulianDay());
   QTime jd_time = jdt.time();
   unsigned int msecs = (((((jd_time.hour() * 60) + jd_time.minute()) * 60) + jd_time.second()) * 1000) + jd_time.msec();
   return Lowranceusr4Timestamp(jd_number, msecs);
 }
 
-QString
+gb::string
 LowranceusrFormat::lowranceusr_find_desc_from_icon_number(const int icon)
 {
   return lowranceusr_common_find_desc_from_icon_number(icon, lowranceusr_icon_value_table);
 }
 
 int
-LowranceusrFormat::lowranceusr_find_icon_number_from_desc(const QString& desc)
+LowranceusrFormat::lowranceusr_find_icon_number_from_desc(std::string_view desc)
 {
   return lowranceusr_common_find_icon_number_from_desc(desc, lowranceusr_icon_value_table, DEF_ICON);
 }
 
-QString
+gb::string
 LowranceusrFormat::lowranceusr4_find_desc_from_icon_number(const int icon)
 {
   return lowranceusr_common_find_desc_from_icon_number(icon, lowranceusr4_icon_value_table);
 }
 
 int
-LowranceusrFormat::lowranceusr4_find_icon_number_from_desc(const QString& desc)
+LowranceusrFormat::lowranceusr4_find_icon_number_from_desc(std::string_view desc)
 {
   return lowranceusr_common_find_icon_number_from_desc(desc, lowranceusr4_icon_value_table, DEF_USR4_ICON);
 }
@@ -295,9 +370,9 @@ LowranceusrFormat::lowranceusr4_find_color_from_icon_number_plus_color_index(con
 }
 
 int
-LowranceusrFormat::lowranceusr4_find_index_from_icon_desc_and_color_desc(const QString& icon, const QString& color)
+LowranceusrFormat::lowranceusr4_find_index_from_icon_desc_and_color_desc(std::string_view icon, std::string_view color)
 {
-  if (icon.isNull()) {
+  if (icon.empty()) {
     return DEF_USR4_COLOR;
   }
 
@@ -305,16 +380,19 @@ LowranceusrFormat::lowranceusr4_find_index_from_icon_desc_and_color_desc(const Q
    * If we were given a numeric icon number as a description
    * (i.e. 8255), just return DEF_USR4_COLOR.
    */
-  int n = icon.toInt();
-  if (n)  {
-    return DEF_USR4_COLOR;
-  }
+  try {
+    size_t pos = 0;
+    int n = std::stoi(std::string(icon), &pos);
+    if (pos == icon.size() && n != 0) {
+      return DEF_USR4_COLOR;
+    }
+  } catch (...) {}
 
   for (const lowranceusr4_icon_mapping_t* i = lowranceusr4_icon_value_table; i->icon; i++) {
-    if (icon.compare(i->icon,Qt::CaseInsensitive) == 0) {
+    if (gb::case_ignore_equal(icon, i->icon)) {
       // Found ICON, now look for color
-      for (int index=0; index<7; index++) {
-        if (color.compare(i->color[index],Qt::CaseInsensitive) == 0) {
+      for (int index = 0; index < 7; index++) {
+        if (i->color[index] && gb::case_ignore_equal(color, i->color[index])) {
           return index;
         }
       }
@@ -328,14 +406,12 @@ void
 LowranceusrFormat::rd_init(const QString& fname)
 {
   file_in = gbfopen_le(fname, "rb");
-  utf16le_codec = QTextCodec::codecForName("UTF-16LE");
 }
 
 void
 LowranceusrFormat::rd_deinit()
 {
   gbfclose(file_in);
-  utf16le_codec = nullptr;
 }
 
 void
@@ -348,8 +424,7 @@ LowranceusrFormat::wr_init(const QString& fname)
   if ((writing_version < 2) || (writing_version > 4)) {
     gbFatal("wversion value %s is not supported !!\n", gbLogCStr(opt_wversion));
   }
-  utf16le_codec = QTextCodec::codecForName("UTF-16LE");
-  waypt_table = new QList<const Waypoint*>;
+  waypt_table = new std::vector<const Waypoint*>;
 }
 
 void
@@ -358,7 +433,6 @@ LowranceusrFormat::wr_deinit()
   gbfclose(file_out);
   delete mkshort_handle;
   mkshort_handle = nullptr;
-  utf16le_codec = nullptr;
   delete waypt_table;
   waypt_table = nullptr;
 }
@@ -426,9 +500,9 @@ LowranceusrFormat::lowranceusr_parse_waypt(Waypoint* wpt_tmp, int object_num_pre
   }
 
   /* Waypoint name; input is 1 byte per char */
-  QString name = lowranceusr4_readstr(file_in, 1);
-  if (!name.isEmpty()) {
-    wpt_tmp->shortname = name;
+  gb::string name = lowranceusr4_readstr(file_in, 1);
+  if (!name.empty()) {
+    wpt_tmp->shortname = name.c_str();
   }
 
   if (global_opts.debug_level > 1) {
@@ -456,9 +530,9 @@ LowranceusrFormat::lowranceusr_parse_waypt(Waypoint* wpt_tmp, int object_num_pre
   }
 
   /* Description; input is 1 byte per char */
-  QString description = lowranceusr4_readstr(file_in, 1);
-  if (!description.isEmpty()) {
-    wpt_tmp->description = description;
+  gb::string description = lowranceusr4_readstr(file_in, 1);
+  if (!description.empty()) {
+    wpt_tmp->description = description.c_str();
   }
 
   /* Input is the number of seconds since Jan. 1, 2000 */
@@ -486,7 +560,7 @@ LowranceusrFormat::lowranceusr_parse_waypt(Waypoint* wpt_tmp, int object_num_pre
   if (global_opts.debug_level == 99) {
     gbDebug(" %08x (%d)", icon_number, icon_number);
   }
-  wpt_tmp->icon_descr = lowranceusr_find_desc_from_icon_number(icon_number);
+  wpt_tmp->icon_descr = lowranceusr_find_desc_from_icon_number(icon_number).c_str();
 
   /* Waypoint Type (USER, TEMPORARY, POINT_OF_INTEREST) */
   short waypt_type = gbfgetint16(file_in);
@@ -544,9 +618,9 @@ LowranceusrFormat::lowranceusr4_parse_waypt(Waypoint* wpt_tmp)
   int waypoint_version = gbfgetint16(file_in);
 
   /* Waypoint name; input is 2 bytes per char, we convert to 1 */
-  QString name = lowranceusr4_readstr(file_in, 2);
-  if (!name.isEmpty()) {
-    wpt_tmp->shortname = name;
+  gb::string name = lowranceusr4_readstr(file_in, 2);
+  if (!name.empty()) {
+    wpt_tmp->shortname = name.c_str();
   }
 
   if (reading_version > 4) {
@@ -563,16 +637,16 @@ LowranceusrFormat::lowranceusr4_parse_waypt(Waypoint* wpt_tmp)
 
   /* Icon ID */
   fsdata->icon_num = gbfgetint16(file_in);
-  wpt_tmp->icon_descr = lowranceusr4_find_desc_from_icon_number(fsdata->icon_num);
+  wpt_tmp->icon_descr = lowranceusr4_find_desc_from_icon_number(fsdata->icon_num).c_str();
 
   /* Color ID */
   fsdata->color = gbfgetint16(file_in);
   fsdata->color_desc = lowranceusr4_find_color_from_icon_number_plus_color_index(fsdata->icon_num, fsdata->color);
 
   /* Waypoint descr; input is 2 bytes per char, we convert to 1 */
-  QString desc = lowranceusr4_readstr(file_in, 2);
-  if (!desc.isEmpty()) {
-    wpt_tmp->description = desc;
+  gb::string desc = lowranceusr4_readstr(file_in, 2);
+  if (!desc.empty()) {
+    wpt_tmp->description = desc.c_str();
   }
 
   /* Alarm radius; XXX: I'm not sure what the units are here,
@@ -609,24 +683,24 @@ LowranceusrFormat::lowranceusr4_parse_waypt(Waypoint* wpt_tmp)
         gbDebug("%08x %08x %08x %08x ",
                fsdata->UUID1, fsdata->UUID2, fsdata->UUID3, fsdata->UUID4);
       }
-      gbDebug(" %10u %8d %8d %8d %6s",
+      gbDebug(" %10u %8d %8d %8d %6zu",
              fsdata->uid_unit, fsdata->uid_seq_low, fsdata->uid_seq_high,
-             waypoint_version, QByteArray::number(name.length()).constData());
+             waypoint_version, name.length());
       if (name.length() > 16) {
-        gbDebug(" %13.13s...", gbLogCStr(name));
+        gbDebug(" %13.13s...", name.c_str());
       } else {
-        gbDebug(" %16.16s", gbLogCStr(name));
+        gbDebug(" %16.16s", name.c_str());
       }
       if (reading_version > 4) {
         gbDebug("  %10u ", fsdata->uid_unit2);
       }
       gbDebug(" %+15.10f %+15.10f", wpt_tmp->longitude, wpt_tmp->latitude);
       gbDebug(" %08x %4d %4d %7s", fsdata->flags, fsdata->icon_num, fsdata->color,
-             (fsdata->color_desc == nullptr ? "unk" : gbLogCStr(fsdata->color_desc)));
+             (fsdata->color_desc == nullptr ? "unk" : fsdata->color_desc));
       if (desc.length() > 16) {
-        gbDebug(" %6s %.13s...", QByteArray::number(desc.length()).constData(), gbLogCStr(desc));
+        gbDebug(" %6zu %.13s...", desc.length(), desc.c_str());
       } else {
-        gbDebug(" %6s %16s", QByteArray::number(desc.length()).constData(), gbLogCStr(desc));
+        gbDebug(" %6zu %16s", desc.length(), desc.c_str());
       }
       gbDebug(" '%s'", gbLogCStr(wpt_tmp->GetCreationTime().toString(u"yyyy/MM/dd hh:mm:ss")));
       gbDebug(" %08x %8.3f %08x %08x %08x\n",
@@ -727,16 +801,16 @@ void
 LowranceusrFormat::lowranceusr_parse_route()
 {
   /* route name */
-  QString name = lowranceusr4_readstr(file_in, 1);
-  if (!name.isEmpty()) {
-    rte_head->rte_name = name;
+  gb::string name = lowranceusr4_readstr(file_in, 1);
+  if (!name.empty()) {
+    rte_head->rte_name = name.c_str();
   }
 
   /* num Legs */
   short num_legs = gbfgetint16(file_in);
 
   if (global_opts.debug_level > 1) {
-    gbDebug("parse_route: Route '%s', Num Legs = %d", gbLogCStr(name), num_legs);
+    gbDebug("parse_route: Route '%s', Num Legs = %d", name.c_str(), num_legs);
   }
 
   /* route reversed */
@@ -797,9 +871,9 @@ LowranceusrFormat::lowranceusr4_parse_route()
   }
 
   /* Route name; input is 2 bytes per char, we convert to 1 */
-  QString buff = lowranceusr4_readstr(file_in, 2);
-  if (!buff.isEmpty()) {
-    rte_head->rte_name = buff;
+  gb::string buff = lowranceusr4_readstr(file_in, 2);
+  if (!buff.empty()) {
+    rte_head->rte_name = buff.c_str();
   }
 
   if (reading_version >= 5) {
@@ -924,11 +998,12 @@ LowranceusrFormat::lowranceusr_parse_icons()
       wpt_tmp->altitude = unknown_alt;
 
       /* shortname */
-      QString name = "Event Marker " + QString::number(i+1);
-      wpt_tmp->shortname = name;
+      char buf[64];
+      snprintf(buf, sizeof(buf), "Event Marker %d", i + 1);
+      wpt_tmp->shortname = buf;
 
       /* symbol */
-      wpt_tmp->icon_descr = lowranceusr_find_desc_from_icon_number(icon_number);
+      wpt_tmp->icon_descr = lowranceusr_find_desc_from_icon_number(icon_number).c_str();
 
       if (global_opts.debug_level > 1) {
         gbDebug("parse_icons: '%s' %d %16.16s %+15.10f %+15.10f\n",
@@ -943,9 +1018,9 @@ void
 LowranceusrFormat::lowranceusr_parse_trail(int* trail_num)
 {
   /* Trail name; input is 1 byte per char */
-  QString name = lowranceusr4_readstr(file_in, 1);
-  if (!name.isEmpty()) {
-    trk_head->rte_name = name;
+  gb::string name = lowranceusr4_readstr(file_in, 1);
+  if (!name.empty()) {
+    trk_head->rte_name = name.c_str();
   }
 
   if (global_opts.debug_level > 1) {
@@ -1041,9 +1116,9 @@ LowranceusrFormat::lowranceusr4_parse_trail(int* trail_num)
   }
 
   /* Trail name; input is 2 bytes per char, we convert to 1 */
-  QString name = lowranceusr4_readstr(file_in, 2);
-  if (!name.isEmpty()) {
-    trk_head->rte_name = name;
+  gb::string name = lowranceusr4_readstr(file_in, 2);
+  if (!name.empty()) {
+    trk_head->rte_name = name.c_str();
   }
   if (global_opts.debug_level >= 2) {
     gbDebug("parse_trails: Trail '%s'\n", gbLogCStr(trk_head->rte_name));
@@ -1056,12 +1131,12 @@ LowranceusrFormat::lowranceusr4_parse_trail(int* trail_num)
   int trail_color = gbfgetint32(file_in);
 
   /* Comment/description; input is 2 bytes per char, we convert to 1 */
-  QString desc = lowranceusr4_readstr(file_in, 2);
-  if (!desc.isEmpty()) {
-    trk_head->rte_desc = desc;
+  gb::string desc = lowranceusr4_readstr(file_in, 2);
+  if (!desc.empty()) {
+    trk_head->rte_desc = desc.c_str();
   }
   if (global_opts.debug_level == 99) {
-    gbDebug("parse_trails: Comment '%s'\n", gbLogCStr(desc));
+    gbDebug("parse_trails: Comment '%s'\n", desc.c_str());
   }
 
   /* Creation date/time, discard for now */
@@ -1069,8 +1144,8 @@ LowranceusrFormat::lowranceusr4_parse_trail(int* trail_num)
   int create_date = gbfgetint32(file_in);
   int create_time = gbfgetint32(file_in);
   if (global_opts.debug_level == 99) {
-    QDateTime qdt = lowranceusr4_get_timestamp(create_date, create_time);
-    gbDebug("parse_trails: creation date/time = %s\n", gbLogCStr(qdt.toString(u"yyyy-MM-dd hh:mm:ss AP")));
+    gpsbabel::DateTime dt = lowranceusr4_get_timestamp(create_date, create_time);
+    gbDebug("parse_trails: creation date/time = %s\n", gbLogCStr(dt.toString(u"yyyy-MM-dd hh:mm:ss AP")));
   }
 
   /* Some flag bytes */
@@ -1213,15 +1288,15 @@ LowranceusrFormat::read()
     }
 
     /* USR files also now contain a file title */
-    QString title = lowranceusr4_readstr(file_in, 1);
-    if (!title.isEmpty() && global_opts.debug_level >= 1) {
-      gbDebug("file title: '%s'\n", gbLogCStr(title));
+    gb::string title = lowranceusr4_readstr(file_in, 1);
+    if (!title.empty() && global_opts.debug_level >= 1) {
+      gbDebug("file title: '%s'\n", title.c_str());
     }
 
     /* AND a date created string */
-    QString creation_date = lowranceusr4_readstr(file_in, 1);
-    if (!creation_date.isEmpty()  && global_opts.debug_level >= 1) {
-      gbDebug("date string: '%s'\n", gbLogCStr(creation_date));
+    gb::string creation_date = lowranceusr4_readstr(file_in, 1);
+    if (!creation_date.empty()  && global_opts.debug_level >= 1) {
+      gbDebug("date string: '%s'\n", creation_date.c_str());
     }
 
     /* Creation date/time, discard for now */
@@ -1229,8 +1304,8 @@ LowranceusrFormat::read()
     int create_date = gbfgetint32(file_in);
     int create_time = gbfgetint32(file_in);
     if (global_opts.debug_level >= 1) {
-      QDateTime qdt = lowranceusr4_get_timestamp(create_date, create_time);
-      gbDebug("creation date/time : '%s'\n", gbLogCStr(qdt.toString(u"yyyy-MM-dd hh:mm:ss AP")));
+      gpsbabel::DateTime dt = lowranceusr4_get_timestamp(create_date, create_time);
+      gbDebug("creation date/time : '%s'\n", gbLogCStr(dt.toString(u"yyyy-MM-dd hh:mm:ss AP")));
     }
 
     unsigned char byte = gbfgetc(file_in); /* unused, apparently */
@@ -1243,9 +1318,9 @@ LowranceusrFormat::read()
     }
 
     /* AND a comment on the file contents */
-    QString comment = lowranceusr4_readstr(file_in, 1);
-    if (!comment.isEmpty() && global_opts.debug_level >= 1) {
-      gbDebug("content description: '%s'\n", gbLogCStr(comment));
+    gb::string comment = lowranceusr4_readstr(file_in, 1);
+    if (!comment.empty() && global_opts.debug_level >= 1) {
+      gbDebug("content description: '%s'\n", comment.c_str());
     }
   }
 
@@ -1287,17 +1362,17 @@ LowranceusrFormat::lowranceusr_waypt_disp(const Waypoint* wpt)
 // if name.isEmpty()
 //   name = planC;
 // ...
-  QString name;
+  gb::string name;
   if ((wpt->shortname.isEmpty()) || global_opts.synthesize_shortnames) {
     if (!wpt->description.isEmpty() && global_opts.synthesize_shortnames) {
-      name = mkshort_handle->mkshort_from_wpt(wpt);
+      name = mkshort_handle->mkshort_from_wpt(wpt).toStdString();
     } else if (!wpt->shortname.isEmpty()) {
-      name = wpt->shortname;
+      name = wpt->shortname.toStdString();
     } else if (!wpt->description.isEmpty()) {
-      name = wpt->description;
+      name = wpt->description.toStdString();
     }
   } else {
-    name = wpt->shortname;
+    name = wpt->shortname.toStdString();
   }
 
   if (global_opts.debug_level > 2) {
@@ -1306,29 +1381,28 @@ LowranceusrFormat::lowranceusr_waypt_disp(const Waypoint* wpt)
            gbLogCStr(wpt->shortname), wpt->latitude, wpt->longitude, wpt->altitude);
   }
 
-  QByteArray name_qba = name.toLatin1();
-  int text_len = name_qba.length();
+  int text_len = static_cast<int>(name.length());
   if (text_len > MAXUSRSTRINGSIZE) {
     text_len = MAXUSRSTRINGSIZE;
   }
   gbfputint32(text_len, file_out);
-  gbfwrite(name_qba.constData(), 1, text_len, file_out);
+  gbfwrite(name.data(), 1, text_len, file_out);
 
   if (global_opts.debug_level > 1) {
-    gbDebug("waypt_disp: Waypt name = '%s' ", gbLogCStr(name));
+    gbDebug("waypt_disp: Waypt name = '%s' ", name.c_str());
   }
 
   /**
    * Comments are now used by the iFinder (Expedition C supports them)
    */
   if (wpt->description != wpt->shortname) {
-    QString comment = wpt->description;
-    text_len = comment.length();
+    gb::string comment = wpt->description.toStdString();
+    text_len = static_cast<int>(comment.length());
     if (text_len > MAXUSRSTRINGSIZE) {
       text_len = MAXUSRSTRINGSIZE;
     }
     gbfputint32(text_len, file_out);
-    gbfwrite(CSTR(comment), 1, text_len, file_out);
+    gbfwrite(comment.data(), 1, text_len, file_out);
   } else {
     text_len = 0;
     gbfputint32(text_len, file_out);
@@ -1354,9 +1428,9 @@ LowranceusrFormat::lowranceusr_waypt_disp(const Waypoint* wpt)
   gbfputint32(waypt_time, file_out);
 
   if (!wpt->gc_data->get_icon().isEmpty() && wpt->icon_descr.compare(u"Geocache Found") == 0) {
-    SymbolId = lowranceusr_find_icon_number_from_desc(wpt->gc_data->get_icon());
+    SymbolId = lowranceusr_find_icon_number_from_desc(wpt->gc_data->get_icon().toStdString());
   } else {
-    SymbolId = lowranceusr_find_icon_number_from_desc(wpt->icon_descr);
+    SymbolId = lowranceusr_find_icon_number_from_desc(wpt->icon_descr.toStdString());
   }
   /* If the waypoint is archived or disabled, use a "disabled" icon instead. */
   if ((wpt->gc_data->is_archived == Geocache::status_t::gs_true) ||
@@ -1404,7 +1478,7 @@ LowranceusrFormat::lowranceusr4_waypt_disp(const Waypoint* wpt)
   gbfputint16(2, file_out);
 
   /* Waypt name */
-  lowranceusr4_writestr(wpt->shortname, file_out, 2);
+  lowranceusr4_writestr(wpt->shortname.toStdString(), file_out, 2);
 
   /* Long/Lat */
   gbfputint32(lon_deg_to_mm(wpt->longitude), file_out);
@@ -1418,15 +1492,15 @@ LowranceusrFormat::lowranceusr4_waypt_disp(const Waypoint* wpt)
   int ColorId;
   if (!wpt->gc_data->get_icon().isEmpty() && wpt->icon_descr.compare(u"Geocache Found") == 0) {
     if (writing_version == 4) {
-      SymbolId = lowranceusr4_find_icon_number_from_desc(wpt->icon_descr);
+      SymbolId = lowranceusr4_find_icon_number_from_desc(wpt->icon_descr.toStdString());
     } else {
-      SymbolId = lowranceusr_find_icon_number_from_desc(wpt->gc_data->get_icon());
+      SymbolId = lowranceusr_find_icon_number_from_desc(wpt->gc_data->get_icon().toStdString());
     }
     ColorId = 0; // default
   } else {
-    SymbolId = lowranceusr4_find_icon_number_from_desc(wpt->icon_descr);
+    SymbolId = lowranceusr4_find_icon_number_from_desc(wpt->icon_descr.toStdString());
     if (fs != nullptr) {
-      ColorId = lowranceusr4_find_index_from_icon_desc_and_color_desc(wpt->icon_descr, fs->color_desc);
+      ColorId = lowranceusr4_find_index_from_icon_desc_and_color_desc(wpt->icon_descr.toStdString(), fs->color_desc ? fs->color_desc : "");
     } else {
       ColorId = DEF_USR4_COLOR; // default
     }
@@ -1441,7 +1515,7 @@ LowranceusrFormat::lowranceusr4_waypt_disp(const Waypoint* wpt)
   gbfputint16(ColorId, file_out);
 
   /* Waypt description */
-  lowranceusr4_writestr(wpt->description, file_out, 2);
+  lowranceusr4_writestr(wpt->description.toStdString(), file_out, 2);
 
   /* Alarm radius */
   gbfputflt(wpt->proximity_value_or(0.0), file_out);
@@ -1495,17 +1569,17 @@ LowranceusrFormat::lowranceusr4_write_waypoints()
   route_disp_all(nullptr, nullptr, register_waypt_lambda);
 
   if (global_opts.debug_level >= 1) {
-    gbDebug("writing %s waypoints\n", QByteArray::number(waypt_table->size()).constData());
+    gbDebug("writing %zu waypoints\n", waypt_table->size());
   }
 
-  gbfputint32(waypt_table->size(), file_out);
+  gbfputint32(static_cast<int>(waypt_table->size()), file_out);
   waypt_uid = 0;
-  for (int i = 0; i < waypt_table->size(); ++i) {
+  for (size_t i = 0; i < waypt_table->size(); ++i) {
     if (global_opts.debug_level >= 2) {
-      gbDebug("writing out waypt %d (%s - %s)\n",
+      gbDebug("writing out waypt %zu (%s - %s)\n",
              i, gbLogCStr(waypt_table->at(i)->shortname), gbLogCStr(waypt_table->at(i)->description));
     }
-    lowranceusr4_waypt_disp((waypt_table->at(i)));
+    lowranceusr4_waypt_disp(waypt_table->at(i));
   }
 }
 
@@ -1523,7 +1597,7 @@ LowranceusrFormat::lowranceusr_write_icon(const Waypoint* wpt)
   int latmm = lat_deg_to_mm(wpt->latitude);
   int lonmm = lon_deg_to_mm(wpt->longitude);
   int icon = !wpt->icon_descr.isNull() ?
-             lowranceusr_find_icon_number_from_desc(wpt->icon_descr) :
+             lowranceusr_find_icon_number_from_desc(wpt->icon_descr.toStdString()) :
              X_1_ICON;
 
   gbfputint32(latmm, file_out);
@@ -1549,20 +1623,21 @@ LowranceusrFormat::lowranceusr_write_icon(const Waypoint* wpt)
 void
 LowranceusrFormat::lowranceusr_trail_hdr(const route_head* trk)
 {
-  QString name;
-  char visible=1;
+  gb::string name;
+  char visible = 1;
 
   ++trail_count;
-//TODO: This whole function needs to be replaced...
   if (!trk->rte_name.isEmpty()) {
-    name = trk->rte_name;
+    name = trk->rte_name.toStdString();
   } else if (!trk->rte_desc.isEmpty()) {
-    name = trk->rte_desc;
+    name = trk->rte_desc.toStdString();
   } else {
-    name = name + QStringLiteral("Babel %1").arg(trail_count);
+    char buf[64];
+    snprintf(buf, sizeof(buf), "Babel %d", trail_count);
+    name = buf;
   }
 
-  int text_len = name.length();
+  int text_len = static_cast<int>(name.length());
   if (text_len > MAXUSRSTRINGSIZE) {
     text_len = MAXUSRSTRINGSIZE;
   }
@@ -1570,7 +1645,7 @@ LowranceusrFormat::lowranceusr_trail_hdr(const route_head* trk)
     gbDebug("trail_hdr: trail name '%s' ", gbLogCStr(trk->rte_name));
   }
   gbfputint32(text_len, file_out);
-  gbfwrite(CSTR(name), 1, text_len, file_out);
+  gbfwrite(name.data(), 1, text_len, file_out);
 
   auto num_trail_points = (short) trk->rte_waypt_ct();
   short max_trail_size = MAX_TRAIL_POINTS;
@@ -1598,20 +1673,23 @@ LowranceusrFormat::lowranceusr_trail_hdr(const route_head* trk)
 void
 LowranceusrFormat::lowranceusr_route_hdr(const route_head* rte)
 {
-  QString name;
+  gb::string name;
 
   /* route name */
-  //TODO: This whole function needs to be replaced...
   if (!rte->rte_name.isEmpty()) {
-    name = rte->rte_name;
+    name = rte->rte_name.toStdString();
   } else if (!rte->rte_desc.isEmpty()) {
-    name = rte->rte_desc;
+    name = rte->rte_desc.toStdString();
   } else {
-    name = QString::asprintf("Babel R%d", ++lowrance_route_count);
+    char buf[64];
+    snprintf(buf, sizeof(buf), "Babel R%d", ++lowrance_route_count);
+    name = buf;
   }
-  name.truncate(MAXUSRSTRINGSIZE);
-  gbfputint32(name.size(), file_out);
-  gbfputs(name, file_out);
+  if (name.size() > MAXUSRSTRINGSIZE) {
+    name.resize(MAXUSRSTRINGSIZE);
+  }
+  gbfputint32(static_cast<int>(name.size()), file_out);
+  gbfputs(name.c_str(), file_out);
 
   /* num legs */
   auto num_legs = (short) rte->rte_waypt_ct();
@@ -1651,7 +1729,7 @@ LowranceusrFormat::lowranceusr4_route_hdr(const route_head* rte)
   gbfputint16(1, file_out);
 
   /* Route name */
-  lowranceusr4_writestr(rte->rte_name, file_out, 2);
+  lowranceusr4_writestr(rte->rte_name.toStdString(), file_out, 2);
 
   /* Num Legs */
   gbfputint32(rte->rte_waypt_ct(), file_out);
@@ -1660,7 +1738,7 @@ LowranceusrFormat::lowranceusr4_route_hdr(const route_head* rte)
 void
 LowranceusrFormat::lowranceusr4_route_leg_disp(const Waypoint* wpt)
 {
-  for (int i = 0; i < waypt_table->size(); i++) {
+  for (size_t i = 0; i < waypt_table->size(); i++) {
     const Waypoint* cmp = waypt_table->at(i);
     if (cmp->shortname == wpt->shortname) {
       const auto* fs = reinterpret_cast<lowranceusr4_fsdata*>(cmp->fs.FsChainFind(kFsLowranceusr4));
@@ -1672,7 +1750,7 @@ LowranceusrFormat::lowranceusr4_route_leg_disp(const Waypoint* wpt)
       } else {
         gbfputint32(0, file_out);  // else Write Serial Number = 0
       }
-      gbfputint32(i, file_out); // Sequence Low
+      gbfputint32(static_cast<int>(i), file_out); // Sequence Low
       gbfputint32(0, file_out); // Sequence High
       if (global_opts.debug_level > 1) {
         gbDebug("wrote route leg with waypt '%s'\n", gbLogCStr(wpt->shortname));
@@ -1718,22 +1796,26 @@ LowranceusrFormat::lowranceusr_trail_disp(const Waypoint* wpt)
 void
 LowranceusrFormat::lowranceusr_merge_trail_hdr(const route_head* trk)
 {
-  QString name;
+  gb::string name;
   if (++trail_count == 1) {
     if (!trk->rte_name.isEmpty()) {
-      name = trk->rte_name;
+      name = trk->rte_name.toStdString();
     } else if (!trk->rte_desc.isEmpty()) {
-      name = trk->rte_desc;
+      name = trk->rte_desc.toStdString();
     } else {
-      name = QString::asprintf("Babel %d", trail_count);
+      char buf[64];
+      snprintf(buf, sizeof(buf), "Babel %d", trail_count);
+      name = buf;
     }
 
-    name.truncate(MAXUSRSTRINGSIZE);
-    gbfputint32(name.size(), file_out);
-    gbfputs(name, file_out);
+    if (name.size() > MAXUSRSTRINGSIZE) {
+      name.resize(MAXUSRSTRINGSIZE);
+    }
+    gbfputint32(static_cast<int>(name.size()), file_out);
+    gbfputs(name.c_str(), file_out);
 
     if (global_opts.debug_level >= 1) {
-      gbDebug("trail_hdr: trail name = %s\n", CSTR(name));
+      gbDebug("trail_hdr: trail name = %s\n", name.c_str());
     }
   }
 
@@ -1787,7 +1869,7 @@ LowranceusrFormat::lowranceusr4_trail_hdr(const route_head* trail)
   gbfputint16(3, file_out);
 
   /* Track name */
-  lowranceusr4_writestr(trail->rte_name, file_out, 2);
+  lowranceusr4_writestr(trail->rte_name.toStdString(), file_out, 2);
 
   /* Flags: always seems to be 2 in my data */
   gbfputint32(2, file_out);
@@ -1796,7 +1878,7 @@ LowranceusrFormat::lowranceusr4_trail_hdr(const route_head* trail)
   gbfputint32(0, file_out);
 
   /* Comment */
-  lowranceusr4_writestr(trail->rte_desc, file_out, 2);
+  lowranceusr4_writestr(trail->rte_desc.toStdString(), file_out, 2);
 
   /* Creation date/time */
   gbfputint32(0, file_out);
@@ -1845,8 +1927,6 @@ LowranceusrFormat::lowranceusr4_trail_disp(const Waypoint* wpt)
 void
 LowranceusrFormat::write()
 {
-  QString buf;
-
   mkshort_handle->set_length(15);
 
   gbfputint32(writing_version, file_out);
@@ -1880,16 +1960,16 @@ LowranceusrFormat::write()
     gbfputint32(DataStreamVersion, file_out);
 
     /* file title */
-    buf = opt_title.isEmpty()?
-          QStringLiteral("GPSBabel generated USR data file") : opt_title;
+    gb::string title_val = opt_title.isEmpty() ?
+          "GPSBabel generated USR data file" : opt_title.get().toStdString();
     if (global_opts.debug_level >= 1) {
-      gbDebug("data_write: Title = '%s'\n", gbLogCStr(buf));
+      gbDebug("data_write: Title = '%s'\n", title_val.c_str());
     }
-    lowranceusr4_writestr(buf, file_out, 1);
+    lowranceusr4_writestr(title_val, file_out, 1);
 
     /* date string */
     gpsbabel::DateTime now = current_time().toUTC();
-    lowranceusr4_writestr(now.toString(u"MM/dd/yyyy"), file_out, 1);
+    lowranceusr4_writestr(now.toString(u"MM/dd/yyyy").toStdString(), file_out, 1);
 
     /* creation date/time */
     auto ts = lowranceusr4_jd_from_timestamp(now);
@@ -1904,12 +1984,12 @@ LowranceusrFormat::write()
     gbfputint32(opt_serialnum_i, file_out);
 
     /* content description */
-    buf = opt_content_descr.isEmpty()?
-          QStringLiteral("Waypoints, routes, and trails") : opt_content_descr;
+    gb::string desc_val = opt_content_descr.isEmpty() ?
+          "Waypoints, routes, and trails" : opt_content_descr.get().toStdString();
     if (global_opts.debug_level >= 1) {
-      gbDebug("data_write: Description = '%s'\n", gbLogCStr(buf));
+      gbDebug("data_write: Description = '%s'\n", desc_val.c_str());
     }
-    lowranceusr4_writestr(buf, file_out, 1);
+    lowranceusr4_writestr(desc_val, file_out, 1);
 
     lowranceusr4_write_waypoints();
   }
