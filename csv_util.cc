@@ -20,17 +20,39 @@
 
  */
 
-#include <cmath>               // for fabs
-#include <cstdlib>             // for strtod
-#include <cstring>             // for strlen, strchr, strncmp, strcmp, memmove, strcpy, strcspn, strncpy
+#include "csv_util.h"
 
-#include <QByteArray>          // for QByteArray
-#include <QChar>               // for QChar
-#include <QDebug>              // for QDebug
-#include <QList>               // for QList
-#include <QString>             // for QString, operator+
+#include <algorithm>                   // for remove_if, replace
+#include <cctype>                      // for isspace
+#include <cmath>                       // for fabs
+#include <cstdarg>                     // for va_start, va_end, va_list
+#include <cstdio>                      // for vsnprintf
+#include <cstdlib>                     // for strtod
+#include <cstring>                     // for strlen, strchr, strncmp, strcmp, memmove, strcpy, strcspn, strncpy
+#include <vector>                      // for vector
 
 #include "defs.h"
+#include "src/core/gbtypes.h"          // for gb::string
+
+static gb::string gb_string_asprintf(const char* fmt, ...) {
+  char buf[256];
+  va_list args;
+  va_start(args, fmt);
+  vsnprintf(buf, sizeof(buf), fmt, args);
+  va_end(args);
+  return gb::string(buf);
+}
+
+static gb::string replace_all(gb::string text, const gb::string& find, const gb::string& rep) {
+  if (find.empty()) return text;
+  size_t pos = 0;
+  while ((pos = text.find(find, pos)) != gb::string::npos) {
+    text.replace(pos, find.length(), rep);
+    pos += rep.length();
+  }
+  return text;
+}
+
 #include "csv_util.h"
 #include "src/core/logging.h"  // for Warning
 
@@ -41,15 +63,15 @@
 /*     usage: p = csv_stringclean(stringtoclean, "&,\"")             */
 /*            (strip out ampersands, commas, and quotes.             */
 /*********************************************************************/
-QString
-csv_stringclean(const QString& source, const QString& to_nuke)
+gb::string
+csv_stringclean(const gb::string& source, const gb::string& to_nuke)
 {
-  QString r = source;
-  if (!to_nuke.isEmpty()) {
-    auto isNukeable = [&to_nuke](const QChar &ch)->bool {
-        return to_nuke.contains(ch);
+  gb::string r = source;
+  if (!to_nuke.empty()) {
+    auto isNukeable = [&to_nuke](char ch)->bool {
+        return (to_nuke.find(ch) != gb::string::npos);
     };
-    r.removeIf(isNukeable);
+    r.erase(std::remove_if(r.begin(), r.end(), isNukeable), r.end());
   }
   return r;
 }
@@ -58,17 +80,17 @@ csv_stringclean(const QString& source, const QString& to_nuke)
 //                    enclosures (quotes)
 //                    returns a copy of the modified string
 //    usage: p = csv_stringtrim(string, "\"", 0)
-QString
-csv_stringtrim(const QString& string, const QString& enclosure, int strip_max)
+gb::string
+csv_stringtrim(const gb::string& string, const gb::string& enclosure, int strip_max)
 {
-  if (string.isEmpty()) {
+  if (string.empty()) {
     return string;
   }
 
   int elen = enclosure.size();
 
   /* trim off leading and trailing whitespace */
-  QString retval = string.trimmed();
+  gb::string retval = string.trimmed();
 
   /* if no maximum strippage, assign a reasonable value to max */
   if (strip_max == 0) {
@@ -80,10 +102,10 @@ csv_stringtrim(const QString& string, const QString& enclosure, int strip_max)
     int stripped = 0;
     while (
       (stripped < strip_max) &&
-      (retval.size() >= (elen * 2)) &&
-      (retval.startsWith(enclosure)) &&
-      (retval.endsWith(enclosure))) {
-      retval = retval.mid(elen, retval.size() - (elen * 2));
+      (retval.size() >= (size_t)(elen * 2)) &&
+      (retval.starts_with(enclosure)) &&
+      (retval.ends_with(enclosure))) {
+      retval = retval.substr(elen, retval.size() - (elen * 2));
       stripped++;
     }
   }
@@ -98,12 +120,12 @@ csv_stringtrim(const QString& string, const QString& enclosure, int strip_max)
 // make str = foo"bar into "foo""bar"
 // No, that doesn't seem obvious to me, either...
 
-QString
-csv_enquote(const QString& str, const QString& enclosure)
+gb::string
+csv_enquote(const gb::string& str, const gb::string& enclosure)
 {
-  QString retval = str;
-  if (!enclosure.isEmpty()) {
-    retval = enclosure + retval.replace(enclosure, enclosure + enclosure) + enclosure;
+  gb::string retval = str;
+  if (!enclosure.empty()) {
+    retval = enclosure + replace_all(retval, enclosure, enclosure + enclosure) + enclosure;
   }
   return retval;
 }
@@ -114,25 +136,25 @@ csv_enquote(const QString& str, const QString& enclosure)
 //                 enclosures (quotes), and de-escape
 //                 internal enclosures.
 //    usage: p = csv_dequote(string, "\"")
-QString
-csv_dequote(const QString& string, const QString& enclosure)
+gb::string
+csv_dequote(const gb::string& string, const gb::string& enclosure)
 {
-  if (string.isEmpty()) {
+  if (string.empty()) {
     return string;
   }
 
   int elen = enclosure.size();
 
   /* trim off leading and trailing whitespace */
-  QString retval = string.trimmed();
+  gb::string retval = string.trimmed();
 
   if (elen > 0) {
     /* If the string is enclosed in enclosures */
-    if (retval.startsWith(enclosure) && retval.endsWith(enclosure)) {
+    if (retval.starts_with(enclosure) && retval.ends_with(enclosure)) {
       /* strip the enclosures */
-      retval = retval.mid(elen, retval.size() - (elen * 2));
+      retval = retval.substr(elen, retval.size() - (elen * 2));
       /* replace any contained escaped enclosures */
-      retval = retval.replace(enclosure + enclosure, enclosure);
+      retval = retval = replace_all(retval, enclosure + enclosure, enclosure);
     }
   }
 
@@ -144,12 +166,12 @@ csv_dequote(const QString& string, const QString& enclosure)
 /*                   to handle quoted and delimited data within quotes.      */
 /*    usage: p = csv_lineparse(string, ",", "\"", line)                      */
 /*****************************************************************************/
-QStringList
-csv_linesplit(const QString& string, const QString& delimited_by,
-              const QString& enclosed_in, const int line_no, CsvQuoteMethod method,
+std::vector<gb::string>
+csv_linesplit(const gb::string& string, const gb::string& delimited_by,
+              const gb::string& enclosed_in, const int line_no, CsvQuoteMethod method,
               bool* delimiter_detected)
 {
-  QStringList retval;
+  std::vector<gb::string> retval;
 
   const bool hyper_whitespace_delimiter = delimited_by == "\\w";
 
@@ -160,7 +182,7 @@ csv_linesplit(const QString& string, const QString& delimited_by,
    * unreadable.   So we silently change it here on a read and let the
    * whitespace eater consume the space.
    */
-  QString delimiter = delimited_by;
+  gb::string delimiter = delimited_by;
   bool delimiter_seen = false;
   if (delimited_by == ", ") {
     delimiter = ",";
@@ -168,7 +190,7 @@ csv_linesplit(const QString& string, const QString& delimited_by,
 
   /* length of delimiters and enclosures */
   int dlen = 0;
-  if ((!delimiter.isEmpty()) && (!hyper_whitespace_delimiter)) {
+  if ((!delimiter.empty()) && (!hyper_whitespace_delimiter)) {
     dlen = delimiter.size();
   }
   int elen = enclosed_in.size();
@@ -183,8 +205,8 @@ csv_linesplit(const QString& string, const QString& delimited_by,
     /* the beginning of the string we start with (this pass) */
     const int sp = p;
 
-    while (p < string.size() && !dfound) {
-      if ((elen > 0) && string.mid(p).startsWith(enclosed_in)) {
+    while (p < (int)string.size() && !dfound) {
+      if ((elen > 0) && string.substr(p).starts_with(enclosed_in)) {
         efound = true;
         p += elen;
         enclosed = !enclosed;
@@ -192,13 +214,13 @@ csv_linesplit(const QString& string, const QString& delimited_by,
       }
 
       if (!enclosed) {
-        if ((dlen > 0) && string.mid(p).startsWith(delimiter)) {
+        if ((dlen > 0) && string.substr(p).starts_with(delimiter)) {
           dfound = true;
           delimiter_seen = true;
-        } else if (hyper_whitespace_delimiter && string.at(p).isSpace()) {
+        } else if (hyper_whitespace_delimiter && std::isspace((unsigned char)string.at(p))) {
           dfound = true;
           delimiter_seen = true;
-          while ((p < string.size()) && string.at(p).isSpace()) {
+          while ((p < (int)string.size()) && std::isspace((unsigned char)string.at(p))) {
             p++;
           }
         } else {
@@ -209,7 +231,7 @@ csv_linesplit(const QString& string, const QString& delimited_by,
       }
     }
 
-    QString value = string.mid(sp, p - sp);
+    gb::string value = string.substr(sp, p - sp);
 
     if (efound) {
       if (method == CsvQuoteMethod::rfc4180) {
@@ -234,7 +256,7 @@ csv_linesplit(const QString& string, const QString& delimited_by,
               line_no;
     }
 
-    retval.append(value);
+    retval.push_back(value);
 
   }
   if (delimiter_detected != nullptr) {
@@ -336,7 +358,7 @@ ddmmdir_to_degrees(const char* ddmmdir)
  *****************************************************************************/
 
 void
-human_to_dec(const QString& instr, double* outlat, double* outlon, int which)
+human_to_dec(const gb::string& instr, double* outlat, double* outlon, int which)
 {
   double unk[3] = {999,999,999};
   double lat[3] = {999,999,999};
@@ -349,8 +371,9 @@ human_to_dec(const QString& instr, double* outlat, double* outlon, int which)
   int numind = 0;
 
   // Allow comma as decimal separator.
-  const QByteArray inbytes = instr.toUtf8().replace(',', '.');
-  const char* cur = inbytes.constData();
+  gb::string inbytes = instr;
+  for(char& c : inbytes) if(c==',') c='.';
+  const char* cur = inbytes.c_str();
 
   while (cur && *cur) {
     switch (*cur) {
@@ -488,7 +511,7 @@ human_to_dec(const QString& instr, double* outlat, double* outlon, int which)
  * dec_to_human - convert decimal degrees to human readable
  */
 
-QString
+gb::string
 dec_to_human(const char* format, const char* dirs, double val)
 {
   int  index = 0;
@@ -507,7 +530,7 @@ dec_to_human(const char* format, const char* dirs, double val)
   char* subformat = (char*) xmalloc(strlen(format)+2);
   const char* formatptr = format;
 
-  QString buff;
+  gb::string buff;
 
   while (formatptr && *formatptr) {
     strcpy(subformat, formatptr);
@@ -517,7 +540,7 @@ dec_to_human(const char* format, const char* dirs, double val)
       *(type+1) = '\0';
       switch (*type) {
       case 'c':
-        buff += QString::asprintf(subformat, dirs[sign]);
+        buff += gb_string_asprintf(subformat, dirs[sign]);
         break;
       case 'd':
       case 'i':
@@ -528,7 +551,7 @@ dec_to_human(const char* format, const char* dirs, double val)
         if (index>2) {
           gbFatal("too many format specifiers\n");
         }
-        buff += QString::asprintf(subformat, intvals[index]);
+        buff += gb_string_asprintf(subformat, intvals[index]);
         index++;
         break;
       case 'e':
@@ -539,7 +562,7 @@ dec_to_human(const char* format, const char* dirs, double val)
         if (index>2) {
           gbFatal("too many format specifiers\n");
         }
-        buff += QString::asprintf(subformat, dblvals[index]);
+        buff += gb_string_asprintf(subformat, dblvals[index]);
         index++;
         break;
       case '%':

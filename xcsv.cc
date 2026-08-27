@@ -50,7 +50,7 @@
 #include <QtGlobal>                // for qRound, qPrintable
 
 #include "defs.h"
-#include "csv_util.h"              // for csv_stringtrim, dec_to_human, csv_stringclean, human_to_dec, ddmmdir_to_degrees, dec_to_intdeg, decdir_to_dec, intdeg_to_dec, csv_linesplit
+#include "csv_shim.h"              // for shim_csv_stringtrim, shim_dec_to_human, shim_csv_stringclean, shim_human_to_dec, ddmmdir_to_degrees, dec_to_intdeg, decdir_to_dec, intdeg_to_dec, shim_csv_linesplit
 #include "formspec.h"              // for FormatSpecificDataList
 #include "garmin_fs.h"             // for garmin_fs_t
 #include "geocache.h"              // for Geocache, Geocache::status_t, Geoc...
@@ -401,10 +401,10 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
     /* IGNORE -- Calculated Sequence # For Output*/
     break;
   case XcsvStyle::XT_SHORTNAME:
-    wpt->shortname = csv_stringtrim(value, enclosure, 0);
+    wpt->shortname = shim_csv_stringtrim(value, enclosure, 0);
     break;
   case XcsvStyle::XT_DESCRIPTION:
-    wpt->description = csv_stringtrim(value, enclosure, 0);
+    wpt->description = shim_csv_stringtrim(value, enclosure, 0);
     break;
   case XcsvStyle::XT_NOTES:
     wpt->notes = value.trimmed();
@@ -440,7 +440,7 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
     wpt->latitude = intdeg_to_dec((int) strtod(s, nullptr));
     break;
   case XcsvStyle::XT_LAT_HUMAN_READABLE:
-    human_to_dec(value, &wpt->latitude, &wpt->longitude, 1);
+    shim_human_to_dec(value, &wpt->latitude, &wpt->longitude, 1);
     break;
   case XcsvStyle::XT_LAT_DDMMDIR:
     wpt->latitude = ddmmdir_to_degrees(s);
@@ -464,7 +464,7 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
     wpt->longitude = intdeg_to_dec((int) strtod(s, nullptr));
     break;
   case XcsvStyle::XT_LON_HUMAN_READABLE:
-    human_to_dec(value, &wpt->latitude, &wpt->longitude, 2);
+    shim_human_to_dec(value, &wpt->latitude, &wpt->longitude, 2);
     break;
   case XcsvStyle::XT_LON_DDMMDIR:
     wpt->longitude = ddmmdir_to_degrees(s);
@@ -475,7 +475,7 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
   // case XcsvStyle::XT_LON_10E is handled outside the switch.
   /* LAT AND LON CONVERSIONS ********************************************/
   case XcsvStyle::XT_LATLON_HUMAN_READABLE:
-    human_to_dec(value, &wpt->latitude, &wpt->longitude, 0);
+    shim_human_to_dec(value, &wpt->latitude, &wpt->longitude, 0);
     break;
   /* DIRECTIONS **********************************************************/
   case XcsvStyle::XT_LAT_DIR:
@@ -718,13 +718,13 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
     break;
   /* Tracks and routes *********************************************/
   case XcsvStyle::XT_ROUTE_NAME:
-    parse_data->rte_name = csv_stringtrim(value, enclosure, 0);
+    parse_data->rte_name = shim_csv_stringtrim(value, enclosure, 0);
     break;
   case XcsvStyle::XT_TRACK_NEW:
     parse_data->new_track = xstrtoi(s, nullptr, 10);
     break;
   case XcsvStyle::XT_TRACK_NAME:
-    parse_data->trk_name = csv_stringtrim(value, enclosure, 0);
+    parse_data->trk_name = shim_csv_stringtrim(value, enclosure, 0);
     break;
 
   /* OTHER STUFF ***************************************************/
@@ -758,42 +758,42 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
   /* GMSD ****************************************************************/
   case XcsvStyle::XT_COUNTRY: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    garmin_fs_t::set_country(gmsd, csv_stringtrim(value, enclosure, 0));
+    garmin_fs_t::set_country(gmsd, shim_csv_stringtrim(value, enclosure, 0));
   }
   break;
   case XcsvStyle::XT_STATE: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    garmin_fs_t::set_state(gmsd, csv_stringtrim(value, enclosure, 0));
+    garmin_fs_t::set_state(gmsd, shim_csv_stringtrim(value, enclosure, 0));
   }
   break;
   case XcsvStyle::XT_CITY: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    garmin_fs_t::set_city(gmsd, csv_stringtrim(value, enclosure, 0));
+    garmin_fs_t::set_city(gmsd, shim_csv_stringtrim(value, enclosure, 0));
   }
   break;
   case XcsvStyle::XT_STREET_ADDR: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    garmin_fs_t::set_addr(gmsd, csv_stringtrim(value, enclosure, 0));
+    garmin_fs_t::set_addr(gmsd, shim_csv_stringtrim(value, enclosure, 0));
   }
   break;
   case XcsvStyle::XT_POSTAL_CODE: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    garmin_fs_t::set_postal_code(gmsd, csv_stringtrim(value, enclosure, 0));
+    garmin_fs_t::set_postal_code(gmsd, shim_csv_stringtrim(value, enclosure, 0));
   }
   break;
   case XcsvStyle::XT_PHONE_NR: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    garmin_fs_t::set_phone_nr(gmsd, csv_stringtrim(value, enclosure, 0));
+    garmin_fs_t::set_phone_nr(gmsd, shim_csv_stringtrim(value, enclosure, 0));
   }
   break;
   case XcsvStyle::XT_FACILITY: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    garmin_fs_t::set_facility(gmsd, csv_stringtrim(value, enclosure, 0));
+    garmin_fs_t::set_facility(gmsd, shim_csv_stringtrim(value, enclosure, 0));
   }
   break;
   case XcsvStyle::XT_EMAIL: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    garmin_fs_t::set_email(gmsd, csv_stringtrim(value, enclosure, 0));
+    garmin_fs_t::set_email(gmsd, shim_csv_stringtrim(value, enclosure, 0));
   }
   break;
   case XcsvStyle::XT_unused:
@@ -856,7 +856,7 @@ XcsvFormat::read()
       auto* wpt_tmp = new Waypoint;
       // initialize parse data for accumulation of line results from all fields in this line.
       xcsv_parse_data parse_data;
-      const QStringList values = csv_linesplit(buff, xcsv_style->field_delimiter,
+      const QStringList values = shim_csv_linesplit(buff, xcsv_style->field_delimiter,
                                  xcsv_style->field_encloser, linecount);
 
       if (xcsv_style->ifields.isEmpty()) {
@@ -1009,22 +1009,22 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       if (global_opts.synthesize_shortnames) {
         shortname = xcsv_file->mkshort_handle.mkshort_from_wpt(wpt);
       } else {
-        shortname = csv_stringclean(wpt->description, xcsv_style->badchars);
+        shortname = shim_csv_stringclean(wpt->description, xcsv_style->badchars);
       }
     } else {
       /* no shortname available -- let shortname default on output */
     }
   } else {
-    shortname = csv_stringclean(wpt->shortname, xcsv_style->badchars);
+    shortname = shim_csv_stringclean(wpt->shortname, xcsv_style->badchars);
   }
   if (wpt->description.isEmpty()) {
     if (!shortname.isEmpty()) {
-      description = csv_stringclean(shortname, xcsv_style->badchars);
+      description = shim_csv_stringclean(shortname, xcsv_style->badchars);
     } else {
       /* no description -- let description default on output */
     }
   } else {
-    description = csv_stringclean(wpt->description, xcsv_style->badchars);
+    description = shim_csv_stringclean(wpt->description, xcsv_style->badchars);
   }
 
   if (prefer_shortnames) {
@@ -1156,10 +1156,10 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       break;
     case XcsvStyle::XT_LAT_DDMMDIR:
       /*latitude as (degrees * 100) + decimal minutes, with N/S after it */
-      buff = dec_to_human(fmp.printfc.constData(), "SN", degrees2ddmm(lat));
+      buff = shim_dec_to_human(fmp.printfc.constData(), "SN", degrees2ddmm(lat));
       break;
     case XcsvStyle::XT_LAT_HUMAN_READABLE:
-      buff = dec_to_human(fmp.printfc.constData(), "SN", lat);
+      buff = shim_dec_to_human(fmp.printfc.constData(), "SN", lat);
       break;
     case XcsvStyle::XT_LAT_NMEA:
       buff = QString::asprintf(fmp.printfc.constData(), degrees2ddmm(lat));
@@ -1189,15 +1189,15 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       break;
     case XcsvStyle::XT_LON_DDMMDIR:
       /* longitude as (degrees * 100) + decimal minutes, with W/E after it*/
-      buff = dec_to_human(fmp.printfc.constData(), "WE", degrees2ddmm(lon));
+      buff = shim_dec_to_human(fmp.printfc.constData(), "WE", degrees2ddmm(lon));
       break;
     case XcsvStyle::XT_LON_HUMAN_READABLE:
-      buff = dec_to_human(fmp.printfc.constData(), "WE", lon);
+      buff = shim_dec_to_human(fmp.printfc.constData(), "WE", lon);
       break;
     case XcsvStyle::XT_LATLON_HUMAN_READABLE:
-      buff = dec_to_human(fmp.printfc.constData(), "SN", lat);
+      buff = shim_dec_to_human(fmp.printfc.constData(), "SN", lat);
       buff += " ";
-      buff += dec_to_human(fmp.printfc.constData(), "WE", lon);
+      buff += shim_dec_to_human(fmp.printfc.constData(), "WE", lon);
       // Tidy up leading, trailing, middle whitespace.
       buff = buff.simplified();
       break;
@@ -1590,7 +1590,7 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       gbWarning("Unknown style directive: %s\n", fmp.key.constData());
       break;
     }
-    QString obuff = csv_stringclean(buff, xcsv_style->badchars);
+    QString obuff = shim_csv_stringclean(buff, xcsv_style->badchars);
 
     if (field_is_unknown && fmp.options & XcsvStyle::options_optional) {
       continue;
@@ -1713,7 +1713,7 @@ XcsvStyle::xcsv_parse_style_line(XcsvStyle* style, QString line)
   const QStringList tokens = tokenstr.split(',');
 
   if (op == u"FIELD_DELIMITER") {
-    auto sp = csv_stringtrim(tokenstr, "\"", 1);
+    auto sp = shim_csv_stringtrim(tokenstr, "\"", 1);
     auto cp = xcsv_get_char_from_constant_table(sp);
     style->field_delimiter = cp;
 
@@ -1725,14 +1725,14 @@ XcsvStyle::xcsv_parse_style_line(XcsvStyle* style, QString line)
     }
 
   } else if (op == u"FIELD_ENCLOSER") {
-    auto sp = csv_stringtrim(tokenstr, "\"", 1);
+    auto sp = shim_csv_stringtrim(tokenstr, "\"", 1);
     auto cp = xcsv_get_char_from_constant_table(sp);
     style->field_encloser = cp;
 
     style->badchars += cp;
 
   } else if (op == u"RECORD_DELIMITER") {
-    auto sp = csv_stringtrim(tokenstr, "\"", 1);
+    auto sp = shim_csv_stringtrim(tokenstr, "\"", 1);
     auto cp = xcsv_get_char_from_constant_table(sp);
     style->record_delimiter = cp;
 
@@ -1761,7 +1761,7 @@ XcsvStyle::xcsv_parse_style_line(XcsvStyle* style, QString line)
     style->whitespace_ok = tokens[0].toInt();
 
   } else if (op == u"BADCHARS") {
-    auto sp = csv_stringtrim(tokenstr, "\"", 1);
+    auto sp = shim_csv_stringtrim(tokenstr, "\"", 1);
     auto cp = xcsv_get_char_from_constant_table(sp);
     style->badchars += cp;
 

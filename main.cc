@@ -45,7 +45,7 @@
 #endif
 
 #include "defs.h"
-#include "csv_util.h"                 // for csv_linesplit
+#include "csv_shim.h"                 // for shim_csv_linesplit
 #include "filter.h"                   // for Filter
 #include "filter_vecs.h"              // for FilterVecs
 #include "format.h"                   // for Format
@@ -92,7 +92,7 @@ load_args(const QString& filename, const QString& arg0)
 // By default Automatic Unicode detection is enabled.
   gb::File file(filename);
   file.open(gb::File::ReadOnly);
-  
+
   while (!file.atEnd()) { str = QString::fromStdString(file.readLine()); if (str.isEmpty()) break;
     str = str.trimmed();
     if ((str.isEmpty()) || (str.at(0).toLatin1() == '#')) {
@@ -107,7 +107,7 @@ load_args(const QString& filename, const QString& arg0)
   }
   file.close();
 
-  const QStringList values = csv_linesplit(line, " ", "\"", 0);
+  const QStringList values = shim_csv_linesplit(line, " ", "\"", 0);
   qargs.append(values);
 
   return (qargs);

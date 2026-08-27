@@ -55,7 +55,7 @@
 #include <QtGlobal>               // for qPrintable
 
 #include "defs.h"
-#include "csv_util.h"             // for csv_stringclean
+#include "csv_shim.h"             // for shim_csv_stringclean
 #include "formspec.h"             // for FormatSpecificDataList, kFsOzi
 #include "jeeps/gpsmath.h"        // for GPS_Lookup_Datum_Index, GPS_Math_Known_Datum_To_WGS84_M
 #include "mkshort.h"              // for MakeShort
@@ -574,7 +574,7 @@ OziFormat::ozi_parse_routepoint(int field, const QString& str, Waypoint* wpt_tmp
     break;
   case 4:
     /* waypoint name */
-    wpt_tmp->shortname = csv_stringclean(str, QString(","));
+    wpt_tmp->shortname = shim_csv_stringclean(str, QString(","));
     break;
   case 5:
     /* latitude */
@@ -605,7 +605,7 @@ OziFormat::ozi_parse_routepoint(int field, const QString& str, Waypoint* wpt_tmp
     break;
   case 13:
     /* description */
-    wpt_tmp->description = csv_stringclean(str, QString(","));
+    wpt_tmp->description = shim_csv_stringclean(str, QString(","));
     break;
   default:
     break;
@@ -628,11 +628,11 @@ OziFormat::ozi_parse_routeheader(int field, const QString& str)
     break;
   case 2:
     /* route name */
-    rte_head->rte_name = csv_stringclean(str, ",");
+    rte_head->rte_name = shim_csv_stringclean(str, ",");
     break;
   case 3:
     /* route description */
-    rte_head->rte_desc = csv_stringclean(str, ",");
+    rte_head->rte_desc = shim_csv_stringclean(str, ",");
     break;
   case 4:
     /* route color */
@@ -799,23 +799,23 @@ OziFormat::ozi_waypt_pr(const Waypoint* wpt, int index)
       if (global_opts.synthesize_shortnames) {
         shortname = mkshort_handle->mkshort_from_wpt(wpt);
       } else {
-        shortname = csv_stringclean(wpt->description, BADCHARS);
+        shortname = shim_csv_stringclean(wpt->description, BADCHARS);
       }
     } else {
       /* no description available */
       shortname = "";
     }
   } else {
-    shortname = csv_stringclean(wpt->shortname, BADCHARS);
+    shortname = shim_csv_stringclean(wpt->shortname, BADCHARS);
   }
   if (wpt->description.isEmpty()) {
     if (!shortname.isEmpty()) {
-      description = csv_stringclean(shortname, BADCHARS);
+      description = shim_csv_stringclean(shortname, BADCHARS);
     } else {
       description = "";
     }
   } else {
-    description = csv_stringclean(wpt->description, BADCHARS);
+    description = shim_csv_stringclean(wpt->description, BADCHARS);
   }
 
   if (wpt->icon_descr.toInt()) {
