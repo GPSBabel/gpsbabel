@@ -94,30 +94,21 @@ if [ -z "${VALGRIND}" ]; then
     mkdir -p ${TMPDIR}/validcheck
     for f in $GPXS
     do
-      case $f in 
+      case $f in
         # this isn't a gpx file
         ${REFERENCE}/track/trackfilter_discard_err.gpx)
           ;;
 
         *)
           tmpf=${TMPDIR}/validcheck/$(basename $f)
-          gpsbabel -i gpx -f $f -o gpx -F $tmpf
-          xmllint --schema ${BASEPATH}/tools/schema/gpx/master.xsd --noout $tmpf
+          gpsbabel -i gpx -f $f -o gpx -F $tmpf &
+          tmpf_ext=${TMPDIR}/validcheck/ext_$(basename $f)
+          gpsbabel -i gpx -f $f -o gpx,garminextensions -F $tmpf_ext &
           ;;
-      esac;
-
-      case $f in 
-        # this isn't a gpx file
-        ${REFERENCE}/track/trackfilter_discard_err.gpx)
-          ;;
-
-        *)
-          tmpf=${TMPDIR}/validcheck/$(basename $f)
-          gpsbabel -i gpx -f $f -o gpx,garminextensions -F $tmpf
-          xmllint --schema ${BASEPATH}/tools/schema/gpx/master.xsd --noout $tmpf
-          ;;
-      esac;
+      esac
     done
+    wait
+    xmllint --schema ${BASEPATH}/tools/schema/gpx/master.xsd --noout ${TMPDIR}/validcheck/*.gpx
   else
     echo "Skipping GPX validation phase."
   fi
