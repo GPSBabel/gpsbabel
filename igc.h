@@ -36,7 +36,7 @@
 #include <QDateTime>            // for QDateTime
 #include <QList>                // for QList<>::const_iterator
 #include <QString>              // for QString, operator+, QStringLiteral
-#include <QVector>              // for QVector
+#include <vector>              // for std::vector
 
 #include "defs.h"
 #include "format.h"             // for Format
@@ -91,7 +91,7 @@ public:
     return qHash(static_cast<std::underlying_type_t<igc_ext_type_t>>(key), seed);
   }
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &igc_args;
   }
@@ -101,7 +101,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return { ff_cap_none, (ff_cap)(ff_cap_read | ff_cap_write), (ff_cap)(ff_cap_read | ff_cap_write) };
   }
@@ -297,7 +297,7 @@ private:
   const route_head* head{};
   OptionString timeadj;
 
-  QVector<arglist_t> igc_args = {
+  std::vector<arglist_t> igc_args = {
     {
       "timeadj", &timeadj,
       "(integer sec or 'auto') Barograph to GPS time diff",

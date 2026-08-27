@@ -20,13 +20,13 @@
 #include "geocache.h"
 
 #include <QString>               // for QString
-#include <QVector>               // for QVector
+#include <vector>               // for std::vector
 #include <Qt>                    // for CaseInsensitive
 
 #include "defs.h"                // for strip_html, global_options, global_opts
 
 
-const QVector<Geocache::type_mapping> Geocache::type_map = {
+const std::vector<Geocache::type_mapping> Geocache::type_map = {
   {type_t::gt_traditional, "Traditional Cache" },
   {type_t::gt_traditional, "Traditional" }, /* opencaching.de */
   {type_t::gt_multi, "Multi-cache" },
@@ -50,7 +50,7 @@ const QVector<Geocache::type_mapping> Geocache::type_map = {
   {type_t::gt_benchmark, "Benchmark" } /* Not Groundspeak; for GSAK  */
 };
 
-const QVector<Geocache::container_mapping> Geocache::container_map = {
+const std::vector<Geocache::container_mapping> Geocache::container_map = {
   {container_t::gc_other, "Unknown" },
   {container_t::gc_other, "Other" }, /* Synonym on read. */
   {container_t::gc_micro, "Micro" },

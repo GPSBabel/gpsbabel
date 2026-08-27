@@ -24,7 +24,7 @@
 
 #include <QList>     // for QList
 #include <QString>    // for QString
-#include <QVector>    // for QVector
+#include <vector>    // for std::vector
 
 #include "defs.h"     // for arglist_t, ARG_NOMINMAX, ARGTYPE_FLOAT, ARGTYPE_REQUIRED, ARGTYPE_BOOL, ARGTYPE_INT, ARGTYPE_STRING, Waypoint
 #include "filter.h"   // for Filter
@@ -35,7 +35,7 @@
 class RadiusFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -66,7 +66,7 @@ private:
 
   Waypoint* home_pos{};
 
-  QVector<arglist_t> args = {
+  std::vector<arglist_t> args = {
     {
       "lat", &latopt, "Latitude for center point (D.DDDDD)",
       nullptr, ARGTYPE_FLOAT | ARGTYPE_REQUIRED, ARG_NOMINMAX, nullptr

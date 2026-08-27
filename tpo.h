@@ -73,7 +73,7 @@
 
 #include <QList>     // for QList
 #include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 #include <cstdint>   // for uint8_t
 #include "defs.h"    // for ff_cap, arglist_t, ff_cap_none, ff_cap_read, Waypoint, ff_type, ff_type_file
 #include "format.h"  // for Format
@@ -130,7 +130,7 @@ protected:
 class Tpo2Format : public Format, private TpoFormatBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return nullptr;
   }
@@ -140,7 +140,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     /* TPO 2.x format can read tracks only */
     /*         waypoints,      tracks,      routes */
@@ -164,7 +164,7 @@ public:
 class Tpo3Format : public Format, private TpoFormatBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return nullptr;
   }
@@ -174,7 +174,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     /* TPO 3.x format can read waypoints/tracks/routes */
     /*         waypoints,      tracks,      routes */

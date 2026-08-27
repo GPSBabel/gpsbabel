@@ -21,7 +21,7 @@
 #include <QDateTime>           // for QDateTime
 #include <QList>               // for QList
 #include <QString>             // for QString
-#include <QVector>             // for QVector
+#include <vector>             // for std::vector
 
 #include "defs.h"              // for arglist_t, ARG_NOMINMAX, ARGTYPE_FLOAT, ARGTYPE_STRING, Waypoint
 #include "filter.h"            // for Filter
@@ -47,7 +47,7 @@ class Kalman : public Filter {
   /* Member Functions */
 
   void process() override;
-  QVector<arglist_t>* get_args() override;
+  std::vector<arglist_t>* get_args() override;
 
  private:
   /* Types */
@@ -120,7 +120,7 @@ class Kalman : public Filter {
   double gap_factor_;
   double max_speed_;
 
-  QVector<arglist_t> args = {
+  std::vector<arglist_t> args = {
     {"gap_factor", &gap_factor_option_, "Factor to determine if a time gap is significant enough to trigger gap recovery",
       "10.0", ARGTYPE_FLOAT, ARG_NOMINMAX, nullptr
     },

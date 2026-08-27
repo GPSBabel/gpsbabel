@@ -66,7 +66,7 @@ QString Kalman::toString(const Waypoint& wpt)
   return str;
 }
 
-QVector<arglist_t>* Kalman::get_args() {
+std::vector<arglist_t>* Kalman::get_args() {
     return &args;
 }
 

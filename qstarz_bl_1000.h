@@ -28,7 +28,7 @@
 
 #include <QDataStream>         // for QDataStream
 #include <QString>             // for QString
-#include <QVector>             // for QVector
+#include <vector>             // for std::vector
 #include <QtGlobal>            // for qint8, quint16, quint8
 
 #include "defs.h"              // for ff_cap, ff_cap_read, ff_cap_none, ff_type, ff_type_file, route_head
@@ -62,7 +62,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       ff_cap_read,  // waypoints

@@ -26,7 +26,7 @@
 
 #include <QList>               // for QList
 #include <QString>             // for QString
-#include <QVector>             // for QVector
+#include <vector>             // for std::vector
 
 #include "defs.h"              // for arglist_t, ARGTYPE_INT, Waypoint, route_head
 #include "filter.h"            // for Filter
@@ -39,7 +39,7 @@
 class ResampleFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -57,7 +57,7 @@ private:
 
   /* Data Members */
 
-  QVector<std::tuple<gpsbabel::NVector, int, double>> history;
+  std::vector<std::tuple<gpsbabel::NVector, int, double>> history;
   gpsbabel::NVector accumulated_position;
   int accumulated_altitude_valid_count{0};
   double accumulated_altitude{0.0};
@@ -73,7 +73,7 @@ private:
   OptionInt interpolateopt;
   OptionInt averageopt;
 
-  QVector<arglist_t> args = {
+  std::vector<arglist_t> args = {
     {
       "decimate", &decimateopt, "Decimate, decrease sample rate by a factor of n", nullptr,
       ARGTYPE_INT, "2", nullptr, nullptr

@@ -24,7 +24,7 @@
 
 #include <QList>     // for QList
 #include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 
 #include "defs.h"    // for ARG_NOMINMAX, arglist_t, ARGTYPE_BOOL, ARGTYPE_FILE
 #include "filter.h"  // for Filter
@@ -35,7 +35,7 @@
 class PolygonFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -61,7 +61,7 @@ private:
   OptionString polyfileopt;
   OptionBool exclopt;
 
-  QVector<arglist_t> args = {
+  std::vector<arglist_t> args = {
     {
       "file", &polyfileopt,  "File containing vertices of polygon",
       nullptr, ARGTYPE_FILE | ARGTYPE_REQUIRED, ARG_NOMINMAX, nullptr

@@ -25,7 +25,7 @@
 #include <QList>      // for QList
 #include <QDateTime>  // for QDateTime
 #include <QString>    // for QString
-#include <QVector>    // for QVector
+#include <vector>    // for std::vector
 
 #include "defs.h"
 #include "format.h"   // for Format
@@ -37,7 +37,7 @@ class RandomFormat : public Format
 public:
   /* Member Functions */
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &random_args;
   }
@@ -47,7 +47,7 @@ public:
     return ff_type_internal;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       ff_cap_read /* waypoints */,
@@ -88,7 +88,7 @@ private:
   OptionInt opt_seed;
   OptionBool opt_nodelay;
 
-  QVector<arglist_t> random_args = {
+  std::vector<arglist_t> random_args = {
     {
       "points", &opt_points, "Generate # points", nullptr,
       ARGTYPE_INT, "1", nullptr, nullptr

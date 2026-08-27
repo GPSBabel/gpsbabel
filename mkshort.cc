@@ -28,7 +28,7 @@
 #include <QByteArray>  // for QByteArray
 #include <QChar>       // for QChar, QChar::ReplacementCharacter
 #include <QString>     // for QString
-#include <QVector>     // for QVector
+#include <vector>     // for std::vector
 #include <Qt>          // for CaseInsensitive
 
 #include "defs.h"
@@ -37,7 +37,7 @@
 
 const QByteArray MakeShort::vowels = "aeiouAEIOU";
 
-const QVector<MakeShort::replacement_t> MakeShort::replacements = {
+const std::vector<MakeShort::replacement_t> MakeShort::replacements = {
   {"zero", "0"},
   {"one", "1"},
   {"two", "2"},

@@ -23,7 +23,7 @@
 #include <QJsonArray>       // for QJsonArray
 #include <QJsonObject>      // for QJsonObject
 #include <QString>          // for QString, QStringLiteral
-#include <QVector>          // for QVector
+#include <vector>          // for std::vector
 
 #include "defs.h"
 #include "format.h"         // for Format
@@ -35,7 +35,7 @@ class GeoJsonFormat : public Format
 public:
   /* Member Functions */
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &geojson_args;
   }
@@ -45,7 +45,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_ALL;
   }
@@ -98,7 +98,7 @@ private:
   const QString URL = QStringLiteral("url");
   const QString URLNAME = QStringLiteral("urlname");
 
-  QVector<arglist_t> geojson_args = {
+  std::vector<arglist_t> geojson_args = {
     {
       "compact", &compact_opt, "Compact Output. Default is off",
       nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr

@@ -28,7 +28,7 @@
 #include <QList>                       // for QList
 #include <QString>                     // for QString
 #include <QStringList>                 // for QStringList
-#include <QVector>                     // for QVector
+#include <vector>                     // for std::vector
 #include <QXmlStreamAttributes>        // for QXmlStreamAttributes
 #include <QtGlobal>                    // for qHashMulti
 
@@ -45,7 +45,7 @@ class OsmFormat : public Format
 public:
   /* Member Functions */
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &osm_args;
   }
@@ -55,7 +55,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       (ff_cap)(ff_cap_read | ff_cap_write)	/* waypoints */,
@@ -84,7 +84,7 @@ private:
   /* Constants */
 
   static const QStringList osm_features;
-  static const QVector<osm_icon_mapping_t> osm_icon_mappings;
+  static const std::vector<osm_icon_mapping_t> osm_icon_mappings;
 
   /* Member Functions */
 
@@ -117,7 +117,7 @@ private:
   OptionString opt_tagnd;
   OptionString created_by;
 
-  QVector<arglist_t> osm_args = {
+  std::vector<arglist_t> osm_args = {
     { "tag", &opt_tag, 	"Write additional way tag key/value pairs", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr},
     { "tagnd", &opt_tagnd,	"Write additional node tag key/value pairs", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
     { "created_by", &created_by, "Use this value as custom created_by value","GPSBabel", ARGTYPE_STRING, ARG_NOMINMAX, nullptr },

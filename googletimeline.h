@@ -24,7 +24,7 @@
 #include <QJsonArray>      // for QJsonArray
 #include <QJsonObject>     // for QJsonObject
 #include <QString>         // for QString
-#include <QVector>         // for QVector
+#include <vector>         // for std::vector
 
 #include "defs.h"
 #include "format.h"        // for Format
@@ -44,7 +44,7 @@ public:
   using Format::Format;
 
   /* Member functions */
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &googletimeline_args;
   }
@@ -54,7 +54,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     /* waypoints (visits), tracks (paths/activities), no routes */
     return { ff_cap_read, ff_cap_read, ff_cap_none };
@@ -113,7 +113,7 @@ private:
   static int add_timeline_path(const QJsonArray& path, const QString& track_name);
 
   /* Data Members */
-  QVector<arglist_t> googletimeline_args;
+  std::vector<arglist_t> googletimeline_args;
 };
 
 #endif /* GOOGLETIMELINE_H_INCLUDED_ */

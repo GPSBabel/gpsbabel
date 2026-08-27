@@ -61,7 +61,7 @@
 
 #include <QList>     // for QList
 #include <QString>               // for QString
-#include <QVector>               // for QVector
+#include <vector>               // for std::vector
 
 #include "defs.h"
 #include "filter.h"  // for Filter
@@ -83,7 +83,7 @@ public:
 
   /* Member Functions */
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -125,7 +125,7 @@ private:
   OptionBool lenopt;
   OptionBool relopt;
 
-  QVector<arglist_t> args = {
+  std::vector<arglist_t> args = {
     {
       "count", &countopt, "Maximum number of points in route",
       nullptr, ARGTYPE_INT | ARGTYPE_BEGIN_REQ | ARGTYPE_BEGIN_EXCL, "1", nullptr, nullptr

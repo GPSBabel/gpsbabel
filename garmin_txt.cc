@@ -43,7 +43,7 @@
 #include <QStringList>             // for QStringList
 #include <QStringLiteral>          // for qMakeStringPrivate, QStringLiteral
 #include <QTextStream>             // for QTextStream
-#include <QVector>                 // for QVector
+#include <vector>                 // for std::vector
 #include <Qt>                      // for CaseInsensitive
 #include <QtGlobal>                // for qRound, qPrintable
 

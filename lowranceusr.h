@@ -95,7 +95,7 @@
 #include <vector>               // for vector
 
 #include <QString>              // for Format interface
-#include <QVector>              // for Format interface
+#include <vector>              // for Format interface
 
 #include "defs.h"
 #include "format.h"
@@ -112,7 +112,7 @@ class LowranceusrFormat : public Format
 public:
   /* Member Functions */
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &lowranceusr_args;
   }
@@ -122,7 +122,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_ALL;
   }
@@ -517,7 +517,7 @@ private:
 
 // Combined arguments from previous lowranceusr and lowranceusr4 into single set.
 // Use output format specified to determine if args are ignored.
-  QVector<arglist_t> lowranceusr_args = {
+  std::vector<arglist_t> lowranceusr_args = {
     {
       // Ignore Event Marker ICONs in input data
       "ignoreicons", &opt_ignoreicons, "(USR input) Ignore event marker icons on read",

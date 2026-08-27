@@ -25,7 +25,7 @@
 
 #include <QList>     // for QList
 #include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 
 #include "defs.h"    // for ARGTYPE_BOOL, ARG_NOMINMAX, arglist_t, ARG_TERMI...
 #include "filter.h"  // for Filter
@@ -36,7 +36,7 @@
 class NukeDataFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -47,7 +47,7 @@ private:
   OptionBool nuketrks;
   OptionBool nukertes;
 
-  QVector<arglist_t> args = {
+  std::vector<arglist_t> args = {
     {
       "waypoints", &nukewpts, "Remove all waypoints from data stream",
       "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr

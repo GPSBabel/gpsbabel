@@ -42,7 +42,7 @@
 #include <QList>      // for QList
 #include <QString>    // for QString
 #include <QTimeZone>  // for QTimeZone
-#include <QVector>    // for QVector
+#include <vector>    // for std::vector
 
 #include "defs.h"
 #include "format.h"   // for Format
@@ -53,7 +53,7 @@
 class GlobalsatSportFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &globalsat_args;
   }
@@ -63,7 +63,7 @@ public:
     return ff_type_serial;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       ff_cap_none,			// waypoints
@@ -238,7 +238,7 @@ private:
   gbfile* in_file{nullptr};              // used for reading from bin/RAW datadump files, useful for testing
   QTimeZone* timezn{nullptr};
 
-  QVector<arglist_t> globalsat_args = {
+  std::vector<arglist_t> globalsat_args = {
     {"showlist", &showlist, "list tracks", nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr},
     {"dump-file", &opt_dump_file, "Dump raw data to this file", nullptr, ARGTYPE_OUTFILE, ARG_NOMINMAX, nullptr},
     {"input-is-dump-file", &opt_input_dump_file, "Dump raw data to this file", nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr},

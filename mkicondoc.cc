@@ -5,14 +5,14 @@
 #include <cstdio>                // for printf
 
 #include <QString>               // for QString, operator<
-#include <QVector>               // for QVector<>::iterator, QVector
+#include <vector>               // for std::vector<>::iterator, std::vector
 
 #include "garmin_icon_tables.h"  // for icon_mapping_t, garmin_icon_table, garmin_smart_icon_table
 
 
 int main()
 {
-  QVector<icon_mapping_t> table;
+  std::vector<icon_mapping_t> table;
   table.append(garmin_icon_table);
   table.append(garmin_smart_icon_table);
 

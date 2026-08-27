@@ -27,7 +27,7 @@
 #include <QByteArray>         // for QByteArray
 #include <QString>            // for QString
 #include <QTextCodec>         // for QTextCodec
-#include <QVector>            // for QVector
+#include <vector>            // for std::vector
 
 #include "defs.h"
 #include "format.h"           // for Format
@@ -40,7 +40,7 @@
 class GarminFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &garmin_args;
   }
@@ -50,7 +50,7 @@ public:
     return ff_type_serial;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_ALL;
   }
@@ -139,7 +139,7 @@ private:
 
   QString valid_chars;
 
-  QVector<arglist_t> garmin_args = {
+  std::vector<arglist_t> garmin_args = {
     {
       "snlen", &snlen, "Length of generated shortnames", nullptr,
       ARGTYPE_INT, "1", nullptr, nullptr

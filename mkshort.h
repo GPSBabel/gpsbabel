@@ -26,7 +26,7 @@
 
 #include <QByteArray>  // for QByteArray
 #include <QString>     // for QString
-#include <QVector>     // for QVector
+#include <vector>     // for std::vector
 #include <Qt>          // for CaseInsensitive
 
 #include "defs.h"
@@ -90,7 +90,7 @@ private:
   static const QByteArray vowels;
   static constexpr int default_target_len = 8;
   static constexpr char default_badchars[] = "\"$.,'!-";
-  static const QVector<replacement_t> replacements;
+  static const std::vector<replacement_t> replacements;
 
   /* Member Functions */
 

@@ -27,7 +27,7 @@
 #include <vector>
 
 #include <QString>   // for Format override
-#include <QVector>   // for Format override
+#include <vector>   // for Format override
 
 #include "defs.h"    // for ff_cap, arglist_t, ff_cap_read, Waypoint, route_head, ff_cap_write, short_handle, ff_type, ff_type_file
 #include "format.h"  // for Format
@@ -136,7 +136,7 @@ protected:
 class HumminbirdFormat : public Format, private HumminbirdBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &humminbird_args;
   }
@@ -146,7 +146,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       (ff_cap)(ff_cap_read | ff_cap_write) 	/* waypoints */,
@@ -174,13 +174,13 @@ private:
 
   /* Data Members */
 
-  QVector<arglist_t> humminbird_args;
+  std::vector<arglist_t> humminbird_args;
 };
 
 class HumminbirdHTFormat : public Format, private HumminbirdBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &humminbirdht_args;
   }
@@ -190,7 +190,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       ff_cap_read		 	/* waypoints */,
@@ -215,7 +215,7 @@ private:
 
   /* Data Members */
 
-  QVector<arglist_t> humminbirdht_args;
+  std::vector<arglist_t> humminbirdht_args;
 };
 
 #endif // HUMMINBIRD_H_INCLUDED_

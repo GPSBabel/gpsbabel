@@ -29,7 +29,7 @@
 #include <QFileInfoList>       // for QFileInfoList
 #include <QString>             // for QString
 #include <QStringList>         // for QStringList
-#include <QVector>             // for QVector
+#include <vector>             // for std::vector
 #include <Qt>                  // for CaseInsensitive
 #include <QtGlobal>            // for qPrintable
 
@@ -143,7 +143,7 @@ struct Vecs::Impl {
   GeoJsonFormat geojson_fmt;
   GlobalsatSportFormat globalsat_sport_fmt;
 
-  const QVector<vecs_t> vec_list {
+  const std::vector<vecs_t> vec_list {
     /* XCSV must be the first entry in this table. */
     {
       nullptr,
@@ -519,7 +519,7 @@ Vecs& Vecs::Instance()
  * in the range based for loop, won't cause a copy to be created.
  * We can make sure this is true for at least our regression cases
  * with assertions.
- * There is an odd situation that an empty QVector is not detached,
+ * There is an odd situation that an empty std::vector is not detached,
  * so we have to exclude this from the check.
  * The possibility of detachment is also why the type of element
  * on the list must be default constructable. This is why we have
@@ -529,10 +529,9 @@ Vecs& Vecs::Instance()
 
 void Vecs::init_vec(Format* fmt, const QString& fmtname)
 {
-  QVector<arglist_t>* args = fmt->get_args();
-  if (args && !args->isEmpty()) {
-    assert(args->isDetached());
-    for (auto& arg : *args) {
+  std::vector<arglist_t>* args = fmt->get_args();
+  if (args && !args->empty()) {
+        for (auto& arg : *args) {
       if (arg.argval != nullptr) {
         arg.argval->reset();
         QString id = QStringLiteral("%1(%2)").arg(fmtname, arg.argstring);
@@ -559,11 +558,10 @@ bool Vecs::is_bool(const QString& val)
          (!val.isEmpty() && val.at(0).isDigit());
 }
 
-void Vecs::free_options(QVector<arglist_t>* args)
+void Vecs::free_options(std::vector<arglist_t>* args)
 {
-  if (args && !args->isEmpty()) {
-    assert(args->isDetached());
-    for (auto& arg : *args) {
+  if (args && !args->empty()) {
+        for (auto& arg : *args) {
       if (arg.argval != nullptr) {
         arg.argval->reset();
       }
@@ -585,7 +583,7 @@ void Vecs::exit_vecs()
     }
   }
   style_list.clear();
-  style_list.squeeze();
+  style_list.shrink_to_fit();
 }
 
 void Vecs::assign_option(const QString& module, arglist_t& arg, const QString& val, bool isDefault)
@@ -640,7 +638,7 @@ void Vecs::assign_option(const QString& module, arglist_t& arg, const QString& v
   arg.argval->set(rval);
 }
 
-void Vecs::disp_vec_options(const QString& vecname, const QVector<arglist_t>* args)
+void Vecs::disp_vec_options(const QString& vecname, const std::vector<arglist_t>* args)
 {
   if (args) {
     for (const auto& arg : *args) {
@@ -656,7 +654,7 @@ void Vecs::disp_vec_options(const QString& vecname, const QVector<arglist_t>* ar
   }
 }
 
-void Vecs::validate_options(const QStringList& options, const QVector<arglist_t>* args, const QString& name)
+void Vecs::validate_options(const QStringList& options, const std::vector<arglist_t>* args, const QString& name)
 {
   for (const auto& option : options) {
     const QString option_name = option.left(option.indexOf('='));
@@ -677,13 +675,12 @@ void Vecs::validate_options(const QStringList& options, const QVector<arglist_t>
 
 void Vecs::prepare_format(const fmtinfo_t& fmtdata)
 {
-  QVector<arglist_t>* args = fmtdata->get_args();
+  std::vector<arglist_t>* args = fmtdata->get_args();
 
   validate_options(fmtdata.options, args, fmtdata.fmtname);
 
-  if (args && !args->isEmpty()) {
-    assert(args->isDetached());
-    for (auto& arg : *args) {
+  if (args && !args->empty()) {
+        for (auto& arg : *args) {
       if (!fmtdata.options.isEmpty()) {
         const QString opt = get_option(fmtdata.options, arg.argstring);
         if (!opt.isNull()) {
@@ -784,7 +781,7 @@ QString Vecs::get_option(const QStringList& options, const QString& argname)
   return rval;
 }
 
-QVector<Vecs::style_vec_t> Vecs::create_style_vec()
+std::vector<Vecs::style_vec_t> Vecs::create_style_vec()
 {
   QString styledir(":/style");
   QDir dir(styledir);
@@ -796,7 +793,7 @@ QVector<Vecs::style_vec_t> Vecs::create_style_vec()
   dir.setFilter(QDir::Files);
   dir.setSorting(QDir::Name);
   const QFileInfoList fileinfolist = dir.entryInfoList();
-  QVector<style_vec_t> slist;
+  std::vector<style_vec_t> slist;
   for (const auto& fileinfo : fileinfolist) {
     if (!fileinfo.isReadable()) {
       gbFatal(FatalMsg() << "Cannot open style file" << fileinfo.absoluteFilePath() << ".");
@@ -805,7 +802,7 @@ QVector<Vecs::style_vec_t> Vecs::create_style_vec()
     style_vec_t entry;
     entry.name = fileinfo.baseName();
     entry.style_filename = fileinfo.filePath();
-    slist.append(entry);
+    slist.push_back(entry);
   }
   return slist;
 }
@@ -814,9 +811,9 @@ QVector<Vecs::style_vec_t> Vecs::create_style_vec()
  * Gather information relevant to serialization from the
  * vecs and style lists.  Sort and return the information.
  */
-QVector<Vecs::vecinfo_t> Vecs::sort_and_unify_vecs() const
+std::vector<Vecs::vecinfo_t> Vecs::sort_and_unify_vecs() const
 {
-  QVector<vecinfo_t> svp;
+  std::vector<vecinfo_t> svp;
   svp.reserve(d_ptr_->vec_list.size() + style_list.size());
 
   /* Gather relevant information for normal formats. */
@@ -833,13 +830,13 @@ QVector<Vecs::vecinfo_t> Vecs::sort_and_unify_vecs() const
     }
     info.type = fmt->get_type();
     info.cap = fmt->get_cap();
-    const QVector<arglist_t>* args = fmt->get_args();
+    const std::vector<arglist_t>* args = fmt->get_args();
     if (args != nullptr) {
       for (const auto& arg : *args) {
-        info.arginfo.append(arginfo_t(arg));
+        info.arginfo.push_back(arginfo_t(arg));
       }
     }
-    svp.append(info);
+    svp.push_back(info);
     if (vec.factory != nullptr) {
       delete fmt;
     }
@@ -867,7 +864,7 @@ QVector<Vecs::vecinfo_t> Vecs::sort_and_unify_vecs() const
     info.extensions = style.extension;
     info.parent = "xcsv";
     info.type = style.type;
-    info.cap.fill(ff_cap_none, 3);
+    info.cap.assign(3, ff_cap_none);
     switch (style.datatype) {
     case unknown_gpsdata:
     case wptdata:
@@ -887,17 +884,17 @@ QVector<Vecs::vecinfo_t> Vecs::sort_and_unify_vecs() const
      * 'Full path to XCSV style file' argument to any
      * GUIs for an internal format.
      */
-    const QVector<arglist_t>* args = xcsvfmt->get_args();
+    const std::vector<arglist_t>* args = xcsvfmt->get_args();
     if (args != nullptr) {
       bool first = true;
       for (const auto& arg : *args) {
         if (!first) {
-          info.arginfo.append(arginfo_t(arg));
+          info.arginfo.push_back(arginfo_t(arg));
         }
         first = false;
       }
     }
-    svp.append(info);
+    svp.push_back(info);
   }
   if (d_ptr_->vec_list.at(0).factory != nullptr) {
     delete xcsvfmt;
@@ -931,7 +928,7 @@ void Vecs::disp_vec(const QString& vecname) const
     }
 
     printf("	%-20.20s  %-.50s\n", qPrintable(vec.name), qPrintable(vec.desc));
-    const QVector<arginfo_t> args = vec.arginfo;
+    const std::vector<arginfo_t> args = vec.arginfo;
     for (const auto& arg : args) {
       if (!(arg.argtype & ARGTYPE_HIDDEN)) {
         printf("	  %-18.18s    %s%-.50s%s\n",
@@ -1010,7 +1007,7 @@ void Vecs::disp_help_url(const vecinfo_t& vec, const QString& argstring)
 void Vecs::disp_v3(const vecinfo_t& vec)
 {
   disp_help_url(vec, nullptr);
-  const QVector<arginfo_t> args = vec.arginfo;
+  const std::vector<arginfo_t> args = vec.arginfo;
   for (const auto& arg : args) {
     if (!(arg.argtype & ARGTYPE_HIDDEN)) {
       printf("option\t%s\t%s\t%s\t%s\t%s\t%s\t%s",
@@ -1072,7 +1069,7 @@ void Vecs::disp_formats(int version) const
 //#define FIND_ALL_NULLPTR_ARGUMENTS
 //#define FIND_ALL_EMPTY_ARGUMENT_LISTS
 
-bool Vecs::validate_args(const QString& name, const QVector<arglist_t>* args)
+bool Vecs::validate_args(const QString& name, const std::vector<arglist_t>* args)
 {
   bool ok = true;
 
@@ -1084,7 +1081,7 @@ bool Vecs::validate_args(const QString& name, const QVector<arglist_t>* args)
 
   if (args != nullptr) {
 #ifdef FIND_ALL_EMPTY_ARGUMENT_LISTS
-    if (args->isEmpty()) {
+    if (args->empty()) {
       Warning() << name << "It isn't necessary to use an empty argument list, you can pass nullptr.";
     }
 #endif

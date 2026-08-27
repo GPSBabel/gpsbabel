@@ -30,7 +30,7 @@
 #include <vector>
 
 #include <QString>                // for QString in Format base
-#include <QVector>                // for QVector in Format base
+#include <vector>                // for std::vector in Format base
 
 #include "defs.h"                 // for ff_cap, ff_type
 #include "format.h"               // for Format
@@ -44,7 +44,7 @@ class V900Format : public Format
 public:
   using Format::Format;
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &v900_args;
   }
@@ -54,7 +54,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     /* Read only format. May only read trackpoints and waypoints. */
     return {ff_cap_read, ff_cap_read, ff_cap_none};
@@ -87,7 +87,7 @@ private:
   OptionInt opt_utc;
   int utc_offset{};
 
-  QVector<arglist_t> v900_args = {
+  std::vector<arglist_t> v900_args = {
     {
       "utc",   &opt_utc,   "offset from UTC in hours",
       nullptr, ARGTYPE_INT, "-14", "+14", nullptr

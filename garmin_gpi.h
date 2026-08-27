@@ -50,7 +50,7 @@
 #include <QList>        // for QList
 #include <QString>      // for QString
 #include <QTextCodec>   // for QTextCodec
-#include <QVector>      // for QVector
+#include <vector>      // for std::vector
 
 #include <cstdint>      // for int32_t, int16_t, uint16_t
 #include <ctime>        // for time_t
@@ -66,7 +66,7 @@
 class GarminGPIFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &garmin_gpi_args;
   }
@@ -76,7 +76,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       (ff_cap)(ff_cap_read | ff_cap_write) 	/* waypoints */,
@@ -327,7 +327,7 @@ private:
   double defspeed{}, defproximity{};
   int alerts{};
 
-  QVector<arglist_t> garmin_gpi_args = {
+  std::vector<arglist_t> garmin_gpi_args = {
     {
       "alerts", &opt_alerts, "Enable alerts on speed or proximity distance",
       nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr

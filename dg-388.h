@@ -41,7 +41,7 @@
 #define DG388_H_INCLUDED_
 
 #include <QString>          // for QString
-#include <QVector>          // for QVector
+#include <vector>          // for std::vector
 #include <QtGlobal>         // for qint32, quint16
 
 #include "defs.h"           // for ff_cap, ff_type, Waypoint
@@ -58,7 +58,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       ff_cap_read           /* waypoints */,

@@ -24,7 +24,7 @@
 #include <QByteArray>       // for QByteArray
 #include <QString>          // for QString
 #include <QStringList>      // for QStringList
-#include <QVector>          // for QVector
+#include <vector>          // for std::vector
 #include <Qt>               // for CaseInsensitive
 #include <QtGlobal>         // for qPrintable
 
@@ -69,7 +69,7 @@ Filter* fltfactory()
 struct FilterVecs::Impl {
   StackFilter stackfilt;
 
-  const QVector<fl_vecs_t> filter_vec_list = {
+  const std::vector<fl_vecs_t> filter_vec_list = {
 #if FILTERS_ENABLED
     {
       nullptr,
@@ -211,14 +211,13 @@ FilterVecs& FilterVecs::Instance()
 
 void FilterVecs::prepare_filter(const fltinfo_t& fltdata)
 {
-  QVector<arglist_t>* args = fltdata->get_args();
+  std::vector<arglist_t>* args = fltdata->get_args();
 
   Vecs::validate_options(fltdata.options, args, fltdata.fltname);
 
   /* step 1: initialize by inifile or default values */
-  if (args && !args->isEmpty()) {
-    assert(args->isDetached());
-    for (auto& arg : *args) {
+  if (args && !args->empty()) {
+        for (auto& arg : *args) {
       QString qtemp = inifile_readstr(global_opts.inifile, fltdata.fltname, arg.argstring);
       if (qtemp.isNull()) {
         qtemp = inifile_readstr(global_opts.inifile, "Common filter settings", arg.argstring);
@@ -233,9 +232,8 @@ void FilterVecs::prepare_filter(const fltinfo_t& fltdata)
 
   /* step 2: override settings with command-line values */
   if (!fltdata.options.isEmpty()) {
-    if (args && !args->isEmpty()) {
-      assert(args->isDetached());
-      for (auto& arg : *args) {
+    if (args && !args->empty()) {
+            for (auto& arg : *args) {
         const QString opt = Vecs::get_option(fltdata.options, arg.argstring);
         if (!opt.isNull()) {
           Vecs::assign_option(fltdata.fltname, arg, opt, false);
@@ -279,10 +277,9 @@ void FilterVecs::free_filter_vec(Filter* flt)
 
 void FilterVecs::init_filter_vec(Filter* flt, const QString& fltname)
 {
-  QVector<arglist_t>* args = flt->get_args();
-  if (args && !args->isEmpty()) {
-    assert(args->isDetached());
-    for (auto& arg : *args) {
+  std::vector<arglist_t>* args = flt->get_args();
+  if (args && !args->empty()) {
+        for (auto& arg : *args) {
       if (arg.argval != nullptr) {
         arg.argval->reset();
         QString id = QStringLiteral("%1(%2)").arg(fltname, arg.argstring);
@@ -333,7 +330,7 @@ void FilterVecs::disp_filter_vec(const QString& vecname) const
     Filter* flt = (vec.factory != nullptr)? vec.factory() : vec.vec;
     printf("	%-20.20s  %-50.50s\n",
            qPrintable(vec.name), qPrintable(vec.desc));
-    const QVector<arglist_t>* args = flt->get_args();
+    const std::vector<arglist_t>* args = flt->get_args();
     if (args) {
       for (const auto& arg : *args) {
         if (!(arg.argtype & ARGTYPE_HIDDEN)) {
@@ -362,7 +359,7 @@ void FilterVecs::disp_v1(const fl_vecs_t& vec)
   Filter* flt = (vec.factory != nullptr)? vec.factory() : vec.vec;
   disp_help_url(vec, nullptr);
   printf("\n");
-  const QVector<arglist_t>* args = flt->get_args();
+  const std::vector<arglist_t>* args = flt->get_args();
   if (args) {
     for (const auto& arg : *args) {
       if (!(arg.argtype & ARGTYPE_HIDDEN)) {

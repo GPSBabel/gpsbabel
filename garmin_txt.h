@@ -31,7 +31,7 @@
 #include <vector>                 // for vector
 
 #include <QString>                // for QString
-#include <QVector>                // for QVector
+#include <vector>                // for std::vector
 
 #include "defs.h"
 #include "format.h"               // for Format
@@ -43,7 +43,7 @@
 class GarminTxtFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &garmin_txt_args;
   }
@@ -53,7 +53,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_ALL;
   }
@@ -177,7 +177,7 @@ private:
   OptionInt opt_utc;
   OptionString opt_grid;
 
-  QVector<arglist_t> garmin_txt_args = {
+  std::vector<arglist_t> garmin_txt_args = {
     {"date",  &opt_date_format, "Read/Write date format (i.e. yyyy/mm/dd)", "dd/mm/yyyy", ARGTYPE_STRING, ARG_NOMINMAX, nullptr},
     {"datum", &opt_datum, 	    "GPS datum (def. WGS 84)", "WGS 84", ARGTYPE_STRING, ARG_NOMINMAX, nullptr},
     {"dist",  &opt_dist,        "Distance unit [m=metric, s=statute]", "m", ARGTYPE_STRING, ARG_NOMINMAX, nullptr},

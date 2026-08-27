@@ -25,7 +25,7 @@
 #include <vector>                      // for vector
 
 #include <QString>                     // for QString
-#include <QVector>                     // for QVector
+#include <vector>                     // for std::vector
 
 #include "defs.h"
 #include "format.h"                    // for Format
@@ -40,7 +40,7 @@ class NmeaFormat : public Format
 public:
   /* Member Functions */
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &nmea_args;
   }
@@ -50,7 +50,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       (ff_cap)(ff_cap_read | ff_cap_write),
@@ -159,7 +159,7 @@ private:
 
   int wpt_not_added_yet{};
 
-  QVector<arglist_t> nmea_args = {
+  std::vector<arglist_t> nmea_args = {
     {"snlen", &snlenopt, "Max length of waypoint name to write", "6", ARGTYPE_INT, "1", "64", nullptr },
     {"gprmc", &opt_gprmc, "Read/write GPRMC sentences", "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr },
     {"gpgga", &opt_gpgga, "Read/write GPGGA sentences", "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr },

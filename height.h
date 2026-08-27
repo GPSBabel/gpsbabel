@@ -28,7 +28,7 @@
 
 #include <QList>     // for QList
 #include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 
 #include "defs.h"    // for arglist_t, ARG_NOMINMAX, ARGTYPE_BEGIN_REQ, ARGTYPE_BOOL, ARGTYPE_END_REQ, ARGTYPE_FLOAT, Waypoint
 #include "filter.h"  // for Filter
@@ -39,7 +39,7 @@
 class HeightFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -53,7 +53,7 @@ private:
   // include static constexpr data member definitions with intializers for grid as private members.
   #include "heightgrid.h"
 
-  QVector<arglist_t> args = {
+  std::vector<arglist_t> args = {
     {
       "add", &addopt, "Adds a constant value to every altitude",
       nullptr, ARGTYPE_BEGIN_REQ | ARGTYPE_STRING, ARG_NOMINMAX, nullptr

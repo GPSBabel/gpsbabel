@@ -35,7 +35,7 @@
 #include <vector>               // for vector
 
 #include <QString>              // for Format override
-#include <QVector>              // for Format override
+#include <vector>              // for Format override
 
 #include "defs.h"
 #include "format.h"             // for Format
@@ -48,7 +48,7 @@
 class GarminFitFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &fit_args;
   }
@@ -58,7 +58,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       ff_cap_write,				/* waypoints */
@@ -274,7 +274,7 @@ private:
   bool new_trkseg = false;
   bool write_header_msgs = false;
 
-  QVector<arglist_t> fit_args = {
+  std::vector<arglist_t> fit_args = {
     {
       "allpoints", &opt_allpoints,
       "Read all points even if latitude or longitude is missing",

@@ -25,7 +25,7 @@
 
 #include <QList>     // for QList
 #include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 
 #include "defs.h"    // for route_head (ptr only), ARGTYPE_FLOAT, ARG_NOMINMAX
 #include "filter.h"  // for Filter
@@ -36,7 +36,7 @@
 class BendFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -53,7 +53,7 @@ private:
 
   RouteList* routes_orig = nullptr;
 
-  QVector<arglist_t> args = {
+  std::vector<arglist_t> args = {
     {
       "distance", &distopt, "Distance to the bend in meters where the new points will be added",
       "25", ARGTYPE_FLOAT, ARG_NOMINMAX, nullptr

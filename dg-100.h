@@ -37,7 +37,7 @@
 #include <QDateTime>  // for QDateTime
 #include <QList>      // for QList
 #include <QString>    // for QString
-#include <QVector>    // for QVector
+#include <vector>    // for std::vector
 
 #include "defs.h"
 #include "format.h"   // for Format
@@ -50,12 +50,12 @@ class Dg100Format : public Format
 public:
   /* Member Functions */
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &dg100_args;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       ff_cap_read			/* waypoints */,
@@ -146,7 +146,7 @@ protected:
   OptionBool erase;
   OptionBool erase_only;
 
-  QVector<arglist_t> dg100_args = {
+  std::vector<arglist_t> dg100_args = {
     {
       "erase", &erase, "Erase device data after download",
       "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr

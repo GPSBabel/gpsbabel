@@ -31,7 +31,7 @@
 #include <QList>            // for QList
 #include <QString>          // for QString
 #include <QStringView>      // for QStringView
-#include <QVector>          // for QVector
+#include <vector>          // for std::vector
 #include <QtGlobal>         // for qHash, qHashMulti
 
 #include "defs.h"           // for arglist_t, Waypoint, route_head, ARGTYPE_BOOL, ARGTYPE_INT, ARG_NOMINMAX, bounds, FF_CAP_RW_ALL, ff_cap, ff_type, ff_type_file
@@ -46,7 +46,7 @@
 class GdbFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &gdb_args;
   }
@@ -56,7 +56,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_ALL;
   }
@@ -196,7 +196,7 @@ private:
   int rte_ct{};	/* informational: total number of routes in/out */
   int trk_ct{};	/* informational: total number of tracks in/out */
 
-  QVector<arglist_t> gdb_args = {
+  std::vector<arglist_t> gdb_args = {
     {
       "cat", &gdb_opt_category,
       "Default category on output (1..16)",

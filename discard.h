@@ -25,7 +25,7 @@
 #include <QList>               // for QList
 #include <regex>
 #include <QString>             // for QString
-#include <QVector>             // for QVector
+#include <vector>             // for std::vector
 
 #include "defs.h"              // for arglist_t, ARG_NOMINMAX, ARGTYPE_BEGIN_REQ, ARGTYPE_STRING, ARGTYPE_BOOL, ARGTYPE_INT, ARGTYPE_FLOAT, route_head, ARGTYPE_END_REQ, Waypoint, gpsdata_type
 #include "filter.h"            // for Filter
@@ -35,7 +35,7 @@
 class DiscardFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -73,7 +73,7 @@ private:
   int eleminpf{};
   int elemaxpf{};
 
-  QVector<arglist_t> args = {
+  std::vector<arglist_t> args = {
     {
       "hdop", &hdopopt, "Suppress points with higher hdop",
       "-1.0", ARGTYPE_BEGIN_REQ | ARGTYPE_FLOAT, ARG_NOMINMAX, nullptr

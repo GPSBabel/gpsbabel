@@ -24,7 +24,7 @@
 
 #include <QList>     // for QList
 #include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 
 #include "defs.h"    // for ARGTYPE_BOOL, ARG_NOMINMAX, Waypoint (ptr only)
 #include "filter.h"  // for Filter
@@ -35,7 +35,7 @@
 class DuplicateFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -48,7 +48,7 @@ private:
   OptionBool purge_duplicates;
   OptionBool correct_coords;
 
-  QVector<arglist_t> args = {
+  std::vector<arglist_t> args = {
     {
       "shortname", &snopt, "Suppress duplicate waypoints based on name",
       nullptr, ARGTYPE_BEGIN_REQ | ARGTYPE_BOOL, ARG_NOMINMAX, nullptr

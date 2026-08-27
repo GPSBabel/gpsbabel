@@ -29,7 +29,7 @@
 
 #include <QList>     // for QList
 #include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 
 #include "defs.h"
 #include "format.h"  // for Format
@@ -40,7 +40,7 @@
 class GarminXTFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &format_garmin_xt_args;
   }
@@ -50,7 +50,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {ff_cap_none, ff_cap_read, ff_cap_none};
   }
@@ -97,7 +97,7 @@ private:
   OptionString	opt_xt_ftype;
   OptionInt	opt_trk_header;
 
-  QVector<arglist_t> format_garmin_xt_args = {
+  std::vector<arglist_t> format_garmin_xt_args = {
     {"ftype", &opt_xt_ftype, "Garmin Mobile XT ([ATRK]/STRK)", "ATRK", ARGTYPE_STRING | ARGTYPE_REQUIRED, ARG_NOMINMAX, nullptr},
     // TODO: SHIFT - can't test behaviour, do not have appropriate files
     //{"trk_header_opt", &opt_trk_header, "Track name processing option ([0]-nrm/1-ign/2-sht)", "0", ARGTYPE_INT, ARG_NOMINMAX},

@@ -23,7 +23,7 @@
 
 #include <QList>                  // for QList
 #include <QString>                // for QString
-#include <QVector>                // for QVector
+#include <vector>                // for std::vector
 
 #include "defs.h"
 #include "format.h"               // for Format
@@ -35,7 +35,7 @@
 class HtmlFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &html_args;
   }
@@ -45,7 +45,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     /*          waypoints,      tracks,      routes */
     return { ff_cap_write, ff_cap_none, ff_cap_none };
@@ -77,7 +77,7 @@ private:
   char degformat{};
   char altunits {};
 
-  QVector<arglist_t> html_args = {
+  std::vector<arglist_t> html_args = {
     {
       "stylesheet", &opt_stylesheet,
       "Path to HTML style sheet", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr

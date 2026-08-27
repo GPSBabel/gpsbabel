@@ -24,7 +24,7 @@
 
 #include <QList>     // for QList
 #include <QString>    // for QString
-#include <QVector>    // for QVector
+#include <vector>    // for std::vector
 #include <QtGlobal>   // for qint64
 
 #include "defs.h"     // for arglist_t, route_head (ptr only), ARG_NOMINMAX, ARGTYPE_FLOAT, ARGTYPE_REQUIRED, ARGTYPE_BOOL, Waypoint, WaypointList (ptr only)
@@ -37,7 +37,7 @@
 class PositionFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -69,7 +69,7 @@ private:
   OptionBool purge_duplicates;
   bool check_time{};
 
-  QVector<arglist_t> args = {
+  std::vector<arglist_t> args = {
     {
       "distance", &distopt, "Maximum positional distance",
       nullptr, ARGTYPE_STRING | ARGTYPE_REQUIRED, ARG_NOMINMAX, nullptr

@@ -58,7 +58,7 @@ void ResampleFilter::average_waypoint(Waypoint* wpt, bool zero_stuffed)
   double current_altitude =  wpt->altitude != unknown_alt? wpt->altitude : 0.0;
   auto current = std::tuple(current_position, current_altitude_valid_count, current_altitude);
 
-  if (history.isEmpty()) {
+  if (history.empty()) {
     if (zero_stuffed) {
       gpsbabel::NVector zero_position = gpsbabel::Vector3D(0.0, 0.0, 0.0);
       int zero_altitude_valid_count = 1;
@@ -79,7 +79,7 @@ void ResampleFilter::average_waypoint(Waypoint* wpt, bool zero_stuffed)
       accumulated_altitude = current_altitude * nonzeros;
       filter_gain = static_cast<double>(interpolate_count) / static_cast<double>(average_count);
     } else {
-      history.fill(current, average_count);
+      history.assign(average_count, current);
       accumulated_position = current_position * average_count;
       accumulated_altitude_valid_count = current_altitude_valid_count * average_count;
       accumulated_altitude = current_altitude * average_count;
@@ -268,7 +268,7 @@ void ResampleFilter::init()
 void ResampleFilter::deinit()
 {
   history.clear();
-  history.squeeze();
+  history.shrink_to_fit();
 }
 
 #endif // FILTERS_ENABLED

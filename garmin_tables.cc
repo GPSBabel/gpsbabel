@@ -25,7 +25,7 @@
 
 #include <QChar>                 // for operator==, QChar
 #include <QDebug>                // for QDebug
-#include <QVector>               // for QVector
+#include <vector>               // for std::vector
 #include <Qt>                    // for CaseInsensitive
 
 #include "defs.h"
@@ -308,7 +308,7 @@ struct grid_mapping_t {
 
 /* gt_mps_grid_names: !!! degree sign substituted with '*' !!! */
 
-static const QVector<grid_mapping_t> gt_mps_grid_names = {
+static const std::vector<grid_mapping_t> gt_mps_grid_names = {
   { "ddd",	"Lat/Lon hddd.ddddd*",		grid_lat_lon_ddd },
   { "dmm",	"Lat/Lon hddd*mm.mmm'",		grid_lat_lon_dmm },
   { "dms",	"Lat/Lon hddd*mm'ss.s\"",	grid_lat_lon_dms },
@@ -325,7 +325,7 @@ struct datum_mapping_t {
 };
 
 /* will be continued (when requested) */
-static const QVector<datum_mapping_t> gt_mps_datum_names = {
+static const std::vector<datum_mapping_t> gt_mps_datum_names = {
   { "Alaska-NAD27",	"NAD27 Alaska" },
   { "Bahamas NAD27",	"NAD27 Bahamas" },
   { "Canada_Mean(NAD27)",	"NAD27 Canada" },
@@ -345,7 +345,7 @@ struct garmin_color_t {
   int32_t rgb;
 };
 
-static const QVector<garmin_color_t> gt_colors = {
+static const std::vector<garmin_color_t> gt_colors = {
   { "Unknown",		unknown_color },
   { "Black", 		0x000000 },
   { "DarkRed",		0x00008B },
@@ -740,9 +740,9 @@ gt_color_value_by_name(const QString& name)
 int
 gt_color_index_by_name(const QString& name)
 {
-  for (int i = 0; i < gt_colors.size(); ++i) {
+  for (size_t i = 0; i < gt_colors.size(); ++i) {
     if (QString::compare(gt_colors[i].name, name, Qt::CaseInsensitive) == 0) {
-      return i;
+      return static_cast<int>(i);
     }
   }
 
@@ -752,9 +752,9 @@ gt_color_index_by_name(const QString& name)
 int
 gt_color_index_by_rgb(const int rgb)
 {
-  for (int i = 0; i < gt_colors.size(); ++i) {
+  for (size_t i = 0; i < gt_colors.size(); ++i) {
     if (rgb == gt_colors[i].rgb) {
-      return i;
+      return static_cast<int>(i);
     }
   }
 

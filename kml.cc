@@ -37,7 +37,7 @@
 #include <QString>                     // for QString, QStringLiteral, operator+, operator!=
 #include <QStringList>                 // for QStringList
 #include <QStringLiteral>              // for qMakeStringPrivate, QStringLit...
-#include <QVector>                     // for QVector
+#include <vector>                     // for std::vector
 #include <QXmlStreamAttributes>        // for QXmlStreamAttributes
 #include <Qt>                          // for ISODate
 #include <QtGlobal>                    // for qint64, qRound, qPrintable
@@ -79,7 +79,7 @@ const QStringList KmlFormat::kml_tags_to_skip = {
   "snippet"
 };
 
-const QVector<KmlFormat::mt_field_t> KmlFormat::mt_fields_def = {
+const std::vector<KmlFormat::mt_field_t> KmlFormat::mt_fields_def = {
   { wp_field::igc_enl, "igc_enl", "Engine Noise", "double" },
   { wp_field::igc_tas, "igc_tas", "True Airspd", "double" },
   { wp_field::igc_oat, "igc_oat", "Otsd Air Temp", "double" },
@@ -2015,7 +2015,7 @@ QString KmlFormat::kml_get_posn_icon(int freshness)
     int freshness;
     QString icon;
   };
-  static const QVector<kml_tracking_icon> kml_tracking_icons = {
+  static const std::vector<kml_tracking_icon> kml_tracking_icons = {
     { 60, ICON_BASE "youarehere-60.png" }, // Red
     { 30, ICON_BASE "youarehere-30.png" }, // Yellow
     { 0,  ICON_BASE "youarehere-0.png" }, // Green

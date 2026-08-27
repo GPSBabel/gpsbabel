@@ -29,7 +29,7 @@
 #include <QList>                       // for QList
 #include <QString>                     // for QString, QStringLiteral, operator+, operator!=
 #include <QStringList>                 // for QStringList
-#include <QVector>                     // for QVector
+#include <vector>                     // for std::vector
 #include <QXmlStreamAttributes>        // for QXmlStreamAttributes
 
 #include "defs.h"
@@ -45,7 +45,7 @@
 class KmlFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &kml_args;
   }
@@ -55,7 +55,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_ALL;
   }
@@ -189,7 +189,7 @@ private:
 
   static const QStringList kml_tags_to_ignore;
   static const QStringList kml_tags_to_skip;
-  static const QVector<mt_field_t> mt_fields_def;
+  static const std::vector<mt_field_t> mt_fields_def;
   track_trait_t kml_track_traits;
   std::unordered_map<const route_head*, track_trait_t> kml_track_traits_hash;
 
@@ -239,7 +239,7 @@ private:
   gpsbabel::DateTime kml_time_max;
   gpsbabel::DateTime kml_time_min;
 
-  QVector<arglist_t> kml_args = {
+  std::vector<arglist_t> kml_args = {
     {"deficon", &opt_deficon, "Default icon name", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
     {
       "lines", &opt_export_lines,

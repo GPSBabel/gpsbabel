@@ -27,7 +27,7 @@
 #include <QString>                     // for QString
 #include <QStringList>                 // for QStringList
 #include <QStringView>                 // for QStringView
-#include <QVector>                     // for QVector
+#include <vector>                     // for std::vector
 #include <QVersionNumber>              // for QVersionNumber
 #include <QXmlStreamAttributes>        // for QXmlStreamAttributes
 #include <QXmlStreamReader>            // for QXmlStreamReader
@@ -46,7 +46,7 @@
 class GpxFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &gpx_args;
   }
@@ -56,7 +56,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_ALL;
   }
@@ -463,7 +463,7 @@ private:
     GPXWPTTYPETAG("dgpsid", tag_type::wpttype_dgpsid, false),
   };
 
-  QVector<arglist_t> gpx_args = {
+  std::vector<arglist_t> gpx_args = {
     {
       "snlen", &snlen, "Length of generated shortnames",
       "32", ARGTYPE_INT, "1", nullptr, nullptr

@@ -24,7 +24,7 @@
 
 #include <QList>     // for QList
 #include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 
 #include "defs.h"    // for arglist_t, ARGTYPE_BOOL, ARG_NOMINMAX, Waypoint
 #include "filter.h"  // for Filter
@@ -39,7 +39,7 @@ public:
 
   /* Member Functions */
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -92,7 +92,7 @@ private:
   OptionBool opt_sm_trkname;
   OptionBool opt_sm_trkdesc;
 
-  QVector<arglist_t> args = {
+  std::vector<arglist_t> args = {
     {
       "description", &opt_sm_description, "Sort waypoints by description",
       nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr

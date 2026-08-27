@@ -40,7 +40,7 @@
 
 #include <QIODevice>              // for QIODeviceBase, QIODeviceBase::OpenModeFlag
 #include <QString>                // for QString
-#include <QVector>                // for QVector
+#include <vector>                // for std::vector
 
 #include "defs.h"
 #include "format.h"               // for Format
@@ -54,7 +54,7 @@
 class OziFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &ozi_args;
   }
@@ -64,7 +64,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_ALL;
   }
@@ -144,7 +144,7 @@ private:
   double prox_scale{};
   OptionString opt_codec;
 
-  QVector<arglist_t> ozi_args = {
+  std::vector<arglist_t> ozi_args = {
     {
       "pack", &pack_opt, "Write all tracks into one file",
       nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr

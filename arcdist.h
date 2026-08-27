@@ -24,7 +24,7 @@
 
 #include <QList>     // for QList
 #include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 
 #include "defs.h"    // for ARG_NOMINMAX, ARGTYPE_BOOL, Waypoint (ptr only)
 #include "filter.h"  // for Filter
@@ -35,7 +35,7 @@
 class ArcDistanceFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -69,7 +69,7 @@ private:
   OptionBool ptsopt;
   OptionBool projectopt;
 
-  QVector<arglist_t> args = {
+  std::vector<arglist_t> args = {
     {
       "file", &arcfileopt, "File containing vertices of arc",
       nullptr, ARGTYPE_FILE, ARG_NOMINMAX, nullptr

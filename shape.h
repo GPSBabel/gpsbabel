@@ -24,7 +24,7 @@
 
 #include <QList>               // for QList
 #include <QString>              // for QString
-#include <QVector>              // for QVector
+#include <vector>              // for std::vector
 
 #include "defs.h"               // for arglist_t, ARGTYPE_STRING, Waypoint, route_head, FF_CAP_RW_ALL, ff_cap, ff_type, ff_type_file
 #include "format.h"             // for Format
@@ -40,7 +40,7 @@
 class ShapeFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &shp_args;
   }
@@ -50,7 +50,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_ALL;
   }
@@ -91,7 +91,7 @@ private:
   OptionString opt_name;
   OptionString opt_url;
 
-  QVector<arglist_t> shp_args = {
+  std::vector<arglist_t> shp_args = {
     {
       "name", &opt_name, "Source for name field in .dbf",
       nullptr, ARGTYPE_STRING, "0", nullptr, nullptr

@@ -26,7 +26,7 @@
 
 #include <QDateTime>            // for QDateTime
 #include <QString>              // for QString
-#include <QVector>              // for QVector
+#include <vector>              // for std::vector
 #include <QtGlobal>             // for qint64
 
 #include "defs.h"               // for ARG_NOMINMAX, route_head (ptr only), ARG...
@@ -39,7 +39,7 @@
 class TrackFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -111,7 +111,7 @@ private:
   OptionInt opt_minpoints;
   int minimum_points{0};
 
-  QVector<arglist_t> args = {
+  std::vector<arglist_t> args = {
     {
       "move", &opt_move,
       "Correct trackpoint timestamps by a delta", nullptr, ARGTYPE_STRING,

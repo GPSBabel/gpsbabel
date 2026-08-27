@@ -28,7 +28,7 @@
 #include <QDateTime>  // for QDateTime, operator<<
 #include <QString>    // for QString
 #include <QTime>      // for QTime
-#include <QVector>    // for QVector
+#include <vector>    // for std::vector
 
 #include "defs.h"
 #include "format.h"   // for Format
@@ -39,7 +39,7 @@
 class SubripFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &subrip_args;
   }
@@ -49,7 +49,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return { ff_cap_none, ff_cap_write, ff_cap_none }; // waypoints, track, route; for now, we just do tracks
   }
@@ -80,7 +80,7 @@ private:
   std::optional<double> vspeed;
   std::optional<double> gradient;
 
-  QVector<arglist_t> subrip_args = {
+  std::vector<arglist_t> subrip_args = {
     {"video_time", &opt_videotime, "Video position for which exact GPS time is known (hhmmss[.sss], default is 00:00:00,000)", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
     {"gps_time", &opt_gpstime, "GPS time at position video_time (hhmmss[.sss], default is first timestamp of track)", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
     {"gps_date", &opt_gpsdate, "GPS date at position video_time (yyyymmdd, default is first timestamp of track)", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },

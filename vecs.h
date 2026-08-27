@@ -26,7 +26,7 @@
 #include <QList>        // for QList
 #include <QString>      // for QString
 #include <QStringList>  // for QStringList
-#include <QVector>      // for QVector<>::iterator, QVector
+#include <vector>      // for std::vector<>::iterator, std::vector
 
 #include "defs.h"
 #include "format.h"
@@ -73,19 +73,19 @@ public:
 
   static void init_vec(Format* fmt, const QString& fmtname);
   void init_vecs();
-  static void free_options(QVector<arglist_t>* args);
+  static void free_options(std::vector<arglist_t>* args);
   static void exit_vec(Format* fmt);
   void exit_vecs();
   static void assign_option(const QString& module, arglist_t& arg, const QString& val, bool isDefault);
-  static void disp_vec_options(const QString& vecname, const QVector<arglist_t>* args);
-  static void validate_options(const QStringList& options, const QVector<arglist_t>* args, const QString& name);
+  static void disp_vec_options(const QString& vecname, const std::vector<arglist_t>* args);
+  static void validate_options(const QStringList& options, const std::vector<arglist_t>* args, const QString& name);
   static QString get_option(const QStringList& options, const QString& argname);
   static void prepare_format(const fmtinfo_t& data);
   fmtinfo_t find_vec(const QString& fmtargstring);
   void disp_vec(const QString& vecname = QString()) const;
   static const char* name_option(uint32_t type);
   void disp_formats(int version) const;
-  static bool validate_args(const QString& name, const QVector<arglist_t>* args);
+  static bool validate_args(const QString& name, const std::vector<arglist_t>* args);
   bool validate_formats() const;
 
 private:
@@ -127,8 +127,8 @@ private:
     QString extensions;
     QString parent;
     ff_type type{ff_type_file};
-    QVector<ff_cap> cap;
-    QVector<arginfo_t> arginfo;
+    std::vector<ff_cap> cap;
+    std::vector<arginfo_t> arginfo;
   };
 
   struct style_vec_t {
@@ -144,8 +144,8 @@ private:
   /* Member Functions */
 
   static bool is_bool(const QString& val);
-  static QVector<style_vec_t> create_style_vec();
-  QVector<vecinfo_t> sort_and_unify_vecs() const;
+  static std::vector<style_vec_t> create_style_vec();
+  std::vector<vecinfo_t> sort_and_unify_vecs() const;
   static void disp_v1(ff_type t);
   static void disp_v2(const vecinfo_t& v);
   static void disp_help_url(const vecinfo_t& vec, const QString& argstring);
@@ -156,7 +156,7 @@ private:
 
   Impl* d_ptr_;                  // Opaque pointer
 
-  QVector<style_vec_t> style_list;
+  std::vector<style_vec_t> style_list;
 
 };
 #endif // VECS_H_INCLUDED_

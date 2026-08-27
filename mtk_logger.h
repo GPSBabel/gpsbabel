@@ -59,7 +59,7 @@
 
 #include <QList>     // for QList
 #include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 
 #include "defs.h"
 #include "format.h"  // for Format
@@ -237,7 +237,7 @@ protected:
 
 // Arguments for log fetch 'mtk' command..
 
-  QVector<arglist_t> mtk_sargs = {
+  std::vector<arglist_t> mtk_sargs = {
     {
       "erase", &OPT_erase, "Erase device data after download",
       "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
@@ -260,7 +260,7 @@ protected:
     },
   };
 
-  QVector<arglist_t> mtk_fargs = {
+  std::vector<arglist_t> mtk_fargs = {
     {
       "csv",   &csv_file, "MTK compatible CSV output file",
       nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
@@ -298,7 +298,7 @@ protected:
 class MtkFormat : public Format, private MtkLoggerBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &mtk_sargs;
   }
@@ -308,7 +308,7 @@ public:
     return ff_type_serial;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return { ff_cap_read, ff_cap_read, ff_cap_none };
   }
@@ -332,7 +332,7 @@ public:
 class MtkM241Format : public Format, private MtkLoggerBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &mtk_sargs;
   }
@@ -342,7 +342,7 @@ public:
     return ff_type_serial;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return { ff_cap_none, ff_cap_read, ff_cap_none };
   }
@@ -366,7 +366,7 @@ public:
 class MtkFileFormat : public Format, private MtkLoggerBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &mtk_fargs;
   }
@@ -376,7 +376,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return { ff_cap_read, ff_cap_read, ff_cap_none };
   }
@@ -400,7 +400,7 @@ public:
 class MtkM241FileFormat : public Format, private MtkLoggerBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &mtk_fargs;
   }
@@ -410,7 +410,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return { ff_cap_read, ff_cap_read, ff_cap_none };
   }

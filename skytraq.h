@@ -28,7 +28,7 @@
 #include <QList>      // for QList
 #include <QDateTime>  // for QDateTime
 #include <QString>    // for QString
-#include <QVector>    // for QVector
+#include <vector>    // for std::vector
 
 #include <cstdint>    // for uint8_t, int32_t, uint32_t, uint16_t, int16_t
 
@@ -168,7 +168,7 @@ protected:
 class SkytraqFormat : public Format, private SkytraqBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &skytraq_args;
   }
@@ -178,7 +178,7 @@ public:
     return ff_type_serial;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     /*         waypoints,      tracks,      routes */
     return { ff_cap_read, ff_cap_read, ff_cap_none };
@@ -191,7 +191,7 @@ public:
 private:
   /* Data Members */
 
-  QVector<arglist_t> skytraq_args = {
+  std::vector<arglist_t> skytraq_args = {
     {
       "erase", &opt_erase, "Erase device data after download",
       "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
@@ -246,7 +246,7 @@ private:
 class SkytraqfileFormat : public Format, private SkytraqBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &skytraq_fargs;
   }
@@ -256,7 +256,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     /*         waypoints,      tracks,      routes */
     return { ff_cap_read, ff_cap_read, ff_cap_none };
@@ -272,7 +272,7 @@ private:
 
   gbfile* file_handle = nullptr;		/* file descriptor (used by skytraq-bin format) */
 
-  QVector<arglist_t> skytraq_fargs = {
+  std::vector<arglist_t> skytraq_fargs = {
     {
       "first-sector", &opt_first_sector, "First sector to be read from the file",
       "0", ARGTYPE_INT, "0", "65535", nullptr
@@ -302,7 +302,7 @@ private:
 class MinihomerFormat : public Format, private SkytraqBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &miniHomer_args;
   }
@@ -312,7 +312,7 @@ public:
     return ff_type_serial;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     /*         waypoints,      tracks,      routes */
     return { ff_cap_read, ff_cap_read, ff_cap_none };
@@ -347,7 +347,7 @@ private:
   OptionString opt_set_poi_heart;	/* set if a "poi" option was used */
   OptionString opt_set_poi_bar;	/* set if a "poi" option was used */
 
-  QVector<arglist_t> miniHomer_args = {
+  std::vector<arglist_t> miniHomer_args = {
     { "baud",         &opt_dlbaud,        "Baud rate used for download", "115200", ARGTYPE_INT, "0", "115200", nullptr },
     { "dump-file",    &opt_dump_file,     "Dump raw data to this file", nullptr, ARGTYPE_OUTFILE, ARG_NOMINMAX, nullptr },
     { "erase",        &opt_erase,         "Erase device data after download", "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr },

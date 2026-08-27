@@ -22,7 +22,7 @@
 
 #include <QList>                  // for QList
 #include <QString>                // for QString
-#include <QVector>                // for QVector
+#include <vector>                // for std::vector
 
 #include "defs.h"                 // for arglist_t, ff_cap, ff_type, ARGTYPE_BOOL, ARG_NOMINMAX, Waypoint
 #include "format.h"               // for Format
@@ -36,7 +36,7 @@ class VcfFormat : public Format
 public:
   using Format::Format;
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &vcf_args;
   }
@@ -46,7 +46,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {ff_cap_write, ff_cap_none, ff_cap_none};
   }
@@ -69,7 +69,7 @@ private:
 
   OptionBool vcf_encrypt;
 
-  QVector<arglist_t> vcf_args = {
+  std::vector<arglist_t> vcf_args = {
     {
       "encrypt", &vcf_encrypt,
       "Encrypt hints using ROT13", nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr

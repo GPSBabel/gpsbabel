@@ -29,7 +29,7 @@
 #include <QList>                       // for QList
 #include <QString>                     // for QString
 #include <QStringList>                 // for QStringList
-#include <QVector>                     // for QVector
+#include <vector>                     // for std::vector
 #include <QXmlStreamAttributes>        // for QXmlStreamAttributes
 
 #include "defs.h"                      // for arglist_t, ff_cap, route_head, Waypoint, ARG_NOMINMAX, computed_trkdata, ff_type, ARGTYPE_BOOL, ARGTYPE_STRING
@@ -44,7 +44,7 @@
 class GtrnctrFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &gtc_args;
   }
@@ -54,7 +54,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       ff_cap_read 			/* waypoints */,
@@ -142,7 +142,7 @@ private:
   OptionBool opt_course;
   OptionBool opt_global_ns;
 
-  QVector<arglist_t> gtc_args = {
+  std::vector<arglist_t> gtc_args = {
     {
       "course", &opt_course, "Write course rather than history, default yes",
       "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr

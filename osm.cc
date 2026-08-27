@@ -60,7 +60,7 @@ const QStringList OsmFormat::osm_features = {
 
 /* based on <http://wiki.openstreetmap.org/index.php/Map_Features> */
 
-const QVector<OsmFormat::osm_icon_mapping_t> OsmFormat::osm_icon_mappings = {
+const std::vector<OsmFormat::osm_icon_mapping_t> OsmFormat::osm_icon_mappings = {
 
   /* cycleway ...*/
 

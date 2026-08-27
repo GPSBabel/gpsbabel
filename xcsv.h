@@ -33,7 +33,7 @@
 #include <QString>                // for QString
 #include <QStringList>            // for QStringList
 #include <QTime>                  // for QTime
-#include <QVector>                // for QVector
+#include <vector>                // for std::vector
 #include <QtGlobal>               // for qRound64
 
 #include "defs.h"
@@ -266,7 +266,7 @@ class XcsvFormat : public Format
 public:
   using Format::Format;
   /* Member Functions */
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &xcsv_args;
   }
@@ -276,7 +276,7 @@ public:
     return ff_type_internal;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_WPT; /* This is a bit of a lie for now... */
   }
@@ -385,7 +385,7 @@ private:
 
   QString intstylefile;
 
-  QVector<arglist_t> xcsv_args = {
+  std::vector<arglist_t> xcsv_args = {
     {
       "style", &styleopt, "Full path to XCSV style file", nullptr,
       ARGTYPE_FILE | ARGTYPE_REQUIRED, ARG_NOMINMAX, nullptr

@@ -26,7 +26,7 @@
 #include <QLatin1String>         // for QLatin1String
 #include <QString>               // for QString, Qt::SkipEmptyParts
 #include <QStringList>           // for QStringList
-#include <QVector>               // for QVector
+#include <vector>               // for std::vector
 #include <Qt>                    // for CaseInsensitive
 #include <QtGlobal>              // for qPrintable
 
@@ -206,7 +206,7 @@ ShapeFormat::read()
   // lets the results of option processing be automatic.
   int nameidx;
   int urlidx;
-  QVector<int> nameindices;
+  std::vector<int> nameindices;
 
   if (opt_name) {
     const QString qopt_name(opt_name);
@@ -228,7 +228,7 @@ ShapeFormat::read()
           // retrieve name component from given field name.
           fieldIdx = get_field_index(opt_name_field);
         }
-        nameindices.append(fieldIdx);
+        nameindices.push_back(fieldIdx);
       }
     } else {
       // if we can convert it to a number assume it is a field index

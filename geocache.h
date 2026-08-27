@@ -20,7 +20,7 @@
 #define GEOCACHE_H_INCLUDED_
 
 #include <QString>              // for QString
-#include <QVector>              // for QVector
+#include <vector>              // for std::vector
 
 #include "src/core/datetime.h"  // for DateTime
 
@@ -123,7 +123,7 @@ private:
 
   /* Constants */
 
-  static const QVector<type_mapping> type_map;
-  static const QVector<container_mapping> container_map;
+  static const std::vector<type_mapping> type_map;
+  static const std::vector<container_mapping> container_map;
 };
 #endif // GEOCACHE_H_INCLUDED_

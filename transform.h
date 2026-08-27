@@ -25,7 +25,7 @@
 
 #include <QList>     // for QList
 #include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 
 #include "defs.h"    // for route_head (ptr only), ARG_NOMINMAX, ARGTY...
 #include "filter.h"  // for Filter
@@ -36,7 +36,7 @@
 class TransformFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -62,7 +62,7 @@ private:
 
   const QString RPT = "RPT";
 
-  QVector<arglist_t> args = {
+  std::vector<arglist_t> args = {
     {
       "wpt", &opt_waypts, "Transform track(s) or route(s) into waypoint(s) [R/T]", nullptr,
       ARGTYPE_STRING, ARG_NOMINMAX, nullptr
