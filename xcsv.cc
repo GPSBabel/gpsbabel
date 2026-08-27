@@ -1132,8 +1132,8 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       break;
     case XcsvStyle::XT_ICON_DESCR:
       buff = QString::asprintf(fmp.printfc.constData(),
-                               (!wpt->icon_descr.isNull()) ?
-                               CSTR(wpt->icon_descr) : fmp.val.constData());
+                               (!wpt->icon_descr.empty()) ?
+                               wpt->icon_descr.c_str() : fmp.val.constData());
       break;
 
     /* LATITUDE CONVERSION***********************************************/

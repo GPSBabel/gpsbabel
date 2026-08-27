@@ -669,7 +669,7 @@ OsmFormat::osm_write_tag(const QString& key, std::string_view value) const
 void
 OsmFormat::osm_disp_feature(const Waypoint* waypoint) const
 {
-  auto it = icons.find(waypoint->icon_descr);
+  auto it = icons.find(QString::fromStdString(waypoint->icon_descr));
   if (it != icons.end()) {
     const osm_icon_mapping_t* map = it->second;
     osm_write_tag(osm_features[map->key], map->value);

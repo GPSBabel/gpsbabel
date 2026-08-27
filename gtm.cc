@@ -440,10 +440,10 @@ GtmFormat::read()
   }
 }
 
-int GtmFormat::icon_from_descr(const QString& descr)
+int GtmFormat::icon_from_descr(std::string_view descr)
 {
   for (int i = 0; icon_descr[i]; i++) {
-    if (descr.compare(icon_descr[i]) == 0) {
+    if (descr == icon_descr[i]) {
       return i;
     }
   }

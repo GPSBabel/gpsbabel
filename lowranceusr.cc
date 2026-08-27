@@ -1427,7 +1427,7 @@ LowranceusrFormat::lowranceusr_waypt_disp(const Waypoint* wpt)
 
   gbfputint32(waypt_time, file_out);
 
-  if (!wpt->gc_data->get_icon().isEmpty() && wpt->icon_descr.compare(u"Geocache Found") == 0) {
+  if (!wpt->gc_data->get_icon().isEmpty() && wpt->icon_descr == "Geocache Found") {
     SymbolId = lowranceusr_find_icon_number_from_desc(wpt->gc_data->get_icon().toStdString());
   } else {
     SymbolId = lowranceusr_find_icon_number_from_desc(wpt->icon_descr.toStdString());
@@ -1490,7 +1490,7 @@ LowranceusrFormat::lowranceusr4_waypt_disp(const Waypoint* wpt)
 
   int SymbolId;
   int ColorId;
-  if (!wpt->gc_data->get_icon().isEmpty() && wpt->icon_descr.compare(u"Geocache Found") == 0) {
+  if (!wpt->gc_data->get_icon().isEmpty() && wpt->icon_descr == "Geocache Found") {
     if (writing_version == 4) {
       SymbolId = lowranceusr4_find_icon_number_from_desc(wpt->icon_descr.toStdString());
     } else {

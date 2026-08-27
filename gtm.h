@@ -264,7 +264,7 @@ private:
   void set_datum(int n);
   void convert_datum(double* lat, double* lon) const;
   void count_track_styles(const route_head* rte);
-  static int icon_from_descr(const QString& descr);
+  static int icon_from_descr(std::string_view descr);
   void write_waypt(const Waypoint* wpt);
   void start_rte(const route_head* rte);
   void write_trk_waypt(const Waypoint* wpt);

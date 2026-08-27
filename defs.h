@@ -453,7 +453,7 @@ public:
 
   UrlList urls;
 
-  QString icon_descr;
+  gb::string icon_descr;
 
   gpsbabel::DateTime creation_time;
 
