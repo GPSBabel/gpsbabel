@@ -109,6 +109,22 @@ public:
   int month() const { return month_; }
   int day() const { return day_; }
   auto operator<=>(const Date&) const = default;
+
+  static Date fromString(std::string_view str, const char* format) {
+    struct tm stm{};
+    stm.tm_sec = -1; stm.tm_min = -1; stm.tm_hour = -1;
+    stm.tm_mday = -1; stm.tm_mon = -1; stm.tm_year = -1;
+    stm.tm_wday = -1; stm.tm_yday = -1; stm.tm_isdst = -1;
+    std::string s(str);
+    const char* remaining = strptime(s.c_str(), format, &stm);
+    if (remaining && stm.tm_year != -1 && stm.tm_mon != -1 && stm.tm_mday != -1) {
+      if (stm.tm_year < 70 && stm.tm_year >= 0) {
+        stm.tm_year += 100;
+      }
+      return Date(stm.tm_year + 1900, stm.tm_mon + 1, stm.tm_mday);
+    }
+    return Date();
+  }
 };
 
 class Time {
@@ -130,6 +146,19 @@ public:
   int second() const { return sec_; }
   int msec() const { return msec_; }
   auto operator<=>(const Time&) const = default;
+
+  static Time fromString(std::string_view str, const char* format) {
+    struct tm stm{};
+    stm.tm_sec = -1; stm.tm_min = -1; stm.tm_hour = -1;
+    stm.tm_mday = -1; stm.tm_mon = -1; stm.tm_year = -1;
+    stm.tm_wday = -1; stm.tm_yday = -1; stm.tm_isdst = -1;
+    std::string s(str);
+    const char* remaining = strptime(s.c_str(), format, &stm);
+    if (remaining && stm.tm_hour != -1 && stm.tm_min != -1 && stm.tm_sec != -1) {
+      return Time(stm.tm_hour, stm.tm_min, stm.tm_sec);
+    }
+    return Time();
+  }
 
   Time addMSecs(int ms) const {
     if (!valid_) return Time();

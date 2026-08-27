@@ -137,6 +137,26 @@ int main() {
   assert(dt == dt);
   assert(dt != added);
 
+  // Test Date::fromString
+  gb::Date parsed_date = gb::Date::fromString("2024:05:30", "%Y:%m:%d");
+  assert(parsed_date.isValid());
+  assert(parsed_date.year() == 2024);
+  assert(parsed_date.month() == 5);
+  assert(parsed_date.day() == 30);
+
+  gb::Date invalid_parsed_date = gb::Date::fromString("invalid", "%Y:%m:%d");
+  assert(!invalid_parsed_date.isValid());
+
+  // Test Time::fromString
+  gb::Time parsed_time = gb::Time::fromString("14:30:45", "%H:%M:%S");
+  assert(parsed_time.isValid());
+  assert(parsed_time.hour() == 14);
+  assert(parsed_time.minute() == 30);
+  assert(parsed_time.second() == 45);
+
+  gb::Time invalid_parsed_time = gb::Time::fromString("invalid", "%H:%M:%S");
+  assert(!invalid_parsed_time.isValid());
+
   std::cout << "All gbtypes tests passed!\n";
   return 0;
 }
