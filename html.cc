@@ -158,7 +158,7 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
     *file_out << "          <p class=\"gpsbabelhint\"><strong>Hint:</strong> "
               << hint << "</p>\n";
   } else if (!wpt->notes.isEmpty() && (wpt->description.isEmpty() || wpt->notes != wpt->description)) {
-    *file_out << "          <p class=\"gpsbabelnotes\">" << wpt->notes << "</p>\n";
+    *file_out << "          <p class=\"gpsbabelnotes\">" << wpt->notes.c_str() << "</p>\n";
   }
 
   if (includelogs) {

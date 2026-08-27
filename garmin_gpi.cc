@@ -254,10 +254,10 @@ GarminGPIFormat::read_poi(const int sz, const int tag)
     }
   }
 
-  if (wpt->description.isEmpty() && !wpt->notes.isEmpty()) {
-    wpt->description = wpt->notes;
+  if (wpt->description.isEmpty() && !wpt->notes.empty()) {
+    wpt->description = QString::fromStdString(wpt->notes);
   }
-  if (wpt->notes.isEmpty() && !wpt->description.isEmpty()) {
+  if (wpt->notes.empty() && !wpt->description.isEmpty()) {
     wpt->notes = wpt->description;
   }
 
@@ -577,6 +577,12 @@ GarminGPIFormat::compare_strings(const QString& s1, const QString& s2)
   return s1.compare(s2);
 }
 
+char
+GarminGPIFormat::compare_strings(std::string_view s1, std::string_view s2)
+{
+  return s1.compare(s2);
+}
+
 GarminGPIFormat::writer_data_t*
 GarminGPIFormat::wdata_alloc()
 {
@@ -747,8 +753,8 @@ GarminGPIFormat::wdata_compute_size(writer_data_t* data) const
         str = wpt->description;
       }
     } else if (opt_notes) {
-      if (!wpt->notes.isEmpty()) {
-        str = wpt->notes;
+      if (!wpt->notes.empty()) {
+        str = QString::fromStdString(wpt->notes);
       }
     } else if (opt_pos) {
       str = pretty_deg_format(wpt->latitude, wpt->longitude, 's', " ", false);
@@ -796,7 +802,7 @@ GarminGPIFormat::wdata_compute_size(writer_data_t* data) const
 
     str = wpt->description;
     if (str.isEmpty()) {
-      str = wpt->notes;
+      str = QString::fromStdString(wpt->notes);
     }
 //    if (str && (strcmp(str, wpt->shortname) == 0)) str = NULL;
     if (!str.isEmpty()) {
@@ -858,7 +864,7 @@ GarminGPIFormat::wdata_write(const writer_data_t* data) const
 
     QString str = wpt->description;
     if (str.isEmpty()) {
-      str = wpt->notes;
+      str = QString::fromStdString(wpt->notes);
     }
 
     gbfputint32(0x80002, fout);

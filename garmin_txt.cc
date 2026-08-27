@@ -427,10 +427,10 @@ GarminTxtFormat::write_waypt(const Waypoint* wpt)
 
   *fout << "Waypoint\t" << wpt->shortname << "\t";
   if (wpt_class <= gt_waypt_class_airport_ndb) {
-    QString temp = wpt->notes;
-    if (temp.isEmpty()) {
+    gb::string temp = wpt->notes;
+    if (temp.empty()) {
       if (wpt->description != wpt->shortname) {
-        temp = wpt->description;
+        temp = wpt->description.toStdString();
       } else {
         temp = "";
       }

@@ -140,7 +140,7 @@ TextFormat::text_disp(const Waypoint* wpt)
       *file_out << "\nHint: " << hint << "\n";
     }
   } else if (!wpt->notes.isEmpty() && (wpt->description.isEmpty() || wpt->notes != wpt->description)) {
-    *file_out << "\n" << wpt->notes << "\n";
+    *file_out << "\n" << wpt->notes.c_str() << "\n";
   }
 
   if (includelogs) {

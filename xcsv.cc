@@ -1094,7 +1094,7 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
         anyname = xcsv_file->mkshort_handle.mkshort(wpt->description);
       }
       if (anyname.isEmpty()) {
-        anyname = wpt->notes;
+        anyname = QString::fromStdString(wpt->notes);
       }
       if (anyname.isEmpty()) {
         anyname = fmp.val.constData();
@@ -1109,7 +1109,7 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       break;
     case XcsvStyle::XT_NOTES:
       buff = QString::asprintf(fmp.printfc.constData(),
-                               wpt->notes.isEmpty() ? fmp.val.constData() : CSTR(wpt->notes));
+                               wpt->notes.isEmpty() ? fmp.val.constData() : wpt->notes.c_str());
       break;
     case XcsvStyle::XT_URL: {
       if (xcsv_urlbase) {

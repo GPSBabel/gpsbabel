@@ -124,6 +124,20 @@ public:
     return res;
   }
 
+  string replace(std::string_view from, std::string_view to) const {
+    if (from.empty()) return *this;
+    string res;
+    size_type last_pos = 0;
+    size_type find_pos = 0;
+    while ((find_pos = find(from, last_pos)) != npos) {
+      res.append(*this, last_pos, find_pos - last_pos);
+      res.append(to);
+      last_pos = find_pos + from.size();
+    }
+    res.append(*this, last_pos, size() - last_pos);
+    return res;
+  }
+
   std::vector<gb::string> split(char separator, bool keepEmpty = true) const {
     std::vector<gb::string> result;
     size_t start = 0;

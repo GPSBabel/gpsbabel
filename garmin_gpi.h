@@ -292,6 +292,7 @@ private:
   void write_string(const QByteArray& str, char long_format) const;
   static bool compare_wpt_cb(const Waypoint* a, const Waypoint* b);
   static char compare_strings(const QString& s1, const QString& s2);
+  static char compare_strings(std::string_view s1, std::string_view s2);
   static writer_data_t* wdata_alloc();
   static void wdata_free(writer_data_t* data);
   static void wdata_add_wpt(writer_data_t* data, Waypoint* wpt);

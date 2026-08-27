@@ -798,8 +798,8 @@ GarminFormat::waypoint_prepare()
     if (!wpt->description.isEmpty()) {
       src = wpt->description;
     }
-    if (!wpt->notes.isEmpty()) {
-      src = wpt->notes;
+    if (!wpt->notes.empty()) {
+      src = QString::fromStdString(wpt->notes);
     }
 
     /*

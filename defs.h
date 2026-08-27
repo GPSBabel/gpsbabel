@@ -449,7 +449,7 @@ public:
    * used to compute anything else and are strictly "passed through".
    * Few formats support this.
    */
-  QString notes;
+  gb::string notes;
 
   UrlList urls;
 

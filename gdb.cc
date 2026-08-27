@@ -472,8 +472,8 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_WPTe, !res->notes.isNull())
     gbDebug("wpt \"%s\" (%d): notes = %s\n",
-            gbLogCStr(res->shortname), wpt_class,
-            gbLogCStr(QString(res->notes).replace("\r\n", ", ")));
+             gbLogCStr(res->shortname), wpt_class,
+             res->notes.replace("\r\n", ", ").c_str());
   }
   if (FREAD_C == 1) {
     res->set_proximity(FREAD_DBL);
@@ -1558,7 +1558,7 @@ GdbFormat::write_waypoint_cb(const Waypoint* refpt)
     QString name = wpt->shortname;
 
     if (global_opts.synthesize_shortnames || name.isEmpty()) {
-      name = wpt->notes;
+      name = QString::fromStdString(wpt->notes);
       if (name.isEmpty()) {
         name = wpt->description;
       }

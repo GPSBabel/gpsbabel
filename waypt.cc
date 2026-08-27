@@ -615,7 +615,7 @@ WaypointList::waypt_add(Waypoint* wpt)
     if (!wpt->description.isNull()) {
       wpt->shortname = wpt->description;
     } else if (!wpt->notes.isNull()) {
-      wpt->shortname = wpt->notes;
+      wpt->shortname = QString::fromStdString(wpt->notes);
     } else {
       wpt->shortname = QStringLiteral("WPT%1").arg(waypt_count(), 3, 10, QLatin1Char('0'));
     }
@@ -623,7 +623,7 @@ WaypointList::waypt_add(Waypoint* wpt)
 
   if (wpt->description.isEmpty()) {
     if (!wpt->notes.isNull()) {
-      wpt->description = wpt->notes;
+      wpt->description = QString::fromStdString(wpt->notes);
     } else {
       if (!wpt->shortname.isNull()) {
         wpt->description = wpt->shortname;
