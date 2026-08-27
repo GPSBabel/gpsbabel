@@ -21,17 +21,19 @@
 #ifndef HUMMINBIRD_H_INCLUDED_
 #define HUMMINBIRD_H_INCLUDED_
 
-#include <QHash>     // for QHash
-#include <QString>   // for QString
-#include <QStringList>   // for QString
-#include <QVector>   // for QVector
-
 #include <cstdint>   // for int32_t, uint32_t
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+#include <QString>   // for Format override
+#include <QVector>   // for Format override
 
 #include "defs.h"    // for ff_cap, arglist_t, ff_cap_read, Waypoint, route_head, ff_cap_write, short_handle, ff_type, ff_type_file
 #include "format.h"  // for Format
 #include "gbfile.h"  // for gbfile
 #include "mkshort.h" // for MakeShort
+#include "src/core/gbtypes.h" // for gb::string
 
 
 class HumminbirdBase
@@ -62,7 +64,7 @@ protected:
 
   static constexpr auto kBadChars = "\r\n\t";
 
-  const QStringList humminbird_icons = {
+  const std::vector<gb::string> humminbird_icons = {
     "Normal",       /*  0 */
     "House",        /*  1 */
     "Red cross",    /*  2 */
@@ -121,8 +123,8 @@ protected:
   MakeShort* trkname_sh{};
   humminbird_rte_t* humrte{};
   int rte_num_{};
-  QHash<unsigned int, const Waypoint*> wpt_num_to_wpt_hash;
-  QHash<QString, unsigned int> wpt_id_to_wpt_num_hash;
+  std::unordered_map<unsigned int, const Waypoint*> wpt_num_to_wpt_hash;
+  std::unordered_map<gb::string, unsigned int> wpt_id_to_wpt_num_hash;
 
   humminbird_trk_header_t* trk_head{};
   humminbird_trk_point_t* trk_points{};
@@ -165,7 +167,7 @@ private:
 
   void humminbird_rte_head(const route_head* rte);
   void humminbird_rte_tail(const route_head* rte);
-  static QString wpt_to_id(const Waypoint* wpt);
+  static gb::string wpt_to_id(const Waypoint* wpt);
   void humminbird_write_rtept(const Waypoint* wpt) const;
   void humminbird_write_waypoint(const Waypoint* wpt);
   void humminbird_write_waypoint_wrapper(const Waypoint* wpt);

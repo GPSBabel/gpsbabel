@@ -21,18 +21,20 @@
 
 #include "humminbird.h"
 
-#include <QHash>                // for QHash
-#include <Qt>                   // for CaseInsensitive
-#include <QtGlobal>             // for qRound
-
-#include <cmath>                // for atan, tan, log, sinh
-#include <cstdio>               // for SEEK_SET
-#include <cstring>              // for strncpy
+#include <cmath>                // for atan, tan, log, sinh, lround, round
+#include <cstdio>               // for SEEK_SET, snprintf
+#include <cstring>              // for strncpy, strnlen
 #include <numbers>              // for inv_pi, pi
+#include <string>
+#include <unordered_map>
+#include <vector>
 
-#include "defs.h"               // for Waypoint, be_read32, be_read16, be_write32, gbFatal, be_write16, route_head, track_add_wpt
+#include <QString>
+
+#include "defs.h"               // for Waypoint, be_read32, be_read16, be_write32, gbFatal, be_write16, route_head, track_add_wpt, case_ignore_strcmp
 #include "mkshort.h"            // for MakeShort
 #include "src/core/datetime.h"  // for DateTime
+#include "src/core/gbtypes.h"   // for gb::string
 
 
 #define WPT_NAME_LEN		12
@@ -238,7 +240,7 @@ HumminbirdBase::humminbird_read_wpt(gbfile* fin)
 
   auto* wpt = new Waypoint;
 
-  wpt->shortname = QByteArray(w.name, static_cast<int>(qstrnlen(w.name, sizeof(w.name))));
+  wpt->shortname = std::string(w.name, strnlen(w.name, sizeof(w.name))).c_str();
   wpt->SetCreationTime(w.time);
 
   double guder = gudermannian_i1924(w.north);
@@ -253,7 +255,7 @@ HumminbirdBase::humminbird_read_wpt(gbfile* fin)
 
   int num_icons = std::size(humminbird_icons);
   if (w.icon < num_icons) {
-    wpt->icon_descr = humminbird_icons[w.icon];
+    wpt->icon_descr = humminbird_icons[w.icon].c_str();
   }
 
   // In newer versions, this is an enum (though it looks like a bitfield)
@@ -298,11 +300,13 @@ HumminbirdBase::humminbird_read_route(gbfile* fin) const
       hrte.points[i] = be_read16(&hrte.points[i]);
 
       /* locate the point over his internal Humminbird "Number" */
-      if (const Waypoint* wpt = wpt_num_to_wpt_hash.value(hrte.points[i], nullptr); wpt != nullptr) {
-      	if (rte == nullptr) {
+      auto it = wpt_num_to_wpt_hash.find(hrte.points[i]);
+      if (it != wpt_num_to_wpt_hash.end()) {
+        const Waypoint* wpt = it->second;
+        if (rte == nullptr) {
           rte = new route_head;
           route_add_head(rte);
-          rte->rte_name = QByteArray(hrte.name, static_cast<int>(qstrnlen(hrte.name, sizeof(hrte.name))));
+          rte->rte_name = std::string(hrte.name, strnlen(hrte.name, sizeof(hrte.name))).c_str();
         }
         route_add_wpt(rte, new Waypoint(*wpt));
       }
@@ -358,7 +362,7 @@ HumminbirdBase::humminbird_read_track(gbfile* fin)
   auto* trk = new route_head;
   track_add_head(trk);
 
-  trk->rte_name = QByteArray(th.name, static_cast<int>(qstrnlen(th.name, sizeof(th.name))));
+  trk->rte_name = std::string(th.name, strnlen(th.name, sizeof(th.name))).c_str();
   trk->rte_num  = th.trk_num;
 
   /* We create one wpt for the info in the header */
@@ -466,7 +470,7 @@ HumminbirdBase::humminbird_read_track_old(gbfile* fin)
   gbfseek(fin, file_len-TRK_NAME_LEN, SEEK_SET);
   gbfread(&namebuf, 1, TRK_NAME_LEN, fin);
 
-  trk->rte_name = QByteArray(namebuf, static_cast<int>(qstrnlen(namebuf, sizeof(namebuf))));
+  trk->rte_name = std::string(namebuf, strnlen(namebuf, sizeof(namebuf))).c_str();
   trk->rte_num  = th.trk_num;
 
   /* We create one wpt for the info in the header */
@@ -612,11 +616,11 @@ HumminbirdFormat::humminbird_write_waypoint(const Waypoint* wpt)
   hum.icon   = 255;
 
   // Icon....
-  QString icon = wpt->icon_descr;
-  if (!icon.isEmpty()) {
+  gb::string icon = wpt->icon_descr.toStdString();
+  if (!icon.empty()) {
     int i = 0;
     for (const auto& hi : humminbird_icons) {
-      if (!icon.compare(hi, Qt::CaseInsensitive)) {
+      if (case_ignore_strcmp(icon.c_str(), hi.c_str()) == 0) {
         hum.icon = i;
         break;
       }
@@ -626,8 +630,9 @@ HumminbirdFormat::humminbird_write_waypoint(const Waypoint* wpt)
     if (hum.icon == 255) { /* no success, now try to find the item in a more complex name */
       hum.icon = 0;	/* i.e. "Diamond" as part of "Diamond, Green" or "Green Diamond" */
       i = 0;
+      gb::string icon_lower = icon.toLower();
       for (const auto& hi : humminbird_icons) {
-        if (icon.contains(hi, Qt::CaseInsensitive)) {
+        if (icon_lower.find(hi.toLower()) != std::string::npos) {
           hum.icon = i;
           break;
         }
@@ -636,17 +641,17 @@ HumminbirdFormat::humminbird_write_waypoint(const Waypoint* wpt)
     }
   }
 
-  hum.depth = qRound(wpt->depth_value_or(0) * 100.0);
+  hum.depth = lround(wpt->depth_value_or(0) * 100.0);
   be_write16(&hum.depth, hum.depth);
 
   be_write32(&hum.time, wpt->GetCreationTime().toTime_t());
 
   double east = wpt->longitude / 180.0 * EAST_SCALE;
-  be_write32(&hum.east, qRound((east)));
+  be_write32(&hum.east, lround(east));
 
   double lat = geodetic_to_geocentric_hwr(wpt->latitude);
   double north = inverse_gudermannian_i1924(lat);
-  be_write32(&hum.north, qRound(north));
+  be_write32(&hum.north, lround(north));
 
   QString name = (global_opts.synthesize_shortnames)
                  ? wptname_sh->mkshort_from_wpt(wpt)
@@ -827,10 +832,12 @@ HumminbirdFormat::humminbird_rte_tail(const route_head* rte)
   humrte = nullptr;
 }
 
-QString HumminbirdFormat::wpt_to_id(const Waypoint* wpt)
+gb::string HumminbirdFormat::wpt_to_id(const Waypoint* wpt)
 {
-  QString id = QStringLiteral("%1\01%2\01%3").arg(wpt->shortname)
-                .arg(wpt->latitude, 0, 'f', 9).arg(wpt->longitude, 0, 'f', 9);
+  char buf[128];
+  snprintf(buf, sizeof(buf), "\01%.9f\01%.9f", wpt->latitude, wpt->longitude);
+  gb::string id = wpt->shortname.toStdString();
+  id.append(buf);
   return id;
 }
 
@@ -840,16 +847,17 @@ HumminbirdFormat::humminbird_write_rtept(const Waypoint* wpt) const
   if (humrte == nullptr) {
     return;
   }
-  QString id = wpt_to_id(wpt);
+  gb::string id = wpt_to_id(wpt);
 
-  if (!wpt_id_to_wpt_num_hash.contains(id)) {
+  auto it = wpt_id_to_wpt_num_hash.find(id);
+  if (it == wpt_id_to_wpt_num_hash.end()) {
     // This should not occur, we just scanned all waypoints and routes.
     gbWarning("Missing waypoint reference in route, point dropped from route.\n");
     return;
   }
 
   if (humrte->count < MAX_RTE_POINTS) {
-    humrte->points[humrte->count] = wpt_id_to_wpt_num_hash.value(id);
+    humrte->points[humrte->count] = it->second;
     humrte->count++;
   } else {
     gbWarning("Sorry, routes are limited to %d points!\n", MAX_RTE_POINTS);
@@ -860,8 +868,8 @@ HumminbirdFormat::humminbird_write_rtept(const Waypoint* wpt) const
 void
 HumminbirdFormat::humminbird_write_waypoint_wrapper(const Waypoint* wpt)
 {
-  QString id = wpt_to_id(wpt);
-  if (!wpt_id_to_wpt_num_hash.contains(id)) {
+  gb::string id = wpt_to_id(wpt);
+  if (wpt_id_to_wpt_num_hash.find(id) == wpt_id_to_wpt_num_hash.end()) {
     wpt_id_to_wpt_num_hash[id] = waypoint_num;
     humminbird_write_waypoint(wpt);
   }
