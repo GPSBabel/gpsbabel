@@ -27,9 +27,8 @@
 #include "gtm.h"
 
 #include <cstdio>               // for SEEK_CUR
-#include <cstring>              // for strlen, memset
+#include <vector>
 
-#include <QList>                // for QList
 #include <QString>              // for QString
 
 #include "defs.h"
@@ -306,7 +305,7 @@ GtmFormat::read()
   route_head* trk_head = nullptr;
   route_head* rte_head = nullptr;
   Waypoint* wpt;
-  QList<route_head*> real_track_list;
+  std::vector<route_head*> real_track_list;
   unsigned int icon;
   int i;
 
@@ -353,6 +352,7 @@ GtmFormat::read()
   }
 
   /* Tracklogs */
+  int start_new = 0;
   for (i = 0; i != tr_count; i++) {
     wpt = new Waypoint;
     wpt->latitude = fread_double(file_in);
@@ -370,7 +370,7 @@ GtmFormat::read()
     if (start_new || !trk_head) {
       trk_head = new route_head;
       track_add_head(trk_head);
-      real_track_list.append(trk_head);
+      real_track_list.push_back(trk_head);
     }
     track_add_wpt(trk_head, wpt);
   }
@@ -382,7 +382,7 @@ GtmFormat::read()
   //       into real_track_list.size() <= tr_count tracks.
   //       If ts_count != real_track_list.size() we don't know how to line up
   //       the tracklogs, and the real tracks, with the tracklog styles.
-  if (ts_count != real_track_list.size()) {
+  if (ts_count != static_cast<int>(real_track_list.size())) {
     gbWarning("The number of tracklog entries with the new flag "
            "set doesn't match the number of tracklog style entries.\n"
            "  This is unexpected and may indicate a malformed input file.\n"
@@ -392,7 +392,7 @@ GtmFormat::read()
   for (i = 0; i != ts_count; i++) {
     QString tname = fread_string(file_in);
     fread_discard(file_in, 12);
-    if (i < real_track_list.size()) {
+    if (static_cast<size_t>(i) < real_track_list.size()) {
       trk_head = real_track_list.at(i);
       trk_head->rte_name = tname;
     }
