@@ -22,8 +22,23 @@
 // A wrapper for QDebug that provides a sensible Warning() and FatalMsg()
 // with convenient functions, stream operators and manipulators.
 
+#include <string_view>
+
 #include <QDebug>            // for QDebug
+#include <QString>
 #include <QtGlobal>          // for QtCriticalMsg, QtWarningMsg
+
+#include "src/core/gbtypes.h"
+
+inline QDebug& operator<<(QDebug& debug, const gb::string& str)
+{
+  return debug << QString::fromUtf8(str.data(), str.size());
+}
+
+inline QDebug& operator<<(QDebug& debug, std::string_view sv)
+{
+  return debug << QString::fromUtf8(sv.data(), sv.size());
+}
 
 
 class Warning : public QDebug

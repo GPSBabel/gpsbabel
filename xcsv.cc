@@ -199,7 +199,7 @@ void XcsvStyle::validate_fieldmap(const field_map& fmp, bool is_output)
           (is_output ? "output" : "input") << "field type.");
   }
   if (is_output && fmp.printfc.empty()) {
-    gbFatal(FatalMsg() << "xcsv style" << fmp.key.c_str() << "output is missing format specifier.");
+    gbFatal(FatalMsg() << "xcsv style" << fmp.key << "output is missing format specifier.");
   }
 }
 
@@ -368,7 +368,7 @@ XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvSty
   Geocache* gc_data = nullptr;
 
   if (fmp.printfc.empty()) {
-    gbFatal("xcsv style '%s' is missing format specifier\n", fmp.key.c_str());
+    gbFatal(FatalMsg() << "xcsv style" << fmp.key << "is missing format specifier\n");
   }
 
   if (fmp.printfc == "\"%s\"") {
@@ -787,17 +787,17 @@ XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvSty
   }
   break;
   case XcsvStyle::XT_unused:
-    if (strncmp(fmp.key.c_str(), "LON_10E", 7) == 0) {
-      wpt->longitude = strtod(s, nullptr) / pow(10.0, strtod(fmp.key.c_str() + 7, nullptr));
-    } else if (strncmp(fmp.key.c_str(), "LAT_10E", 7) == 0) {
-      wpt->latitude = strtod(s, nullptr) / pow(10.0, strtod(fmp.key.c_str() + 7, nullptr));
+    if (fmp.key.starts_with("LON_10E")) {
+      wpt->longitude = strtod(s, nullptr) / pow(10.0, std::stod(fmp.key.substr(7)));
+    } else if (fmp.key.starts_with("LAT_10E")) {
+      wpt->latitude = strtod(s, nullptr) / pow(10.0, std::stod(fmp.key.substr(7)));
     } else {
-      gbWarning("Unknown style directive: %s\n", fmp.key.c_str());
+      Warning() << "Unknown style directive:" << fmp.key;
     }
     break;
 
   default:
-    gbFatal("Unknown style directive: %s - %d\n", fmp.key.c_str(), fmp.hashed_key);
+    gbFatal(FatalMsg() << "Unknown style directive:" << fmp.key << "-" << fmp.hashed_key << "\n");
     break;
   }
 }
@@ -850,7 +850,7 @@ XcsvFormat::read()
                                         xcsv_style->field_encloser, linecount);
 
       if (xcsv_style->ifields.empty()) {
-        gbFatal("attempt to read, but style '%s' has no IFIELDs in it.\n", !xcsv_style->description.empty() ? xcsv_style->description.c_str() : "unknown");
+        gbFatal(FatalMsg() << "attempt to read, but style '" << (!xcsv_style->description.empty() ? xcsv_style->description : "unknown") << "' has no IFIELDs in it.\n");
       }
 
       size_t ifield_idx = 0;
@@ -1035,7 +1035,7 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
     int field_is_unknown = 0;
 
     if ((i != 0) && !(fmp.options & XcsvStyle::options_nodelim)) {
-      xcsv_file->stream << write_delimiter.c_str();
+      xcsv_file->stream << write_delimiter;
     }
 
     if (fmp.options & XcsvStyle::options_absolute) {
@@ -1562,14 +1562,14 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       buff = gb::string::asprintf(fmp.printfc.c_str(), CSTR(wpt->session->name));
       break;
     case XcsvStyle::XT_unused:
-      if (strncmp(fmp.key.c_str(), "LON_10E", 7) == 0) {
-        buff = gb::string::asprintf(fmp.printfc.c_str(), lon * pow(10.0, strtod(fmp.key.c_str()+7, nullptr)));
-      } else if (strncmp(fmp.key.c_str(), "LAT_10E", 7) == 0) {
-        buff = gb::string::asprintf(fmp.printfc.c_str(), lat * pow(10.0, strtod(fmp.key.c_str()+7, nullptr)));
+      if (fmp.key.starts_with("LON_10E")) {
+        buff = gb::string::asprintf(fmp.printfc.c_str(), lon * pow(10.0, std::stod(fmp.key.substr(7))));
+      } else if (fmp.key.starts_with("LAT_10E")) {
+        buff = gb::string::asprintf(fmp.printfc.c_str(), lat * pow(10.0, std::stod(fmp.key.substr(7))));
       }
       break;
     default:
-      gbWarning("Unknown style directive: %s\n", fmp.key.c_str());
+      Warning() << "Unknown style directive:" << fmp.key;
       break;
     }
     gb::string obuff = csv_stringclean(buff, xcsv_style->badchars);
@@ -1580,25 +1580,25 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
 
     if (!xcsv_style->field_encloser.empty()) {
       /* print the enclosing character(s) */
-      xcsv_file->stream << xcsv_style->field_encloser.c_str();
+      xcsv_file->stream << xcsv_style->field_encloser;
     }
 
     /* As a special case (pronounced "horrible hack") we allow
      * ""%s"" to smuggle bad characters through.
      */
-    if (0 == strcmp(fmp.printfc.c_str(), "\"%s\"")) {
-      obuff = '"' + obuff + '"';
+    if (fmp.printfc == "\"%s\"") {
+      obuff = "\"" + obuff + "\"";
     }
-    xcsv_file->stream << obuff.c_str();
+    xcsv_file->stream << obuff;
 
     if (!xcsv_style->field_encloser.empty()) {
       /* print the enclosing character(s) */
-      xcsv_file->stream << xcsv_style->field_encloser.c_str();
+      xcsv_file->stream << xcsv_style->field_encloser;
     }
     buff.clear();
   }
 
-  xcsv_file->stream << xcsv_style->record_delimiter.c_str();
+  xcsv_file->stream << xcsv_style->record_delimiter;
 
   /* increment the index counter */
   waypt_out_count++;
@@ -1642,7 +1642,7 @@ XcsvFormat::write()
   /* output prologue lines, if any. */
   for (const auto& line : std::as_const(xcsv_style->prologue)) {
     QString line_to_write = xcsv_replace_tokens(line.c_str());
-    xcsv_file->stream << line_to_write << xcsv_style->record_delimiter.c_str();
+    xcsv_file->stream << line_to_write << xcsv_style->record_delimiter;
   }
 
   auto xcsv_waypt_pr_lambda = [this](const Waypoint* wpt)->void {
@@ -1665,7 +1665,7 @@ XcsvFormat::write()
   /* output epilogue lines, if any. */
   for (const auto& line : std::as_const(xcsv_style->epilogue)) {
     QString line_to_write = xcsv_replace_tokens(line.c_str());
-    xcsv_file->stream << line_to_write << xcsv_style->record_delimiter.c_str();
+    xcsv_file->stream << line_to_write << xcsv_style->record_delimiter;
   }
 }
 
@@ -1786,12 +1786,12 @@ XcsvStyle::xcsv_parse_style_line(XcsvStyle* style, std::string_view line_in)
     } else if (p == "WAYPOINT") {
       style->datatype = wptdata;
     } else {
-      gbFatal(FatalMsg() << "Unknown data type" << p.c_str());
+      gbFatal(FatalMsg() << "Unknown data type" << p);
     }
 
   } else if (op == "IFIELD") {
     if (tokens.size() < 3) {
-      gbFatal(FatalMsg() << "Invalid IFIELD line: " << tokenstr.c_str());
+      gbFatal(FatalMsg() << "Invalid IFIELD line: " << tokenstr);
     }
 
     // The key ("LAT_DIR") should never contain quotes.
@@ -1809,7 +1809,7 @@ XcsvStyle::xcsv_parse_style_line(XcsvStyle* style, std::string_view line_in)
     unsigned options = 0;
     // Note: simplified() has to run after split().
     if (tokens.size() < 3) {
-      gbFatal(FatalMsg() << "Invalid OFIELD line: " << tokenstr.c_str());
+      gbFatal(FatalMsg() << "Invalid OFIELD line: " << tokenstr);
     }
 
     // The key ("LAT_DIR") should never contain quotes.

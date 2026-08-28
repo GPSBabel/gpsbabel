@@ -613,7 +613,7 @@ convert_human_date_format(std::string_view human_datef)
     }
 
     if (!okay) {
-      gbFatal(FatalMsg().nospace() << "Invalid character " << cin << " in date format " << std::string(human_datef).c_str() << "!");
+      gbFatal(FatalMsg().nospace() << "Invalid character " << cin << " in date format " << human_datef << "!");
     }
   }
   return result;
@@ -698,7 +698,7 @@ convert_human_time_format(std::string_view human_timef)
     }
 
     if (!okay) {
-      gbFatal(FatalMsg().nospace() << "Invalid character " << cin << " in time format " << std::string(human_timef).c_str() << "!");
+      gbFatal(FatalMsg().nospace() << "Invalid character " << cin << " in time format " << human_timef << "!");
     }
   }
   return result;
