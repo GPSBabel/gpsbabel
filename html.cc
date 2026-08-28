@@ -100,7 +100,7 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
   *file_out << "        <td>\n";
   *file_out << "          <p class=\"gpsbabelwaypoint\">" << sn << " - ";
   *file_out << QStringLiteral("%1 (%2%3 %4 %5)")
-            .arg(pretty_deg_format(wpt->latitude, wpt->longitude, degformat, " ", true))
+            .arg(pretty_deg_format(wpt->latitude, wpt->longitude, degformat, " ", true).c_str())
             .arg(utmz)
             .arg(utmzc)
             .arg(utme, 6, 'f', 0)
@@ -193,7 +193,7 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
           double lat = logpart->xml_attribute("lat").toDouble();
           double lon = logpart->xml_attribute("lon").toDouble();
           *file_out << "<span class=\"gpsbabellogcoords\">"
-                    << pretty_deg_format(lat, lon, degformat, " ", true) << "</span><br>\n";
+                    << pretty_deg_format(lat, lon, degformat, " ", true).c_str() << "</span><br>\n";
         }
 
         logpart = curlog->xml_findfirst(u"groundspeak:text");

@@ -562,21 +562,21 @@ rot13(std::string_view s)
  * a format usable for strftime and others
  */
 
-QString
-convert_human_date_format(const QString& human_datef)
+gb::string
+convert_human_date_format(std::string_view human_datef)
 {
-  QString result;
-  QChar prev = '\0';
+  gb::string result;
+  char prev = '\0';
   int ylen = 0;
 
-  for (const QChar cin : human_datef) {
+  for (char cin : human_datef) {
     bool okay = true;
 
-    if (cin.toUpper() != 'Y') {
+    if (std::toupper(static_cast<unsigned char>(cin)) != 'Y') {
       ylen = 0;
     }
-    if (cin.isLetter()) {
-      switch (cin.unicode()) {
+    if (std::isalpha(static_cast<unsigned char>(cin))) {
+      switch (cin) {
       case 'y':
       case 'Y':
         if (prev != 'Y') {
@@ -605,15 +605,15 @@ convert_human_date_format(const QString& human_datef)
       default:
         okay = false;
       }
-    } else if (cin.isPunct()) {
-      result.append(cin);
+    } else if (std::ispunct(static_cast<unsigned char>(cin))) {
+      result.push_back(cin);
       prev = '\0';
     } else {
       okay = false;
     }
 
     if (!okay) {
-      gbFatal(FatalMsg().nospace() << "Invalid character " << cin << " in date format " << human_datef << "!");
+      gbFatal(FatalMsg().nospace() << "Invalid character " << cin << " in date format " << std::string(human_datef).c_str() << "!");
     }
   }
   return result;
@@ -624,17 +624,17 @@ convert_human_date_format(const QString& human_datef)
  * a format usable for strftime and others
  */
 
-QString
-convert_human_time_format(const QString& human_timef)
+gb::string
+convert_human_time_format(std::string_view human_timef)
 {
-  QString result;
-  QChar prev = '\0';
+  gb::string result;
+  char prev = '\0';
 
-  for (const QChar cin : human_timef) {
+  for (char cin : human_timef) {
     bool okay = true;
 
-    if (cin.isLetter()) {
-      switch (cin.unicode()) {
+    if (std::isalpha(static_cast<unsigned char>(cin))) {
+      switch (cin) {
       case 'S':
       case 's':
         if (prev != 'S') {
@@ -690,15 +690,15 @@ convert_human_time_format(const QString& human_timef)
       default:
         okay = false;
       }
-    } else if (cin.isPunct() || cin.isSpace()) {
-      result.append(cin);
+    } else if (std::ispunct(static_cast<unsigned char>(cin)) || std::isspace(static_cast<unsigned char>(cin))) {
+      result.push_back(cin);
       prev = '\0';
     } else {
       okay = false;
     }
 
     if (!okay) {
-      gbFatal(FatalMsg().nospace() << "Invalid character " << cin << " in time format " << human_timef << "!");
+      gbFatal(FatalMsg().nospace() << "Invalid character " << cin << " in time format " << std::string(human_timef).c_str() << "!");
     }
   }
   return result;
@@ -712,10 +712,9 @@ convert_human_time_format(const QString& human_timef)
  * sep = string between lat and lon (separator)
  * html = 1 for html output otherwise text
  */
-QString
+gb::string
 pretty_deg_format(double lat, double lon, char fmt, const char* sep, bool html)
 {
-  QString	result;
   char latsig = lat < 0 ? 'S':'N';
   char lonsig = lon < 0 ? 'W':'E';
   int latint = abs((int) lat);
@@ -727,20 +726,23 @@ pretty_deg_format(double lat, double lon, char fmt, const char* sep, bool html)
   if (sep == nullptr) {
     sep = " ";  /* default " " */
   }
+  char buf[256];
+  const char* deg = html ? "&deg;" : "";
+  const char* deg_sep = html ? "&deg;" : " ";
   if (fmt == 'd') { /* ddd */
-    result = QStringLiteral("%1%2%3%4%5%6%7")
-             .arg(latsig).arg(fabs(lat), 6, 'f', 5).arg(html ? "&deg;" : "", sep)
-             .arg(lonsig).arg(fabs(lon), 6, 'f', 5).arg(html ? "&deg;" : "");
+    snprintf(buf, sizeof(buf), "%c%.5f%s%s%c%.5f%s",
+             latsig, fabs(lat), deg, sep,
+             lonsig, fabs(lon), deg);
   } else if (fmt == 's') { /* dms */
-    result = QStringLiteral("%1%2%3%4'%5\"%6%7%8%9%10'%11\"")
-             .arg(latsig).arg(latint).arg(html ? "&deg;" : " ").arg((int)latmin, 2, 10, QChar('0')).arg(latsec, 4, 'f', 1, QChar('0')).arg(sep)
-             .arg(lonsig).arg(lonint).arg(html ? "&deg;" : " ").arg((int)lonmin, 2, 10, QChar('0')).arg(lonsec, 4, 'f', 1, QChar('0'));
+    snprintf(buf, sizeof(buf), "%c%d%s%02d'%04.1f\"%s%c%d%s%02d'%04.1f\"",
+             latsig, latint, deg_sep, static_cast<int>(latmin), latsec, sep,
+             lonsig, lonint, deg_sep, static_cast<int>(lonmin), lonsec);
   } else { /* default dmm */
-    result = QStringLiteral("%1%2%3%4%5%6%7%8%9")
-             .arg(latsig).arg(latint).arg(html ? "&deg;" : " ").arg(latmin, 6, 'f', 3, QChar('0')).arg(sep)
-             .arg(lonsig).arg(lonint).arg(html ? "&deg;" : " ").arg(lonmin, 6, 'f', 3, QChar('0'));
+    snprintf(buf, sizeof(buf), "%c%d%s%06.3f%s%c%d%s%06.3f",
+             latsig, latint, deg_sep, latmin, sep,
+             lonsig, lonint, deg_sep, lonmin);
   }
-  return result;
+  return gb::string(buf);
 }
 
 

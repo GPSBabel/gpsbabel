@@ -1075,9 +1075,15 @@ gb::string strip_html(const gb::string& utfstring);
 inline QString strip_html(const QString& utfstring) { return QString::fromStdString(strip_html(utfstring.toStdString())); }
 gb::string strip_nastyhtml(const gb::string& in);
 inline QString strip_nastyhtml(const QString& in) { return QString::fromStdString(strip_nastyhtml(in.toStdString())); }
-QString convert_human_date_format(const QString& human_datef);	/* "MM,YYYY,DD" -> "%m,%Y,%d" */
-QString convert_human_time_format(const QString& human_timef);	/* "HH+mm+ss"   -> "%H+%M+%S" */
-QString pretty_deg_format(double lat, double lon, char fmt, const char* sep, bool html);    /* decimal ->  dd.dddd or dd mm.mmm or dd mm ss */
+gb::string convert_human_date_format(std::string_view human_datef);	/* "MM,YYYY,DD" -> "%m,%Y,%d" */
+inline QString convert_human_date_format(const QString& human_datef) {
+  return QString::fromStdString(convert_human_date_format(human_datef.toStdString()));
+}
+gb::string convert_human_time_format(std::string_view human_timef);	/* "HH+mm+ss"   -> "%H+%M+%S" */
+inline QString convert_human_time_format(const QString& human_timef) {
+  return QString::fromStdString(convert_human_time_format(human_timef.toStdString()));
+}
+gb::string pretty_deg_format(double lat, double lon, char fmt, const char* sep, bool html);    /* decimal ->  dd.dddd or dd mm.mmm or dd mm ss */
 
 gb::string get_filename(std::string_view fname);			/* extract the filename portion */
 inline QString get_filename(const QString& fname) {
@@ -1085,7 +1091,13 @@ inline QString get_filename(const QString& fname) {
 }
 
 /* this lives in gpx.c */
-gpsbabel::DateTime xml_parse_time(const QString& dateTimeString);
+gpsbabel::DateTime xml_parse_time(std::string_view dateTimeString);
+inline gpsbabel::DateTime xml_parse_time(const char* dateTimeString) {
+  return xml_parse_time(std::string_view(dateTimeString ? dateTimeString : ""));
+}
+inline gpsbabel::DateTime xml_parse_time(const QString& dateTimeString) {
+  return xml_parse_time(dateTimeString.toStdString());
+}
 
 gb::string rot13(std::string_view s);
 inline QString rot13(const QString& s) { return QString::fromStdString(rot13(s.toStdString())); }

@@ -1316,11 +1316,11 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
     break;
 
   case grid_lat_lon_dms: {
-    QString position = pretty_deg_format(lat, lon, 's', unicsv_fieldsep, false);
-    auto sep = position.indexOf(unicsv_fieldsep);
-    gb::string tmp = csv_enquote(position.left(sep).toStdString(), kUnicsvQuoteChar);
+    gb::string position = pretty_deg_format(lat, lon, 's', unicsv_fieldsep, false);
+    auto sep = position.find(unicsv_fieldsep);
+    gb::string tmp = csv_enquote(position.substr(0, sep), kUnicsvQuoteChar);
     *fout << QString::fromStdString(tmp) << unicsv_fieldsep;
-    tmp = csv_enquote(position.mid(sep+1).toStdString(), kUnicsvQuoteChar);
+    tmp = csv_enquote(position.substr(sep + 1), kUnicsvQuoteChar);
     *fout << QString::fromStdString(tmp);
   }
   break;

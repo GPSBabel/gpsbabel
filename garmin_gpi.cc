@@ -747,22 +747,22 @@ GarminGPIFormat::wdata_compute_size(writer_data_t* data) const
       }
     }
 
-    QString str;
+    gb::string str;
     if (opt_descr) {
       if (!wpt->description.empty()) {
-        str = QString::fromStdString(wpt->description);
+        str = wpt->description;
       }
     } else if (opt_notes) {
       if (!wpt->notes.empty()) {
-        str = QString::fromStdString(wpt->notes);
+        str = wpt->notes;
       }
     } else if (opt_pos) {
       str = pretty_deg_format(wpt->latitude, wpt->longitude, 's', " ", false);
     }
 
 
-    if (!str.isEmpty()) {
-      dt->addr = str;
+    if (!str.empty()) {
+      dt->addr = QString::fromStdString(str);
       dt->mask |= GPI_ADDR_ADDR;
       dt->sz += (8 + str_from_unicode(dt->addr).size());
     }

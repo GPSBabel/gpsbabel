@@ -458,14 +458,14 @@ GpxFormat::gpx_start(QStringView el, const QXmlStreamAttributes& attr)
 }
 
 gpsbabel::DateTime
-xml_parse_time(const QString& dateTimeString)
+xml_parse_time(std::string_view dateTimeString)
 {
   int off_hr = 0;
   int off_min = 0;
   int off_sign = 1;
 
-  QByteArray dts = dateTimeString.toUtf8();
-  char* timestr = dts.data();
+  std::string timestr_storage(dateTimeString);
+  char* timestr = timestr_storage.data();
 
   char* offsetstr = strchr(timestr, 'Z');
   if (offsetstr) {
