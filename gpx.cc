@@ -1373,7 +1373,7 @@ GpxFormat::gpx_write_common_extensions(const Waypoint* waypointp, const gpx_poin
 
       if (garmin_fs_t::has_display(gmsd)) {
         const char* cx;
-        switch (gmsd->display) {
+        switch (garmin_fs_t::get_display(gmsd)) {
         case gt_display_mode_symbol:
           cx = "SymbolOnly";
           break;
@@ -1388,11 +1388,11 @@ GpxFormat::gpx_write_common_extensions(const Waypoint* waypointp, const gpx_poin
       }
 
       if (garmin_fs_t::has_category(gmsd)) {
-        uint16_t cx = gmsd->category;
+        uint16_t cx = garmin_fs_t::get_category(gmsd);
         writer->stackStartElement(QStringLiteral("gpxx:Categories"));
-        const QStringList categoryList = garmin_fs_t::print_categories(cx);
+        const auto categoryList = garmin_fs_t::print_categories_vec(cx);
         for (const auto& text : categoryList) {
-            writer->stackTextElement(QStringLiteral("gpxx:Category"), text);
+          writer->stackTextElement(QStringLiteral("gpxx:Category"), text.c_str());
         }
         writer->stackEndElement(); // gpxx:Categories
       }

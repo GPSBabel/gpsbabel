@@ -1255,10 +1255,9 @@ GdbFormat::write_waypoint(
 
   /* VERSION DEPENDENT CODE */
   if (gdb_ver >= kGDBVer3) {
-    auto str = garmin_fs_t::get_phone_nr(gmsd, "");
-    if (!str.isEmpty()) {
+    if (garmin_fs_t::has_phone_nr(gmsd)) {
       FWRITE_i32(1);
-      gdb_write_cstr(str);
+      gdb_write_cstr(garmin_fs_t::get_phone_nr(gmsd, ""));
       gdb_write_cstr();
     } else {
       FWRITE_i32(0);
