@@ -257,22 +257,22 @@ GpxFormat::tag_garmin_fs(tag_type tag, const QString& text, Waypoint* waypt)
     }
     break;
   case tag_type::garmin_wpt_addr:
-    if (!text.isEmpty()) gmsd->addr = text;
+    gmsd->addr = text;
     break;
   case tag_type::garmin_wpt_city:
-    if (!text.isEmpty()) gmsd->city = text;
+    gmsd->city = text;
     break;
   case tag_type::garmin_wpt_state:
-    if (!text.isEmpty()) gmsd->state = text;
+    gmsd->state = text;
     break;
   case tag_type::garmin_wpt_country:
-    if (!text.isEmpty()) gmsd->country = text;
+    gmsd->country = text;
     break;
   case tag_type::garmin_wpt_postal_code:
-    if (!text.isEmpty()) gmsd->postal_code = text;
+    gmsd->postal_code = text;
     break;
   case tag_type::garmin_wpt_phone_nr:
-    if (!text.isEmpty()) gmsd->phone_nr = text;
+    gmsd->phone_nr = text;
     break;
   default:
     // do nothing
@@ -1360,15 +1360,15 @@ GpxFormat::gpx_write_common_extensions(const Waypoint* waypointp, const gpx_poin
     const garmin_fs_t* gmsd = garmin_fs_t::find(waypointp);
     switch (point_type) {
     case gpxpt_waypoint:
-      writer->stackOptionalStartElement(QStringLiteral("gpxx:WaypointExtension"));
+      writer->stackOptionalStartElement("gpxx:WaypointExtension");
       if (waypointp->proximity_has_value()) {
-        writer->stackTextElement(QStringLiteral("gpxx:Proximity"), toString(waypointp->proximity_value()));
+        writer->stackTextElement("gpxx:Proximity", toString(waypointp->proximity_value()));
       }
       if (waypointp->temperature_has_value()) {
-        writer->stackTextElement(QStringLiteral("gpxx:Temperature"), toString(waypointp->temperature_value()));
+        writer->stackTextElement("gpxx:Temperature", toString(waypointp->temperature_value()));
       }
       if (waypointp->depth_has_value()) {
-        writer->stackTextElement(QStringLiteral("gpxx:Depth"), toString(waypointp->depth_value()));
+        writer->stackTextElement("gpxx:Depth", toString(waypointp->depth_value()));
       }
 
       if (gmsd && gmsd->display) {
@@ -1384,42 +1384,44 @@ GpxFormat::gpx_write_common_extensions(const Waypoint* waypointp, const gpx_poin
           cx = "SymbolAndName";
           break;
         }
-        writer->stackTextElement(QStringLiteral("gpxx:DisplayMode"), cx);
+        writer->stackTextElement("gpxx:DisplayMode", cx);
       }
 
       if (gmsd && gmsd->category) {
         uint16_t cx = *gmsd->category;
-        writer->stackStartElement(QStringLiteral("gpxx:Categories"));
+        writer->stackStartElement("gpxx:Categories");
         const auto categoryList = garmin_fs_t::print_categories_vec(cx);
         for (const auto& text : categoryList) {
-          writer->stackTextElement(QStringLiteral("gpxx:Category"), text.c_str());
+          writer->stackTextElement("gpxx:Category", text.c_str());
         }
         writer->stackEndElement(); // gpxx:Categories
       }
 
-      writer->stackOptionalStartElement(QStringLiteral("gpxx:Address"));
-      writer->stackOptionalTextElement(QStringLiteral("gpxx:StreetAddress"), (gmsd && gmsd->addr) ? gmsd->addr->c_str() : nullptr);
-      writer->stackOptionalTextElement(QStringLiteral("gpxx:City"), (gmsd && gmsd->city) ? gmsd->city->c_str() : nullptr);
-      writer->stackOptionalTextElement(QStringLiteral("gpxx:State"), (gmsd && gmsd->state) ? gmsd->state->c_str() : nullptr);
-      writer->stackOptionalTextElement(QStringLiteral("gpxx:Country"), (gmsd && gmsd->country) ? gmsd->country->c_str() : nullptr);
-      writer->stackOptionalTextElement(QStringLiteral("gpxx:PostalCode"), (gmsd && gmsd->postal_code) ? gmsd->postal_code->c_str() : nullptr);
-      writer->stackEndElement(); // gpxx:Address
+      if (gmsd != nullptr) {
+        writer->stackOptionalStartElement("gpxx:Address");
+        writer->stackOptionalTextElement("gpxx:StreetAddress", gmsd->addr);
+        writer->stackOptionalTextElement("gpxx:City", gmsd->city);
+        writer->stackOptionalTextElement("gpxx:State", gmsd->state);
+        writer->stackOptionalTextElement("gpxx:Country", gmsd->country);
+        writer->stackOptionalTextElement("gpxx:PostalCode", gmsd->postal_code);
+        writer->stackEndElement(); // gpxx:Address
 
-      writer->stackOptionalTextElement(QStringLiteral("gpxx:PhoneNumber"), (gmsd && gmsd->phone_nr) ? gmsd->phone_nr->c_str() : nullptr);
+        writer->stackOptionalTextElement("gpxx:PhoneNumber", gmsd->phone_nr);
+      }
 
       writer->stackEndElement(); // gpxx:WaypointExtension
       break;
     case gpxpt_route:
       if (gmsd != nullptr && !gmsd->ilinks.empty()) {
-        writer->stackOptionalStartElement(QStringLiteral("gpxx:RoutePointExtension"));
+        writer->stackOptionalStartElement("gpxx:RoutePointExtension");
         double prior_lat; // GDB files sometime contain repeated point; omit them
         double prior_lon;
         bool first = true;
         for (const auto& link : gmsd->ilinks) {
           if (first || (prior_lat != link.lat) || (prior_lon != link.lon)) {
-            writer->stackStartElement(QStringLiteral("gpxx:rpt"));
-            writer->stackAttribute(QStringLiteral("lat"), toString(link.lat));
-            writer->stackAttribute(QStringLiteral("lon"), toString(link.lon));
+            writer->stackStartElement("gpxx:rpt");
+            writer->stackAttribute("lat", toString(link.lat));
+            writer->stackAttribute("lon", toString(link.lon));
             writer->stackEndElement(); // "gpxx:rpt"
             prior_lat = link.lat;
             prior_lon = link.lon;

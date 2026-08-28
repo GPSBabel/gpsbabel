@@ -20,9 +20,12 @@
 #ifndef XMLSTREAMWRITER_H
 #define XMLSTREAMWRITER_H
 
+#include <optional>
+#include <string_view>
+#include <utility>
+
 #include <QString>           // for QString
 #include <QXmlStreamWriter>  // for QXmlStreamWriter
-#include <utility>
 
 namespace gpsbabel
 {
@@ -43,6 +46,19 @@ public:
   void stackNamespace(const QString& namespaceUri, const QString& prefix);
   void stackOptionalStartElement(const QString& name);
   void stackOptionalTextElement(const QString& name, const QString& text);
+  void stackOptionalTextElement(const QString& name, std::string_view text)
+  {
+    if (!text.empty()) {
+      stackOptionalTextElement(name, QString::fromUtf8(text.data(), text.size()));
+    }
+  }
+  template <typename T>
+  void stackOptionalTextElement(const QString& name, const std::optional<T>& opt)
+  {
+    if (opt.has_value()) {
+      stackOptionalTextElement(name, *opt);
+    }
+  }
   void stackStartElement(const QString& name);
   void stackTextElement(const QString& name, const QString& text);
 
@@ -51,6 +67,13 @@ public:
   {
     if (!text.empty()) {
       writeOptionalTextElement(qualifiedName, QString::fromUtf8(text.data(), text.size()));
+    }
+  }
+  template <typename T>
+  void writeOptionalTextElement(const QString& qualifiedName, const std::optional<T>& opt)
+  {
+    if (opt.has_value()) {
+      writeOptionalTextElement(qualifiedName, *opt);
     }
   }
   void writeTextElement(const QString& qualifiedName, std::string_view text)
