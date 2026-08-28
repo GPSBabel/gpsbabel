@@ -139,7 +139,7 @@ fix_type TrackFilter::trackfilter_parse_fix(int* nsats)
   if (!opt_fix) {
     return fix_unknown;
   }
-  std::string_view option_fix = opt_fix.get().toStdString();
+  std::string option_fix = opt_fix.get().toStdString();
   if (gb::case_ignore_equal(option_fix, "pps")) {
     *nsats = 4;
     return fix_pps;

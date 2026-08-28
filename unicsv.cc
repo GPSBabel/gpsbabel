@@ -553,20 +553,20 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
       break;
 
     case fld_description:
-      wpt->description = QString::fromStdString(value);
+      wpt->description = value;
       break;
 
     case fld_notes:
-      wpt->notes = QString::fromStdString(value);
+      wpt->notes = value;
       break;
 
     case fld_url: {
-      wpt->AddUrlLink(QString::fromStdString(value));
+      wpt->AddUrlLink(value);
     }
     break;
 
     case fld_altitude:
-      if (parse_distance(QString::fromStdString(value), &d, unicsv_altscale)) {
+      if (parse_distance(value, &d, unicsv_altscale)) {
         if (fabs(d) < fabs(unknown_alt)) {
           wpt->altitude = d;
         }
@@ -744,13 +744,13 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
       break;
 
     case fld_proximity:
-      if (parse_distance(QString::fromStdString(value), &d, unicsv_proximityscale)) {
+      if (parse_distance(value, &d, unicsv_proximityscale)) {
         wpt->set_proximity(d);
       }
       break;
 
     case fld_depth:
-      if (parse_distance(QString::fromStdString(value), &d, unicsv_depthscale)) {
+      if (parse_distance(value, &d, unicsv_depthscale)) {
         wpt->set_depth(d);
       }
       break;

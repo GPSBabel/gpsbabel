@@ -255,7 +255,7 @@ HumminbirdBase::humminbird_read_wpt(gbfile* fin)
 
   int num_icons = std::size(humminbird_icons);
   if (w.icon < num_icons) {
-    wpt->icon_descr = humminbird_icons[w.icon].c_str();
+    wpt->icon_descr = humminbird_icons[w.icon];
   }
 
   // In newer versions, this is an enum (though it looks like a bitfield)
@@ -616,7 +616,7 @@ HumminbirdFormat::humminbird_write_waypoint(const Waypoint* wpt)
   hum.icon   = 255;
 
   // Icon....
-  gb::string icon = wpt->icon_descr.toStdString();
+  gb::string icon = wpt->icon_descr;
   if (!icon.empty()) {
     int i = 0;
     for (const auto& hi : humminbird_icons) {
@@ -836,7 +836,7 @@ gb::string HumminbirdFormat::wpt_to_id(const Waypoint* wpt)
 {
   char buf[128];
   snprintf(buf, sizeof(buf), "\01%.9f\01%.9f", wpt->latitude, wpt->longitude);
-  gb::string id = wpt->shortname.toStdString();
+  gb::string id = wpt->shortname;
   id.append(buf);
   return id;
 }

@@ -812,6 +812,7 @@ GpxFormat::gpx_end(QStringView /*unused*/)
     break;
   case tag_type::wpttype_name:
     wpt_tmp->shortname = cdatastr;
+    wpt_tmp->wpt_flags.has_shortname = 1;
     break;
   case tag_type::wpttype_sym:
     wpt_tmp->icon_descr = cdatastr;

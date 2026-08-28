@@ -164,7 +164,6 @@ TpgFormat::tpg_waypt_pr(const Waypoint* wpt)
   char ocount;
   gb::string shortname;
   gb::string description;
-  int i;
 
   /* our personal waypoint counter */
   waypt_out_count++;

@@ -49,9 +49,18 @@
 #include "src/core/datetime.h"       // for DateTime
 
 
-inline const char* gbLogCStr(const QString& qstr) { return qUtf8Printable(qstr); }
-inline const char* gbLogCStr(const std::string& str) { return str.c_str(); }
-inline const char* gbLogCStr(const char* str) { return str ? str : ""; }
+class GbLogString
+{
+public:
+  explicit GbLogString(const QString& s) : bytes_(s.toUtf8()), ptr_(bytes_.constData()) {}
+  explicit GbLogString(const std::string& s) : ptr_(s.c_str()) {}
+  explicit GbLogString(const char* s) : ptr_(s ? s : "") {}
+  [[nodiscard]] const char* c_str() const { return ptr_; }
+private:
+  QByteArray bytes_;
+  const char* ptr_{""};
+};
+#define gbLogCStr(s) (GbLogString(s).c_str())
 #define CSTR(qstr) ((qstr).toUtf8().constData())
 #define CSTRc(qstr) ((qstr).toLatin1().constData())
 
@@ -200,9 +209,6 @@ public:
   UrlLink(gb::string url) :
     url_(std::move(url))
   { }
-  UrlLink(const QString& url) :
-    url_(url.toStdString())
-  { }
   explicit UrlLink(const char* url) :
     url_(url ? url : "")
   { }
@@ -210,19 +216,10 @@ public:
     url_(std::move(url)),
     url_link_text_(std::move(url_link_text))
   { }
-  UrlLink(const QString& url, const QString& url_link_text) :
-    url_(url.toStdString()),
-    url_link_text_(url_link_text.toStdString())
-  { }
   UrlLink(gb::string url, gb::string url_link_text, gb::string url_link_type) :
     url_(std::move(url)),
     url_link_text_(std::move(url_link_text)),
     url_link_type_(std::move(url_link_type))
-  { }
-  UrlLink(const QString& url, const QString& url_link_text, const QString& url_link_type) :
-    url_(url.toStdString()),
-    url_link_text_(url_link_text.toStdString()),
-    url_link_type_(url_link_type.toStdString())
   { }
   gb::string url_;
   gb::string url_link_text_;
@@ -255,6 +252,7 @@ class wp_flags
 {
 public:
   unsigned int shortname_is_synthetic:1{0};
+  unsigned int has_shortname:1{0};          /* Shortname was explicitly set */
   unsigned int fmt_use:2{0};                /* lightweight "extra data" */
   unsigned int is_split:1{0};               /* the waypoint represents a split */
   unsigned int new_trkseg:1{0};             /* True if first in new trkseg. */
@@ -799,7 +797,8 @@ template <typename T1, typename T2, typename T3>
 void
 RouteList::disp_all(T1 rh, T2 rt, T3 wc)
 {
-  for (const route_head* rhp : *this) {
+  const std::vector<route_head*> snapshot = *this;
+  for (const route_head* rhp : snapshot) {
 // rh != nullptr, caught with an overload of common_disp_all
     rh(rhp);
     route_disp(rhp, wc);
@@ -812,7 +811,8 @@ template <typename T2, typename T3>
 void
 RouteList::disp_all(std::nullptr_t /* rh */, T2 rt, T3 wc)
 {
-  for (const route_head* rhp : *this) {
+  const std::vector<route_head*> snapshot = *this;
+  for (const route_head* rhp : snapshot) {
 // rh == nullptr
     route_disp(rhp, wc);
 // rt != nullptr, caught with an overload of common_disp_all
@@ -824,7 +824,8 @@ template <typename T1, typename T3>
 void
 RouteList::disp_all(T1 rh, std::nullptr_t /* rt */, T3 wc)
 {
-  for (const route_head* rhp : *this) {
+  const std::vector<route_head*> snapshot = *this;
+  for (const route_head* rhp : snapshot) {
 // rh != nullptr, caught with an overload of common_disp_all
     rh(rhp);
     route_disp(rhp, wc);
@@ -836,7 +837,8 @@ template <typename T3>
 void
 RouteList::disp_all(std::nullptr_t /* rh */, std::nullptr_t /* rt */, T3 wc)
 {
-  for (const route_head* rhp : *this) {
+  const std::vector<route_head*> snapshot = *this;
+  for (const route_head* rhp : snapshot) {
 // rh == nullptr
     route_disp(rhp, wc);
 // rt == nullptr

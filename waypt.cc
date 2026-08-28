@@ -609,25 +609,22 @@ WaypointList::waypt_add(Waypoint* wpt)
    * copying them from elsewhere.
    */
 
-  // Note tests for isNull here as some formats intentionally set "".
-  // This is kind of goofy, but it emulates the C string implementation.
-  if (wpt->shortname.isNull()) {
-    if (!wpt->description.isNull()) {
-      wpt->shortname = QString::fromStdString(wpt->description);
-    } else if (!wpt->notes.isNull()) {
-      wpt->shortname = QString::fromStdString(wpt->notes);
+  if (wpt->shortname.empty() && !wpt->wpt_flags.has_shortname) {
+    if (!wpt->description.empty()) {
+      wpt->shortname = wpt->description;
+    } else if (!wpt->notes.empty()) {
+      wpt->shortname = wpt->notes;
     } else {
-      wpt->shortname = QStringLiteral("WPT%1").arg(waypt_count(), 3, 10, QLatin1Char('0'));
+      wpt->shortname = QStringLiteral("WPT%1").arg(waypt_count(), 3, 10, QLatin1Char('0')).toStdString();
+      wpt->wpt_flags.shortname_is_synthetic = 1;
     }
   }
 
-  if (wpt->description.isEmpty()) {
-    if (!wpt->notes.isNull()) {
+  if (wpt->description.empty()) {
+    if (!wpt->notes.empty()) {
       wpt->description = wpt->notes;
-    } else {
-      if (!wpt->shortname.isNull()) {
-        wpt->description = wpt->shortname;
-      }
+    } else if (!wpt->shortname.empty()) {
+      wpt->description = wpt->shortname;
     }
   }
 

@@ -268,8 +268,8 @@ ShapeFormat::read()
   SHPGetInfo(ihandle, &npts, nullptr, nullptr, nullptr);
   for (int iShape=0; iShape<npts; iShape++) {
     Waypoint* wpt;
-    QString name;
-    QString url;
+    gb::string name;
+    gb::string url;
 
     SHPObject* shp = SHPReadObject(ihandle, iShape);
     if (nameidx >= 0) {
@@ -279,10 +279,10 @@ ShapeFormat::read()
     } else if (nameidx == -2) {
       for (int nameindice : nameindices) {
         // form a compound name from one or more dbf fields.
-        QString namecomponent = DBFReadStringAttribute(
+        gb::string namecomponent = DBFReadStringAttribute(
                                   ihandledb, iShape, nameindice);
         if (!name.isEmpty() && !namecomponent.isEmpty()) {
-          name.append(QLatin1String(" / "));
+          name.append(" / ");
         }
         name.append(namecomponent);
       }
@@ -334,6 +334,9 @@ ShapeFormat::read()
         wpt->altitude = shp->dfZMin;
       }
       wpt->shortname = name;
+      if (nameidx != -1) {
+        wpt->wpt_flags.has_shortname = 1;
+      }
       if (!url.isEmpty()) {
         wpt->AddUrlLink(url);
       }

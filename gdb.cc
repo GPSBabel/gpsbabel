@@ -296,7 +296,11 @@ void GdbFormat::gdb_write_cstr(std::string_view a) const
     gbfputc(0, fout);
     return;
   }
-  gbfputcstr(a.data(), fout);
+  if (gdb_ver >= kGDBVerUTF8) {
+    gbfputcstr(a.data(), fout);
+  } else {
+    gbfputcstr(QString::fromUtf8(a.data(), a.size()).toLatin1().constData(), fout);
+  }
 }
 
 #define FWRITE_i16(a) gbfputint16((a), fout)
@@ -636,8 +640,8 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
     gbDebug("wpt \"%s\" (%d): icon = \"%s\" (MapSource symbol %d)\n",
             gbLogCStr(res->shortname), wpt_class, gbLogCStr(res->icon_descr), icon);
   }
-  QString str;
-  if (!(str = garmin_fs_t::get_cc(gmsd, nullptr)).isEmpty()) {
+  QString str = garmin_fs_t::get_cc(gmsd, QString());
+  if (!str.isEmpty()) {
     if (!(garmin_fs_t::has_country(gmsd))) {
       garmin_fs_t::set_country(gmsd, gt_get_icao_country(str));
     }
@@ -1218,7 +1222,7 @@ GdbFormat::write_waypoint(
   } else { /* if (gdb_ver > kGDBVer3) */
 //    url_link* url_next;
 //    const char* str;
-    QString str;
+    gb::string str;
 
     if (wpt_class < gt_waypt_class_map_point) {	/* street address */
       str = garmin_fs_t::get_addr(gmsd, "");
@@ -1230,25 +1234,14 @@ GdbFormat::write_waypoint(
 
     /* GBD doesn't have a native description field */
     /* here we misuse the instruction field */
-#if 1
     gb::string d = wpt->description;
-    if (wpt->description == wpt->shortname.toStdString()) {
+    if (d == wpt->shortname) {
       d.clear();
     }
-    if (str == wpt->notes) {
+    if (!d.empty() && d == wpt->notes) {
       d.clear();
     }
     gdb_write_cstr(d);				/* instruction */
-#else
-    str = wpt->description;
-    if (str && (strcmp(str, wpt->shortname) == 0)) {
-      str = NULL;
-    }
-    if (str && wpt->notes && (strcmp(str, wpt->notes) == 0)) {
-      str = NULL;
-    }
-    gdb_write_cstr(str);				/* instruction */
-#endif
 
     FWRITE_i32(wpt->urls.size());
     for (UrlLink l : wpt->urls) {
@@ -1262,7 +1255,7 @@ GdbFormat::write_waypoint(
 
   /* VERSION DEPENDENT CODE */
   if (gdb_ver >= kGDBVer3) {
-    QString str = garmin_fs_t::get_phone_nr(gmsd, "");
+    auto str = garmin_fs_t::get_phone_nr(gmsd, "");
     if (!str.isEmpty()) {
       FWRITE_i32(1);
       gdb_write_cstr(str);
