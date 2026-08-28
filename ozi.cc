@@ -48,7 +48,6 @@
 #include <QFlags>                      // for QFlags
 #include <QIODevice>                   // for operator&, QIODevice
 #include <QString>                     // for QString
-#include <QStringLiteral>              // for QStringLiteral
 #include <QTextStream>                 // for QTextStream, operator<<, qSetRealNumberPrecision, QTextStream::FixedNotation
 #include <Qt>                          // for CaseInsensitive
 #include <QtGlobal>                    // for qPrintable
@@ -146,36 +145,28 @@ OziFormat::ozi_openfile(const QString& fname)
    * mytrack.plt, mytrack-1.plt...unless we're writing to stdout.
    */
 
-  if (fname ==  '-') {
+  if (fname == "-") {
     if (stream == nullptr) {
       ozi_open_io(fname, QFile::WriteOnly);
     }
     return;
   }
 
-  QString buff;
+  std::filesystem::path p(fname.toStdString());
+  std::string stem = p.parent_path().empty() ? p.stem().string() : (p.parent_path() / p.stem()).string();
+  std::string tmpname = stem;
   if ((track_out_count) && (ozi_objective == trkdata)) {
-    buff = QStringLiteral("-%1").arg(track_out_count);
-  } else {
-    buff = QString("");
+    tmpname += "-" + std::to_string(track_out_count);
   }
-
-  /* remove extension and add buff + ozi's extension */
-  QString sname(fname);
-  int ext_len = std::filesystem::path(fname.toStdString()).extension().string().length();
-  if (ext_len > 0) {
-    /* drop the suffix and the period */
-    sname.chop(ext_len);
-  }
-
-  QString tmpname = QStringLiteral("%1%2.%3").arg(sname, buff, ozi_extensions[ozi_objective]);
+  tmpname += ".";
+  tmpname += ozi_extensions[ozi_objective];
 
   /* re-open file_out with the new filename */
   if (stream != nullptr) {
     ozi_close_io();
   }
 
-  ozi_open_io(tmpname, QFile::WriteOnly);
+  ozi_open_io(QString::fromStdString(tmpname), QFile::WriteOnly);
 }
 
 void

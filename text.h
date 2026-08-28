@@ -73,7 +73,7 @@ private:
   char degformat{};
   char altunits{};
   int waypoint_count{};
-  QString output_name;
+  gb::string output_name;
 
   std::vector<arglist_t> text_args = {
     {

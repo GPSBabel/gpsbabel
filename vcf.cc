@@ -20,15 +20,10 @@
 
 #include "vcf.h"
 
-#include <QChar>                  // for QChar
-#include <QIODevice>              // for QIODevice
-#include <QString>                // for QString
-#include <QStringLiteral>         // for qMakeStringPrivate, QStringLiteral
-#include <QTextStream>            // for QTextStream
-#include <Qt>                     // for CaseSensitivity
-
 #include <cmath>                  // for fabs
 #include <cstdlib>                // for abs
+
+#include <QIODevice>              // for QIODevice
 
 #include "defs.h"                 // for Waypoint, UrlLink, rot13, waypt_disp_all
 #include "geocache.h"             // for Geocache
@@ -111,9 +106,11 @@ VcfFormat::vcf_disp(const Waypoint* wpt)
 
   *file_out << "BEGIN:VCARD\nVERSION:3.0\n";
   *file_out << "N:" << wpt->description.c_str() << ";" << wpt->shortname.c_str() << ";;;\n";
-  *file_out << QStringLiteral("ADR:%1%2 %3 %4%5 %6\n")
-            .arg(wpt->latitude < 0 ? 'S' : 'N').arg(abs(latint)).arg(60.0 * (fabs(wpt->latitude) - latint), 6, 'f', 3, QChar('0'))
-            .arg(wpt->longitude < 0 ? 'W' : 'E').arg(abs(lonint)).arg(60.0 * (fabs(wpt->longitude) - lonint), 6, 'f', 3, QChar('0'));
+  char adr_buf[128];
+  snprintf(adr_buf, sizeof(adr_buf), "ADR:%c%d %06.3f %c%d %06.3f\n",
+           wpt->latitude < 0 ? 'S' : 'N', abs(latint), 60.0 * (std::fabs(wpt->latitude) - latint),
+           wpt->longitude < 0 ? 'W' : 'E', abs(lonint), 60.0 * (std::fabs(wpt->longitude) - lonint));
+  *file_out << adr_buf;
 
   if (wpt->HasUrlLink()) {
     const UrlLink& link = wpt->GetUrlLink();

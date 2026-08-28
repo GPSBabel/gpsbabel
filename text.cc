@@ -42,23 +42,22 @@ void
 TextFormat::wr_init(const QString& fname)
 {
   waypoint_count = 0;
-  output_name = fname;
+  output_name = fname.toStdString();
   if (!split_output) {
     file_out = new gpsbabel::TextStream;
-    file_out->open(fname, QIODevice::WriteOnly);
+    file_out->open(output_name, QIODevice::WriteOnly);
   }
   mkshort_handle = new MakeShort;
 
-  static const std::regex re("^(?:ddd|dmm|dms)$");
-  if (std::regex_match(opt_degformat.get().toStdString(), re)) {
-    degformat = opt_degformat.get().at(2).toLatin1();
+  if (opt_degformat.get_view() == "ddd" || opt_degformat.get_view() == "dmm" || opt_degformat.get_view() == "dms") {
+    degformat = opt_degformat.c_str()[2];
   } else {
     gbFatal("Unrecognized degformat %s, expected 'ddd', 'dmm' or 'dms'.\n", gbLogCStr(opt_degformat));
   }
 
-  if (opt_altunits.get().startsWith('f')) {
+  if (!opt_altunits.empty() && opt_altunits.c_str()[0] == 'f') {
     altunits = 'f';
-  } else if (opt_altunits.get().startsWith('m')) {
+  } else if (!opt_altunits.empty() && opt_altunits.c_str()[0] == 'm') {
     altunits = 'm';
   } else {
     gbFatal("Unrecognized altunits %s, expected 'f' for feet or 'm' for meters.\n", gbLogCStr(opt_altunits));
@@ -90,25 +89,32 @@ TextFormat::text_disp(const Waypoint* wpt)
   waypoint_count++;
 
   if (split_output) {
-    QString thisfname(output_name);
-    thisfname += QString::number(waypoint_count);
+    gb::string thisfname = output_name + std::to_string(waypoint_count);
     file_out = new gpsbabel::TextStream;
     file_out->open(thisfname, QIODevice::WriteOnly);
   }
 
   GPS_Math_WGS84_To_UTM_EN(wpt->latitude, wpt->longitude,
                            &utme, &utmn, &utmz, &utmzc);
-  QString position = QStringLiteral("%1 (%2%3 %4 %5)")
-                     .arg(pretty_deg_format(wpt->latitude, wpt->longitude, degformat, " ", false))
-                     .arg(utmz)
-                     .arg(utmzc)
-                     .arg(utme, 6, 'f', 0)
-                     .arg(utmn, 7, 'f', 0);
+  char pos_buf[128];
+  gb::string deg_str = pretty_deg_format(wpt->latitude, wpt->longitude, degformat, " ", false);
   if (wpt->altitude != unknown_alt) {
-    position += QStringLiteral(" alt:%1").arg((int)((altunits == 'f') ? METERS_TO_FEET(wpt->altitude) : wpt->altitude));
+    int alt_val = static_cast<int>((altunits == 'f') ? METERS_TO_FEET(wpt->altitude) : wpt->altitude);
+    snprintf(pos_buf, sizeof(pos_buf), "%s (%d%c %6.0f %7.0f) alt:%d",
+             deg_str.c_str(), utmz, utmzc, utme, utmn, alt_val);
+  } else {
+    snprintf(pos_buf, sizeof(pos_buf), "%s (%d%c %6.0f %7.0f)",
+             deg_str.c_str(), utmz, utmzc, utme, utmn);
   }
-  QString sn = global_opts.synthesize_shortnames ? mkshort_handle->mkshort_from_wpt(wpt) : QString::fromStdString(wpt->shortname);
-  *file_out << sn.leftJustified(16) << "  " <<  position.rightJustified(59) << "\n";
+  gb::string sn;
+  if (global_opts.synthesize_shortnames) {
+    sn = mkshort_handle->mkshort_from_wpt(wpt).toStdString();
+  } else {
+    sn = wpt->shortname;
+  }
+  char line_buf[128];
+  snprintf(line_buf, sizeof(line_buf), "%-16s  %59s\n", sn.c_str(), pos_buf);
+  *file_out << line_buf;
 
   if (wpt->description != wpt->shortname) {
     *file_out << wpt->description.c_str();
@@ -117,13 +123,15 @@ TextFormat::text_disp(const Waypoint* wpt)
     }
   }
   if (wpt->gc_data->terr) {
-    *file_out << QStringLiteral(" - %1 / %2 - (%3%4 / %5%6)\n")
-              .arg(wpt->gc_data->get_type().c_str(),
-                   wpt->gc_data->get_container().c_str())
-              .arg((int)(wpt->gc_data->diff / 10))
-              .arg((wpt->gc_data->diff%10) ? ".5" : "")
-              .arg((int)(wpt->gc_data->terr / 10))
-              .arg((wpt->gc_data->terr%10) ? ".5" : "");
+    char gc_buf[128];
+    snprintf(gc_buf, sizeof(gc_buf), " - %s / %s - (%d%s / %d%s)\n",
+             wpt->gc_data->get_type().c_str(),
+             wpt->gc_data->get_container().c_str(),
+             static_cast<int>(wpt->gc_data->diff / 10),
+             (wpt->gc_data->diff % 10) ? ".5" : "",
+             static_cast<int>(wpt->gc_data->terr / 10),
+             (wpt->gc_data->terr % 10) ? ".5" : "");
+    *file_out << gc_buf;
     if (!wpt->gc_data->desc_short.utf_string.empty()) {
       *file_out << "\n" << wpt->gc_data->desc_short.strip_html().c_str() << "\n";
     }
