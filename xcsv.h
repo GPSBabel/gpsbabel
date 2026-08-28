@@ -21,28 +21,28 @@
 #ifndef XCSV_H_INCLUDED_
 #define XCSV_H_INCLUDED_
 
+#include <cstdint>
 #include <ctime>
-#include <optional>               // for optional
+#include <optional>
+#include <string_view>
 #include <unordered_map>
-#include <utility>                // for move
-#include <vector>                 // for std::vector
+#include <utility>
+#include <vector>
 
-#include <QByteArray>             // for QByteArray
-#include <QDate>                  // for QDate
-#include <QDateTime>              // for QDateTime
-#include <QString>                // for QString
-#include <QStringList>            // for QStringList
-#include <QTime>                  // for QTime
-#include <QtGlobal>               // for qRound64
+#include <QDate>
+#include <QDateTime>
+#include <QString>
+#include <QTime>
+#include <QtGlobal>
 
 #include "defs.h"
-#include "format.h"               // for Format
-#include "garmin_fs.h"            // for garmin_fs_t
-#include "mkshort.h"              // for MakeShort
-#include "option.h"               // for OptionString, OptionBool
-#include "src/core/datetime.h"    // for DateTime
-#include "src/core/gbtypes.h"     // for gb::string
-#include "src/core/textstream.h"  // for TextStream
+#include "format.h"
+#include "garmin_fs.h"
+#include "mkshort.h"
+#include "option.h"
+#include "src/core/datetime.h"
+#include "src/core/gbtypes.h"
+#include "src/core/textstream.h"
 
 /*
  * Class describing an xcsv format.
@@ -150,20 +150,16 @@ public:
 
   /* something to map fields to waypts */
   struct field_map {
-    // We use QByteArrays because consumers want char* data and QByteArrays supply this through constData().
-    // If we used QStrings, then we would have to convert to QByteArrays to get the char* data.
-    // If we use char* then we have to manage memory allocation/deallocation.
-    // TODO: when consumers use QStrings then we can store QStrings instead of QByteArrays.
-    QByteArray key;
-    QByteArray val;
-    QByteArray printfc;
+    gb::string key;
+    gb::string val;
+    gb::string printfc;
     xcsv_token hashed_key{XT_unused};
     unsigned options{0};
 
     field_map() = default;
-    field_map(QByteArray k, QByteArray v, QByteArray p, xcsv_token hk) :
+    field_map(gb::string k, gb::string v, gb::string p, xcsv_token hk) :
       key{std::move(k)}, val{std::move(v)}, printfc{std::move(p)}, hashed_key{hk} {}
-    field_map(QByteArray k, QByteArray v, QByteArray p, xcsv_token hk, unsigned o) :
+    field_map(gb::string k, gb::string v, gb::string p, xcsv_token hk, unsigned o) :
       key{std::move(k)}, val{std::move(v)}, printfc{std::move(p)}, hashed_key{hk}, options{o} {}
   };
 
@@ -175,60 +171,60 @@ public:
 
   /* Member Functions */
 
-  static QString xcsv_get_char_from_constant_table(const QString& key);
+  static gb::string xcsv_get_char_from_constant_table(std::string_view key);
   static XcsvStyle xcsv_read_style(const QString& fname);
 
   /* Data Members */
 
   /* PROLOGUE from style file */
   /* header lines for writing at the top of the file. */
-  QStringList prologue;
+  std::vector<gb::string> prologue;
 
   /* EPILOGUE from style file */
   /* footer lines for writing at the bottom of the file. */
-  QStringList epilogue;
+  std::vector<gb::string> epilogue;
 
   /* FIELD_DELIMITER from style file */
   /* comma, quote, etc... */
-  QString field_delimiter;
+  gb::string field_delimiter;
 
   /* FIELD_ENCLOSER from style file */
   /* doublequote, etc... */
-  QString field_encloser;
+  gb::string field_encloser;
 
   /* RECORD_DELIMITER from style file */
   /* newline, c/r, etc... */
-  QString record_delimiter;
+  gb::string record_delimiter;
 
   /* BADCHARS from style file */
   /* characters we never write to output */
-  QString badchars;
+  gb::string badchars;
 
   /* IFIELDS from style file */
   /* input field mapping */
-  QList<field_map> ifields;
+  std::vector<field_map> ifields;
 
   /* OFIELDS from style file */
   /* output field mapping */
-  QList<field_map> ofields;
+  std::vector<field_map> ofields;
 
   /* ENCODING from style file */
-  QString codecname;
+  gb::string codecname;
 
   /* DESCRIPTION from style file */
   /* for help text */
-  QString description;
+  gb::string description;
 
   /* EXTENSION from style file */
   /* preferred filename extension (for wrappers)*/
-  QString extension;
+  gb::string extension;
 
   /* FORMAT_TYPE from style file */
   /* format type for GUI wrappers. */
   ff_type type{ff_type_file};
 
   /* DATUM from style file */
-  QString gps_datum_name;
+  gb::string gps_datum_name;
 
   /* DATATYPE from style file */
   /* can be wptdata, rtedata or trkdata */
@@ -246,11 +242,11 @@ private:
 
   /* Member Functions */
 
-  static QString dequote(const QString& in);
+  static gb::string dequote(std::string_view in);
   static void validate_fieldmap(const field_map& fmp, bool is_output);
-  static void xcsv_ifield_add(XcsvStyle* style, const QString& qkey, const QString& qval, const QString& qpfc);
-  static void xcsv_ofield_add(XcsvStyle* style, const QString& qkey, const QString& qval, const QString& qpfc, unsigned int options);
-  static void xcsv_parse_style_line(XcsvStyle* style, QString line);
+  static void xcsv_ifield_add(XcsvStyle* style, std::string_view qkey, std::string_view qval, std::string_view qpfc);
+  static void xcsv_ofield_add(XcsvStyle* style, std::string_view qkey, std::string_view qval, std::string_view qpfc, unsigned int options);
+  static void xcsv_parse_style_line(XcsvStyle* style, std::string_view line);
 
   /* Data Members */
 
@@ -348,14 +344,14 @@ private:
 
   /* Member Functions */
 
-  static QDate yyyymmdd_to_time(const QString& s);
+  static QDate yyyymmdd_to_time(const gb::string& s);
   QDateTime xcsv_adjust_time(QDate date, QTime time, bool is_localtime) const;
   static void sscanftime(const char* s, const char* format, QDate& date, QTime& time);
   static QString writetime(const char* format, time_t t, bool gmt);
   static QString writetime(const char* format, const gpsbabel::DateTime& t, bool gmt);
   static long int time_to_yyyymmdd(const QDateTime& t);
   static garmin_fs_t* gmsd_init(Waypoint* wpt);
-  static void xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle::field_map& fmp, xcsv_parse_data* parse_data, int line_no);
+  static void xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvStyle::field_map& fmp, xcsv_parse_data* parse_data, int line_no);
   void xcsv_resetpathlen(const route_head* head);
   void xcsv_waypt_pr(const Waypoint* wpt);
   QString xcsv_replace_tokens(const QString& original) const;

@@ -1,13 +1,14 @@
 #ifndef GBTYPES_H
 #define GBTYPES_H
 
-#include <string>
-#include <string_view>
-#include <vector>
 #include <algorithm>
 #include <cctype>
 #include <charconv>
+#include <cstdarg>
+#include <string>
+#include <string_view>
 #include <time.h>
+#include <vector>
 
 namespace gb {
 
@@ -18,6 +19,25 @@ public:
   string(std::string_view sv) : std::string(sv) {}
   string(const char* c) : std::string(c ? c : "") {}
   string(const std::string& s) : std::string(s) {}
+
+  static string asprintf(const char* fmt, ...) {
+    char buf[1024];
+    va_list args;
+    va_start(args, fmt);
+    int n = vsnprintf(buf, sizeof(buf), fmt, args);
+    va_end(args);
+    if (n < 0) {
+      return string();
+    }
+    if (n < static_cast<int>(sizeof(buf))) {
+      return string(buf);
+    }
+    string result(n, '\0');
+    va_start(args, fmt);
+    vsnprintf(result.data(), n + 1, fmt, args);
+    va_end(args);
+    return result;
+  }
 
   template <typename T>
   requires (!std::is_same_v<std::decay_t<T>, string> &&

@@ -48,7 +48,7 @@
 #include <QtGlobal>                // for qRound, qPrintable
 
 #include "defs.h"
-#include "csv_shim.h"              // for shim_csv_stringtrim, shim_dec_to_human, shim_csv_stringclean, shim_human_to_dec, ddmmdir_to_degrees, dec_to_intdeg, decdir_to_dec, intdeg_to_dec, shim_csv_linesplit
+#include "csv_util.h"              // for csv_stringtrim, dec_to_human, csv_stringclean, human_to_dec, ddmmdir_to_degrees, dec_to_intdeg, decdir_to_dec, intdeg_to_dec, csv_linesplit
 #include "formspec.h"              // for FormatSpecificDataList
 #include "garmin_fs.h"             // for garmin_fs_t
 #include "geocache.h"              // for Geocache, Geocache::status_t, Geoc...
@@ -170,39 +170,36 @@ const std::unordered_map<gb::string, gb::string> XcsvStyle::xcsv_char_table {
 };
 
 // Given a keyword of "COMMASPACE", return ", ".
-QString
-XcsvStyle::xcsv_get_char_from_constant_table(const QString& key)
+gb::string
+XcsvStyle::xcsv_get_char_from_constant_table(std::string_view key)
 {
   // No substitution found? Just return original.
-  auto it = xcsv_char_table.find(key.toStdString());
-  return (it != xcsv_char_table.end()) ? it->second.c_str() : key;
+  auto it = xcsv_char_table.find(gb::string(key));
+  return (it != xcsv_char_table.end()) ? it->second : gb::string(key);
 }
 
 // Remove outer quotes.
 // Should probably be in csv_util.
-QString XcsvStyle::dequote(const QString& in)
+gb::string XcsvStyle::dequote(std::string_view in)
 {
-  QString r = in.simplified();
+  gb::string r = gb::string(in).simplified();
   if (r.startsWith("\"")) {
     r = r.mid(1);
   }
   if (r.endsWith("\"")) {
-    r.chop(1);
+    r.pop_back();
   }
   return r;
 }
 
 void XcsvStyle::validate_fieldmap(const field_map& fmp, bool is_output)
 {
-  if (fmp.key.isEmpty()) {
+  if (fmp.key.empty()) {
     gbFatal(FatalMsg() << "xcsv style is missing" <<
           (is_output ? "output" : "input") << "field type.");
   }
-  if (fmp.val.isNull()) {
-    gbFatal(FatalMsg() << "xcsv style" << fmp.key.constData() << "is missing default.");
-  }
-  if (is_output && fmp.printfc.isNull()) {
-    gbFatal(FatalMsg() << "xcsv style" << fmp.key.constData() << "output is missing format specifier.");
+  if (is_output && fmp.printfc.empty()) {
+    gbFatal(FatalMsg() << "xcsv style" << fmp.key.c_str() << "output is missing format specifier.");
   }
 }
 
@@ -211,18 +208,14 @@ void XcsvStyle::validate_fieldmap(const field_map& fmp, bool is_output)
 /* usage: xcsv_ifield_add("DESCRIPTION", "", "%s")                           */
 /*****************************************************************************/
 void
-XcsvStyle::xcsv_ifield_add(XcsvStyle* style, const QString& qkey, const QString& qval, const QString& qpfc)
+XcsvStyle::xcsv_ifield_add(XcsvStyle* style, std::string_view key, std::string_view val, std::string_view pfc)
 {
-  QByteArray key = qkey.toUtf8();
-  QByteArray val = qval.toUtf8();
-  QByteArray pfc = qpfc.toUtf8();
-
-  auto tok_it = xcsv_tokens.find(qkey.toStdString());
+  auto tok_it = xcsv_tokens.find(gb::string(key));
   auto tok = (tok_it != xcsv_tokens.end()) ? tok_it->second : XT_unused;
-  field_map fmp(key, val, pfc, tok);
+  field_map fmp(gb::string(key), gb::string(val), gb::string(pfc), tok);
   validate_fieldmap(fmp, false);
 
-  style->ifields.append(fmp);
+  style->ifields.push_back(std::move(fmp));
 }
 
 /*****************************************************************************/
@@ -230,24 +223,20 @@ XcsvStyle::xcsv_ifield_add(XcsvStyle* style, const QString& qkey, const QString&
 /* usage: xcsv_ofield_add("LAT_DECIMAL", "", "%08.5lf")                      */
 /*****************************************************************************/
 void
-XcsvStyle::xcsv_ofield_add(XcsvStyle* style, const QString& qkey, const QString& qval, const QString& qpfc, unsigned options)
+XcsvStyle::xcsv_ofield_add(XcsvStyle* style, std::string_view key, std::string_view val, std::string_view pfc, unsigned options)
 {
-  QByteArray key = qkey.toUtf8();
-  QByteArray val = qval.toUtf8();
-  QByteArray pfc = qpfc.toUtf8();
-
-  auto tok_it = xcsv_tokens.find(qkey.toStdString());
+  auto tok_it = xcsv_tokens.find(gb::string(key));
   auto tok = (tok_it != xcsv_tokens.end()) ? tok_it->second : XT_unused;
-  field_map fmp(key, val, pfc, tok, options);
+  field_map fmp(gb::string(key), gb::string(val), gb::string(pfc), tok, options);
   validate_fieldmap(fmp, true);
 
-  style->ofields.append(fmp);
+  style->ofields.push_back(std::move(fmp));
 }
 
 QDate
-XcsvFormat::yyyymmdd_to_time(const QString& s)
+XcsvFormat::yyyymmdd_to_time(const gb::string& s)
 {
-  return QDate::fromString(s, u"yyyyMMdd");
+  return QDate::fromString(QString::fromStdString(s), u"yyyyMMdd");
 }
 
 QDateTime
@@ -372,23 +361,21 @@ XcsvFormat::gmsd_init(Waypoint* wpt)
 /* usage: xcsv_parse_val("-123.34", *waypt, *field_map)                      */
 /*****************************************************************************/
 void
-XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle::field_map& fmp,
+XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvStyle::field_map& fmp,
                            xcsv_parse_data* parse_data, const int line_no)
 {
-  QString enclosure = "";
+  gb::string enclosure = "";
   Geocache* gc_data = nullptr;
 
-  if (fmp.printfc.isNull()) {
-    gbFatal("xcsv style '%s' is missing format specifier\n", fmp.key.constData());
+  if (fmp.printfc.empty()) {
+    gbFatal("xcsv style '%s' is missing format specifier\n", fmp.key.c_str());
   }
 
-  if (0 == strcmp(fmp.printfc.constData(), "\"%s\"")) {
+  if (fmp.printfc == "\"%s\"") {
     enclosure = "\"";
   }
 
-  // TODO: eliminate this char string usage.
-  QByteArray value_utf8 = value.toUtf8();
-  const char* s = value_utf8.constData();
+  const char* s = value.c_str();
 
   switch (fmp.hashed_key) {
   case XcsvStyle::XT_IGNORE:
@@ -404,10 +391,10 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
     /* IGNORE -- Calculated Sequence # For Output*/
     break;
   case XcsvStyle::XT_SHORTNAME:
-    wpt->shortname = shim_csv_stringtrim(value, enclosure, 0);
+    wpt->shortname = csv_stringtrim(value, enclosure, 0);
     break;
   case XcsvStyle::XT_DESCRIPTION:
-    wpt->description = shim_csv_stringtrim(value, enclosure, 0);
+    wpt->description = csv_stringtrim(value, enclosure, 0);
     break;
   case XcsvStyle::XT_NOTES:
     wpt->notes = value.trimmed();
@@ -416,13 +403,13 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
     if (!parse_data->link_) {
       parse_data->link_ = new UrlLink;
     }
-    parse_data->link_->url_ = value.trimmed().toStdString();
+    parse_data->link_->url_ = value.trimmed();
     break;
   case XcsvStyle::XT_URL_LINK_TEXT:
     if (!parse_data->link_) {
       parse_data->link_ = new UrlLink;
     }
-    parse_data->link_->url_link_text_ = value.trimmed().toStdString();
+    parse_data->link_->url_link_text_ = value.trimmed();
     break;
   case XcsvStyle::XT_ICON_DESCR:
     wpt->icon_descr = value.trimmed();
@@ -443,7 +430,7 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
     wpt->latitude = intdeg_to_dec((int) strtod(s, nullptr));
     break;
   case XcsvStyle::XT_LAT_HUMAN_READABLE:
-    shim_human_to_dec(value, &wpt->latitude, &wpt->longitude, 1);
+    human_to_dec(value, &wpt->latitude, &wpt->longitude, 1);
     break;
   case XcsvStyle::XT_LAT_DDMMDIR:
     wpt->latitude = ddmmdir_to_degrees(s);
@@ -467,7 +454,7 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
     wpt->longitude = intdeg_to_dec((int) strtod(s, nullptr));
     break;
   case XcsvStyle::XT_LON_HUMAN_READABLE:
-    shim_human_to_dec(value, &wpt->latitude, &wpt->longitude, 2);
+    human_to_dec(value, &wpt->latitude, &wpt->longitude, 2);
     break;
   case XcsvStyle::XT_LON_DDMMDIR:
     wpt->longitude = ddmmdir_to_degrees(s);
@@ -478,7 +465,7 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
   // case XcsvStyle::XT_LON_10E is handled outside the switch.
   /* LAT AND LON CONVERSIONS ********************************************/
   case XcsvStyle::XT_LATLON_HUMAN_READABLE:
-    shim_human_to_dec(value, &wpt->latitude, &wpt->longitude, 0);
+    human_to_dec(value, &wpt->latitude, &wpt->longitude, 0);
     break;
   /* DIRECTIONS **********************************************************/
   case XcsvStyle::XT_LAT_DIR:
@@ -622,14 +609,14 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
     parse_data->utc_date = yyyymmdd_to_time(value);
     break;
   case XcsvStyle::XT_GMT_TIME:
-    sscanftime(s, fmp.printfc.constData(), parse_data->utc_date, parse_data->utc_time);
+    sscanftime(s, fmp.printfc.c_str(), parse_data->utc_date, parse_data->utc_time);
     break;
   case XcsvStyle::XT_LOCAL_TIME:
-    sscanftime(s, fmp.printfc.constData(), parse_data->local_date, parse_data->local_time);
+    sscanftime(s, fmp.printfc.c_str(), parse_data->local_date, parse_data->local_time);
     break;
   case XcsvStyle::XT_ISO_TIME:
   case XcsvStyle::XT_ISO_TIME_MS:
-    wpt->SetCreationTime(QDateTime::fromString(value, Qt::ISODateWithMs));
+    wpt->SetCreationTime(QDateTime::fromString(QString::fromStdString(value), Qt::ISODateWithMs));
     parse_data->need_datetime = false;
     break;
   case XcsvStyle::XT_NET_TIME: {
@@ -638,7 +625,7 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
     if (ok) {
       wpt->SetCreationTime(dotnet_time_to_qdatetime(dnt));
       parse_data->need_datetime = false;
-    } else if (!value.isEmpty()) {
+    } else if (!value.empty()) {
       gbWarning("parse of string '%s' on line number %d as NET_TIME failed.\n", s, line_no);
     }
   }
@@ -660,10 +647,10 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
     break;
   case XcsvStyle::XT_GEOCACHE_TYPE:
     /* Geocache Type */
-    wpt->AllocGCData()->set_type(value.toStdString());
+    wpt->AllocGCData()->set_type(value);
     break;
   case XcsvStyle::XT_GEOCACHE_CONTAINER:
-    wpt->AllocGCData()->set_container(value.toStdString());
+    wpt->AllocGCData()->set_container(value);
     break;
   case XcsvStyle::XT_GEOCACHE_HINT:
     wpt->AllocGCData()->hint = value.trimmed();
@@ -673,9 +660,9 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
     break;
   case XcsvStyle::XT_GEOCACHE_ISAVAILABLE:
     gc_data = wpt->AllocGCData();
-    if (value.trimmed().compare(u"False", Qt::CaseInsensitive) == 0) {
+    if (case_ignore_strcmp(value.trimmed().c_str(), "False") == 0) {
       gc_data->is_available = Geocache::status_t::gs_false;
-    } else if (value.trimmed().compare(u"True", Qt::CaseInsensitive) == 0) {
+    } else if (case_ignore_strcmp(value.trimmed().c_str(), "True") == 0) {
       gc_data->is_available = Geocache::status_t::gs_true;
     } else {
       gc_data->is_available = Geocache::status_t::gs_unknown;
@@ -683,9 +670,9 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
     break;
   case XcsvStyle::XT_GEOCACHE_ISARCHIVED:
     gc_data = wpt->AllocGCData();
-    if (value.trimmed().compare(u"False", Qt::CaseInsensitive) == 0) {
+    if (case_ignore_strcmp(value.trimmed().c_str(), "False") == 0) {
       gc_data->is_archived = Geocache::status_t::gs_false;
-    } else if (value.trimmed().compare(u"True", Qt::CaseInsensitive) == 0) {
+    } else if (case_ignore_strcmp(value.trimmed().c_str(), "True") == 0) {
       gc_data->is_archived = Geocache::status_t::gs_true;
     } else {
       gc_data->is_archived = Geocache::status_t::gs_unknown;
@@ -708,11 +695,11 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
   case XcsvStyle::XT_GPS_FIX:
     wpt->fix = (fix_type)(xstrtoi(s, nullptr, 10)-(fix_type)1);
     if (wpt->fix < fix_2d) {
-      if (!value.compare(u"none", Qt::CaseInsensitive)) {
+      if (case_ignore_strcmp(value.c_str(), "none") == 0) {
         wpt->fix = fix_none;
-      } else if (!value.compare(u"dgps", Qt::CaseInsensitive)) {
+      } else if (case_ignore_strcmp(value.c_str(), "dgps") == 0) {
         wpt->fix = fix_dgps;
-      } else if (!value.compare(u"pps", Qt::CaseInsensitive)) {
+      } else if (case_ignore_strcmp(value.c_str(), "pps") == 0) {
         wpt->fix = fix_pps;
       } else {
         wpt->fix = fix_unknown;
@@ -721,13 +708,13 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
     break;
   /* Tracks and routes *********************************************/
   case XcsvStyle::XT_ROUTE_NAME:
-    parse_data->rte_name = shim_csv_stringtrim(value, enclosure, 0);
+    parse_data->rte_name = csv_stringtrim(value, enclosure, 0);
     break;
   case XcsvStyle::XT_TRACK_NEW:
     parse_data->new_track = xstrtoi(s, nullptr, 10);
     break;
   case XcsvStyle::XT_TRACK_NAME:
-    parse_data->trk_name = shim_csv_stringtrim(value, enclosure, 0);
+    parse_data->trk_name = csv_stringtrim(value, enclosure, 0);
     break;
 
   /* OTHER STUFF ***************************************************/
@@ -761,56 +748,56 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
   /* GMSD ****************************************************************/
   case XcsvStyle::XT_COUNTRY: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    gmsd->country = shim_csv_stringtrim(value, enclosure, 0);
+    gmsd->country = csv_stringtrim(value, enclosure, 0);
   }
   break;
   case XcsvStyle::XT_STATE: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    gmsd->state = shim_csv_stringtrim(value, enclosure, 0);
+    gmsd->state = csv_stringtrim(value, enclosure, 0);
   }
   break;
   case XcsvStyle::XT_CITY: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    gmsd->city = shim_csv_stringtrim(value, enclosure, 0);
+    gmsd->city = csv_stringtrim(value, enclosure, 0);
   }
   break;
   case XcsvStyle::XT_STREET_ADDR: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    gmsd->addr = shim_csv_stringtrim(value, enclosure, 0);
+    gmsd->addr = csv_stringtrim(value, enclosure, 0);
   }
   break;
   case XcsvStyle::XT_POSTAL_CODE: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    gmsd->postal_code = shim_csv_stringtrim(value, enclosure, 0);
+    gmsd->postal_code = csv_stringtrim(value, enclosure, 0);
   }
   break;
   case XcsvStyle::XT_PHONE_NR: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    gmsd->phone_nr = shim_csv_stringtrim(value, enclosure, 0);
+    gmsd->phone_nr = csv_stringtrim(value, enclosure, 0);
   }
   break;
   case XcsvStyle::XT_FACILITY: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    gmsd->facility = shim_csv_stringtrim(value, enclosure, 0);
+    gmsd->facility = csv_stringtrim(value, enclosure, 0);
   }
   break;
   case XcsvStyle::XT_EMAIL: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    gmsd->email = shim_csv_stringtrim(value, enclosure, 0);
+    gmsd->email = csv_stringtrim(value, enclosure, 0);
   }
   break;
   case XcsvStyle::XT_unused:
-    if (strncmp(fmp.key.constData(), "LON_10E", 7) == 0) {
-      wpt->longitude = strtod(s, nullptr) / pow(10.0, strtod(fmp.key.constData()+7, nullptr));
-    } else if (strncmp(fmp.key.constData(), "LAT_10E", 7) == 0) {
-      wpt->latitude = strtod(s, nullptr) / pow(10.0, strtod(fmp.key.constData()+7, nullptr));
+    if (strncmp(fmp.key.c_str(), "LON_10E", 7) == 0) {
+      wpt->longitude = strtod(s, nullptr) / pow(10.0, strtod(fmp.key.c_str() + 7, nullptr));
+    } else if (strncmp(fmp.key.c_str(), "LAT_10E", 7) == 0) {
+      wpt->latitude = strtod(s, nullptr) / pow(10.0, strtod(fmp.key.c_str() + 7, nullptr));
     } else {
-      gbWarning("Unknown style directive: %s\n", fmp.key.constData());
+      gbWarning("Unknown style directive: %s\n", fmp.key.c_str());
     }
     break;
 
   default:
-    gbFatal("Unknown style directive: %s - %d\n", fmp.key.constData(), fmp.hashed_key);
+    gbFatal("Unknown style directive: %s - %d\n", fmp.key.c_str(), fmp.hashed_key);
     break;
   }
 }
@@ -841,7 +828,7 @@ XcsvFormat::read()
     }
 
     /* skip over x many lines on the top for the prologue... */
-    if ((linecount - 1) < xcsv_style->prologue.count()) {
+    if (static_cast<size_t>(linecount - 1) < xcsv_style->prologue.size()) {
       continue;
     }
 
@@ -850,7 +837,7 @@ XcsvFormat::read()
      * we take this cheap shot at the data and cross our fingers.
      */
     for (const auto& ogp : std::as_const(xcsv_style->epilogue)) {
-      if (ogp.startsWith(buff)) {
+      if (ogp.startsWith(buff.toStdString())) {
         buff.clear();
         break;
       }
@@ -859,14 +846,14 @@ XcsvFormat::read()
       auto* wpt_tmp = new Waypoint;
       // initialize parse data for accumulation of line results from all fields in this line.
       xcsv_parse_data parse_data;
-      const QStringList values = shim_csv_linesplit(buff, xcsv_style->field_delimiter,
-                                 xcsv_style->field_encloser, linecount);
+      const auto values = csv_linesplit(buff.toStdString(), xcsv_style->field_delimiter,
+                                        xcsv_style->field_encloser, linecount);
 
-      if (xcsv_style->ifields.isEmpty()) {
-        gbFatal("attempt to read, but style '%s' has no IFIELDs in it.\n", gbLogCStr(xcsv_style->description)? gbLogCStr(xcsv_style->description) : "unknown");
+      if (xcsv_style->ifields.empty()) {
+        gbFatal("attempt to read, but style '%s' has no IFIELDs in it.\n", !xcsv_style->description.empty() ? xcsv_style->description.c_str() : "unknown");
       }
 
-      int ifield_idx = 0;
+      size_t ifield_idx = 0;
 
       /* now rip the line apart */
       for (const auto& value : values) {
@@ -982,7 +969,7 @@ XcsvFormat::xcsv_resetpathlen(const route_head* head)
 void
 XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
 {
-  QString buff;
+  gb::string buff;
   double latitude;
   double longitude;
   int32_t utmz;
@@ -998,36 +985,31 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
   latitude = wpt->latitude;
   longitude = wpt->longitude;
 
-  QString write_delimiter;
-  if (xcsv_style->field_delimiter == u"\\w") {
-    write_delimiter = " ";
-  } else {
-    write_delimiter = xcsv_style->field_delimiter;
-  }
+  gb::string write_delimiter = (xcsv_style->field_delimiter == "\\w") ? " " : xcsv_style->field_delimiter;
 
-  QString description;
-  QString shortname;
+  gb::string description;
+  gb::string shortname;
   if (wpt->shortname.empty() || global_opts.synthesize_shortnames) {
     if (!wpt->description.empty()) {
       if (global_opts.synthesize_shortnames) {
         shortname = xcsv_file->mkshort_handle.mkshort_from_wpt(wpt);
       } else {
-        shortname = shim_csv_stringclean(wpt->description, xcsv_style->badchars);
+        shortname = csv_stringclean(wpt->description, xcsv_style->badchars);
       }
     } else {
       /* no shortname available -- let shortname default on output */
     }
   } else {
-    shortname = shim_csv_stringclean(wpt->shortname, xcsv_style->badchars);
+    shortname = csv_stringclean(wpt->shortname, xcsv_style->badchars);
   }
-  if (wpt->description.isEmpty()) {
-    if (!shortname.isEmpty()) {
-      description = shim_csv_stringclean(shortname, xcsv_style->badchars);
+  if (wpt->description.empty()) {
+    if (!shortname.empty()) {
+      description = csv_stringclean(shortname, xcsv_style->badchars);
     } else {
       /* no description -- let description default on output */
     }
   } else {
-    description = shim_csv_stringclean(wpt->description, xcsv_style->badchars);
+    description = csv_stringclean(wpt->description, xcsv_style->badchars);
   }
 
   if (prefer_shortnames) {
@@ -1053,7 +1035,7 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
     int field_is_unknown = 0;
 
     if ((i != 0) && !(fmp.options & XcsvStyle::options_nodelim)) {
-      xcsv_file->stream << write_delimiter;
+      xcsv_file->stream << write_delimiter.c_str();
     }
 
     if (fmp.options & XcsvStyle::options_absolute) {
@@ -1066,50 +1048,47 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
     switch (fmp.hashed_key) {
     case XcsvStyle::XT_IGNORE:
       /* IGNORE -- Write the char printf conversion */
-      buff = QString::asprintf(fmp.printfc.constData(), "");
+      buff = gb::string::asprintf(fmp.printfc.c_str(), "");
       break;
     case XcsvStyle::XT_INDEX:
-      buff = QString::asprintf(fmp.printfc.constData(), waypt_out_count + xstrtoi(fmp.val.constData(), nullptr, 10));
+      buff = gb::string::asprintf(fmp.printfc.c_str(), waypt_out_count + xstrtoi(fmp.val.c_str(), nullptr, 10));
       break;
     case XcsvStyle::XT_CONSTANT: {
-      auto cp = XcsvStyle::xcsv_get_char_from_constant_table(fmp.val.constData());
-      if (!cp.isEmpty()) {
-        buff = QString::asprintf(fmp.printfc.constData(), CSTR(cp));
+      auto cp = XcsvStyle::xcsv_get_char_from_constant_table(fmp.val.c_str());
+      if (!cp.empty()) {
+        buff = gb::string::asprintf(fmp.printfc.c_str(), cp.c_str());
       } else {
-        buff = QString::asprintf(fmp.printfc.constData(), fmp.val.constData());
+        buff = gb::string::asprintf(fmp.printfc.c_str(), fmp.val.c_str());
       }
     }
     break;
     case XcsvStyle::XT_SHORTNAME:
-      buff = QString::asprintf(fmp.printfc.constData(),
-                               shortname.isEmpty() ? fmp.val.constData() : CSTR(shortname));
+      buff = gb::string::asprintf(fmp.printfc.c_str(),
+                               shortname.empty() ? fmp.val.c_str() : shortname.c_str());
 
       break;
     case XcsvStyle::XT_ANYNAME: {
-      QString anyname = QString::fromStdString(wpt->shortname);
-      if (anyname.isEmpty()) {
+      gb::string anyname = wpt->shortname;
+      if (anyname.empty()) {
         anyname = xcsv_file->mkshort_handle.mkshort(wpt->description);
       }
-      if (anyname.isEmpty()) {
-        anyname = xcsv_file->mkshort_handle.mkshort(wpt->description);
+      if (anyname.empty()) {
+        anyname = wpt->notes;
       }
-      if (anyname.isEmpty()) {
-        anyname = QString::fromStdString(wpt->notes);
+      if (anyname.empty()) {
+        anyname = fmp.val;
       }
-      if (anyname.isEmpty()) {
-        anyname = fmp.val.constData();
-      }
-      buff = QString::asprintf(fmp.printfc.constData(), CSTR(anyname));
+      buff = gb::string::asprintf(fmp.printfc.c_str(), anyname.c_str());
     }
 
     break;
     case XcsvStyle::XT_DESCRIPTION:
-      buff = QString::asprintf(fmp.printfc.constData(),
-                               description.isEmpty() ? fmp.val.constData() : CSTR(description));
+      buff = gb::string::asprintf(fmp.printfc.c_str(),
+                               description.empty() ? fmp.val.c_str() : description.c_str());
       break;
     case XcsvStyle::XT_NOTES:
-      buff = QString::asprintf(fmp.printfc.constData(),
-                               wpt->notes.isEmpty() ? fmp.val.constData() : wpt->notes.c_str());
+      buff = gb::string::asprintf(fmp.printfc.c_str(),
+                               wpt->notes.empty() ? fmp.val.c_str() : wpt->notes.c_str());
       break;
     case XcsvStyle::XT_URL: {
       if (xcsv_urlbase) {
@@ -1117,106 +1096,106 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       }
       if (wpt->HasUrlLink()) {
         const UrlLink& l = wpt->GetUrlLink();
-        buff += QString::asprintf(fmp.printfc.constData(), l.url_.c_str());
+        buff += gb::string::asprintf(fmp.printfc.c_str(), l.url_.c_str());
       } else {
-        buff += QString::asprintf(fmp.printfc.constData(), fmp.val.constData() && *fmp.val.constData() ? fmp.val.constData() : "\"\"");
+        buff += gb::string::asprintf(fmp.printfc.c_str(), fmp.val.c_str() && *fmp.val.c_str() ? fmp.val.c_str() : "\"\"");
       }
     }
     break;
     case XcsvStyle::XT_URL_LINK_TEXT:
       if (wpt->HasUrlLink()) {
         const UrlLink& l = wpt->GetUrlLink();
-        buff = QString::asprintf(fmp.printfc.constData(),
-                                 !l.url_link_text_.empty() ? l.url_link_text_.c_str() : fmp.val.constData());
+        buff = gb::string::asprintf(fmp.printfc.c_str(),
+                                 !l.url_link_text_.empty() ? l.url_link_text_.c_str() : fmp.val.c_str());
       }
       break;
     case XcsvStyle::XT_ICON_DESCR:
-      buff = QString::asprintf(fmp.printfc.constData(),
+      buff = gb::string::asprintf(fmp.printfc.c_str(),
                                (!wpt->icon_descr.empty()) ?
-                               wpt->icon_descr.c_str() : fmp.val.constData());
+                               wpt->icon_descr.c_str() : fmp.val.c_str());
       break;
 
     /* LATITUDE CONVERSION***********************************************/
     case XcsvStyle::XT_LAT_DECIMAL:
       /* latitude as a pure decimal value */
-      buff = QString::asprintf(fmp.printfc.constData(), lat);
+      buff = gb::string::asprintf(fmp.printfc.c_str(), lat);
       break;
     case XcsvStyle::XT_LAT_DECIMALDIR:
       /* latitude as a decimal value with N/S after it */
-      buff = QString::asprintf(fmp.printfc.constData(), fabs(lat),
+      buff = gb::string::asprintf(fmp.printfc.c_str(), fabs(lat),
                                lat_dir(lat));
       break;
     case XcsvStyle::XT_LAT_DIRDECIMAL:
       /* latitude as a decimal value with N/S before it */
-      buff = QString::asprintf(fmp.printfc.constData(),
+      buff = gb::string::asprintf(fmp.printfc.c_str(),
                                lat_dir(lat),
                                fabs(lat));
       break;
     case XcsvStyle::XT_LAT_INT32DEG:
       /* latitude as an integer offset from 0 degrees */
-      buff = QString::asprintf(fmp.printfc.constData(),
+      buff = gb::string::asprintf(fmp.printfc.c_str(),
                                dec_to_intdeg(lat));
       break;
     case XcsvStyle::XT_LAT_DDMMDIR:
       /*latitude as (degrees * 100) + decimal minutes, with N/S after it */
-      buff = shim_dec_to_human(fmp.printfc.constData(), "SN", degrees2ddmm(lat));
+      buff = dec_to_human(fmp.printfc.c_str(), "SN", degrees2ddmm(lat));
       break;
     case XcsvStyle::XT_LAT_HUMAN_READABLE:
-      buff = shim_dec_to_human(fmp.printfc.constData(), "SN", lat);
+      buff = dec_to_human(fmp.printfc.c_str(), "SN", lat);
       break;
     case XcsvStyle::XT_LAT_NMEA:
-      buff = QString::asprintf(fmp.printfc.constData(), degrees2ddmm(lat));
+      buff = gb::string::asprintf(fmp.printfc.c_str(), degrees2ddmm(lat));
       break;
     // case XcsvStyle::XT_LAT_10E is handled outside the switch.
     /* LONGITUDE CONVERSIONS*********************************************/
     case XcsvStyle::XT_LON_DECIMAL:
       /* longitude as a pure decimal value */
-      buff = QString::asprintf(fmp.printfc.constData(), lon);
+      buff = gb::string::asprintf(fmp.printfc.c_str(), lon);
       break;
     case XcsvStyle::XT_LON_DECIMALDIR:
       /* latitude as a decimal value with N/S after it */
-      buff = QString::asprintf(fmp.printfc.constData(),
+      buff = gb::string::asprintf(fmp.printfc.c_str(),
                                fabs(lon),
                                lon_dir(lon));
       break;
     case XcsvStyle::XT_LON_DIRDECIMAL:
       /* latitude as a decimal value with N/S before it */
-      buff = QString::asprintf(fmp.printfc.constData(),
+      buff = gb::string::asprintf(fmp.printfc.c_str(),
                                lon_dir(lon),
                                fabs(lon));
       break;
     case XcsvStyle::XT_LON_INT32DEG:
       /* longitude as an integer offset from 0 degrees */
-      buff = QString::asprintf(fmp.printfc.constData(),
+      buff = gb::string::asprintf(fmp.printfc.c_str(),
                                dec_to_intdeg(lon));
       break;
     case XcsvStyle::XT_LON_DDMMDIR:
       /* longitude as (degrees * 100) + decimal minutes, with W/E after it*/
-      buff = shim_dec_to_human(fmp.printfc.constData(), "WE", degrees2ddmm(lon));
+      buff = dec_to_human(fmp.printfc.c_str(), "WE", degrees2ddmm(lon));
       break;
     case XcsvStyle::XT_LON_HUMAN_READABLE:
-      buff = shim_dec_to_human(fmp.printfc.constData(), "WE", lon);
+      buff = dec_to_human(fmp.printfc.c_str(), "WE", lon);
       break;
     case XcsvStyle::XT_LATLON_HUMAN_READABLE:
-      buff = shim_dec_to_human(fmp.printfc.constData(), "SN", lat);
+      buff = dec_to_human(fmp.printfc.c_str(), "SN", lat);
       buff += " ";
-      buff += shim_dec_to_human(fmp.printfc.constData(), "WE", lon);
+      buff += dec_to_human(fmp.printfc.c_str(), "WE", lon);
       // Tidy up leading, trailing, middle whitespace.
       buff = buff.simplified();
       break;
     case XcsvStyle::XT_LON_NMEA:
-      buff = QString::asprintf(fmp.printfc.constData(), degrees2ddmm(lon));
+      buff = gb::string::asprintf(fmp.printfc.c_str(), degrees2ddmm(lon));
       break;
     // case XcsvStyle::XT_LON_10E is handled outside the switch.
     /* DIRECTIONS *******************************************************/
     case XcsvStyle::XT_LAT_DIR:
       /* latitude N/S as a char */
-      buff = QString::asprintf(fmp.printfc.constData(),
+      buff = gb::string::asprintf(fmp.printfc.c_str(),
                                lat_dir(lat));
       break;
     case XcsvStyle::XT_LON_DIR:
       /* longitude E/W as a char */
-      buff = QString::asprintf(fmp.printfc.constData(),
+      buff = gb::string::asprintf(fmp.printfc.c_str(),
                                lon_dir(lon));
       break;
 
@@ -1228,7 +1207,7 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       if (! GPS_Math_WGS84_To_UKOSMap_H(wpt->latitude, wpt->longitude, &east, &north, map))
         gbFatal("Position (%.5f/%.5f) outside of BNG.\n",
               wpt->latitude, wpt->longitude);
-      buff = QString::asprintf(fmp.printfc.constData(), map, qRound(east), qRound(north));
+      buff = gb::string::asprintf(fmp.printfc.c_str(), map, qRound(east), qRound(north));
     }
     break;
     case XcsvStyle::XT_UTM: {
@@ -1237,18 +1216,18 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
                                &utme, &utmn, &utmz, &utmzc);
       snprintf(tbuf, sizeof(tbuf), "%d%c %6.0f %7.0f",
                utmz, utmzc, utme, utmn);
-      buff = QString::asprintf(fmp.printfc.constData(), tbuf);
+      buff = gb::string::asprintf(fmp.printfc.c_str(), tbuf);
     }
     break;
     case XcsvStyle::XT_UTM_ZONE:
       GPS_Math_WGS84_To_UTM_EN(wpt->latitude, wpt->longitude,
                                &utme, &utmn, &utmz, &utmzc);
-      buff = QString::asprintf(fmp.printfc.constData(), utmz);
+      buff = gb::string::asprintf(fmp.printfc.c_str(), utmz);
       break;
     case XcsvStyle::XT_UTM_ZONEC:
       GPS_Math_WGS84_To_UTM_EN(wpt->latitude, wpt->longitude,
                                &utme, &utmn, &utmz, &utmzc);
-      buff = QString::asprintf(fmp.printfc.constData(), utmzc);
+      buff = gb::string::asprintf(fmp.printfc.c_str(), utmzc);
       break;
     case XcsvStyle::XT_UTM_ZONEF: {
       char tbuf[10];
@@ -1256,32 +1235,32 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
                                &utme, &utmn, &utmz, &utmzc);
       tbuf[0] = 0;
       snprintf(tbuf, sizeof(tbuf), "%d%c", utmz, utmzc);
-      buff = QString::asprintf(fmp.printfc.constData(), tbuf);
+      buff = gb::string::asprintf(fmp.printfc.c_str(), tbuf);
     }
     break;
     case XcsvStyle::XT_UTM_NORTHING:
       GPS_Math_WGS84_To_UTM_EN(wpt->latitude, wpt->longitude,
                                &utme, &utmn, &utmz, &utmzc);
-      buff = QString::asprintf(fmp.printfc.constData(), utmn);
+      buff = gb::string::asprintf(fmp.printfc.c_str(), utmn);
       break;
     case XcsvStyle::XT_UTM_EASTING:
       GPS_Math_WGS84_To_UTM_EN(wpt->latitude, wpt->longitude,
                                &utme, &utmn, &utmz, &utmzc);
-      buff = QString::asprintf(fmp.printfc.constData(), utme);
+      buff = gb::string::asprintf(fmp.printfc.c_str(), utme);
       break;
 
     /* ALTITUDE CONVERSIONS**********************************************/
     case XcsvStyle::XT_ALT_FEET:
       /* altitude in feet as a decimal value */
       if (wpt->altitude != unknown_alt) {
-        buff = QString::asprintf(fmp.printfc.constData(),
+        buff = gb::string::asprintf(fmp.printfc.c_str(),
                                  METERS_TO_FEET(wpt->altitude));
       }
       break;
     case XcsvStyle::XT_ALT_METERS:
       /* altitude in meters as a decimal value */
       if (wpt->altitude != unknown_alt) {
-        buff = QString::asprintf(fmp.printfc.constData(),
+        buff = gb::string::asprintf(fmp.printfc.c_str(),
                                  wpt->altitude);
       }
       break;
@@ -1292,118 +1271,118 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
     case XcsvStyle::XT_PATH_DISTANCE_MILES:
       /* path (route/track) distance in miles */
       if (wpt->odometer_distance) {
-        buff = QString::asprintf(fmp.printfc.constData(), METERS_TO_MILES(wpt->odometer_distance));
+        buff = gb::string::asprintf(fmp.printfc.c_str(), METERS_TO_MILES(wpt->odometer_distance));
       } else {
-        buff = QString::asprintf(fmp.printfc.constData(), METERS_TO_MILES(pathdist));
+        buff = gb::string::asprintf(fmp.printfc.c_str(), METERS_TO_MILES(pathdist));
       }
       break;
     case XcsvStyle::XT_PATH_DISTANCE_NAUTICAL_MILES:
       /* path (route/track) distance in miles */
       if (wpt->odometer_distance) {
-        buff = QString::asprintf(fmp.printfc.constData(), METERS_TO_NMILES(wpt->odometer_distance));
+        buff = gb::string::asprintf(fmp.printfc.c_str(), METERS_TO_NMILES(wpt->odometer_distance));
       } else {
-        buff = QString::asprintf(fmp.printfc.constData(), METERS_TO_NMILES(pathdist));
+        buff = gb::string::asprintf(fmp.printfc.c_str(), METERS_TO_NMILES(pathdist));
       }
       break;
     case XcsvStyle::XT_PATH_DISTANCE_METERS:
       /* path (route/track) distance in meters */
       if (wpt->odometer_distance) {
-        buff = QString::asprintf(fmp.printfc.constData(), wpt->odometer_distance);
+        buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->odometer_distance);
       } else {
-        buff = QString::asprintf(fmp.printfc.constData(), pathdist);
+        buff = gb::string::asprintf(fmp.printfc.c_str(), pathdist);
       }
       break;
     case XcsvStyle::XT_PATH_DISTANCE_KM:
       /* path (route/track) distance in kilometers */
       if (wpt->odometer_distance) {
-        buff = QString::asprintf(fmp.printfc.constData(), wpt->odometer_distance / 1000.0);
+        buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->odometer_distance / 1000.0);
       } else {
-        buff = QString::asprintf(fmp.printfc.constData(), pathdist / 1000.0);
+        buff = gb::string::asprintf(fmp.printfc.c_str(), pathdist / 1000.0);
       }
       break;
     case XcsvStyle::XT_PATH_SPEED:
       if (wpt->speed_has_value()) {
-        buff = QString::asprintf(fmp.printfc.constData(), wpt->speed_value());
+        buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->speed_value());
       }
       break;
     case XcsvStyle::XT_PATH_SPEED_KPH:
       if (wpt->speed_has_value()) {
-        buff = QString::asprintf(fmp.printfc.constData(), MPS_TO_KPH(wpt->speed_value()));
+        buff = gb::string::asprintf(fmp.printfc.c_str(), MPS_TO_KPH(wpt->speed_value()));
       }
       break;
     case XcsvStyle::XT_PATH_SPEED_MPH:
       if (wpt->speed_has_value()) {
-        buff = QString::asprintf(fmp.printfc.constData(), MPS_TO_MPH(wpt->speed_value()));
+        buff = gb::string::asprintf(fmp.printfc.c_str(), MPS_TO_MPH(wpt->speed_value()));
       }
       break;
     case XcsvStyle::XT_PATH_SPEED_KNOTS:
       if (wpt->speed_has_value()) {
-        buff = QString::asprintf(fmp.printfc.constData(), MPS_TO_KNOTS(wpt->speed_value()));
+        buff = gb::string::asprintf(fmp.printfc.c_str(), MPS_TO_KNOTS(wpt->speed_value()));
       }
       break;
     case XcsvStyle::XT_PATH_COURSE:
       if (wpt->course_has_value()) {
-        buff = QString::asprintf(fmp.printfc.constData(), wpt->course_value());
+        buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->course_value());
       }
       break;
 
     /* HEART RATE CONVERSION***********************************************/
     case XcsvStyle::XT_HEART_RATE:
       if (wpt->heartrate) {
-        buff = QString::asprintf(fmp.printfc.constData(), wpt->heartrate);
+        buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->heartrate);
       }
       break;
     /* CADENCE CONVERSION***********************************************/
     case XcsvStyle::XT_CADENCE:
       if (wpt->cadence) {
-        buff = QString::asprintf(fmp.printfc.constData(), wpt->cadence);
+        buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->cadence);
       }
       break;
     /* POWER CONVERSION***********************************************/
     case XcsvStyle::XT_POWER:
       if (wpt->power) {
-        buff = QString::asprintf(fmp.printfc.constData(), wpt->power);
+        buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->power);
       }
       break;
     case XcsvStyle::XT_TEMPERATURE:
       if (wpt->temperature_has_value()) {
-        buff = QString::asprintf(fmp.printfc.constData(), wpt->temperature_value());
+        buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->temperature_value());
       }
       break;
     case XcsvStyle::XT_TEMPERATURE_F:
       if (wpt->temperature_has_value()) {
-        buff = QString::asprintf(fmp.printfc.constData(), CELSIUS_TO_FAHRENHEIT(wpt->temperature_value()));
+        buff = gb::string::asprintf(fmp.printfc.c_str(), CELSIUS_TO_FAHRENHEIT(wpt->temperature_value()));
       }
       break;
     /* TIME CONVERSIONS**************************************************/
     case XcsvStyle::XT_EXCEL_TIME:
       /* creation time as an excel (double) time */
       if (wpt->GetCreationTime().isValid()) {
-        buff = QString::asprintf(fmp.printfc.constData(), timetms_to_excel(wpt->GetCreationTime().toMSecsSinceEpoch()));
+        buff = gb::string::asprintf(fmp.printfc.c_str(), timetms_to_excel(wpt->GetCreationTime().toMSecsSinceEpoch()));
       }
       break;
     case XcsvStyle::XT_TIMET_TIME:
       /* time as a time_t variable in seconds */
       if (wpt->GetCreationTime().isValid()) {
-        buff = QString::asprintf(fmp.printfc.constData(), wpt->GetCreationTime().toSecsSinceEpoch());
+        buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->GetCreationTime().toSecsSinceEpoch());
       }
       break;
     case XcsvStyle::XT_TIMET_TIME_MS:
       /* time as a time_t variable in milliseconds */
       if (wpt->GetCreationTime().isValid()) {
-        buff = QString::asprintf(fmp.printfc.constData(), wpt->GetCreationTime().toMSecsSinceEpoch());
+        buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->GetCreationTime().toMSecsSinceEpoch());
       }
       break;
     case XcsvStyle::XT_YYYYMMDD_TIME:
       if (wpt->GetCreationTime().isValid()) {
-        buff = QString::asprintf(fmp.printfc.constData(), time_to_yyyymmdd(wpt->GetCreationTime()));
+        buff = gb::string::asprintf(fmp.printfc.c_str(), time_to_yyyymmdd(wpt->GetCreationTime()));
       }
       break;
     case XcsvStyle::XT_GMT_TIME:
-      buff = writetime(fmp.printfc.constData(), wpt->GetCreationTime(), true);
+      buff = writetime(fmp.printfc.c_str(), wpt->GetCreationTime(), true);
       break;
     case XcsvStyle::XT_LOCAL_TIME:
-      buff = writetime(fmp.printfc.constData(), wpt->GetCreationTime(), false);
+      buff = writetime(fmp.printfc.c_str(), wpt->GetCreationTime(), false);
       break;
     case XcsvStyle::XT_ISO_TIME:
       if (wpt->GetCreationTime().isValid()) {
@@ -1421,91 +1400,91 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       }
       break;
     case XcsvStyle::XT_GEOCACHE_LAST_FOUND:
-      buff = QString::asprintf(fmp.printfc.constData(), time_to_yyyymmdd(wpt->gc_data->last_found));
+      buff = gb::string::asprintf(fmp.printfc.c_str(), time_to_yyyymmdd(wpt->gc_data->last_found));
       break;
     /* GEOCACHE STUFF **************************************************/
     case XcsvStyle::XT_GEOCACHE_DIFF:
       /* Geocache Difficulty as a double */
-      buff = QString::asprintf(fmp.printfc.constData(), wpt->gc_data->diff / 10.0);
+      buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->gc_data->diff / 10.0);
       field_is_unknown = !wpt->gc_data->diff;
       break;
     case XcsvStyle::XT_GEOCACHE_TERR:
       /* Geocache Terrain as a double */
-      buff = QString::asprintf(fmp.printfc.constData(), wpt->gc_data->terr / 10.0);
+      buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->gc_data->terr / 10.0);
       field_is_unknown = !wpt->gc_data->terr;
       break;
     case XcsvStyle::XT_GEOCACHE_CONTAINER:
       /* Geocache Container */
-      buff = QString::asprintf(fmp.printfc.constData(), wpt->gc_data->get_container().c_str());
+      buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->gc_data->get_container().c_str());
       field_is_unknown = wpt->gc_data->container == Geocache::container_t::gc_unknown;
       break;
     case XcsvStyle::XT_GEOCACHE_TYPE:
       /* Geocache Type */
-      buff = QString::asprintf(fmp.printfc.constData(), wpt->gc_data->get_type().c_str());
+      buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->gc_data->get_type().c_str());
       field_is_unknown = wpt->gc_data->type == Geocache::type_t::gt_unknown;
       break;
     case XcsvStyle::XT_GEOCACHE_HINT:
-      buff = QString::asprintf(fmp.printfc.constData(), wpt->gc_data->hint.c_str());
+      buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->gc_data->hint.c_str());
       field_is_unknown = wpt->gc_data->hint.empty();
       break;
     case XcsvStyle::XT_GEOCACHE_PLACER:
-      buff = QString::asprintf(fmp.printfc.constData(), wpt->gc_data->placer.c_str());
+      buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->gc_data->placer.c_str());
       field_is_unknown = wpt->gc_data->placer.empty();
       break;
     case XcsvStyle::XT_GEOCACHE_ISAVAILABLE:
       if (wpt->gc_data->is_available == Geocache::status_t::gs_false) {
-        buff = QString::asprintf(fmp.printfc.constData(), "False");
+        buff = gb::string::asprintf(fmp.printfc.c_str(), "False");
       } else if (wpt->gc_data->is_available == Geocache::status_t::gs_true) {
-        buff = QString::asprintf(fmp.printfc.constData(), "True");
+        buff = gb::string::asprintf(fmp.printfc.c_str(), "True");
       } else {
-        buff = QString::asprintf(fmp.printfc.constData(), "Unknown");
+        buff = gb::string::asprintf(fmp.printfc.c_str(), "Unknown");
       }
       break;
     case XcsvStyle::XT_GEOCACHE_ISARCHIVED:
       if (wpt->gc_data->is_archived == Geocache::status_t::gs_false) {
-        buff = QString::asprintf(fmp.printfc.constData(), "False");
+        buff = gb::string::asprintf(fmp.printfc.c_str(), "False");
       } else if (wpt->gc_data->is_archived == Geocache::status_t::gs_true) {
-        buff = QString::asprintf(fmp.printfc.constData(), "True");
+        buff = gb::string::asprintf(fmp.printfc.c_str(), "True");
       } else {
-        buff = QString::asprintf(fmp.printfc.constData(), "Unknown");
+        buff = gb::string::asprintf(fmp.printfc.c_str(), "Unknown");
       }
       break;
     /* Tracks and Routes ***********************************************/
     case XcsvStyle::XT_TRACK_NEW:
       if (csv_track) {
         if (wpt->wpt_flags.new_trkseg) {
-          buff = QString::asprintf(fmp.printfc.constData(), 1);
+          buff = gb::string::asprintf(fmp.printfc.c_str(), 1);
         } else {
-          buff = QString::asprintf(fmp.printfc.constData(), 0);
+          buff = gb::string::asprintf(fmp.printfc.c_str(), 0);
         }
       }
       break;
     case XcsvStyle::XT_TRACK_NAME:
       if (csv_track) {
-        buff = QString::asprintf(fmp.printfc.constData(), csv_track->rte_name.c_str());
+        buff = gb::string::asprintf(fmp.printfc.c_str(), csv_track->rte_name.c_str());
       }
       break;
     case XcsvStyle::XT_ROUTE_NAME:
       if (csv_route) {
-        buff = QString::asprintf(fmp.printfc.constData(), csv_route->rte_name.c_str());
+        buff = gb::string::asprintf(fmp.printfc.c_str(), csv_route->rte_name.c_str());
       }
       break;
 
     /* GPS STUFF *******************************************************/
     case XcsvStyle::XT_GPS_HDOP:
-      buff = QString::asprintf(fmp.printfc.constData(), wpt->hdop);
+      buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->hdop);
       field_is_unknown = !wpt->hdop;
       break;
     case XcsvStyle::XT_GPS_VDOP:
-      buff = QString::asprintf(fmp.printfc.constData(), wpt->vdop);
+      buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->vdop);
       field_is_unknown = !wpt->vdop;
       break;
     case XcsvStyle::XT_GPS_PDOP:
-      buff = QString::asprintf(fmp.printfc.constData(), wpt->pdop);
+      buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->pdop);
       field_is_unknown = !wpt->pdop;
       break;
     case XcsvStyle::XT_GPS_SAT:
-      buff = QString::asprintf(fmp.printfc.constData(), wpt->sat);
+      buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->sat);
       field_is_unknown = !wpt->sat;
       break;
     case XcsvStyle::XT_GPS_FIX: {
@@ -1531,95 +1510,95 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
         fix = "pps";
         break;
       }
-      buff = QString::asprintf(fmp.printfc.constData(), fix);
+      buff = gb::string::asprintf(fmp.printfc.c_str(), fix);
     }
     break;
     /* GMSD ************************************************************/
     case XcsvStyle::XT_COUNTRY: {
       const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
-      buff = QString::asprintf(fmp.printfc.constData(), gmsd ? gmsd->country.value_or("").c_str() : "");
+      buff = gb::string::asprintf(fmp.printfc.c_str(), gmsd ? gmsd->country.value_or("").c_str() : "");
     }
     break;
     case XcsvStyle::XT_STATE: {
       const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
-      buff = QString::asprintf(fmp.printfc.constData(), gmsd ? gmsd->state.value_or("").c_str() : "");
+      buff = gb::string::asprintf(fmp.printfc.c_str(), gmsd ? gmsd->state.value_or("").c_str() : "");
     }
     break;
     case XcsvStyle::XT_CITY: {
       const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
-      buff = QString::asprintf(fmp.printfc.constData(), gmsd ? gmsd->city.value_or("").c_str() : "");
+      buff = gb::string::asprintf(fmp.printfc.c_str(), gmsd ? gmsd->city.value_or("").c_str() : "");
     }
     break;
     case XcsvStyle::XT_POSTAL_CODE: {
       const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
-      buff = QString::asprintf(fmp.printfc.constData(), gmsd ? gmsd->postal_code.value_or("").c_str() : "");
+      buff = gb::string::asprintf(fmp.printfc.c_str(), gmsd ? gmsd->postal_code.value_or("").c_str() : "");
     }
     break;
     case XcsvStyle::XT_STREET_ADDR: {
       const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
-      buff = QString::asprintf(fmp.printfc.constData(), gmsd ? gmsd->addr.value_or("").c_str() : "");
+      buff = gb::string::asprintf(fmp.printfc.c_str(), gmsd ? gmsd->addr.value_or("").c_str() : "");
     }
     break;
     case XcsvStyle::XT_PHONE_NR: {
       const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
-      buff = QString::asprintf(fmp.printfc.constData(), gmsd ? gmsd->phone_nr.value_or("").c_str() : "");
+      buff = gb::string::asprintf(fmp.printfc.c_str(), gmsd ? gmsd->phone_nr.value_or("").c_str() : "");
     }
     break;
     case XcsvStyle::XT_FACILITY: {
       const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
-      buff = QString::asprintf(fmp.printfc.constData(), gmsd ? gmsd->facility.value_or("").c_str() : "");
+      buff = gb::string::asprintf(fmp.printfc.c_str(), gmsd ? gmsd->facility.value_or("").c_str() : "");
     }
     break;
     case XcsvStyle::XT_EMAIL: {
       const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
-      buff = QString::asprintf(fmp.printfc.constData(), gmsd ? gmsd->email.value_or("").c_str() : "");
+      buff = gb::string::asprintf(fmp.printfc.c_str(), gmsd ? gmsd->email.value_or("").c_str() : "");
     }
     break;
     /* specials */
     case XcsvStyle::XT_FILENAME:
-      buff = QString::asprintf(fmp.printfc.constData(), CSTR(wpt->session->filename));
+      buff = gb::string::asprintf(fmp.printfc.c_str(), CSTR(wpt->session->filename));
       break;
     case XcsvStyle::XT_FORMAT:
-      buff = QString::asprintf(fmp.printfc.constData(), CSTR(wpt->session->name));
+      buff = gb::string::asprintf(fmp.printfc.c_str(), CSTR(wpt->session->name));
       break;
     case XcsvStyle::XT_unused:
-      if (strncmp(fmp.key.constData(), "LON_10E", 7) == 0) {
-        buff = QString::asprintf(fmp.printfc.constData(), lon * pow(10.0, strtod(fmp.key.constData()+7, nullptr)));
-      } else if (strncmp(fmp.key.constData(), "LAT_10E", 7) == 0) {
-        buff = QString::asprintf(fmp.printfc.constData(), lat * pow(10.0, strtod(fmp.key.constData()+7, nullptr)));
+      if (strncmp(fmp.key.c_str(), "LON_10E", 7) == 0) {
+        buff = gb::string::asprintf(fmp.printfc.c_str(), lon * pow(10.0, strtod(fmp.key.c_str()+7, nullptr)));
+      } else if (strncmp(fmp.key.c_str(), "LAT_10E", 7) == 0) {
+        buff = gb::string::asprintf(fmp.printfc.c_str(), lat * pow(10.0, strtod(fmp.key.c_str()+7, nullptr)));
       }
       break;
     default:
-      gbWarning("Unknown style directive: %s\n", fmp.key.constData());
+      gbWarning("Unknown style directive: %s\n", fmp.key.c_str());
       break;
     }
-    QString obuff = shim_csv_stringclean(buff, xcsv_style->badchars);
+    gb::string obuff = csv_stringclean(buff, xcsv_style->badchars);
 
     if (field_is_unknown && fmp.options & XcsvStyle::options_optional) {
       continue;
     }
 
-    if (!xcsv_style->field_encloser.isEmpty()) {
+    if (!xcsv_style->field_encloser.empty()) {
       /* print the enclosing character(s) */
-      xcsv_file->stream << xcsv_style->field_encloser;
+      xcsv_file->stream << xcsv_style->field_encloser.c_str();
     }
 
     /* As a special case (pronounced "horrible hack") we allow
      * ""%s"" to smuggle bad characters through.
      */
-    if (0 == strcmp(fmp.printfc.constData(), "\"%s\"")) {
+    if (0 == strcmp(fmp.printfc.c_str(), "\"%s\"")) {
       obuff = '"' + obuff + '"';
     }
-    xcsv_file->stream << obuff;
+    xcsv_file->stream << obuff.c_str();
 
-    if (!xcsv_style->field_encloser.isEmpty()) {
+    if (!xcsv_style->field_encloser.empty()) {
       /* print the enclosing character(s) */
-      xcsv_file->stream << xcsv_style->field_encloser;
+      xcsv_file->stream << xcsv_style->field_encloser.c_str();
     }
     buff.clear();
   }
 
-  xcsv_file->stream << xcsv_style->record_delimiter;
+  xcsv_file->stream << xcsv_style->record_delimiter.c_str();
 
   /* increment the index counter */
   waypt_out_count++;
@@ -1662,8 +1641,8 @@ XcsvFormat::write()
 
   /* output prologue lines, if any. */
   for (const auto& line : std::as_const(xcsv_style->prologue)) {
-    QString line_to_write = xcsv_replace_tokens(line);
-    xcsv_file->stream << line_to_write <<  xcsv_style->record_delimiter;
+    QString line_to_write = xcsv_replace_tokens(line.c_str());
+    xcsv_file->stream << line_to_write << xcsv_style->record_delimiter.c_str();
   }
 
   auto xcsv_waypt_pr_lambda = [this](const Waypoint* wpt)->void {
@@ -1685,126 +1664,143 @@ XcsvFormat::write()
 
   /* output epilogue lines, if any. */
   for (const auto& line : std::as_const(xcsv_style->epilogue)) {
-    QString line_to_write = xcsv_replace_tokens(line);
-    xcsv_file->stream << line_to_write << xcsv_style->record_delimiter;
+    QString line_to_write = xcsv_replace_tokens(line.c_str());
+    xcsv_file->stream << line_to_write << xcsv_style->record_delimiter.c_str();
   }
 }
 
 void
-XcsvStyle::xcsv_parse_style_line(XcsvStyle* style, QString line)
+XcsvStyle::xcsv_parse_style_line(XcsvStyle* style, std::string_view line_in)
 {
   // The lines to be parsed have a leading operation |op| that is
   // separated by whitespace from the rest. Each op may have zero or
   // more comma separated tokens  |token[]|.
 
+  gb::string line(line_in);
+  if (line.empty() || line[0] == '#') {
+    return;
+  }
+
   // Handle comments, with an escape. Probably not optimal.
-  int escape_idx = line.indexOf('\\');
-  int comment_idx = line.indexOf('#');
-  if (comment_idx > 0 && escape_idx +1 != comment_idx) {
-    line = line.mid(0, line.indexOf("#")).trimmed();
+  auto escape_idx = line.find('\\');
+  auto comment_idx = line.find('#');
+  if (comment_idx != gb::string::npos && comment_idx > 0 && escape_idx + 1 != comment_idx) {
+    line = line.mid(0, comment_idx).trimmed();
   } else {
-    line = line.replace("\\#", "#");
+    size_t pos = 0;
+    while ((pos = line.find("\\#", pos)) != gb::string::npos) {
+      line.replace(pos, 2, "#");
+      pos += 1;
+    }
   }
 
   // Separate op and tokens.
-  auto sep_idx = line.toStdString().find_first_of(" \t\r\n");
-  int sep = sep_idx == std::string::npos ? -1 : sep_idx;
+  auto sep_idx = line.find_first_of(" \t\r\n");
+  int sep = (sep_idx == gb::string::npos) ? -1 : static_cast<int>(sep_idx);
 
   // the first token is the operation, e.g. "IFIELD"
-  QString op = line.mid(0, sep).trimmed().toUpper();
-  QString tokenstr = line.mid(sep).trimmed();
-  const QStringList tokens = tokenstr.split(',');
+  gb::string op = line.mid(0, sep).trimmed().toUpper();
+  gb::string tokenstr = line.mid(sep).trimmed();
+  std::vector<gb::string> tokens;
+  {
+    size_t start = 0;
+    size_t comma;
+    while ((comma = tokenstr.find(',', start)) != gb::string::npos) {
+      tokens.emplace_back(tokenstr.substr(start, comma - start));
+      start = comma + 1;
+    }
+    tokens.emplace_back(tokenstr.substr(start));
+  }
 
-  if (op == u"FIELD_DELIMITER") {
-    auto sp = shim_csv_stringtrim(tokenstr, "\"", 1);
+  if (op == "FIELD_DELIMITER") {
+    auto sp = csv_stringtrim(tokenstr, "\"", 1);
     auto cp = xcsv_get_char_from_constant_table(sp);
     style->field_delimiter = cp;
 
     /* field delimiters are always bad characters */
-    if (cp == u"\\w") {
+    if (cp == "\\w") {
       style->badchars += " \n\r";
     } else {
       style->badchars += cp;
     }
 
-  } else if (op == u"FIELD_ENCLOSER") {
-    auto sp = shim_csv_stringtrim(tokenstr, "\"", 1);
+  } else if (op == "FIELD_ENCLOSER") {
+    auto sp = csv_stringtrim(tokenstr, "\"", 1);
     auto cp = xcsv_get_char_from_constant_table(sp);
     style->field_encloser = cp;
 
     style->badchars += cp;
 
-  } else if (op == u"RECORD_DELIMITER") {
-    auto sp = shim_csv_stringtrim(tokenstr, "\"", 1);
+  } else if (op == "RECORD_DELIMITER") {
+    auto sp = csv_stringtrim(tokenstr, "\"", 1);
     auto cp = xcsv_get_char_from_constant_table(sp);
     style->record_delimiter = cp;
 
     // Record delimiters are always bad characters.
     style->badchars += cp;
 
-  } else if (op == u"FORMAT_TYPE") {
-    if (tokens[0] == u"INTERNAL") {
+  } else if (op == "FORMAT_TYPE") {
+    if (tokens[0] == "INTERNAL") {
       style->type = ff_type_internal;
     }
     // this is almost inconceivable...
-    if (tokens[0] == u"SERIAL") {
+    if (tokens[0] == "SERIAL") {
       style->type = ff_type_serial;
     }
 
-  } else if (op == u"DESCRIPTION") {
+  } else if (op == "DESCRIPTION") {
     style->description = tokens[0];
 
-  } else if (op == u"EXTENSION") {
+  } else if (op == "EXTENSION") {
     style->extension = tokens[0];
 
-  } else if (op == u"SHORTLEN") {
-    style->shortlen = tokens[0].toInt();
+  } else if (op == "SHORTLEN") {
+    style->shortlen = std::stoi(tokens[0]);
 
-  } else if (op == u"SHORTWHITE") {
-    style->whitespace_ok = tokens[0].toInt();
+  } else if (op == "SHORTWHITE") {
+    style->whitespace_ok = (std::stoi(tokens[0]) != 0);
 
-  } else if (op == u"BADCHARS") {
-    auto sp = shim_csv_stringtrim(tokenstr, "\"", 1);
+  } else if (op == "BADCHARS") {
+    auto sp = csv_stringtrim(tokenstr, "\"", 1);
     auto cp = xcsv_get_char_from_constant_table(sp);
     style->badchars += cp;
 
-  } else if (op =="PROLOGUE") {
-    style->prologue.append(tokenstr);
+  } else if (op == "PROLOGUE") {
+    style->prologue.push_back(tokenstr);
 
-  } else if (op == u"EPILOGUE") {
-    style->epilogue.append(tokenstr);
+  } else if (op == "EPILOGUE") {
+    style->epilogue.push_back(tokenstr);
 
-  } else if (op == u"ENCODING") {
+  } else if (op == "ENCODING") {
     style->codecname = tokens[0];
 
-  } else if (op == u"DATUM") {
+  } else if (op == "DATUM") {
     style->gps_datum_name = tokens[0];
 
-  } else if (op == u"DATATYPE") {
-    QString p = tokens[0].toUpper();
-    if (p == u"TRACK") {
+  } else if (op == "DATATYPE") {
+    gb::string p = tokens[0].toUpper();
+    if (p == "TRACK") {
       style->datatype = trkdata;
-    } else if (p == u"ROUTE") {
+    } else if (p == "ROUTE") {
       style->datatype = rtedata;
-    } else if (p == u"WAYPOINT") {
+    } else if (p == "WAYPOINT") {
       style->datatype = wptdata;
     } else {
-      gbFatal(FatalMsg() << "Unknown data type" << p);
+      gbFatal(FatalMsg() << "Unknown data type" << p.c_str());
     }
 
-  } else if (op == u"IFIELD") {
+  } else if (op == "IFIELD") {
     if (tokens.size() < 3) {
-      gbFatal(FatalMsg() << "Invalid IFIELD line: " << tokenstr);
+      gbFatal(FatalMsg() << "Invalid IFIELD line: " << tokenstr.c_str());
     }
 
     // The key ("LAT_DIR") should never contain quotes.
-
-    const QString key = tokens[0].simplified();
-    const QString val = dequote(tokens[1]);
-    const QString pfc = dequote(tokens[2]);
+    const gb::string key = tokens[0].simplified();
+    const gb::string val = dequote(tokens[1]);
+    const gb::string pfc = dequote(tokens[2]);
     xcsv_ifield_add(style, key, val, pfc);
 
-  } else if (op == u"OFIELD") {
+  } else if (op == "OFIELD") {
     //
     //  as OFIELDs are implemented as an after-thought, I'll
     //  leave this as it's own parsing for now.  We could
@@ -1813,20 +1809,20 @@ XcsvStyle::xcsv_parse_style_line(XcsvStyle* style, QString line)
     unsigned options = 0;
     // Note: simplified() has to run after split().
     if (tokens.size() < 3) {
-      gbFatal(FatalMsg() << "Invalid OFIELD line: " << tokenstr);
+      gbFatal(FatalMsg() << "Invalid OFIELD line: " << tokenstr.c_str());
     }
 
     // The key ("LAT_DIR") should never contain quotes.
-    const QString key = tokens[0].simplified();
-    const QString val = dequote(tokens[1]);
-    const QString pfc = dequote(tokens[2]);
+    const gb::string key = tokens[0].simplified();
+    const gb::string val = dequote(tokens[1]);
+    const gb::string pfc = dequote(tokens[2]);
 
     // This is pretty lazy way to parse write options.
     // They've very rarely used, so we'll go for simple.
     // We may have split the optional fourth and final field which can contain
     // option[s], so look at all the remaining tokens.
-    for (int token_idx = 3; token_idx < tokens.size(); ++token_idx) {
-      QString options_string = tokens[token_idx].simplified();
+    for (size_t token_idx = 3; token_idx < tokens.size(); ++token_idx) {
+      gb::string options_string = tokens[token_idx].simplified();
       if (options_string.contains("no_delim_before")) {
         options |= options_nodelim;
       }
@@ -1850,12 +1846,12 @@ XcsvStyle::xcsv_read_style(const QString& fname)
   stream.open(fname, QIODevice::ReadOnly);
   QString sbuff;
   while (stream.readLineInto(&sbuff)) {
-    xcsv_parse_style_line(&style, sbuff.trimmed());
+    xcsv_parse_style_line(&style, sbuff.trimmed().toStdString());
   }
   stream.close();
 
   /* if we have no output fields, use input fields as output fields */
-  if (style.ofields.isEmpty()) {
+  if (style.ofields.empty()) {
     style.ofields = style.ifields;
   }
 
@@ -1892,18 +1888,18 @@ XcsvFormat::rd_init(const QString& fname)
   }
 
   xcsv_file = new XcsvFile;
-  if (xcsv_style->codecname.isEmpty()) {
+  if (xcsv_style->codecname.empty()) {
     xcsv_file->stream.open(fname, QIODevice::ReadOnly);
   } else {
-    xcsv_file->stream.open(fname, QIODevice::ReadOnly, CSTR(xcsv_style->codecname));
+    xcsv_file->stream.open(fname, QIODevice::ReadOnly, xcsv_style->codecname.c_str());
   }
   xcsv_file->fname = fname;
 
   QString datum_name;
   if (opt_datum) {
     datum_name = opt_datum;
-  } else if (!xcsv_style->gps_datum_name.isEmpty()) {
-    datum_name = xcsv_style->gps_datum_name;
+  } else if (!xcsv_style->gps_datum_name.empty()) {
+    datum_name = xcsv_style->gps_datum_name.c_str();
   } else {
     datum_name = "WGS 84";
   }
@@ -1944,10 +1940,10 @@ XcsvFormat::wr_init(const QString& fname)
   }
 
   xcsv_file = new XcsvFile;
-  if (xcsv_style->codecname.isEmpty()) {
+  if (xcsv_style->codecname.empty()) {
     xcsv_file->stream.open(fname, QIODevice::WriteOnly | QIODevice::Text);
   } else {
-    xcsv_file->stream.open(fname, QIODevice::WriteOnly | QIODevice::Text, CSTR(xcsv_style->codecname));
+    xcsv_file->stream.open(fname, QIODevice::WriteOnly | QIODevice::Text, xcsv_style->codecname.c_str());
   }
   xcsv_file->fname = fname;
 
@@ -1977,15 +1973,15 @@ XcsvFormat::wr_init(const QString& fname)
       xcsv_file->mkshort_handle.set_mustuniq(snuniqueopt);
     }
 
-    xcsv_file->mkshort_handle.set_badchars(CSTR(xcsv_style->badchars));
+    xcsv_file->mkshort_handle.set_badchars(xcsv_style->badchars.c_str());
 
   }
 
   QString datum_name;
   if (opt_datum) {
     datum_name = opt_datum;
-  } else if (!xcsv_style->gps_datum_name.isEmpty()) {
-    datum_name = xcsv_style->gps_datum_name;
+  } else if (!xcsv_style->gps_datum_name.empty()) {
+    datum_name = xcsv_style->gps_datum_name.c_str();
   } else {
     datum_name = "WGS 84";
   }

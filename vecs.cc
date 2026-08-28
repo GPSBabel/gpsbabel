@@ -860,8 +860,8 @@ std::vector<Vecs::vecinfo_t> Vecs::sort_and_unify_vecs() const
     XcsvStyle style = XcsvStyle::xcsv_read_style(svec.style_filename);
     vecinfo_t info;
     info.name = svec.name;
-    info.desc = style.description;
-    info.extensions = style.extension;
+    info.desc = style.description.c_str();
+    info.extensions = style.extension.c_str();
     info.parent = "xcsv";
     info.type = style.type;
     info.cap.assign(3, ff_cap_none);
