@@ -52,11 +52,13 @@ class GbLogString
 {
 public:
   explicit GbLogString(const QString& s) : bytes_(s.toUtf8()), ptr_(bytes_.constData()) {}
-  explicit GbLogString(const std::string& s) : ptr_(s.c_str()) {}
   explicit GbLogString(const char* s) : ptr_(s ? s : "") {}
+  explicit GbLogString(std::string_view s) : str_(s), ptr_(str_.c_str()) {}
+  explicit GbLogString(const OptionString& s) : ptr_(s.c_str()) {}
   [[nodiscard]] const char* c_str() const { return ptr_; }
 private:
   QByteArray bytes_;
+  std::string str_;
   const char* ptr_{""};
 };
 #define gbLogCStr(s) (GbLogString(s).c_str())
@@ -1020,19 +1022,24 @@ case_ignore_strcmp(const char* s1, const QString& s2)
   return case_ignore_strcmp(std::string_view(s1 ? s1 : ""), s2);
 }
 inline int
-case_ignore_strcmp(const QString& s1, const char* s2)
-{
-  return case_ignore_strcmp(s1, std::string_view(s2 ? s2 : ""));
-}
-inline int
-case_ignore_strcmp(const char* s1, std::string_view s2)
-{
-  return case_ignore_strcmp(std::string_view(s1 ? s1 : ""), s2);
-}
-inline int
 case_ignore_strcmp(std::string_view s1, const char* s2)
 {
   return case_ignore_strcmp(s1, std::string_view(s2 ? s2 : ""));
+}
+inline int
+case_ignore_strcmp(std::string_view s1, const OptionString& s2)
+{
+  return case_ignore_strcmp(s1, s2.get_view());
+}
+inline int
+case_ignore_strcmp(const OptionString& s1, std::string_view s2)
+{
+  return case_ignore_strcmp(s1.get_view(), s2);
+}
+inline int
+case_ignore_strcmp(const OptionString& s1, const OptionString& s2)
+{
+  return case_ignore_strcmp(s1.get_view(), s2.get_view());
 }
 
 inline int case_ignore_strncmp(std::string_view s1, std::string_view s2, size_t n)

@@ -19,21 +19,19 @@
 #ifndef OPTION_H_INCLUDED_
 #define OPTION_H_INCLUDED_
 
+#include <string>
+#include <string_view>
+
 #include <QString>     // for QString, operator!=
+
+#include "src/core/gbtypes.h"
 
 class Option /* Abstract Class */
 {
 public:
   /* Special Member Functions */
   Option() = default;
-  // Provide virtual public destructor to avoid undefined behavior when
-  // an object of derived class type is deleted through a pointer to
-  // its base class type.
-  // https://wiki.sei.cmu.edu/confluence/display/cplusplus/OOP52-CPP.+Do+not+delete+a+polymorphic+object+without+a+virtual+destructor
   virtual ~Option() = default;
-  // And that requires us to explicitly default or delete the move and copy operations.
-  // To prevent slicing we delete them.
-  // https://github.com/isocpp/CppCoreGuidelines/blob/master/CppCoreGuidelines.md#c21-if-you-define-or-delete-any-default-operation-define-or-delete-them-all.
   Option(const Option&) = delete;
   Option& operator=(const Option&) = delete;
   Option(Option&&) = delete;
@@ -42,16 +40,16 @@ public:
   /* Member Functions */
   [[nodiscard]] virtual bool has_value() const = 0;
   [[nodiscard]] virtual bool isEmpty() const = 0;
+  [[nodiscard]] virtual bool empty() const { return isEmpty(); }
   [[nodiscard]] virtual const QString& get() const = 0;
+  [[nodiscard]] virtual std::string_view get_view() const = 0;
   virtual void init(const QString& id) {}
   virtual void reset() = 0;
-  virtual void set(const QString& s) = 0;
+  virtual void set(std::string_view s) = 0;
+  virtual void set(const char* s) { set(std::string_view(s ? s : "")); }
+  virtual void set(const QString& s) { set(std::string_view(s.toUtf8().constData(), s.toUtf8().size())); }
   [[nodiscard]] virtual bool isDefaulted() const = 0;
   virtual void setDefaulted(bool defaulted) = 0;
-
-  /* Data Members */
-  // I.25: Prefer empty abstract classes as interfaces to class hierarchies
-  // https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i25-prefer-empty-abstract-classes-as-interfaces-to-class-hierarchies
 };
 
 class OptionString : public Option
@@ -62,43 +60,59 @@ public:
 
   explicit(false) operator const QString& () const
   {
-    return value_;
+    return qvalue();
   }
 
-  explicit(false) operator bool () const
+  explicit(false) operator bool () const noexcept
   {
-    return !value_.isNull();
+    return !is_null_;
   }
 
   [[nodiscard]] bool has_value() const override
   {
-    return !value_.isNull();
+    return !is_null_;
   }
 
   [[nodiscard]] bool isEmpty() const override
   {
-    return value_.isEmpty();
+    return value_.empty();
+  }
+
+  [[nodiscard]] bool empty() const override
+  {
+    return value_.empty();
+  }
+
+  [[nodiscard]] size_t size() const noexcept
+  {
+    return value_.size();
+  }
+
+  [[nodiscard]] const char* c_str() const noexcept
+  {
+    return value_.c_str();
   }
 
   [[nodiscard]] const QString& get() const override
   {
+    return qvalue();
+  }
+
+  [[nodiscard]] std::string_view get_view() const override
+  {
     return value_;
   }
 
-  void init(const QString& id) override
+  [[nodiscard]] const gb::string& get_string() const noexcept
   {
-    id_ = id;
+    return value_;
   }
 
-  void reset() override
-  {
-    value_ = QString();
-  }
-
-  void set(const QString& s) override
-  {
-    value_ = s;
-  }
+  void init(const QString& id) override;
+  void reset() override;
+  void set(std::string_view s) override;
+  void set(const char* s) override { set(std::string_view(s ? s : "")); }
+  void set(const QString& s) override;
 
   [[nodiscard]] bool isDefaulted() const override
   {
@@ -119,9 +133,21 @@ public:
   double toDouble(bool* ok, QString* end) const;
 
 private:
-  QString value_;
-  QString id_;
+  const QString& qvalue() const
+  {
+    if (!qvalue_valid_) {
+      qvalue_ = is_null_ ? QString() : QString::fromUtf8(value_.data(), value_.size());
+      qvalue_valid_ = true;
+    }
+    return qvalue_;
+  }
+
+  gb::string value_;
+  std::string id_;
+  bool is_null_{true};
   bool isDefaulted_{true};
+  mutable QString qvalue_;
+  mutable bool qvalue_valid_{false};
 };
 
 class OptionInt : public Option
@@ -136,25 +162,35 @@ public:
 
   explicit(false) operator const QString& () const
   {
-    return value_;
+    return qvalue();
   }
 
-  explicit(false) operator bool () const
+  explicit(false) operator int () const noexcept
   {
-    return !value_.isNull();
+    return result_;
+  }
+
+  explicit(false) operator bool () const noexcept
+  {
+    return !is_null_;
   }
 
   [[nodiscard]] bool has_value() const override
   {
-    return !value_.isNull();
+    return !is_null_;
   }
 
   [[nodiscard]] bool isEmpty() const override
   {
-    return value_.isEmpty();
+    return value_.empty();
   }
 
   [[nodiscard]] const QString& get() const override
+  {
+    return qvalue();
+  }
+
+  [[nodiscard]] std::string_view get_view() const override
   {
     return value_;
   }
@@ -171,19 +207,36 @@ public:
 
   void init(const QString& id) override;
   void reset() override;
+  void set(std::string_view s) override;
+  void set(const char* s) override { set(std::string_view(s ? s : "")); }
   void set(const QString& s) override;
   bool isValid(const QString& s) const;
+  bool isValid(std::string_view s) const;
+  bool isValid(const char* s) const { return isValid(std::string_view(s ? s : "")); }
   int get_result(QString* end = nullptr) const;
+  int get_result(std::string* end) const;
   bool trailing_data_allowed() const;
 
 private:
-  QString value_;
-  QString id_;
-  int result_{};
-  QString end_;
+  const QString& qvalue() const
+  {
+    if (!qvalue_valid_) {
+      qvalue_ = is_null_ ? QString() : QString::fromUtf8(value_.data(), value_.size());
+      qvalue_valid_ = true;
+    }
+    return qvalue_;
+  }
+
+  gb::string value_;
+  std::string id_;
+  int result_{0};
+  std::string end_;
+  bool is_null_{true};
   bool allow_trailing_data_{false};
   int base_{10};
   bool isDefaulted_{true};
+  mutable QString qvalue_;
+  mutable bool qvalue_valid_{false};
 };
 
 class OptionDouble : public Option
@@ -197,25 +250,35 @@ public:
 
   explicit(false) operator const QString& () const
   {
-    return value_;
+    return qvalue();
   }
 
-  explicit(false) operator bool () const
+  explicit(false) operator double () const noexcept
   {
-    return !value_.isNull();
+    return result_;
+  }
+
+  explicit(false) operator bool () const noexcept
+  {
+    return !is_null_;
   }
 
   [[nodiscard]] bool has_value() const override
   {
-    return !value_.isNull();
+    return !is_null_;
   }
 
   [[nodiscard]] bool isEmpty() const override
   {
-    return value_.isEmpty();
+    return value_.empty();
   }
 
   [[nodiscard]] const QString& get() const override
+  {
+    return qvalue();
+  }
+
+  [[nodiscard]] std::string_view get_view() const override
   {
     return value_;
   }
@@ -232,18 +295,35 @@ public:
 
   void init(const QString& id) override;
   void reset() override;
+  void set(std::string_view s) override;
+  void set(const char* s) override { set(std::string_view(s ? s : "")); }
   void set(const QString& s) override;
   bool isValid(const QString& s) const;
+  bool isValid(std::string_view s) const;
+  bool isValid(const char* s) const { return isValid(std::string_view(s ? s : "")); }
   double get_result(QString* end = nullptr) const;
+  double get_result(std::string* end) const;
   bool trailing_data_allowed() const;
 
 private:
-  QString value_;
-  QString id_;
-  double result_{};
-  QString end_;
+  const QString& qvalue() const
+  {
+    if (!qvalue_valid_) {
+      qvalue_ = is_null_ ? QString() : QString::fromUtf8(value_.data(), value_.size());
+      qvalue_valid_ = true;
+    }
+    return qvalue_;
+  }
+
+  gb::string value_;
+  std::string id_;
+  double result_{0.0};
+  std::string end_;
+  bool is_null_{true};
   bool allow_trailing_data_{false};
   bool isDefaulted_{true};
+  mutable QString qvalue_;
+  mutable bool qvalue_valid_{false};
 };
 
 class OptionBool : public Option
@@ -253,9 +333,9 @@ public:
   OptionBool() = default;
 
   /* Traditionally un-supplied bool options without default are considered to be false. */
-  explicit(false) operator bool() const
+  explicit(false) operator bool() const noexcept
   {
-    return (!value_.isNull() && (value_ != '0'));
+    return (!is_null_ && (value_ != "0"));
   }
 
   /* Note that has_value can be used to distinguish an option that wasn't supplied
@@ -263,27 +343,43 @@ public:
    */
   [[nodiscard]] bool has_value() const override
   {
-    return !value_.isNull();
+    return !is_null_;
   }
 
   [[nodiscard]] bool isEmpty() const override
   {
-    return value_.isEmpty();
+    return value_.empty();
   }
 
   [[nodiscard]] const QString& get() const override
+  {
+    return qvalue();
+  }
+
+  [[nodiscard]] std::string_view get_view() const override
   {
     return value_;
   }
 
   void reset() override
   {
-    value_ = QString();
+    value_.clear();
+    is_null_ = true;
+    qvalue_valid_ = false;
   }
 
+  void set(std::string_view s) override
+  {
+    is_null_ = false;
+    value_ = s;
+    qvalue_valid_ = false;
+  }
+  void set(const char* s) override { set(std::string_view(s ? s : "")); }
   void set(const QString& s) override
   {
-    value_ = s;
+    is_null_ = s.isNull();
+    value_ = s.toStdString();
+    qvalue_valid_ = false;
   }
 
   [[nodiscard]] bool isDefaulted() const override
@@ -297,7 +393,19 @@ public:
   }
 
 private:
-  QString value_;
+  const QString& qvalue() const
+  {
+    if (!qvalue_valid_) {
+      qvalue_ = is_null_ ? QString() : QString::fromUtf8(value_.data(), value_.size());
+      qvalue_valid_ = true;
+    }
+    return qvalue_;
+  }
+
+  gb::string value_;
+  bool is_null_{true};
   bool isDefaulted_{true};
+  mutable QString qvalue_;
+  mutable bool qvalue_valid_{false};
 };
 #endif // OPTION_H_INCLUDED_

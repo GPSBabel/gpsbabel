@@ -45,7 +45,7 @@ private:
   /* Member Functions */
 
   void fix_process_wpt(const Waypoint* wpt);
-  static std::regex generateRegExp(const QString& glob_pattern);
+  static std::regex generateRegExp(std::string_view glob_pattern);
 
   /* Data Members */
 

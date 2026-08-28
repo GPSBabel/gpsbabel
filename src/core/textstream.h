@@ -36,6 +36,10 @@ class TextStream : public QTextStream
 {
 public:
   void open(const QString& fname, QIODevice::OpenMode mode, const char* codec = "UTF-8");
+  void open(std::string_view fname, QIODevice::OpenMode mode, const char* codec = "UTF-8")
+  {
+    open(QString::fromUtf8(fname.data(), fname.size()), mode, codec);
+  }
   void close();
 
 private:

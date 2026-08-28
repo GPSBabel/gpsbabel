@@ -113,11 +113,10 @@ void DiscardFilter::process()
   route_disp_all(nullptr, route_tlr_lambda, waypoint_cb_lambda);
 }
 
-std::regex DiscardFilter::generateRegExp(const QString& glob_pattern)
+std::regex DiscardFilter::generateRegExp(std::string_view glob_pattern)
 {
-  std::string glob = glob_pattern.toStdString();
   std::string rx;
-  for (char c : glob) {
+  for (char c : glob_pattern) {
     if (c == '*') rx += ".*";
     else if (c == '?') rx += ".";
     else if (std::string("[](){}*+?|^$.\\").find(c) != std::string::npos) {
@@ -157,22 +156,22 @@ void DiscardFilter::init()
   }
 
   if (nameopt) {
-    try { name_regex = generateRegExp(nameopt); } catch (...) {
+    try { name_regex = generateRegExp(nameopt.get_view()); } catch (...) {
       gbFatal(FatalMsg() << "discard: matchname option is an invalid expression.");
     }
   }
   if (descopt) {
-    try { desc_regex = generateRegExp(descopt); } catch (...) {
+    try { desc_regex = generateRegExp(descopt.get_view()); } catch (...) {
       gbFatal(FatalMsg() << "discard: matchdesc option is an invalid expression.");
     }
   }
   if (cmtopt) {
-    try { cmt_regex = generateRegExp(cmtopt); } catch (...) {
+    try { cmt_regex = generateRegExp(cmtopt.get_view()); } catch (...) {
       gbFatal(FatalMsg() << "discard: matchcmt option is an invalid expression.");
     }
   }
   if (iconopt) {
-    try { icon_regex = generateRegExp(iconopt); } catch (...) {
+    try { icon_regex = generateRegExp(iconopt.get_view()); } catch (...) {
       gbFatal(FatalMsg() << "discard: matchicon option is an invalid expression.");
     }
   }

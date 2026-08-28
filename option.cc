@@ -21,6 +21,32 @@
 
 #include <QString>             // for QString
 
+void OptionString::init(const QString& id)
+{
+  id_ = id.toStdString();
+}
+
+void OptionString::reset()
+{
+  value_.clear();
+  is_null_ = true;
+  qvalue_valid_ = false;
+}
+
+void OptionString::set(const QString& s)
+{
+  is_null_ = s.isNull();
+  value_ = s.toStdString();
+  qvalue_valid_ = false;
+}
+
+void OptionString::set(std::string_view s)
+{
+  is_null_ = false;
+  value_ = s;
+  qvalue_valid_ = false;
+}
+
 int OptionString::toInt() const
 {
   return parse_integer(value_, id_);
@@ -33,7 +59,12 @@ int OptionString::toInt(bool* ok) const
 
 int OptionString::toInt(bool* ok, QString* end, int base) const
 {
-  return parse_integer(value_, id_, ok, end, base);
+  std::string end_str;
+  int res = parse_integer(value_, id_, ok, end ? &end_str : nullptr, base);
+  if (end) {
+    *end = QString::fromStdString(end_str);
+  }
+  return res;
 }
 
 double OptionString::toDouble() const
@@ -48,41 +79,74 @@ double OptionString::toDouble(bool* ok) const
 
 double OptionString::toDouble(bool* ok, QString* end) const
 {
-  return parse_double(value_, id_, ok, end);
+  std::string end_str;
+  double res = parse_double(value_, id_, ok, end ? &end_str : nullptr);
+  if (end) {
+    *end = QString::fromStdString(end_str);
+  }
+  return res;
 }
 
 void OptionInt::init(const QString& id)
 {
-  id_ = id;
+  id_ = id.toStdString();
 }
 
 void OptionInt::reset()
 {
-  value_ = QString();
+  value_.clear();
   result_ = 0;
-  end_ = QString();
+  end_.clear();
+  is_null_ = true;
+  qvalue_valid_ = false;
 }
 
 void OptionInt::set(const QString& s)
 {
-  value_ = s;
+  is_null_ = s.isNull();
+  value_ = s.toStdString();
+  qvalue_valid_ = false;
 
   // Fatal on conversion error.
-  QString* endp = allow_trailing_data_? &end_: nullptr;
+  std::string* endp = allow_trailing_data_ ? &end_ : nullptr;
+  constexpr bool* dieonerror = nullptr;
+  result_ = parse_integer(value_, id_, dieonerror, endp, base_);
+}
+
+void OptionInt::set(std::string_view s)
+{
+  is_null_ = false;
+  value_ = s;
+  qvalue_valid_ = false;
+
+  std::string* endp = allow_trailing_data_ ? &end_ : nullptr;
   constexpr bool* dieonerror = nullptr;
   result_ = parse_integer(value_, id_, dieonerror, endp, base_);
 }
 
 bool OptionInt::isValid(const QString& s) const
 {
+  return isValid(std::string_view(s.toUtf8().constData(), s.toUtf8().size()));
+}
+
+bool OptionInt::isValid(std::string_view s) const
+{
   bool ok;
-  QString end;
-  QString* endp = allow_trailing_data_? &end : nullptr;
+  std::string end;
+  std::string* endp = allow_trailing_data_ ? &end : nullptr;
   (void) parse_integer(s, id_, &ok, endp, base_);
   return ok;
 }
 
 int OptionInt::get_result(QString* end) const
+{
+  if (end != nullptr) {
+    *end = QString::fromStdString(end_);
+  }
+  return result_;
+}
+
+int OptionInt::get_result(std::string* end) const
 {
   if (end != nullptr) {
     *end = end_;
@@ -97,36 +161,64 @@ bool OptionInt::trailing_data_allowed() const
 
 void OptionDouble::init(const QString& id)
 {
-  id_ = id;
+  id_ = id.toStdString();
 }
 
 void OptionDouble::reset()
 {
-  value_ = QString();
+  value_.clear();
   result_ = 0.0;
-  end_ = QString();
+  end_.clear();
+  is_null_ = true;
+  qvalue_valid_ = false;
 }
 
 void OptionDouble::set(const QString& s)
 {
-  value_ = s;
+  is_null_ = s.isNull();
+  value_ = s.toStdString();
+  qvalue_valid_ = false;
 
   // Fatal on conversion error.
-  QString* endp = allow_trailing_data_? &end_: nullptr;
+  std::string* endp = allow_trailing_data_ ? &end_ : nullptr;
+  constexpr bool* dieonerror = nullptr;
+  result_ = parse_double(value_, id_, dieonerror, endp);
+}
+
+void OptionDouble::set(std::string_view s)
+{
+  is_null_ = false;
+  value_ = s;
+  qvalue_valid_ = false;
+
+  std::string* endp = allow_trailing_data_ ? &end_ : nullptr;
   constexpr bool* dieonerror = nullptr;
   result_ = parse_double(value_, id_, dieonerror, endp);
 }
 
 bool OptionDouble::isValid(const QString& s) const
 {
+  return isValid(std::string_view(s.toUtf8().constData(), s.toUtf8().size()));
+}
+
+bool OptionDouble::isValid(std::string_view s) const
+{
   bool ok;
-  QString end;
-  QString* endp = allow_trailing_data_? &end : nullptr;
+  std::string end;
+  std::string* endp = allow_trailing_data_ ? &end : nullptr;
   (void) parse_double(s, id_, &ok, endp);
   return ok;
 }
 
 double OptionDouble::get_result(QString* end) const
+{
+  if (end != nullptr) {
+    *end = QString::fromStdString(end_);
+  }
+  return result_;
+}
+
+double OptionDouble::get_result(std::string* end) const
 {
   if (end != nullptr) {
     *end = end_;
