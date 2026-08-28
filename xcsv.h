@@ -25,6 +25,7 @@
 #include <optional>               // for optional
 #include <unordered_map>
 #include <utility>                // for move
+#include <vector>                 // for std::vector
 
 #include <QByteArray>             // for QByteArray
 #include <QDate>                  // for QDate
@@ -32,7 +33,6 @@
 #include <QString>                // for QString
 #include <QStringList>            // for QStringList
 #include <QTime>                  // for QTime
-#include <vector>                // for std::vector
 #include <QtGlobal>               // for qRound64
 
 #include "defs.h"
@@ -319,9 +319,9 @@ private:
     std::optional<bool> lat_dir_positive;
     std::optional<bool> lon_dir_positive;
     QDate local_date;
-    gb::Time local_time;
+    QTime local_time;
     QDate utc_date;
-    gb::Time utc_time;
+    QTime utc_time;
     bool need_datetime{true};
   };
 

@@ -31,7 +31,7 @@
 
 #include <QString>
 
-#include "defs.h"               // for Waypoint, be_read32, be_read16, be_write32, gbFatal, be_write16, route_head, track_add_wpt, case_ignore_strcmp
+#include "defs.h"               // for Waypoint, be_read32, be_read16, be_write32, gbFatal, be_write16, route_head, track_add_wpt
 #include "mkshort.h"            // for MakeShort
 #include "src/core/datetime.h"  // for DateTime
 #include "src/core/gbtypes.h"   // for gb::string
@@ -620,7 +620,7 @@ HumminbirdFormat::humminbird_write_waypoint(const Waypoint* wpt)
   if (!icon.empty()) {
     int i = 0;
     for (const auto& hi : humminbird_icons) {
-      if (case_ignore_strcmp(icon.c_str(), hi.c_str()) == 0) {
+      if (gb::case_ignore_equal(icon, hi)) {
         hum.icon = i;
         break;
       }
