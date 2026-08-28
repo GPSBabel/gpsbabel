@@ -833,34 +833,34 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
       }
       switch (unicsv_fields_tab[column]) {
       case fld_garmin_city:
-        garmin_fs_t::set_city(gmsd, value.c_str());
+        gmsd->city = value;
         break;
       case fld_garmin_postal_code:
-        garmin_fs_t::set_postal_code(gmsd, value.c_str());
+        gmsd->postal_code = value;
         break;
       case fld_garmin_state:
-        garmin_fs_t::set_state(gmsd, value.c_str());
+        gmsd->state = value;
         break;
       case fld_garmin_country:
-        garmin_fs_t::set_country(gmsd, value.c_str());
+        gmsd->country = value;
         break;
       case fld_garmin_addr:
-        garmin_fs_t::set_addr(gmsd, value.c_str());
+        gmsd->addr = value;
         break;
       case fld_garmin_phone_nr:
-        garmin_fs_t::set_phone_nr(gmsd, value.c_str());
+        gmsd->phone_nr = value;
         break;
       case fld_garmin_phone_nr2:
-        garmin_fs_t::set_phone_nr2(gmsd, value.c_str());
+        gmsd->phone_nr2 = value;
         break;
       case fld_garmin_fax_nr:
-        garmin_fs_t::set_fax_nr(gmsd, value.c_str());
+        gmsd->fax_nr = value;
         break;
       case fld_garmin_email:
-        garmin_fs_t::set_email(gmsd, value.c_str());
+        gmsd->email = value;
         break;
       case fld_garmin_facility:
-        garmin_fs_t::set_facility(gmsd, value.c_str());
+        gmsd->facility = value;
         break;
       default:
         break;
@@ -1211,34 +1211,34 @@ UnicsvFormat::unicsv_waypt_enum_cb(const Waypoint* wpt)
   }
 
   if (gmsd) {
-    if (garmin_fs_t::has_addr(gmsd)) {
+    if (gmsd->addr) {
       unicsv_outp_flags[fld_garmin_addr] = true;
     }
-    if (garmin_fs_t::has_city(gmsd)) {
+    if (gmsd->city) {
       unicsv_outp_flags[fld_garmin_city] = true;
     }
-    if (garmin_fs_t::has_country(gmsd)) {
+    if (gmsd->country) {
       unicsv_outp_flags[fld_garmin_country] = true;
     }
-    if (garmin_fs_t::has_phone_nr(gmsd)) {
+    if (gmsd->phone_nr) {
       unicsv_outp_flags[fld_garmin_phone_nr] = true;
     }
-    if (garmin_fs_t::has_phone_nr2(gmsd)) {
+    if (gmsd->phone_nr2) {
       unicsv_outp_flags[fld_garmin_phone_nr2] = true;
     }
-    if (garmin_fs_t::has_fax_nr(gmsd)) {
+    if (gmsd->fax_nr) {
       unicsv_outp_flags[fld_garmin_fax_nr] = true;
     }
-    if (garmin_fs_t::has_email(gmsd)) {
+    if (gmsd->email) {
       unicsv_outp_flags[fld_garmin_email] = true;
     }
-    if (garmin_fs_t::has_postal_code(gmsd)) {
+    if (gmsd->postal_code) {
       unicsv_outp_flags[fld_garmin_postal_code] = true;
     }
-    if (garmin_fs_t::has_state(gmsd)) {
+    if (gmsd->state) {
       unicsv_outp_flags[fld_garmin_state] = true;
     }
-    if (garmin_fs_t::has_facility(gmsd)) {
+    if (gmsd->facility) {
       unicsv_outp_flags[fld_garmin_facility] = true;
     }
   }
@@ -1561,34 +1561,34 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   }
 
   if (unicsv_outp_flags[fld_garmin_facility]) {
-    unicsv_print_str(garmin_fs_t::get_facility(gmsd, ""));
+    unicsv_print_str(gmsd ? gmsd->facility.value_or("") : "");
   }
   if (unicsv_outp_flags[fld_garmin_addr]) {
-    unicsv_print_str(garmin_fs_t::get_addr(gmsd, ""));
+    unicsv_print_str(gmsd ? gmsd->addr.value_or("") : "");
   }
   if (unicsv_outp_flags[fld_garmin_city]) {
-    unicsv_print_str(garmin_fs_t::get_city(gmsd, ""));
+    unicsv_print_str(gmsd ? gmsd->city.value_or("") : "");
   }
   if (unicsv_outp_flags[fld_garmin_postal_code]) {
-    unicsv_print_str(garmin_fs_t::get_postal_code(gmsd, ""));
+    unicsv_print_str(gmsd ? gmsd->postal_code.value_or("") : "");
   }
   if (unicsv_outp_flags[fld_garmin_state]) {
-    unicsv_print_str(garmin_fs_t::get_state(gmsd, ""));
+    unicsv_print_str(gmsd ? gmsd->state.value_or("") : "");
   }
   if (unicsv_outp_flags[fld_garmin_country]) {
-    unicsv_print_str(garmin_fs_t::get_country(gmsd, ""));
+    unicsv_print_str(gmsd ? gmsd->country.value_or("") : "");
   }
   if (unicsv_outp_flags[fld_garmin_phone_nr]) {
-    unicsv_print_str(garmin_fs_t::get_phone_nr(gmsd, ""));
+    unicsv_print_str(gmsd ? gmsd->phone_nr.value_or("") : "");
   }
   if (unicsv_outp_flags[fld_garmin_phone_nr2]) {
-    unicsv_print_str(garmin_fs_t::get_phone_nr2(gmsd, ""));
+    unicsv_print_str(gmsd ? gmsd->phone_nr2.value_or("") : "");
   }
   if (unicsv_outp_flags[fld_garmin_fax_nr]) {
-    unicsv_print_str(garmin_fs_t::get_fax_nr(gmsd, ""));
+    unicsv_print_str(gmsd ? gmsd->fax_nr.value_or("") : "");
   }
   if (unicsv_outp_flags[fld_garmin_email]) {
-    unicsv_print_str(garmin_fs_t::get_email(gmsd, ""));
+    unicsv_print_str(gmsd ? gmsd->email.value_or("") : "");
   }
 
   if (wpt->EmptyGCData()) {

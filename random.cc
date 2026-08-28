@@ -173,25 +173,25 @@ RandomFormat::random_generate_wpt(int i, const QDateTime& time, const Waypoint* 
       wpt->notes = rand_str(16, "Nts_%s");
     }
     if RND(3) {
-      garmin_fs_t::set_addr(gmsd, rand_str(8, "Adr_%s"));
+      gmsd->addr = rand_str(8, "Adr_%s");
     }
     if RND(3) {
-      garmin_fs_t::set_city(gmsd, rand_str(8, "Cty_%s"));
+      gmsd->city = rand_str(8, "Cty_%s");
     }
     if RND(3) {
-      garmin_fs_t::set_facility(gmsd, rand_str(8, "Fac_%s"));
+      gmsd->facility = rand_str(8, "Fac_%s");
     }
     if RND(3) {
-      garmin_fs_t::set_country(gmsd, rand_str(8, "Ctr_%s"));
+      gmsd->country = rand_str(8, "Ctr_%s");
     }
     if RND(3) {
-      garmin_fs_t::set_state(gmsd, rand_str(8, "Sta_%s"));
+      gmsd->state = rand_str(8, "Sta_%s");
     }
     if RND(3) {
-      garmin_fs_t::set_phone_nr(gmsd, rand_str(8, "Pnr_%s"));
+      gmsd->phone_nr = rand_str(8, "Pnr_%s");
     }
     if RND(3) {
-      garmin_fs_t::set_postal_code(gmsd, rand_str(8, "Pcd_%s"));
+      gmsd->postal_code = rand_str(8, "Pcd_%s");
     }
   }
 

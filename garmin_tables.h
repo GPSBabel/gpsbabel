@@ -59,8 +59,8 @@ enum gt_waypt_classes_e {
 
 extern const QStringList gt_waypt_class_names;
 
-const char* gt_get_icao_country(const QString& cc);
-const char* gt_get_icao_cc(const QString& country, const QString& shortname);
+const char* gt_get_icao_country(std::string_view cc);
+const char* gt_get_icao_cc(std::string_view country, std::string_view shortname);
 
 /* this order is used by most devices */
 enum gt_display_modes_e {

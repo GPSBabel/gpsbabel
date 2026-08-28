@@ -103,7 +103,7 @@ void
 GarminTxtFormat::enum_waypt_cb(const Waypoint* wpt)
 {
   const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
-  int wpt_class = garmin_fs_t::get_wpt_class(gmsd, 0);
+  int wpt_class = gmsd ? gmsd->wpt_class.value_or(0) : 0;
   if (wpt_class < 0x80) {
     if (gtxt_flags.enum_waypoints) {		/* enumerate only */
       waypoints++;
@@ -405,13 +405,13 @@ GarminTxtFormat::write_waypt(const Waypoint* wpt)
 
   const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
 
-  int i = garmin_fs_t::get_display(gmsd, 0);
+  int i = gmsd ? gmsd->display.value_or(0) : 0;
   if (!((i >= 0) && (i < gt_display_mode_names.size()))) {
     i = 0;
   }
   const QString& dspl_mode = gt_display_mode_names[i];
 
-  int wpt_class = garmin_fs_t::get_wpt_class(gmsd, 0);
+  int wpt_class = gmsd ? gmsd->wpt_class.value_or(0) : 0;
   if ((wpt_class >= 0) && (wpt_class < gt_waypt_class_names.size())) {
     wpt_type = gt_waypt_class_names[wpt_class];
   } else {
@@ -461,16 +461,16 @@ GarminTxtFormat::write_waypt(const Waypoint* wpt)
 
   *fout << "Unknown\t"; 				/* Color is fixed: Unknown */
 
-  int icon = garmin_fs_t::get_icon(gmsd, -1);
+  int icon = gmsd ? gmsd->icon.value_or(-1) : -1;
   if (icon == -1) {
     icon = gt_find_icon_number_from_desc(wpt->icon_descr, GDB);
   }
   print_string("%s\t", gt_find_desc_from_icon_number(icon, GDB));
 
-  print_string("%s\t", garmin_fs_t::get_facility(gmsd, ""));
-  print_string("%s\t", garmin_fs_t::get_city(gmsd, ""));
-  print_string("%s\t", garmin_fs_t::get_state(gmsd, ""));
-  const char* country = gt_get_icao_country(garmin_fs_t::get_cc(gmsd, ""));
+  print_string("%s\t", gmsd ? gmsd->facility.value_or("") : "");
+  print_string("%s\t", gmsd ? gmsd->city.value_or("") : "");
+  print_string("%s\t", gmsd ? gmsd->state.value_or("") : "");
+  const char* country = gt_get_icao_country(gmsd ? gmsd->cc.value_or("") : "");
   print_string("%s\t", (country != nullptr) ? country : "");
   print_date_and_time(wpt->GetCreationTime().toTime_t(), false);
   if (wpt->HasUrlLink()) {
@@ -479,7 +479,7 @@ GarminTxtFormat::write_waypt(const Waypoint* wpt)
   } else {
     print_string("%s\t", "");
   }
-  print_categories(garmin_fs_t::get_category(gmsd, 0));
+  print_categories(gmsd ? gmsd->category.value_or(0) : 0);
 
   *fout << "\r\n";
 }
@@ -983,7 +983,7 @@ GarminTxtFormat::parse_waypoint(const std::vector<gb::string>& lineparts)
     case  3:
       for (i = 0; i < gt_waypt_class_names.size(); i++) {
         if (gb::case_ignore_equal(str, gt_waypt_class_names[i].toStdString())) {
-          garmin_fs_t::set_wpt_class(gmsd, i);
+          gmsd->wpt_class = i;
           break;
         }
       }
@@ -1014,28 +1014,28 @@ GarminTxtFormat::parse_waypoint(const std::vector<gb::string>& lineparts)
       break;
     case  9:
       if (parse_display(str, &i)) {
-        garmin_fs_t::set_display(gmsd, i);
+        gmsd->display = i;
       }
       break;
     case 10:
       break;	/* skip color */
     case 11:
       i = gt_find_icon_number_from_desc(str.c_str(), GDB);
-      garmin_fs_t::set_icon(gmsd, i);
+      gmsd->icon = i;
       wpt->icon_descr = gt_find_desc_from_icon_number(i, GDB);
       break;
     case 12:
-      garmin_fs_t::set_facility(gmsd, str.c_str());
+      gmsd->facility = str;
       break;
     case 13:
-      garmin_fs_t::set_city(gmsd, str.c_str());
+      gmsd->city = str;
       break;
     case 14:
-      garmin_fs_t::set_state(gmsd, str.c_str());
+      gmsd->state = str;
       break;
     case 15:
-      garmin_fs_t::set_country(gmsd, str.c_str());
-      garmin_fs_t::set_cc(gmsd, gt_get_icao_cc(str.c_str(), wpt->shortname.c_str()));
+      gmsd->country = str;
+      gmsd->cc = gt_get_icao_cc(str.c_str(), wpt->shortname.c_str());
       break;
     case 16:
       if (gb::DateTime dt = parse_date_and_time(str); dt.isValid()) {
@@ -1048,7 +1048,7 @@ GarminTxtFormat::parse_waypoint(const std::vector<gb::string>& lineparts)
     }
     break;
     case 18:
-      garmin_fs_t::set_category(gmsd, parse_categories(str));
+      gmsd->category = parse_categories(str);
       break;
     default:
       break;

@@ -1163,9 +1163,9 @@ GarminFormat::garmin_fs_garmin_after_read(const GPS_PWay way, Waypoint* wpt, con
   garmin_fs_t::set_wpt_class(gmsd, way[i]->wpt_class);
   */
   /* flagged data fields */
-  garmin_fs_t::set_display(gmsd, gt_switch_display_mode_value(way->dspl, gps_waypt_type, 1));
+  gmsd->display = gt_switch_display_mode_value(way->dspl, gps_waypt_type, 1);
   if (way->category != 0) {
-    garmin_fs_t::set_category(gmsd, way->category);
+    gmsd->category = way->category;
   }
   if (way->dst < 1.0e25f) {
     wpt->set_proximity(way->dst);
@@ -1177,12 +1177,12 @@ GarminFormat::garmin_fs_garmin_after_read(const GPS_PWay way, Waypoint* wpt, con
     wpt->set_depth(way->dpth);
   }
   /* will copy until a null character or the end of the fixed length way field is reached, whichever comes first. */
-  garmin_fs_t::set_cc(gmsd, str_to_unicode(QByteArray(way->cc, qstrnlen(way->cc, sizeof(way->cc)))));
-  garmin_fs_t::set_city(gmsd, str_to_unicode(QByteArray(way->city, qstrnlen(way->city, sizeof(way->city)))));
-  garmin_fs_t::set_state(gmsd, str_to_unicode(QByteArray(way->state, qstrnlen(way->state, sizeof(way->state)))));
-  garmin_fs_t::set_facility(gmsd, str_to_unicode(QByteArray(way->facility, qstrnlen(way->facility, sizeof(way->facility)))));
-  garmin_fs_t::set_cross_road(gmsd, str_to_unicode(QByteArray(way->cross_road, qstrnlen(way->cross_road, sizeof(way->cross_road)))));
-  garmin_fs_t::set_addr(gmsd, str_to_unicode(QByteArray(way->addr, qstrnlen(way->addr, sizeof(way->addr)))));
+  if (way->cc[0]) gmsd->cc = str_to_unicode(QByteArray(way->cc, qstrnlen(way->cc, sizeof(way->cc)))).toStdString();
+  if (way->city[0]) gmsd->city = str_to_unicode(QByteArray(way->city, qstrnlen(way->city, sizeof(way->city)))).toStdString();
+  if (way->state[0]) gmsd->state = str_to_unicode(QByteArray(way->state, qstrnlen(way->state, sizeof(way->state)))).toStdString();
+  if (way->facility[0]) gmsd->facility = str_to_unicode(QByteArray(way->facility, qstrnlen(way->facility, sizeof(way->facility)))).toStdString();
+  if (way->cross_road[0]) gmsd->cross_road = str_to_unicode(QByteArray(way->cross_road, qstrnlen(way->cross_road, sizeof(way->cross_road)))).toStdString();
+  if (way->addr[0]) gmsd->addr = str_to_unicode(QByteArray(way->addr, qstrnlen(way->addr, sizeof(way->addr)))).toStdString();
 }
 
 void
@@ -1197,11 +1197,11 @@ GarminFormat::garmin_fs_garmin_before_write(const Waypoint* wpt, GPS_PWay way, c
   }
 
   /* ToDo: protocol specific conversion of class
-  way[i]->wpt_class = garmin_fs_t::get_wpt_class(gmsd, way[i]->wpt_class);
-  	*/
+  if (gmsd->wpt_class) way[i]->wpt_class = *gmsd->wpt_class;
+  */
   way->dspl = gt_switch_display_mode_value(
-                garmin_fs_t::get_display(gmsd, way->dspl), gps_waypt_type, 0);
-  way->category = garmin_fs_t::get_category(gmsd, way->category);
+                gmsd->display.value_or(way->dspl), gps_waypt_type, 0);
+  way->category = gmsd->category.value_or(way->category);
   if (wpt->depth_has_value()) {
     way->dpth = wpt->depth_value();
   }
@@ -1213,10 +1213,10 @@ GarminFormat::garmin_fs_garmin_before_write(const Waypoint* wpt, GPS_PWay way, c
   }
 
   /* destination may not be null terminated, but we will fill with nulls if necessary */
-  strncpy(way->cc, str_from_unicode(std::string_view(garmin_fs_t::get_cc(gmsd, ""))).constData(), sizeof(way->cc));
-  strncpy(way->city, str_from_unicode(std::string_view(garmin_fs_t::get_city(gmsd, ""))).constData(), sizeof(way->city));
-  strncpy(way->state, str_from_unicode(std::string_view(garmin_fs_t::get_state(gmsd, ""))).constData(), sizeof(way->state));
-  strncpy(way->facility, str_from_unicode(std::string_view(garmin_fs_t::get_facility(gmsd, ""))).constData(), sizeof(way->facility));
-  strncpy(way->cross_road, str_from_unicode(std::string_view(garmin_fs_t::get_cross_road(gmsd, ""))).constData(), sizeof(way->cross_road));
-  strncpy(way->addr, str_from_unicode(std::string_view(garmin_fs_t::get_addr(gmsd, ""))).constData(), sizeof(way->addr));
+  strncpy(way->cc, str_from_unicode(gmsd->cc.value_or("")).constData(), sizeof(way->cc));
+  strncpy(way->city, str_from_unicode(gmsd->city.value_or("")).constData(), sizeof(way->city));
+  strncpy(way->state, str_from_unicode(gmsd->state.value_or("")).constData(), sizeof(way->state));
+  strncpy(way->facility, str_from_unicode(gmsd->facility.value_or("")).constData(), sizeof(way->facility));
+  strncpy(way->cross_road, str_from_unicode(gmsd->cross_road.value_or("")).constData(), sizeof(way->cross_road));
+  strncpy(way->addr, str_from_unicode(gmsd->addr.value_or("")).constData(), sizeof(way->addr));
 }

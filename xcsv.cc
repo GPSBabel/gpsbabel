@@ -761,42 +761,42 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
   /* GMSD ****************************************************************/
   case XcsvStyle::XT_COUNTRY: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    garmin_fs_t::set_country(gmsd, shim_csv_stringtrim(value, enclosure, 0));
+    gmsd->country = shim_csv_stringtrim(value, enclosure, 0).toStdString();
   }
   break;
   case XcsvStyle::XT_STATE: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    garmin_fs_t::set_state(gmsd, shim_csv_stringtrim(value, enclosure, 0));
+    gmsd->state = shim_csv_stringtrim(value, enclosure, 0).toStdString();
   }
   break;
   case XcsvStyle::XT_CITY: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    garmin_fs_t::set_city(gmsd, shim_csv_stringtrim(value, enclosure, 0));
+    gmsd->city = shim_csv_stringtrim(value, enclosure, 0).toStdString();
   }
   break;
   case XcsvStyle::XT_STREET_ADDR: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    garmin_fs_t::set_addr(gmsd, shim_csv_stringtrim(value, enclosure, 0));
+    gmsd->addr = shim_csv_stringtrim(value, enclosure, 0).toStdString();
   }
   break;
   case XcsvStyle::XT_POSTAL_CODE: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    garmin_fs_t::set_postal_code(gmsd, shim_csv_stringtrim(value, enclosure, 0));
+    gmsd->postal_code = shim_csv_stringtrim(value, enclosure, 0).toStdString();
   }
   break;
   case XcsvStyle::XT_PHONE_NR: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    garmin_fs_t::set_phone_nr(gmsd, shim_csv_stringtrim(value, enclosure, 0));
+    gmsd->phone_nr = shim_csv_stringtrim(value, enclosure, 0).toStdString();
   }
   break;
   case XcsvStyle::XT_FACILITY: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    garmin_fs_t::set_facility(gmsd, shim_csv_stringtrim(value, enclosure, 0));
+    gmsd->facility = shim_csv_stringtrim(value, enclosure, 0).toStdString();
   }
   break;
   case XcsvStyle::XT_EMAIL: {
     garmin_fs_t* gmsd = gmsd_init(wpt);
-    garmin_fs_t::set_email(gmsd, shim_csv_stringtrim(value, enclosure, 0));
+    gmsd->email = shim_csv_stringtrim(value, enclosure, 0).toStdString();
   }
   break;
   case XcsvStyle::XT_unused:
@@ -1537,42 +1537,42 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
     /* GMSD ************************************************************/
     case XcsvStyle::XT_COUNTRY: {
       const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
-      buff = QString::asprintf(fmp.printfc.constData(), garmin_fs_t::get_country(gmsd, ""));
+      buff = QString::asprintf(fmp.printfc.constData(), gmsd ? gmsd->country.value_or("").c_str() : "");
     }
     break;
     case XcsvStyle::XT_STATE: {
       const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
-      buff = QString::asprintf(fmp.printfc.constData(), garmin_fs_t::get_state(gmsd, ""));
+      buff = QString::asprintf(fmp.printfc.constData(), gmsd ? gmsd->state.value_or("").c_str() : "");
     }
     break;
     case XcsvStyle::XT_CITY: {
       const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
-      buff = QString::asprintf(fmp.printfc.constData(), garmin_fs_t::get_city(gmsd, ""));
+      buff = QString::asprintf(fmp.printfc.constData(), gmsd ? gmsd->city.value_or("").c_str() : "");
     }
     break;
     case XcsvStyle::XT_POSTAL_CODE: {
       const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
-      buff = QString::asprintf(fmp.printfc.constData(), garmin_fs_t::get_postal_code(gmsd, ""));
+      buff = QString::asprintf(fmp.printfc.constData(), gmsd ? gmsd->postal_code.value_or("").c_str() : "");
     }
     break;
     case XcsvStyle::XT_STREET_ADDR: {
       const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
-      buff = QString::asprintf(fmp.printfc.constData(), garmin_fs_t::get_addr(gmsd, ""));
+      buff = QString::asprintf(fmp.printfc.constData(), gmsd ? gmsd->addr.value_or("").c_str() : "");
     }
     break;
     case XcsvStyle::XT_PHONE_NR: {
       const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
-      buff = QString::asprintf(fmp.printfc.constData(), garmin_fs_t::get_phone_nr(gmsd, ""));
+      buff = QString::asprintf(fmp.printfc.constData(), gmsd ? gmsd->phone_nr.value_or("").c_str() : "");
     }
     break;
     case XcsvStyle::XT_FACILITY: {
       const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
-      buff = QString::asprintf(fmp.printfc.constData(), garmin_fs_t::get_facility(gmsd, ""));
+      buff = QString::asprintf(fmp.printfc.constData(), gmsd ? gmsd->facility.value_or("").c_str() : "");
     }
     break;
     case XcsvStyle::XT_EMAIL: {
       const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
-      buff = QString::asprintf(fmp.printfc.constData(), garmin_fs_t::get_email(gmsd, ""));
+      buff = QString::asprintf(fmp.printfc.constData(), gmsd ? gmsd->email.value_or("").c_str() : "");
     }
     break;
     /* specials */

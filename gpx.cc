@@ -236,17 +236,17 @@ GpxFormat::tag_garmin_fs(tag_type tag, const QString& text, Waypoint* waypt)
   case tag_type::garmin_wpt_display_mode:
     // element DispalyMode value is case sensitive.
     if (text == u"SymbolOnly") {
-      garmin_fs_t::set_display(gmsd, gt_display_mode_symbol);
+      gmsd->display = gt_display_mode_symbol;
     } else if (text == u"SymbolAndDescription") {
-      garmin_fs_t::set_display(gmsd, gt_display_mode_symbol_and_comment);
+      gmsd->display = gt_display_mode_symbol_and_comment;
     } else {
-      garmin_fs_t::set_display(gmsd, gt_display_mode_symbol_and_name);
+      gmsd->display = gt_display_mode_symbol_and_name;
     }
     break;
   case tag_type::garmin_wpt_category:
     if (auto cat = garmin_fs_t::convert_category(text); cat.has_value()) {
-      cat = *cat | (garmin_fs_t::get_category(gmsd, 0));
-      garmin_fs_t::set_category(gmsd, *cat);
+      cat = *cat | gmsd->category.value_or(0);
+      gmsd->category = *cat;
     } else {
       // There's nothing a user can really do about this (well, they could
       // create a gpsbabel.ini that mapped them to garmin category numbers
@@ -257,22 +257,22 @@ GpxFormat::tag_garmin_fs(tag_type tag, const QString& text, Waypoint* waypt)
     }
     break;
   case tag_type::garmin_wpt_addr:
-    garmin_fs_t::set_addr(gmsd, text);
+    if (!text.isEmpty()) gmsd->addr = text.toStdString();
     break;
   case tag_type::garmin_wpt_city:
-    garmin_fs_t::set_city(gmsd, text);
+    if (!text.isEmpty()) gmsd->city = text.toStdString();
     break;
   case tag_type::garmin_wpt_state:
-    garmin_fs_t::set_state(gmsd, text);
+    if (!text.isEmpty()) gmsd->state = text.toStdString();
     break;
   case tag_type::garmin_wpt_country:
-    garmin_fs_t::set_country(gmsd, text);
+    if (!text.isEmpty()) gmsd->country = text.toStdString();
     break;
   case tag_type::garmin_wpt_postal_code:
-    garmin_fs_t::set_postal_code(gmsd, text);
+    if (!text.isEmpty()) gmsd->postal_code = text.toStdString();
     break;
   case tag_type::garmin_wpt_phone_nr:
-    garmin_fs_t::set_phone_nr(gmsd, text);
+    if (!text.isEmpty()) gmsd->phone_nr = text.toStdString();
     break;
   default:
     // do nothing
@@ -1371,9 +1371,9 @@ GpxFormat::gpx_write_common_extensions(const Waypoint* waypointp, const gpx_poin
         writer->stackTextElement(QStringLiteral("gpxx:Depth"), toString(waypointp->depth_value()));
       }
 
-      if (garmin_fs_t::has_display(gmsd)) {
+      if (gmsd && gmsd->display) {
         const char* cx;
-        switch (garmin_fs_t::get_display(gmsd)) {
+        switch (*gmsd->display) {
         case gt_display_mode_symbol:
           cx = "SymbolOnly";
           break;
@@ -1387,8 +1387,8 @@ GpxFormat::gpx_write_common_extensions(const Waypoint* waypointp, const gpx_poin
         writer->stackTextElement(QStringLiteral("gpxx:DisplayMode"), cx);
       }
 
-      if (garmin_fs_t::has_category(gmsd)) {
-        uint16_t cx = garmin_fs_t::get_category(gmsd);
+      if (gmsd && gmsd->category) {
+        uint16_t cx = *gmsd->category;
         writer->stackStartElement(QStringLiteral("gpxx:Categories"));
         const auto categoryList = garmin_fs_t::print_categories_vec(cx);
         for (const auto& text : categoryList) {
@@ -1398,14 +1398,14 @@ GpxFormat::gpx_write_common_extensions(const Waypoint* waypointp, const gpx_poin
       }
 
       writer->stackOptionalStartElement(QStringLiteral("gpxx:Address"));
-      writer->stackOptionalTextElement(QStringLiteral("gpxx:StreetAddress"), garmin_fs_t::get_addr(gmsd, nullptr));
-      writer->stackOptionalTextElement(QStringLiteral("gpxx:City"), garmin_fs_t::get_city(gmsd, nullptr));
-      writer->stackOptionalTextElement(QStringLiteral("gpxx:State"), garmin_fs_t::get_state(gmsd, nullptr));
-      writer->stackOptionalTextElement(QStringLiteral("gpxx:Country"), garmin_fs_t::get_country(gmsd, nullptr));
-      writer->stackOptionalTextElement(QStringLiteral("gpxx:PostalCode"), garmin_fs_t::get_postal_code(gmsd, nullptr));
+      writer->stackOptionalTextElement(QStringLiteral("gpxx:StreetAddress"), (gmsd && gmsd->addr) ? gmsd->addr->c_str() : nullptr);
+      writer->stackOptionalTextElement(QStringLiteral("gpxx:City"), (gmsd && gmsd->city) ? gmsd->city->c_str() : nullptr);
+      writer->stackOptionalTextElement(QStringLiteral("gpxx:State"), (gmsd && gmsd->state) ? gmsd->state->c_str() : nullptr);
+      writer->stackOptionalTextElement(QStringLiteral("gpxx:Country"), (gmsd && gmsd->country) ? gmsd->country->c_str() : nullptr);
+      writer->stackOptionalTextElement(QStringLiteral("gpxx:PostalCode"), (gmsd && gmsd->postal_code) ? gmsd->postal_code->c_str() : nullptr);
       writer->stackEndElement(); // gpxx:Address
 
-      writer->stackOptionalTextElement(QStringLiteral("gpxx:PhoneNumber"), garmin_fs_t::get_phone_nr(gmsd, nullptr));
+      writer->stackOptionalTextElement(QStringLiteral("gpxx:PhoneNumber"), (gmsd && gmsd->phone_nr) ? gmsd->phone_nr->c_str() : nullptr);
 
       writer->stackEndElement(); // gpxx:WaypointExtension
       break;

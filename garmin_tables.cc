@@ -549,19 +549,17 @@ int gt_find_icon_number_from_desc(const QString& desc, garmin_formats_e garmin_f
 }
 
 const char*
-gt_get_icao_country(const QString& cc)
+gt_get_icao_country(std::string_view cc)
 {
-  const gt_country_code_t* x = &gt_country_codes[0];
-
-  if (cc.isEmpty()) {
+  if (cc.empty()) {
     return nullptr;
   }
 
-  do {
+  const gt_country_code_t* x = &gt_country_codes[0];
+  while (x->cc != nullptr) {
     const char* ccx = x->cc;
-    const QString qccx = x->cc;
     while (ccx != nullptr) {
-      if (qccx.left(2) == cc) {
+      if (std::string_view(ccx, 2) == cc) {
         return x->country;
       }
       if ((ccx[0] == cc[0]) && (ccx[1] == '*')) {
@@ -574,26 +572,29 @@ gt_get_icao_country(const QString& cc)
       ccx++;
     }
     x++;
-  } while (x->cc != nullptr);
+  }
   return nullptr;
 }
 
 const char*
-gt_get_icao_cc(const QString& country, const QString& shortname)
+gt_get_icao_cc(std::string_view country, std::string_view shortname)
 {
   static char res[3];
   const gt_country_code_t* x = &gt_country_codes[0];
 
-  if (country.isEmpty()) {
-    if (shortname == nullptr) {
+  if (country.empty()) {
+    if (shortname.empty()) {
       return nullptr;
     }
     switch (shortname.length()) {
     case 3:
-      strncpy(res, CSTR(shortname), 1);
+      res[0] = shortname[0];
+      res[1] = '\0';
       break;
     case 4:
-      strncpy(res, CSTR(shortname), 2);
+      res[0] = shortname[0];
+      res[1] = shortname[1];
+      res[2] = '\0';
       break;
     default:
       return nullptr;
@@ -606,8 +607,8 @@ gt_get_icao_cc(const QString& country, const QString& shortname)
     }
   }
 
-  do {
-    if (country.compare(x->country, Qt::CaseInsensitive) != 0) {
+  while (x->cc != nullptr) {
+    if (!gb::case_ignore_equal(country, x->country)) {
       x++;
       continue;
     }
@@ -624,7 +625,8 @@ gt_get_icao_cc(const QString& country, const QString& shortname)
     if (shortname.length() == 4) {
       const char* ccx = x->cc;
 
-      strncpy(res, CSTR(shortname), 2);
+      res[0] = shortname[0];
+      res[1] = shortname[1];
       res[2] = '\0';
       while (ccx != nullptr) {
         if (strncmp(ccx, res, 2) == 0) {
@@ -641,7 +643,7 @@ gt_get_icao_cc(const QString& country, const QString& shortname)
       }
     }
     return nullptr;
-  } while (x->country != nullptr);
+  }
   return nullptr;
 }
 

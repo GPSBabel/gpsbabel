@@ -435,18 +435,18 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
   res->fs.FsChainAdd(gmsd);
   res->shortname = fread_cstr();
   wpt_class = (gt_waypt_classes_e) FREAD_i32;
-  garmin_fs_t::set_wpt_class(gmsd, wpt_class);
+  gmsd->wpt_class = wpt_class;
   if (wpt_class != 0) {
     waypth_ct++;
   }
 
-  garmin_fs_t::set_cc(gmsd, fread_cstr());
+  gmsd->cc = fread_cstr();
 
 #ifdef GMSD_EXPERIMENTAL
   FREAD(subclass, sizeof(subclass));
   if (gmsd && (wpt_class >= gt_waypt_class_map_point)) {
     memcpy(gmsd->subclass, subclass, sizeof(gmsd->subclass));
-    gmsd->flags.subclass = 1;
+    gmsd->subclass_set = true;
   }
 #else
   FREAD(buf, 22);
@@ -504,14 +504,14 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
     display = gt_display_mode_symbol_and_name;
     break;
   }
-  garmin_fs_t::set_display(gmsd, display);
+  gmsd->display = display;
 
   FREAD_i32;				/* color !not implemented! */
   int icon = FREAD_i32;
-  garmin_fs_t::set_icon(gmsd, icon);
-  garmin_fs_t::set_city(gmsd, fread_cstr());
-  garmin_fs_t::set_state(gmsd, fread_cstr());
-  garmin_fs_t::set_facility(gmsd, fread_cstr());
+  gmsd->icon = icon;
+  gmsd->city = fread_cstr();
+  gmsd->state = fread_cstr();
+  gmsd->facility = fread_cstr();
 
   FREAD(buf, 1);
 
@@ -557,14 +557,14 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
 
     waypt_flag = 0;
 
-    garmin_fs_t::set_addr(gmsd, fread_cstr());
+    gmsd->addr = fread_cstr();
 
     FREAD(buf, 1);
     unsigned int duration = gbfgetuint32(fin);
 
     res->description = FREAD_CSTR_AS_QSTR;	/* instruction */
     if (wpt_class == gt_waypt_class_map_intersection || wpt_class == gt_waypt_class_map_line) {
-      garmin_fs_t::set_duration(gmsd, duration);
+      gmsd->duration = duration;
       res->notes = QStringLiteral("[%1]").arg(gdb_to_ISO8601_duration(duration));
       if constexpr(GDB_DEBUG) {
         DBG(GDB_DBG_WPTe, true)
@@ -596,7 +596,7 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
   }
   int category = FREAD_i16;
   if (category != 0) {
-    garmin_fs_t::set_category(gmsd, category);
+    gmsd->category = category;
   }
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_WPTe, category)
@@ -626,11 +626,11 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
   /* VERSION DEPENDENT CODE */
   if (gdb_ver >= kGDBVer3) {
     if (FREAD_i32 == 1) {
-      garmin_fs_t::set_phone_nr(gmsd, fread_cstr());
+      gmsd->phone_nr = fread_cstr();
       (void) FREAD_STR();		/* ?? fax / mobile ?? */
     }
-    garmin_fs_t::set_country(gmsd, fread_cstr());
-    garmin_fs_t::set_postal_code(gmsd, fread_cstr());
+    gmsd->country = fread_cstr();
+    gmsd->postal_code = fread_cstr();
   }
 
   res->icon_descr = gt_find_desc_from_icon_number(icon, GDB);
@@ -640,17 +640,19 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
     gbDebug("wpt \"%s\" (%d): icon = \"%s\" (MapSource symbol %d)\n",
             gbLogCStr(res->shortname), wpt_class, gbLogCStr(res->icon_descr), icon);
   }
-  QString str = garmin_fs_t::get_cc(gmsd, QString());
-  if (!str.isEmpty()) {
-    if (!(garmin_fs_t::has_country(gmsd))) {
-      garmin_fs_t::set_country(gmsd, gt_get_icao_country(str));
+  if (gmsd && gmsd->cc && !gmsd->cc->empty()) {
+    if (!gmsd->country || gmsd->country->empty()) {
+      const char* c = gt_get_icao_country(*gmsd->cc);
+      if (c && *c) {
+        gmsd->country = c;
+      }
     }
   }
   if (gdb_roadbook && (wpt_class > gt_waypt_class_map_point) && !res->description.isEmpty()) {
     wpt_class = gt_waypt_class_user_waypoint;
-    garmin_fs_t::set_wpt_class(gmsd, wpt_class);
+    gmsd->wpt_class = wpt_class;
 #ifdef GMSD_EXPERIMENTAL
-    garmin_fs_t::unset_subclass(gmsd);
+    gmsd->subclass_set = false;
 #endif
   }
   *waypt_class_out = wpt_class;
@@ -817,7 +819,7 @@ GdbFormat::read_route()
         gmsd = new garmin_fs_t(-1);
         wpt->fs.FsChainAdd(gmsd);
       }
-      garmin_fs_t::set_wpt_class(gmsd, wpt_class);
+      gmsd->wpt_class = wpt_class;
       gmsd->ilinks = il_list;
     }
 
@@ -1167,14 +1169,14 @@ GdbFormat::write_waypoint(
 
   gdb_write_cstr(shortname);			/* unique (!!!) shortname */
   FWRITE_i32(wpt_class);			/* waypoint class */
-  gdb_write_cstr(garmin_fs_t::get_cc(gmsd, ""));		/* country code */
+  gdb_write_cstr(gmsd ? gmsd->cc.value_or("") : "");		/* country code */
 
   if (wpt_class != 0) {
     waypth_ct++;
   }
 
 #ifdef GMSD_EXPERIMENTAL
-  if (gmsd && gmsd->flags.subclass && (wpt_class >= gt_waypt_class_map_point)) {
+  if (gmsd && gmsd->subclass_set && (wpt_class >= gt_waypt_class_map_point)) {
     FWRITE(gmsd->subclass, sizeof(gmsd->subclass));
   } else
 #endif
@@ -1197,9 +1199,9 @@ GdbFormat::write_waypoint(
   FWRITE_i32(display);			/* display */
   FWRITE_i32(0);				/* color */
   FWRITE_i32(icon);			/* icon */
-  gdb_write_cstr(garmin_fs_t::get_city(gmsd, ""));	/* city */
-  gdb_write_cstr(garmin_fs_t::get_state(gmsd, ""));	/* state */
-  gdb_write_cstr(garmin_fs_t::get_facility(gmsd, ""));	/* facility */
+  gdb_write_cstr(gmsd ? gmsd->city.value_or("") : "");	/* city */
+  gdb_write_cstr(gmsd ? gmsd->state.value_or("") : "");	/* state */
+  gdb_write_cstr(gmsd ? gmsd->facility.value_or("") : "");	/* facility */
   FWRITE_C(0);				/* unknown */
   FWRITE_DBL(wpt->depth_value_or(unknown_alt), unknown_alt);	/* depth */
 
@@ -1225,7 +1227,7 @@ GdbFormat::write_waypoint(
     gb::string str;
 
     if (wpt_class < gt_waypt_class_map_point) {	/* street address */
-      str = garmin_fs_t::get_addr(gmsd, "");
+      str = gmsd ? gmsd->addr.value_or("") : "";
     } else {
       str = "";
     }
@@ -1249,21 +1251,21 @@ GdbFormat::write_waypoint(
     }
   }
 
-  FWRITE_i16(garmin_fs_t::get_category(gmsd, gdb_category));
+  FWRITE_i16(gmsd ? gmsd->category.value_or(gdb_category) : gdb_category);
   FWRITE_DBL(wpt->temperature_value_or(0), 0);
   FWRITE_TIME(wpt->GetCreationTime().toTime_t());
 
   /* VERSION DEPENDENT CODE */
   if (gdb_ver >= kGDBVer3) {
-    if (garmin_fs_t::has_phone_nr(gmsd)) {
+    if (gmsd && gmsd->phone_nr && !gmsd->phone_nr->empty()) {
       FWRITE_i32(1);
-      gdb_write_cstr(garmin_fs_t::get_phone_nr(gmsd, ""));
+      gdb_write_cstr(*gmsd->phone_nr);
       gdb_write_cstr();
     } else {
       FWRITE_i32(0);
     }
-    gdb_write_cstr(garmin_fs_t::get_country(gmsd, ""));
-    gdb_write_cstr(garmin_fs_t::get_postal_code(gmsd, ""));
+    gdb_write_cstr(gmsd ? gmsd->country.value_or("") : "");
+    gdb_write_cstr(gmsd ? gmsd->postal_code.value_or("") : "");
   }
 }
 
@@ -1346,9 +1348,9 @@ GdbFormat::write_route(const route_head* rte, const QString& rte_name)
     int wpt_class = wpt->wpt_flags.fmt_use;			/* trick */
 
     FWRITE_i32(wpt_class);				/* waypoint class */
-    gdb_write_cstr(garmin_fs_t::get_cc(gmsd, ""));			/* country */
+    gdb_write_cstr(gmsd ? gmsd->cc.value_or("") : "");			/* country */
 #ifdef GMSD_EXPERIMENTAL
-    if (gmsd && gmsd->flags.subclass && (wpt_class >= gt_waypt_class_map_point)) {
+    if (gmsd && gmsd->subclass_set && (wpt_class >= gt_waypt_class_map_point)) {
       FWRITE(gmsd->subclass, sizeof(gmsd->subclass));
     } else
 #endif
@@ -1513,13 +1515,13 @@ GdbFormat::write_waypoint_cb(const Waypoint* refpt)
     /* prepare the waypoint */
     const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
 
-    int wpt_class = garmin_fs_t::get_wpt_class(gmsd, -1);
+    int wpt_class = (gmsd && gmsd->wpt_class) ? *gmsd->wpt_class : -1;
     if (wpt_class == -1) {
       wpt_class = (route_flag) ? GDB_DEF_HIDDEN_CLASS : GDB_DEF_CLASS;
     }
     wpt->wpt_flags.fmt_use = wpt_class; 	/* trick, we need this for the route(s) */
 
-    int icon = garmin_fs_t::get_icon(gmsd, -1);
+    int icon = (gmsd && gmsd->icon) ? *gmsd->icon : -1;
     if (icon < 0) {
       if (wpt->icon_descr.isNull()) {
         icon = kGDBDefIcon;
@@ -1528,7 +1530,7 @@ GdbFormat::write_waypoint_cb(const Waypoint* refpt)
       }
     }
 
-    switch (garmin_fs_t::get_display(gmsd, -1)) {		/* display */
+    switch (gmsd ? gmsd->display.value_or(-1) : -1) {		/* display */
     case -1:
       if (wpt_class < 8) {
         display = gt_gdb_display_mode_symbol_and_name;

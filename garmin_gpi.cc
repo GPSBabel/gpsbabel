@@ -458,23 +458,23 @@ GarminGPIFormat::read_tag(const char* caller, const int tag, Waypoint* wpt)
     }
     if ((mask & GPI_ADDR_CITY) && !(str = gpi_read_string("City")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      garmin_fs_t::set_city(gmsd, str);
+      gmsd->city = str.toStdString();
     }
     if ((mask & GPI_ADDR_COUNTRY) && !(str = gpi_read_string("Country")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      garmin_fs_t::set_country(gmsd, str);
+      gmsd->country = str.toStdString();
     }
     if ((mask & GPI_ADDR_STATE) && !(str = gpi_read_string("State")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      garmin_fs_t::set_state(gmsd, str);
+      gmsd->state = str.toStdString();
     }
     if ((mask & GPI_ADDR_POSTAL_CODE) && !(str = gpi_read_string("Postal code")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      garmin_fs_t::set_postal_code(gmsd, str);
+      gmsd->postal_code = str.toStdString();
     }
     if ((mask & GPI_ADDR_ADDR) && !(str = gpi_read_string("Street address")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      garmin_fs_t::set_addr(gmsd, str);
+      gmsd->addr = str.toStdString();
     }
     break;
 
@@ -482,19 +482,19 @@ GarminGPIFormat::read_tag(const char* caller, const int tag, Waypoint* wpt)
     mask = gbfgetint16(fin);
     if ((mask & 1) && !(str = gpi_read_string("Phone")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      garmin_fs_t::set_phone_nr(gmsd, str);
+      gmsd->phone_nr = str.toStdString();
     }
     if ((mask & 2) && !(str = gpi_read_string("Phone2")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      garmin_fs_t::set_phone_nr2(gmsd, str);
+      gmsd->phone_nr2 = str.toStdString();
     }
     if ((mask & 4) && !(str = gpi_read_string("Fax")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      garmin_fs_t::set_fax_nr(gmsd, str);
+      gmsd->fax_nr = str.toStdString();
     }
     if ((mask & 8) && !(str = gpi_read_string("Email")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      garmin_fs_t::set_email(gmsd, str);
+      gmsd->email = str.toStdString();
     }
     if ((mask & 0x10) && (str = gpi_read_string("Link"), !str.isEmpty())) {
       waypt_add_url(wpt, str, str);
@@ -511,7 +511,7 @@ GarminGPIFormat::read_tag(const char* caller, const int tag, Waypoint* wpt)
     }
     if ((mask & 1) && !(str = gpi_read_string("Phone")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      garmin_fs_t::set_phone_nr(gmsd, str);
+      gmsd->phone_nr = str.toStdString();
     }
     break;
 
@@ -768,28 +768,34 @@ GarminGPIFormat::wdata_compute_size(writer_data_t* data) const
     }
 
     if ((gmsd = garmin_fs_t::find(wpt))) {
-      if ((dt->mask == 0) && !(dt->addr = garmin_fs_t::get_addr(gmsd, nullptr)).isEmpty()) {
+      if ((dt->mask == 0) && gmsd->addr && !gmsd->addr->empty()) {
+        dt->addr = QString::fromStdString(*gmsd->addr);
         dt->mask |= GPI_ADDR_ADDR;
         dt->sz += (8 + str_from_unicode(dt->addr).size());
       }
-      if (!(dt->city = garmin_fs_t::get_city(gmsd, nullptr)).isEmpty()) {
+      if (gmsd->city && !gmsd->city->empty()) {
+        dt->city = QString::fromStdString(*gmsd->city);
         dt->mask |= GPI_ADDR_CITY;
         dt->sz += (8 + str_from_unicode(dt->city).size());
       }
-      if (!(dt->country = garmin_fs_t::get_country(gmsd, nullptr)).isEmpty()) {
+      if (gmsd->country && !gmsd->country->empty()) {
+        dt->country = QString::fromStdString(*gmsd->country);
         dt->mask |= GPI_ADDR_COUNTRY;
         dt->sz += (8 + str_from_unicode(dt->country).size());
       }
-      if (!(dt->state = garmin_fs_t::get_state(gmsd, nullptr)).isEmpty()) {
+      if (gmsd->state && !gmsd->state->empty()) {
+        dt->state = QString::fromStdString(*gmsd->state);
         dt->mask |= GPI_ADDR_STATE;
         dt->sz += (8 + str_from_unicode(dt->state).size());
       }
-      if (!(dt->postal_code = garmin_fs_t::get_postal_code(gmsd, nullptr)).isEmpty()) {
+      if (gmsd->postal_code && !gmsd->postal_code->empty()) {
+        dt->postal_code = QString::fromStdString(*gmsd->postal_code);
         dt->mask |= GPI_ADDR_POSTAL_CODE;
         dt->sz += (2 + str_from_unicode(dt->postal_code).size());  /* short form */
       }
 
-      if (!(dt->phone_nr = garmin_fs_t::get_phone_nr(gmsd, nullptr)).isEmpty()) {
+      if (gmsd->phone_nr && !gmsd->phone_nr->empty()) {
+        dt->phone_nr = QString::fromStdString(*gmsd->phone_nr);
         res += (12 + 4 +  str_from_unicode(dt->phone_nr).size());
       }
     }
