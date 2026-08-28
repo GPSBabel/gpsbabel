@@ -162,10 +162,10 @@ private:
   static const char* kml_lookup_gc_container(const Waypoint* waypointp);
   static QString kml_gc_mkstar(int rating);
   static QString kml_geocache_get_logs(const Waypoint* wpt);
-  void kml_write_data_element(const QString& name, std::string_view value) const;
-  void kml_write_data_element(const QString& name, int value) const;
-  void kml_write_data_element(const QString& name, double value) const;
-  void kml_write_cdata_element(const QString& name, std::string_view value) const;
+  void kml_write_data_element(const std::string& name, std::string_view value) const;
+  void kml_write_data_element(const std::string& name, int value) const;
+  void kml_write_data_element(const std::string& name, double value) const;
+  void kml_write_cdata_element(const std::string& name, std::string_view value) const;
   void kml_geocache_pr(const Waypoint* waypointp) const;
   void kml_waypt_pr(const Waypoint* waypointp) const;
   void kml_track_hdr(const route_head* header) const;

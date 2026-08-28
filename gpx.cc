@@ -1318,8 +1318,7 @@ GpxFormat::gpx_write_common_position(const Waypoint* waypointp, const gpx_point_
   if (waypointp->altitude != unknown_alt) {
     writer->writeTextElement(QStringLiteral("ele"), QString::number(waypointp->altitude, 'f', elevation_precision));
   }
-  QString t = waypointp->CreationTimeXML();
-  writer->writeOptionalTextElement(QStringLiteral("time"), t);
+  writer->writeOptionalTextElement(QStringLiteral("time"), waypointp->CreationTimeXML());
   if (gpxpt_track==point_type && gpx_1_0 == gpx_write_version) {
     /* These were accidentally removed from 1.1, and were only a part of trkpts in 1.0 */
     if (waypointp->course_has_value()) {

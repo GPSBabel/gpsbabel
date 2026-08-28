@@ -564,8 +564,8 @@ void KmlFormat::kml_write_bitmap_style(kml_point_type pt_type, const QString& bi
 
 void KmlFormat::kml_output_timestamp(const Waypoint* waypointp) const
 {
-  QString time_string = waypointp->CreationTimeXML();
-  if (!time_string.isEmpty()) {
+  gb::string time_string = waypointp->CreationTimeXML();
+  if (!time_string.empty()) {
     writer->writeStartElement(QStringLiteral("TimeStamp"));
     writer->writeTextElement(QStringLiteral("when"), time_string);
     writer->writeEndElement(); // Close TimeStamp tag
@@ -812,9 +812,9 @@ void KmlFormat::kml_output_description(const Waypoint* pt) const
    * Earth can't edit/display the TimeStamp.
    */
   if (pt->GetCreationTime().isValid()) {
-    QString time_string = pt->CreationTimeXML();
-    if (!time_string.isEmpty()) {
-      kml_td(hwriter, QStringLiteral("Time: %1").arg(time_string));
+    gb::string time_string = pt->CreationTimeXML();
+    if (!time_string.empty()) {
+      kml_td(hwriter, QStringLiteral("Time: %1").arg(time_string.c_str()));
     }
   }
 
@@ -1281,7 +1281,7 @@ QString KmlFormat::kml_geocache_get_logs(const Waypoint* wpt)
   return r;
 }
 
-void KmlFormat::kml_write_data_element(const QString& name, std::string_view value) const
+void KmlFormat::kml_write_data_element(const std::string& name, std::string_view value) const
 {
   writer->writeStartElement(QStringLiteral("Data"));
   writer->writeAttribute(QStringLiteral("name"), name);
@@ -1289,7 +1289,7 @@ void KmlFormat::kml_write_data_element(const QString& name, std::string_view val
   writer->writeEndElement(); // Close Data tag
 }
 
-void KmlFormat::kml_write_data_element(const QString& name, const int value) const
+void KmlFormat::kml_write_data_element(const std::string& name, const int value) const
 {
   writer->writeStartElement(QStringLiteral("Data"));
   writer->writeAttribute(QStringLiteral("name"), name);
@@ -1297,7 +1297,7 @@ void KmlFormat::kml_write_data_element(const QString& name, const int value) con
   writer->writeEndElement(); // Close Data tag
 }
 
-void KmlFormat::kml_write_data_element(const QString& name, const double value) const
+void KmlFormat::kml_write_data_element(const std::string& name, const double value) const
 {
   writer->writeStartElement(QStringLiteral("Data"));
   writer->writeAttribute(QStringLiteral("name"), name);
@@ -1305,7 +1305,7 @@ void KmlFormat::kml_write_data_element(const QString& name, const double value) 
   writer->writeEndElement(); // Close Data tag
 }
 
-void KmlFormat::kml_write_cdata_element(const QString& name, std::string_view value) const
+void KmlFormat::kml_write_cdata_element(const std::string& name, std::string_view value) const
 {
   writer->writeStartElement(QStringLiteral("Data"));
   writer->writeAttribute(QStringLiteral("name"), name);
@@ -1687,8 +1687,7 @@ void KmlFormat::kml_mt_hdr(const route_head* header)
   for (const Waypoint* tpt : header->waypoint_list) {
 
     if (tpt->GetCreationTime().isValid()) {
-      QString time_string = tpt->CreationTimeXML();
-      writer->writeOptionalTextElement(QStringLiteral("when"), time_string);
+      writer->writeOptionalTextElement(QStringLiteral("when"), tpt->CreationTimeXML());
     } else {
       writer->writeStartElement(QStringLiteral("when"));
       writer->writeEndElement(); // Close when tag

@@ -61,7 +61,7 @@ void TransformFilter::transform_rte_disp_hdr_cb(const route_head* rte)
 {
   current_namepart = RPT;
   if (!rte->rte_name.empty() && use_src_name) {
-    current_namepart = QString::fromStdString(rte->rte_name);
+    current_namepart = rte->rte_name;
   }
   if (current_target == 'T') {
     current_trk = new route_head;
@@ -77,7 +77,7 @@ void TransformFilter::transform_trk_disp_hdr_cb(const route_head* trk)
 {
   current_namepart = RPT;
   if (!trk->rte_name.empty() && use_src_name) {
-    current_namepart = QString::fromStdString(trk->rte_name);
+    current_namepart = trk->rte_name;
   }
   if (current_target == 'R') {
     current_rte = new route_head;

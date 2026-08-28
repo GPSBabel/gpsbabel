@@ -219,8 +219,8 @@ void TrackFilter::trackfilter_fill_track_list_cb(const route_head* track) 	/* ca
 
     if (need_time && (prev != nullptr) && (prev->GetCreationTime() > wpt->GetCreationTime())) {
       if (!opt_merge) {
-        QString t1 = prev->CreationTimeXML();
-        QString t2 = wpt->CreationTimeXML();
+        gb::string t1 = prev->CreationTimeXML();
+        gb::string t2 = wpt->CreationTimeXML();
         gbFatal("init: Track points badly ordered (timestamp %s > %s)!\n", gbLogCStr(t1), gbLogCStr(t2));
       }
     }

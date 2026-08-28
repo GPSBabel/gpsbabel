@@ -55,11 +55,11 @@ private:
   OptionBool opt_timeless;
   bool timeless{};
   bool use_src_name{};
-  QString current_namepart;
+  gb::string current_namepart;
 
   int name_digits{};
 
-  const QString RPT = "RPT";
+  static constexpr std::string_view RPT = "RPT";
 
   std::vector<arglist_t> args = {
     {

@@ -506,19 +506,19 @@ Waypoint::AddUrlLink(const UrlLink& l)
   urls.AddUrlLink(l);
 }
 
-QString
+gb::string
 Waypoint::CreationTimeXML() const
 {
   if (!creation_time.isValid()) {
-    return nullptr;
+    return {};
   }
 
   QDateTime dt = GetCreationTime().toUTC();
 
   if (dt.time().msec()) {
-    return dt.toString(u"yyyy-MM-ddTHH:mm:ss.zzzZ");
+    return dt.toString(u"yyyy-MM-ddTHH:mm:ss.zzzZ").toStdString();
   } else {
-    return dt.toString(u"yyyy-MM-ddTHH:mm:ssZ");
+    return dt.toString(u"yyyy-MM-ddTHH:mm:ssZ").toStdString();
   }
 }
 
@@ -615,7 +615,9 @@ WaypointList::waypt_add(Waypoint* wpt)
     } else if (!wpt->notes.empty()) {
       wpt->shortname = wpt->notes;
     } else {
-      wpt->shortname = QStringLiteral("WPT%1").arg(waypt_count(), 3, 10, QLatin1Char('0')).toStdString();
+      char numbuf[32];
+      snprintf(numbuf, sizeof(numbuf), "WPT%03ld", static_cast<long>(waypt_count()));
+      wpt->shortname = numbuf;
       wpt->wpt_flags.shortname_is_synthetic = 1;
     }
   }
@@ -631,14 +633,16 @@ WaypointList::waypt_add(Waypoint* wpt)
 }
 
 void
-WaypointList::add_rte_waypt(int waypt_ct, Waypoint* wpt, bool synth, QStringView namepart, int number_digits)
+WaypointList::add_rte_waypt(int waypt_ct, Waypoint* wpt, bool synth, std::string_view namepart, int number_digits)
 {
   push_back(wpt);
 
   wpt->NormalizePosition();
 
-  if (synth && wpt->shortname.isEmpty()) {
-    wpt->shortname = QStringLiteral("%1%2").arg(namepart).arg(waypt_ct, number_digits, 10, QChar('0'));
+  if (synth && wpt->shortname.empty() && !wpt->wpt_flags.has_shortname) {
+    char numbuf[64];
+    snprintf(numbuf, sizeof(numbuf), "%.*s%0*d", static_cast<int>(namepart.size()), namepart.data(), number_digits, waypt_ct);
+    wpt->shortname = numbuf;
     wpt->wpt_flags.shortname_is_synthetic = 1;
   }
 }
