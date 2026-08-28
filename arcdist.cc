@@ -108,31 +108,32 @@ void ArcDistanceFilter::process()
 
   if (arcfileopt) {
     int fileline = 0;
-    QString line;
+    QString qline;
 
     gpsbabel::TextStream stream;
-    stream.open(arcfileopt, QIODevice::ReadOnly);
+    stream.open(arcfileopt.get_view(), QIODevice::ReadOnly);
 
     auto* arcpt1 = new Waypoint;
     auto* arcpt2 = new Waypoint;
     arcdist_arc_disp_hdr_cb(nullptr);
 
     arcpt2->latitude = arcpt2->longitude = BADVAL;
-    while (stream.readLineInto(&line)) {
+    while (stream.readLineInto(&qline)) {
+      gb::string line = qline.toStdString();
       fileline++;
 
-      auto pound = line.indexOf('#');
-      if (pound >= 0) {
-        if (line.mid(pound, 6) == u"#break") {
+      auto pound = line.find('#');
+      if (pound != gb::string::npos) {
+        if (line.substr(pound, 6) == "#break") {
           arcdist_arc_disp_hdr_cb(nullptr);
         }
-        line.truncate(pound);
+        line.erase(pound);
       }
 
       arcpt2->latitude = arcpt2->longitude = BADVAL;
-      int argsfound = sscanf(CSTR(line), "%lf %lf", &arcpt2->latitude, &arcpt2->longitude);
+      int argsfound = sscanf(line.c_str(), "%lf %lf", &arcpt2->latitude, &arcpt2->longitude);
 
-      if ((argsfound != 2) && (!line.trimmed().isEmpty())) {
+      if ((argsfound != 2) && (!line.trimmed().empty())) {
         gbWarning("Warning: Arc file contains unusable vertex on line %d.\n", fileline);
       } else {
         Waypoint* arcpttmp = arcpt1;

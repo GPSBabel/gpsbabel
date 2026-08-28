@@ -21,10 +21,9 @@
 
 #include "position.h"
 
-#include <cmath>                // for abs
+#include <cmath>                // for abs, llround
 #include <cstdlib>              // for abs
-
-#include <QtGlobal>             // for qRound64, qint64
+#include <vector>               // for std::vector
 
 #include "defs.h"
 #include "grtcirc.h"            // for gcdist, radtometers
@@ -36,12 +35,12 @@
 void PositionFilter::position_runqueue(const WaypointList& waypt_list, int qtype)
 {
   if (!waypt_list.empty()) {
-    QList<WptRecord> qlist;
+    std::vector<WptRecord> qlist;
 
     for (auto* const waypointp : waypt_list) {
-      qlist.append(WptRecord(waypointp));
+      qlist.emplace_back(waypointp);
     }
-    int nelems = qlist.size();
+    int nelems = static_cast<int>(qlist.size());
 
     for (int i = 0 ; i < nelems ; ++i) {
       if (!qlist.at(i).deleted) {
@@ -118,7 +117,7 @@ void PositionFilter::init()
 
   if (timeopt) {
     check_time = true;
-    max_diff_time = qRound64(timeopt.get_result() * 1000.0);
+    max_diff_time = std::llround(timeopt.get_result() * 1000.0);
   }
 }
 

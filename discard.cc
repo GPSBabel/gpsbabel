@@ -21,7 +21,6 @@
 
 #include "discard.h"
 
-#include <QDebug>              // for QDebug
 #include <regex>
 
 #include "defs.h"              // for Waypoint, gbFatal, route_head (ptr only), del_marked_wpts, route_del_marked_wpts, route_disp_all, track_del_marked_wpts, track_disp_all, waypt_disp_all, fix_none, fix_unknown
@@ -72,16 +71,16 @@ void DiscardFilter::fix_process_wpt(const Waypoint* wpt)
     del = true;
   }
 
-  if (nameopt && std::regex_search(wpt->shortname.toStdString(), name_regex)) {
+  if (nameopt && std::regex_search(wpt->shortname, name_regex)) {
     del = true;
   }
-  if (descopt && std::regex_search(wpt->description.toStdString(), desc_regex)) {
+  if (descopt && std::regex_search(wpt->description, desc_regex)) {
     del = true;
   }
-  if (cmtopt && std::regex_search(wpt->notes.toStdString(), cmt_regex)) {
+  if (cmtopt && std::regex_search(wpt->notes, cmt_regex)) {
     del = true;
   }
-  if (iconopt && std::regex_search(wpt->icon_descr.toStdString(), icon_regex)) {
+  if (iconopt && std::regex_search(wpt->icon_descr, icon_regex)) {
     del = true;
   }
 

@@ -23,7 +23,6 @@
 #define DISCARD_H_INCLUDED_
 
 #include <regex>
-#include <QString>             // for QString
 #include <vector>             // for std::vector
 
 #include "defs.h"              // for arglist_t, ARG_NOMINMAX, ARGTYPE_BEGIN_REQ, ARGTYPE_STRING, ARGTYPE_BOOL, ARGTYPE_INT, ARGTYPE_FLOAT, route_head, ARGTYPE_END_REQ, Waypoint, gpsdata_type

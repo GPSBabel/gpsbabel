@@ -24,8 +24,6 @@
 #include <cstdlib>          // for abs
 #include <utility>          // for as_const
 
-#include <QString>          // for QString
-
 #include "defs.h"
 #include "bend.h"
 #include "formspec.h"       // for FormatSpecificDataList

@@ -22,7 +22,6 @@
 #ifndef SORT_H_INCLUDED_
 #define SORT_H_INCLUDED_
 
-#include <QString>   // for QString
 #include <vector>   // for std::vector
 
 #include "defs.h"    // for arglist_t, ARGTYPE_BOOL, ARG_NOMINMAX, Waypoint

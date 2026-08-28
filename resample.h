@@ -24,7 +24,6 @@
 
 #include <tuple>               // for tuple
 
-#include <QString>             // for QString
 #include <vector>             // for std::vector
 
 #include "defs.h"              // for arglist_t, ARGTYPE_INT, Waypoint, route_head

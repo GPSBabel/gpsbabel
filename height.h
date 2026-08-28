@@ -25,8 +25,6 @@
 #define HEIGHT_H_INCLUDED_
 
 #include <cstdint>   // for int8_t in heightgrid.h
-
-#include <QString>   // for QString
 #include <vector>   // for std::vector
 
 #include "defs.h"    // for arglist_t, ARG_NOMINMAX, ARGTYPE_BEGIN_REQ, ARGTYPE_BOOL, ARGTYPE_END_REQ, ARGTYPE_FLOAT, Waypoint

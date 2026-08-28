@@ -39,18 +39,20 @@ void DuplicateFilter::init()
 
 void DuplicateFilter::process()
 {
-  std::unordered_map<QString, std::vector<Waypoint*>> wpthash;
+  std::unordered_map<gb::string, std::vector<Waypoint*>> wpthash;
   for (Waypoint* waypointp : std::as_const(*global_waypoint_list)) {
 
-    QString key;
+    gb::string key;
     if (lcopt) {
       /* The degrees2ddmm stuff is a feeble attempt to
        * get everything rounded the same way in a precision
        * that's "close enough" for determining duplicates.
        */
-      key = QStringLiteral("%1%2")
-        .arg(degrees2ddmm(waypointp->latitude), 11, 'f', 3)
-        .arg(degrees2ddmm(waypointp->longitude), 11, 'f', 3);
+      char buf[64];
+      snprintf(buf, sizeof(buf), "%11.3f%11.3f",
+               degrees2ddmm(waypointp->latitude),
+               degrees2ddmm(waypointp->longitude));
+      key = buf;
     }
 
     if (snopt) {

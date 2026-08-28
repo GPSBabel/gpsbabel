@@ -27,7 +27,6 @@
 #include <utility>              // for as_const
 
 #include <QDebug>               // for QDebug
-#include <QString>              // for QString
 #include <QTextStream>          // for qSetRealNumberPrecision
 #include <QtGlobal>             // for qDebug, qint64
 
@@ -152,8 +151,8 @@ void ResampleFilter::interpolate_rte(route_head* rte)
         // copy of the rest or the interpolated value.
         auto* wpt_new = new Waypoint(*prevwpt);
         wpt_new->wpt_flags.new_trkseg = 0;
-        wpt_new->shortname = QString();
-        wpt_new->description = QString();
+        wpt_new->shortname.clear();
+        wpt_new->description.clear();
         if (timespan.has_value()) {
           wpt_new->SetCreationTime(0, prevwpt->creation_time.toMSecsSinceEpoch() +
                                    round(frac * *timespan));

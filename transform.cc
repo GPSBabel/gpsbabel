@@ -138,14 +138,15 @@ void TransformFilter::process()
     name_digits = rpt_name_digits.get_result();
   }
 
-  if (opt_waypts) {
+  if (opt_waypts && !opt_waypts.empty()) {
     current_target = 'W';
-    if (opt_waypts.get().startsWith('R', Qt::CaseInsensitive)) {
+    char first_char = std::toupper(static_cast<unsigned char>(opt_waypts.c_str()[0]));
+    if (first_char == 'R') {
       transform_routes();
       if (delete_after) {
         route_flush_all_routes();
       }
-    } else if (opt_waypts.get().startsWith('T', Qt::CaseInsensitive)) {
+    } else if (first_char == 'T') {
       transform_tracks();
       if (delete_after) {
         route_flush_all_tracks();
@@ -154,14 +155,15 @@ void TransformFilter::process()
       gbFatal("Invalid option value (%s)!\n", gbLogCStr(opt_waypts));
     }
   }
-  if (opt_routes) {
+  if (opt_routes && !opt_routes.empty()) {
     current_target = 'R';
-    if (opt_routes.get().startsWith('W', Qt::CaseInsensitive)) {
+    char first_char = std::toupper(static_cast<unsigned char>(opt_routes.c_str()[0]));
+    if (first_char == 'W') {
       transform_waypoints();
       if (delete_after) {
         waypt_flush_all();
       }
-    } else if (opt_routes.get().startsWith('T', Qt::CaseInsensitive)) {
+    } else if (first_char == 'T') {
       transform_tracks();
       if (delete_after) {
         route_flush_all_tracks();
@@ -170,14 +172,15 @@ void TransformFilter::process()
       gbFatal("Invalid option value (%s)!\n", gbLogCStr(opt_routes));
     }
   }
-  if (opt_tracks) {
+  if (opt_tracks && !opt_tracks.empty()) {
     current_target = 'T';
-    if (opt_tracks.get().startsWith('W', Qt::CaseInsensitive)) {
+    char first_char = std::toupper(static_cast<unsigned char>(opt_tracks.c_str()[0]));
+    if (first_char == 'W') {
       transform_waypoints();
       if (delete_after) {
         waypt_flush_all();
       }
-    } else if (opt_tracks.get().startsWith('R', Qt::CaseInsensitive)) {
+    } else if (first_char == 'R') {
       transform_routes();
       if (delete_after) {
         route_flush_all_routes();

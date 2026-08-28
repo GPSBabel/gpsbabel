@@ -23,8 +23,6 @@
 
 #include <cstdio>                 // for sscanf
 
-#include <QString>                // for QString
-
 #include "defs.h"
 #include "src/core/textstream.h"  // for TextStream
 
@@ -223,10 +221,10 @@ void PolygonFilter::process()
   int fileline = 0;
   int first = 1;
   int last = 0;
-  QString line;
+  QString qline;
 
   gpsbabel::TextStream stream;
-  stream.open(polyfileopt, QIODevice::ReadOnly);
+  stream.open(polyfileopt.get_view(), QIODevice::ReadOnly);
 
   double olat = BADVAL;
   double olon = BADVAL;
@@ -234,18 +232,19 @@ void PolygonFilter::process()
   double lon1 = BADVAL;
   double lat2 = BADVAL;
   double lon2 = BADVAL;
-  while (stream.readLineInto(&line)) {
+  while (stream.readLineInto(&qline)) {
+    gb::string line = qline.toStdString();
     fileline++;
 
-    auto pound = line.indexOf('#');
-    if (pound >= 0) {
-      line.truncate(pound);
+    auto pound = line.find('#');
+    if (pound != gb::string::npos) {
+      line.erase(pound);
     }
 
     lat2 = lon2 = BADVAL;
-    int argsfound = sscanf(CSTR(line), "%lf %lf", &lat2, &lon2);
+    int argsfound = sscanf(line.c_str(), "%lf %lf", &lat2, &lon2);
 
-    if ((argsfound != 2) && (!line.trimmed().isEmpty())) {
+    if ((argsfound != 2) && (!line.trimmed().empty())) {
       gbWarning("Warning: Polygon file contains unusable vertex on line %d.\n",
               fileline);
     } else if (lat1 != BADVAL && lon1 != BADVAL &&

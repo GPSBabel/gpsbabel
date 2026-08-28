@@ -23,7 +23,6 @@
 #ifndef TRANSFORM_H_INCLUDED_
 #define TRANSFORM_H_INCLUDED_
 
-#include <QString>   // for QString
 #include <vector>   // for std::vector
 
 #include "defs.h"    // for route_head (ptr only), ARG_NOMINMAX, ARGTY...

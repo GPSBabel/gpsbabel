@@ -22,12 +22,9 @@
 #include "interpolate.h"
 
 #include <climits>              // for INT_MAX
-#include <cmath>                // for ceil, isfinite
+#include <cmath>                // for ceil, isfinite, llround
 #include <cstdlib>              // for abs
 #include <optional>             // for optional
-
-#include <QString>              // for QString
-#include <QtGlobal>             // for qint64, qRound64
 
 #include "defs.h"
 #include "grtcirc.h"            // for linepart, RAD, gcdist, radtomiles
@@ -107,10 +104,10 @@ void InterpolateFilter::process_rte(route_head* rte)
         // the span.  We clear some fields but use a copy of the rest or the
         // interpolated value.
         auto* wpt_new = new Waypoint(*wpt);
-        wpt_new->shortname = QString();
-        wpt_new->description = QString();
+        wpt_new->shortname.clear();
+        wpt_new->description.clear();
         if (timespan.has_value()) {
-          wpt_new->SetCreationTime(time1.addMSecs(qRound64(frac * *timespan)));
+          wpt_new->SetCreationTime(time1.addMSecs(std::llround(frac * *timespan)));
         } else {
           wpt_new->creation_time = gpsbabel::DateTime();
         }

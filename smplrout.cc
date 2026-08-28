@@ -61,8 +61,6 @@
 #include <map>
 #include <unordered_map>
 
-#include <QDateTime>            // for QDateTime
-
 #include "defs.h"
 #include "smplrout.h"
 #include "grtcirc.h"            // for gcdist, linedist, radtometers, linepart
