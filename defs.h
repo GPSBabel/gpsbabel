@@ -30,12 +30,11 @@
 
 #include <QByteArray>                // for QByteArray
 #include <QDate>                     // for QDate
-#include <QTime>                     // for QTime
 #include <QDateTime>                 // for QDateTime
 #include <QDebug>                    // for QDebug
 #include <QString>                   // for QString
-#include <QStringView>               // for QStringView
 #include <QTextCodec>                // for QTextCodec
+#include <QTime>                     // for QTime
 #ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
 #include <QTimeZone>                 // for QTimeZone
 #endif

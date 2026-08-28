@@ -308,8 +308,8 @@ private:
   };
 
   struct xcsv_parse_data {
-    QString rte_name;
-    QString trk_name;
+    gb::string rte_name;
+    gb::string trk_name;
     bool new_track{false};
     double utm_northing{0};
     double utm_easting{0};
@@ -319,9 +319,9 @@ private:
     std::optional<bool> lat_dir_positive;
     std::optional<bool> lon_dir_positive;
     QDate local_date;
-    QTime local_time;
+    gb::Time local_time;
     QDate utc_date;
-    QTime utc_time;
+    gb::Time utc_time;
     bool need_datetime{true};
   };
 
