@@ -112,34 +112,34 @@ TextFormat::text_disp(const Waypoint* wpt)
 
   if (wpt->description != wpt->shortname) {
     *file_out << wpt->description.c_str();
-    if (!wpt->gc_data->placer.isEmpty()) {
-      *file_out << " by " << wpt->gc_data->placer;
+    if (!wpt->gc_data->placer.empty()) {
+      *file_out << " by " << wpt->gc_data->placer.c_str();
     }
   }
   if (wpt->gc_data->terr) {
     *file_out << QStringLiteral(" - %1 / %2 - (%3%4 / %5%6)\n")
-              .arg(wpt->gc_data->get_type(),
-                   wpt->gc_data->get_container())
+              .arg(wpt->gc_data->get_type().c_str(),
+                   wpt->gc_data->get_container().c_str())
               .arg((int)(wpt->gc_data->diff / 10))
               .arg((wpt->gc_data->diff%10) ? ".5" : "")
               .arg((int)(wpt->gc_data->terr / 10))
               .arg((wpt->gc_data->terr%10) ? ".5" : "");
-    if (!wpt->gc_data->desc_short.utf_string.isEmpty()) {
-      *file_out << "\n" << wpt->gc_data->desc_short.strip_html() << "\n";
+    if (!wpt->gc_data->desc_short.utf_string.empty()) {
+      *file_out << "\n" << wpt->gc_data->desc_short.strip_html().c_str() << "\n";
     }
-    if (!wpt->gc_data->desc_long.utf_string.isEmpty()) {
-      *file_out << "\n" << wpt->gc_data->desc_long.strip_html() << "\n";
+    if (!wpt->gc_data->desc_long.utf_string.empty()) {
+      *file_out << "\n" << wpt->gc_data->desc_long.strip_html().c_str() << "\n";
     }
-    if (!wpt->gc_data->hint.isEmpty()) {
-      QString hint;
+    if (!wpt->gc_data->hint.empty()) {
+      gb::string hint;
       if (txt_encrypt) {
         hint = rot13(wpt->gc_data->hint);
       } else {
         hint = wpt->gc_data->hint;
       }
-      *file_out << "\nHint: " << hint << "\n";
+      *file_out << "\nHint: " << hint.c_str() << "\n";
     }
-  } else if (!wpt->notes.isEmpty() && (wpt->description.isEmpty() || wpt->notes != wpt->description)) {
+  } else if (!wpt->notes.empty() && (wpt->description.empty() || wpt->notes != wpt->description)) {
     *file_out << "\n" << wpt->notes.c_str() << "\n";
   }
 

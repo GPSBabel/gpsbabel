@@ -660,10 +660,10 @@ XcsvFormat::xcsv_parse_val(const QString& value, Waypoint* wpt, const XcsvStyle:
     break;
   case XcsvStyle::XT_GEOCACHE_TYPE:
     /* Geocache Type */
-    wpt->AllocGCData()->set_type(value);
+    wpt->AllocGCData()->set_type(value.toStdString());
     break;
   case XcsvStyle::XT_GEOCACHE_CONTAINER:
-    wpt->AllocGCData()->set_container(value);
+    wpt->AllocGCData()->set_container(value.toStdString());
     break;
   case XcsvStyle::XT_GEOCACHE_HINT:
     wpt->AllocGCData()->hint = value.trimmed();
@@ -1436,21 +1436,21 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       break;
     case XcsvStyle::XT_GEOCACHE_CONTAINER:
       /* Geocache Container */
-      buff = QString::asprintf(fmp.printfc.constData(), CSTR(wpt->gc_data->get_container()));
+      buff = QString::asprintf(fmp.printfc.constData(), wpt->gc_data->get_container().c_str());
       field_is_unknown = wpt->gc_data->container == Geocache::container_t::gc_unknown;
       break;
     case XcsvStyle::XT_GEOCACHE_TYPE:
       /* Geocache Type */
-      buff = QString::asprintf(fmp.printfc.constData(), CSTR(wpt->gc_data->get_type()));
+      buff = QString::asprintf(fmp.printfc.constData(), wpt->gc_data->get_type().c_str());
       field_is_unknown = wpt->gc_data->type == Geocache::type_t::gt_unknown;
       break;
     case XcsvStyle::XT_GEOCACHE_HINT:
-      buff = QString::asprintf(fmp.printfc.constData(), CSTR(wpt->gc_data->hint));
-      field_is_unknown = !wpt->gc_data->hint.isEmpty();
+      buff = QString::asprintf(fmp.printfc.constData(), wpt->gc_data->hint.c_str());
+      field_is_unknown = wpt->gc_data->hint.empty();
       break;
     case XcsvStyle::XT_GEOCACHE_PLACER:
-      buff = QString::asprintf(fmp.printfc.constData(), CSTR(wpt->gc_data->placer));
-      field_is_unknown = !wpt->gc_data->placer.isEmpty();
+      buff = QString::asprintf(fmp.printfc.constData(), wpt->gc_data->placer.c_str());
+      field_is_unknown = wpt->gc_data->placer.empty();
       break;
     case XcsvStyle::XT_GEOCACHE_ISAVAILABLE:
       if (wpt->gc_data->is_available == Geocache::status_t::gs_false) {

@@ -59,7 +59,7 @@ private:
   /* Member Functions */
 
   void vcf_print_utf(const Geocache::UtfString& s);
-  void vcf_print(const QString& s);
+  void vcf_print(std::string_view s);
   void vcf_disp(const Waypoint* wpt);
 
   /* Data Members */

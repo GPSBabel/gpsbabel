@@ -1281,7 +1281,7 @@ QString KmlFormat::kml_geocache_get_logs(const Waypoint* wpt)
   return r;
 }
 
-void KmlFormat::kml_write_data_element(const QString& name, const QString& value) const
+void KmlFormat::kml_write_data_element(const QString& name, std::string_view value) const
 {
   writer->writeStartElement(QStringLiteral("Data"));
   writer->writeAttribute(QStringLiteral("name"), name);
@@ -1305,12 +1305,12 @@ void KmlFormat::kml_write_data_element(const QString& name, const double value) 
   writer->writeEndElement(); // Close Data tag
 }
 
-void KmlFormat::kml_write_cdata_element(const QString& name, const QString& value) const
+void KmlFormat::kml_write_cdata_element(const QString& name, std::string_view value) const
 {
   writer->writeStartElement(QStringLiteral("Data"));
   writer->writeAttribute(QStringLiteral("name"), name);
   writer->writeStartElement(QStringLiteral("value"));
-  writer->writeCDATA(value);
+  writer->writeCDATA(QString::fromUtf8(value.data(), value.size()));
   writer->writeEndElement(); // Close value tag
   writer->writeEndElement(); // Close Data tag
 }
@@ -1347,23 +1347,23 @@ void KmlFormat::kml_geocache_pr(const Waypoint* waypointp) const
 
   writer->writeStartElement(QStringLiteral("ExtendedData"));
   if (!waypointp->shortname.empty()) {
-    kml_write_data_element("gc_num", QString::fromStdString(waypointp->shortname));
+    kml_write_data_element("gc_num", waypointp->shortname);
   }
 
   if (waypointp->HasUrlLink()) {
     const UrlLink& link = waypointp->GetUrlLink();
-    kml_write_data_element("gc_name", QString::fromStdString(link.url_link_text_));
+    kml_write_data_element("gc_name", link.url_link_text_);
   }
 
-  if (!waypointp->gc_data->placer.isEmpty()) {
+  if (!waypointp->gc_data->placer.empty()) {
     kml_write_data_element("gc_placer", waypointp->gc_data->placer);
   }
 
   kml_write_data_element("gc_placer_id", waypointp->gc_data->placer_id);
-  kml_write_data_element("gc_placed", date_placed);
+  kml_write_data_element("gc_placed", date_placed.toStdString());
 
-  kml_write_data_element("gc_diff_stars", kml_gc_mkstar(waypointp->gc_data->diff));
-  kml_write_data_element("gc_terr_stars", kml_gc_mkstar(waypointp->gc_data->terr));
+  kml_write_data_element("gc_diff_stars", kml_gc_mkstar(waypointp->gc_data->diff).toStdString());
+  kml_write_data_element("gc_terr_stars", kml_gc_mkstar(waypointp->gc_data->terr).toStdString());
 
   kml_write_data_element("gc_cont_icon", kml_lookup_gc_container(waypointp));
 
@@ -1380,11 +1380,11 @@ void KmlFormat::kml_geocache_pr(const Waypoint* waypointp) const
   kml_write_data_element("gc_lon", waypointp->longitude);
 
   kml_write_data_element("gc_type", waypointp->gc_data->get_type());
-  kml_write_data_element("gc_icon", is);
+  kml_write_data_element("gc_icon", is.toStdString());
   kml_write_cdata_element("gc_short_desc", waypointp->gc_data->desc_short.utf_string);
   kml_write_cdata_element("gc_long_desc", waypointp->gc_data->desc_long.utf_string);
   QString logs = kml_geocache_get_logs(waypointp);
-  kml_write_cdata_element("gc_logs", logs);
+  kml_write_cdata_element("gc_logs", logs.toStdString());
 
   writer->writeEndElement(); // Close ExtendedData tag
 

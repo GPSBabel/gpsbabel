@@ -543,21 +543,19 @@ double degrees2ddmm(double deg_val)
   return (deg * 100.0) + ((deg_val - deg) * 60.0);
 }
 
-QString
-rot13(const QString& s)
+gb::string
+rot13(std::string_view s)
 {
-  static const QChar A('A');
-  static const QChar M('M');
-  static const QChar N('N');
-  static const QChar Z('Z');
-  QString r = s;
-  int i = r.length();
-  while (i--) {
-    QChar letter = r[i].toUpper();
-    if (letter >= A && letter <= M) {
-      r[i] = QChar(r[i].toLatin1() + 13);
-    } else if (letter >= N && letter <= Z) {
-      r[i] = QChar(r[i].toLatin1() - 13);
+  gb::string r(s);
+  for (char& c : r) {
+    if (c >= 'A' && c <= 'M') {
+      c += 13;
+    } else if (c >= 'N' && c <= 'Z') {
+      c -= 13;
+    } else if (c >= 'a' && c <= 'm') {
+      c += 13;
+    } else if (c >= 'n' && c <= 'z') {
+      c -= 13;
     }
   }
   return r;
@@ -758,24 +756,25 @@ pretty_deg_format(double lat, double lon, char fmt, const char* sep, bool html)
  * </body> and </html>- stop processing altogether
  * <style> </style> - stop overriding styles for everything
  */
-QString
-strip_nastyhtml(const QString& in)
+gb::string
+strip_nastyhtml(const gb::string& in)
 {
   static const std::regex htmlre(R"(<html[\s\S]*?>)", std::regex::icase);
   static const std::regex bodyre(R"(<body[\s\S]*?>)", std::regex::icase);
   static const std::regex stylere(R"(<style[\s\S]*?>[\s\S]*?</style>)", std::regex::icase);
+  static const std::regex endbodyre(R"(</body>)", std::regex::icase);
+  static const std::regex endhtmlre(R"(</html>)", std::regex::icase);
+  static const std::regex imagere(R"(<image)", std::regex::icase);
 
-  std::string out = in.toStdString();
+  std::string out = in;
   out = std::regex_replace(out, bodyre, "");
   out = std::regex_replace(out, htmlre, "");
   out = std::regex_replace(out, stylere, "");
+  out = std::regex_replace(out, endbodyre, "");
+  out = std::regex_replace(out, endhtmlre, "");
+  out = std::regex_replace(out, imagere, "<img");
 
-  QString qout = QString::fromStdString(out);
-  qout.replace("</body>", "", Qt::CaseInsensitive);
-  qout.replace("</html>", "", Qt::CaseInsensitive);
-  qout.replace("<image", "<img", Qt::CaseInsensitive);
-
-  return qout;
+  return out;
 }
 
 /*
@@ -784,52 +783,43 @@ strip_nastyhtml(const QString& in)
  *  pleasant for a human reader.   Yes, this falls down in all kinds of
  *  ways such as spaces within the tags, etc.
  */
-QString strip_html(const QString& utfstring)
+gb::string strip_html(const gb::string& utfstring)
 {
-#if 0
-  // If we were willing to link core against QtGui (not out of the question)
-  // we could just do...and either decide whether to add handling for [IMG]
-  // or just say we don't do that any more.
-  QTextDocument doc;
-  doc.setHtml(utfstring);
-  return doc.toPlainText().simplified();
-#else
   static const std::regex re(R"((?:<([^ >]*)(?:[\s\S]*?)>)|(?:&([\s\S]*?);)|([^<&]+)|([\s\S]+))");
   static const std::regex newlinespace_re(R"(\s*\n\s*)");
-  QString out;
-  std::string s_utf = utfstring.toStdString();
-  
+  gb::string out;
+  const std::string& s_utf = utfstring;
+
   std::sregex_iterator it(s_utf.begin(), s_utf.end(), re);
   std::sregex_iterator end;
   while (it != end) {
     auto match = *it;
     ++it;
     if (match.length(1) > 0) {
-      QString tag = QString::fromStdString(match[1].str());
-      if ((tag.compare("p", Qt::CaseInsensitive) == 0) ||
-          (tag.compare("br", Qt::CaseInsensitive) == 0) ||
-          (tag.compare("/tr", Qt::CaseInsensitive) == 0)) {
-        out.append('\n');
-      } else if (tag.compare("/td", Qt::CaseInsensitive) == 0) {
-        out.append(' ');
-      } else if (tag.startsWith("img", Qt::CaseInsensitive)) {
+      std::string tag = match[1].str();
+      if (gb::case_ignore_equal(tag, "p") ||
+          gb::case_ignore_equal(tag, "br") ||
+          gb::case_ignore_equal(tag, "/tr")) {
+        out.push_back('\n');
+      } else if (gb::case_ignore_equal(tag, "/td")) {
+        out.push_back(' ');
+      } else if (gb::case_ignore_equal(tag.substr(0, 3), "img")) {
         out.append("[IMG]");
       }
     } else if (match.length(2) > 0) {
-      QString entity = QString::fromStdString(match[2].str());
-      if (entity == "amp") out.append('&');
-      else if (entity == "lt") out.append('<');
-      else if (entity == "gt") out.append('>');
-      else if (entity == "quot") out.append('"');
-      else if (entity == "nbsp") out.append(' ');
+      std::string entity = match[2].str();
+      if (entity == "amp") out.push_back('&');
+      else if (entity == "lt") out.push_back('<');
+      else if (entity == "gt") out.push_back('>');
+      else if (entity == "quot") out.push_back('"');
+      else if (entity == "nbsp") out.push_back(' ');
       else if (entity == "deg") out.append("deg");
     } else if (match.length(3) > 0) {
       std::string other = std::regex_replace(match[3].str(), newlinespace_re, " ");
-      out.append(QString::fromStdString(other));
+      out.append(other);
     }
   }
   return out;
-#endif
 }
 
 QString get_filename(const QString& fname)

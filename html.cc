@@ -117,8 +117,8 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
     } else {
       *file_out << wpt->description.toHtmlEscaped().c_str();
     }
-    if (!wpt->gc_data->placer.isEmpty()) {
-      *file_out << " by " << wpt->gc_data->placer;
+    if (!wpt->gc_data->placer.empty()) {
+      *file_out << " by " << wpt->gc_data->placer.c_str();
     }
   }
   *file_out << "</p>\n";
@@ -131,8 +131,8 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
               .arg((wpt->gc_data->diff%10) ? "&frac12;" : "")
               .arg((int)(wpt->gc_data->terr / 10))
               .arg((wpt->gc_data->terr%10) ? "&frac12;" : "");
-    *file_out << wpt->gc_data->get_type() << " / "
-              << wpt->gc_data->get_container() << "</p>\n";
+    *file_out << wpt->gc_data->get_type().c_str() << " / "
+              << wpt->gc_data->get_container().c_str() << "</p>\n";
   }
   *file_out << "        </td>\n";
   *file_out << "      </tr>\n";
@@ -140,24 +140,24 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
 
   *file_out << "      <tr>\n";
   *file_out << "        <td colspan=\"2\">\n";
-  if (!wpt->gc_data->desc_short.utf_string.isEmpty()) {
+  if (!wpt->gc_data->desc_short.utf_string.empty()) {
     *file_out << "          <div><p class=\"gpsbabeldescshort\">"
-              << strip_nastyhtml(wpt->gc_data->desc_short.utf_string) << "</div>\n";
+              << strip_nastyhtml(wpt->gc_data->desc_short.utf_string).c_str() << "</div>\n";
   }
-  if (!wpt->gc_data->desc_long.utf_string.isEmpty()) {
+  if (!wpt->gc_data->desc_long.utf_string.empty()) {
     *file_out << "          <div><p class=\"gpsbabeldesclong\">"
-              << strip_nastyhtml(wpt->gc_data->desc_long.utf_string) << "</div>\n";
+              << strip_nastyhtml(wpt->gc_data->desc_long.utf_string).c_str() << "</div>\n";
   }
-  if (!wpt->gc_data->hint.isEmpty()) {
-    QString hint;
+  if (!wpt->gc_data->hint.empty()) {
+    gb::string hint;
     if (html_encrypt) {
       hint = rot13(wpt->gc_data->hint);
     } else {
       hint = wpt->gc_data->hint;
     }
     *file_out << "          <p class=\"gpsbabelhint\"><strong>Hint:</strong> "
-              << hint << "</p>\n";
-  } else if (!wpt->notes.isEmpty() && (wpt->description.isEmpty() || wpt->notes != wpt->description)) {
+              << hint.c_str() << "</p>\n";
+  } else if (!wpt->notes.empty() && (wpt->description.empty() || wpt->notes != wpt->description)) {
     *file_out << "          <p class=\"gpsbabelnotes\">" << wpt->notes.c_str() << "</p>\n";
   }
 

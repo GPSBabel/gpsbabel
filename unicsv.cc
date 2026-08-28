@@ -893,10 +893,10 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
         }
         break;
       case fld_gc_type:
-        gc_data->set_type(QString::fromStdString(value));
+        gc_data->set_type(value);
         break;
       case fld_gc_container:
-        gc_data->set_container(QString::fromStdString(value));
+        gc_data->set_container(value);
         break;
       case fld_gc_terr:
         gc_data->terr = value.toDouble() * 10;
@@ -923,13 +923,13 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
       }
       break;
       case fld_gc_placer:
-        gc_data->placer = QString::fromStdString(value);
+        gc_data->placer = value;
         break;
       case fld_gc_placer_id:
         gc_data->placer_id = value.toInt();
         break;
       case fld_gc_hint:
-        gc_data->hint = QString::fromStdString(value);
+        gc_data->hint = value;
         break;
 
       default:
@@ -1270,13 +1270,13 @@ UnicsvFormat::unicsv_waypt_enum_cb(const Waypoint* wpt)
     if (gc_data->last_found.isValid()) {
       unicsv_outp_flags[fld_gc_last_found] = true;
     }
-    if (!gc_data->placer.isEmpty()) {
+    if (!gc_data->placer.empty()) {
       unicsv_outp_flags[fld_gc_placer] = true;
     }
     if (gc_data->placer_id) {
       unicsv_outp_flags[fld_gc_placer_id] = true;
     }
-    if (!gc_data->hint.isEmpty()) {
+    if (!gc_data->hint.empty()) {
       unicsv_outp_flags[fld_gc_hint] = true;
     }
   }
@@ -1650,7 +1650,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   }
   if (unicsv_outp_flags[fld_gc_placer]) {
     if (gc_data) {
-      unicsv_print_str(gc_data->placer.toStdString());
+      unicsv_print_str(gc_data->placer);
     } else {
       *fout << unicsv_fieldsep;
     }
@@ -1663,7 +1663,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   }
   if (unicsv_outp_flags[fld_gc_hint]) {
     if (gc_data) {
-      unicsv_print_str(gc_data->hint.toStdString());
+      unicsv_print_str(gc_data->hint);
     } else {
       *fout << unicsv_fieldsep;
     }

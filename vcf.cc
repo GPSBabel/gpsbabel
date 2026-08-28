@@ -57,32 +57,50 @@ VcfFormat::wr_deinit()
 void
 VcfFormat::vcf_print_utf(const Geocache::UtfString& s)
 {
-  if (s.utf_string.isEmpty()) {
+  if (s.utf_string.empty()) {
     return;
   }
 
-  QString stripped_html = s.strip_html();
+  gb::string stripped_html = s.strip_html();
 
-  stripped_html.replace("\n", "\\n", Qt::CaseInsensitive);
-  stripped_html.replace("<p>", "\\n", Qt::CaseInsensitive);
-  stripped_html.replace(";", "\\;");
-  stripped_html.replace(",", "\\,");
+  gb::string result;
+  for (size_t i = 0; i < stripped_html.size(); ++i) {
+    if (stripped_html[i] == '\n') {
+      result.append("\\n");
+    } else if (stripped_html.compare(i, 3, "<p>") == 0 || stripped_html.compare(i, 3, "<P>") == 0) {
+      result.append("\\n");
+      i += 2;
+    } else if (stripped_html[i] == ';') {
+      result.append("\\;");
+    } else if (stripped_html[i] == ',') {
+      result.append("\\,");
+    } else {
+      result.push_back(stripped_html[i]);
+    }
+  }
 
-  *file_out << stripped_html;
+  *file_out << result.c_str();
 }
 
 void
-VcfFormat::vcf_print(const QString& s)
+VcfFormat::vcf_print(std::string_view s)
 {
-  if (s.isEmpty()) {
+  if (s.empty()) {
     return;
   }
 
-  QString cleaned = s;
-  cleaned.replace("\n", "\\n", Qt::CaseInsensitive);
-  cleaned.replace(",", "\\,");
+  gb::string cleaned;
+  for (char c : s) {
+    if (c == '\n') {
+      cleaned.append("\\n");
+    } else if (c == ',') {
+      cleaned.append("\\,");
+    } else {
+      cleaned.push_back(c);
+    }
+  }
 
-  *file_out << cleaned;
+  *file_out << cleaned.c_str();
 }
 
 void

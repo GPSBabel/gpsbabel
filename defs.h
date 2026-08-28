@@ -1065,8 +1065,10 @@ bool gpsbabel_testmode();
 gpsbabel::DateTime current_time();
 QDateTime dotnet_time_to_qdatetime(long long dotnet);
 long long qdatetime_to_dotnet_time(const QDateTime& dt);
-QString strip_html(const QString& utfstring);
-QString strip_nastyhtml(const QString& in);
+gb::string strip_html(const gb::string& utfstring);
+inline QString strip_html(const QString& utfstring) { return QString::fromStdString(strip_html(utfstring.toStdString())); }
+gb::string strip_nastyhtml(const gb::string& in);
+inline QString strip_nastyhtml(const QString& in) { return QString::fromStdString(strip_nastyhtml(in.toStdString())); }
 QString convert_human_date_format(const QString& human_datef);	/* "MM,YYYY,DD" -> "%m,%Y,%d" */
 QString convert_human_time_format(const QString& human_timef);	/* "HH+mm+ss"   -> "%H+%M+%S" */
 QString pretty_deg_format(double lat, double lon, char fmt, const char* sep, bool html);    /* decimal ->  dd.dddd or dd mm.mmm or dd mm ss */
@@ -1076,7 +1078,8 @@ QString get_filename(const QString& fname);			/* extract the filename portion */
 /* this lives in gpx.c */
 gpsbabel::DateTime xml_parse_time(const QString& dateTimeString);
 
-QString rot13(const QString& s);
+gb::string rot13(std::string_view s);
+inline QString rot13(const QString& s) { return QString::fromStdString(rot13(s.toStdString())); }
 
 /*
  * Prototypes for Endianness helpers.

@@ -602,10 +602,10 @@ GpxFormat::gpx_end(QStringView /*unused*/)
     wpt_tmp->notes = cdatastr;
     break;
   case tag_type::cache_container:
-    wpt_tmp->AllocGCData()->set_container(cdatastr);
+    wpt_tmp->AllocGCData()->set_container(cdatastr.toStdString());
     break;
   case tag_type::cache_type:
-    wpt_tmp->AllocGCData()->set_type(cdatastr);
+    wpt_tmp->AllocGCData()->set_type(cdatastr.toStdString());
     break;
   case tag_type::cache_difficulty:
     wpt_tmp->AllocGCData()->diff = cdatastr.toFloat() * 10;
