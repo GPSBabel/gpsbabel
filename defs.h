@@ -964,10 +964,16 @@ void* xrealloc(void* p, size_t s);
 void xfree(const void* mem);
 char* xstrdup(const char* s);
 
-FILE* xfopen(const QString& fname, const char* type);
+FILE* xfopen(std::string_view fname, const char* type);
+inline FILE* xfopen(const QString& fname, const char* type) {
+  return xfopen(fname.toStdString(), type);
+}
 
 // Thin wrapper around fopen() that supports Unicode fname on all platforms.
-FILE* ufopen(const QString& fname, const char* mode);
+FILE* ufopen(std::string_view fname, const char* mode);
+inline FILE* ufopen(const QString& fname, const char* mode) {
+  return ufopen(fname.toStdString(), mode);
+}
 
 // FIXME: case_ignore_strcmp() and case_ignore_strncmp() should probably
 // just be replaced at the call sites.  These shims are just here to make
@@ -1073,7 +1079,10 @@ QString convert_human_date_format(const QString& human_datef);	/* "MM,YYYY,DD" -
 QString convert_human_time_format(const QString& human_timef);	/* "HH+mm+ss"   -> "%H+%M+%S" */
 QString pretty_deg_format(double lat, double lon, char fmt, const char* sep, bool html);    /* decimal ->  dd.dddd or dd mm.mmm or dd mm ss */
 
-QString get_filename(const QString& fname);			/* extract the filename portion */
+gb::string get_filename(std::string_view fname);			/* extract the filename portion */
+inline QString get_filename(const QString& fname) {
+  return QString::fromStdString(get_filename(fname.toStdString()));
+}
 
 /* this lives in gpx.c */
 gpsbabel::DateTime xml_parse_time(const QString& dateTimeString);
@@ -1136,7 +1145,7 @@ enum grid_type {
 QTextCodec* get_codec(const QByteArray& cs_name);
 void list_codecs();
 void list_timezones();
-QString grapheme_truncate(const QString& input, unsigned int count);
+gb::string grapheme_truncate(std::string_view input, unsigned int count);
 int xstrtoi(const char* str, char** str_end, int base);
 
 /*
@@ -1144,28 +1153,41 @@ int xstrtoi(const char* str, char** str_end, int base);
  */
 int parse_coordinates(const char* str, int datum, grid_type grid,
                       double* latitude, double* longitude);
-int parse_coordinates(const QString& str, int datum, grid_type grid,
-                      double* latitude, double* longitude);
-int parse_distance(const QString& str, double* val, double scale);
-inline int parse_distance(std::string_view str, double* val, double scale) {
-  return parse_distance(QString::fromUtf8(str.data(), str.size()), val, scale);
+inline int parse_coordinates(std::string_view str, int datum, grid_type grid,
+                             double* latitude, double* longitude) {
+  return parse_coordinates(std::string(str).c_str(), datum, grid, latitude, longitude);
 }
+inline int parse_coordinates(const QString& str, int datum, grid_type grid,
+                             double* latitude, double* longitude) {
+  return parse_coordinates(str.toStdString(), datum, grid, latitude, longitude);
+}
+
+int parse_distance(std::string_view str, double* val, double scale);
 inline int parse_distance(const char* str, double* val, double scale) {
   return parse_distance(std::string_view(str ? str : ""), val, scale);
 }
-
-int parse_speed(const QString& str, double* val, double scale);
-inline int parse_speed(std::string_view str, double* val, double scale) {
-  return parse_speed(QString::fromUtf8(str.data(), str.size()), val, scale);
+inline int parse_distance(const QString& str, double* val, double scale) {
+  return parse_distance(str.toStdString(), val, scale);
 }
+
+int parse_speed(std::string_view str, double* val, double scale);
 inline int parse_speed(const char* str, double* val, double scale) {
   return parse_speed(std::string_view(str ? str : ""), val, scale);
+}
+inline int parse_speed(const QString& str, double* val, double scale) {
+  return parse_speed(str.toStdString(), val, scale);
 }
 
 /*
  * Color helpers.
  */
-int color_to_bbggrr(const QString& cname);
+int color_to_bbggrr(std::string_view cname);
+inline int color_to_bbggrr(const char* cname) {
+  return color_to_bbggrr(std::string_view(cname ? cname : ""));
+}
+inline int color_to_bbggrr(const QString& cname) {
+  return color_to_bbggrr(cname.toStdString());
+}
 
 /*
  * A constant for unknown altitude.   It's tempting to just use zero

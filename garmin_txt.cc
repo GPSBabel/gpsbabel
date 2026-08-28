@@ -994,21 +994,21 @@ GarminTxtFormat::parse_waypoint(const std::vector<gb::string>& lineparts)
       }
       break;
     case  4:
-      parse_coordinates(str.c_str(), datum_index, grid_index,
+      parse_coordinates(str, datum_index, grid_index,
                         &wpt->latitude, &wpt->longitude);
       break;
     case  5:
-      if (parse_distance(str.c_str(), &d, 1)) {
+      if (parse_distance(str, &d, 1)) {
         wpt->altitude = d;
       }
       break;
     case  6:
-      if (parse_distance(str.c_str(), &d, 1)) {
+      if (parse_distance(str, &d, 1)) {
         wpt->set_depth(d);
       }
       break;
     case  7:
-      if (parse_distance(str.c_str(), &d, 1)) {
+      if (parse_distance(str, &d, 1)) {
         wpt->set_proximity(d);
       }
       break;
@@ -1175,7 +1175,7 @@ GarminTxtFormat::parse_track_waypoint(const std::vector<gb::string>& lineparts)
 
     switch (field_no) {
     case 1:
-      parse_coordinates(str.c_str(), datum_index, grid_index,
+      parse_coordinates(str, datum_index, grid_index,
                         &wpt->latitude, &wpt->longitude);
       break;
     case 2:
@@ -1185,12 +1185,12 @@ GarminTxtFormat::parse_track_waypoint(const std::vector<gb::string>& lineparts)
       }
     break;
     case 3:
-      if (parse_distance(str.c_str(), &x, 1)) {
+      if (parse_distance(str, &x, 1)) {
         wpt->altitude = x;
       }
       break;
     case 4:
-      if (parse_distance(str.c_str(), &x, 1)) {
+      if (parse_distance(str, &x, 1)) {
         wpt->set_depth(x);
       }
       break;
@@ -1200,7 +1200,7 @@ GarminTxtFormat::parse_track_waypoint(const std::vector<gb::string>& lineparts)
       }
       break;
     case 8:
-      if (parse_speed(str.c_str(), &x, 1)) {
+      if (parse_speed(str, &x, 1)) {
         wpt->set_speed(x);
       }
       break;

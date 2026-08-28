@@ -207,18 +207,20 @@ static const std::unordered_map<gb::string, rgb_t> color_table = {
  */
 
 int
-color_to_bbggrr(const QString& cname)
+color_to_bbggrr(std::string_view cname)
 {
-  bool ok;
-  int color_num = cname.toInt(&ok);
-
-  if (ok) {
-    return color_num;
+  std::string s(cname);
+  try {
+    size_t pos = 0;
+    int color_num = std::stoi(s, &pos, 10);
+    if (pos == s.size()) {
+      return color_num;
+    }
+  } catch (...) {
   }
 
   static const std::regex re("^#([[:xdigit:]]{2})([[:xdigit:]]{2})([[:xdigit:]]{2})$");
   std::smatch match;
-  std::string s = cname.toStdString();
   if (std::regex_match(s, match, re)) {
     return (std::stoi(match[1].str(), nullptr, 16) +
             (std::stoi(match[2].str(), nullptr, 16) << 8) +
@@ -231,6 +233,6 @@ color_to_bbggrr(const QString& cname)
     return (entry.b << 16) + (entry.g << 8) + entry.r;
   }
 
-  gbFatal("unrecognized color name %s\n", gbLogCStr(cname));
+  gbFatal("unrecognized color name %.*s\n", static_cast<int>(cname.size()), cname.data());
   return -1;
 }

@@ -21,9 +21,8 @@
 
 #include <QByteArray>            // for QByteArray
 #include <QIODevice>             // for QIODevice
-#include <QString>               // for QString, operator==, QStringView::to...
+#include <QString>               // for QString, operator==
 #include <QStringLiteral>        // for qMakeStringPrivate, QStringLiteral
-#include <QStringView>           // for QStringView
 #include <QXmlStreamAttributes>  // for QXmlStreamAttributes
 
 #include "defs.h"

@@ -63,8 +63,8 @@ void MakeShort::mkshort_add_to_list(QByteArray& name, bool is_utf8)
       name.append(suffix);
     } else if (int keepcnt = target_len_ - suffixcnt; keepcnt >= 0) {
       if (is_utf8) {
-        QString result = grapheme_truncate(QString::fromUtf8(name), keepcnt);
-        name = result.toUtf8().append(suffix);
+        gb::string result = grapheme_truncate(name.constData(), keepcnt);
+        name = QByteArray::fromStdString(result).append(suffix);
       } else {
         name.truncate(keepcnt);
         name.append(suffix);
@@ -348,8 +348,8 @@ QByteArray MakeShort::mkshort(const QByteArray& istring, bool is_utf8)
     assert(keepcnt >= 0);
 
     if (is_utf8) {
-      QString result = grapheme_truncate(QString::fromUtf8(ostring), keepcnt);
-      ostring = result.toUtf8().append(ostring.right(suffixcnt));
+      gb::string result = grapheme_truncate(ostring.constData(), keepcnt);
+      ostring = QByteArray::fromStdString(result).append(ostring.right(suffixcnt));
     } else {
       ostring.remove(keepcnt, delcnt);
     }

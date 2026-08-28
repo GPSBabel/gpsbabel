@@ -212,15 +212,15 @@ double parse_double(const QString& str, const QString& id, bool* ok, QString* en
  */
 
 int
-parse_distance(const QString& str, double* val, double scale)
+parse_distance(std::string_view str, double* val, double scale)
 {
-  if (str.isEmpty()) {
+  if (str.empty()) {
     return 0;
   }
 
   std::string unit;
   constexpr bool* dieonfailure = nullptr;
-  *val = parse_double(str.toStdString(), "", dieonfailure, &unit);
+  *val = parse_double(str, "", dieonfailure, &unit);
 
   if (fabs(*val) + 1 >= 1.0e25) {
     return 0; /* not only Garmin uses this as 'unknown value' */
@@ -249,7 +249,7 @@ parse_distance(const QString& str, double* val, double scale)
   } else if (gb::case_ignore_equal(trimmed_unit, "fa")) {
     *val = FATHOMS_TO_METERS(*val);
   } else {
-    gbFatal("Unsupported distance unit in item '%s'!\n", gbLogCStr(str));
+    gbFatal("Unsupported distance unit in item '%.*s'!\n", static_cast<int>(str.size()), str.data());
   }
   return 2;
 }
@@ -262,16 +262,16 @@ parse_distance(const QString& str, double* val, double scale)
  *  scale:   scaling parameter for unit-less values
  */
 int
-parse_speed(const QString& str, double* val, const double scale)
+parse_speed(std::string_view str, double* val, const double scale)
 {
 
-  if (str.isEmpty()) {
+  if (str.empty()) {
     return 0;
   }
 
   std::string unit;
   constexpr bool* dieonfailure = nullptr;
-  *val = parse_double(str.toStdString(), "", dieonfailure, &unit);
+  *val = parse_double(str, "", dieonfailure, &unit);
 
   gb::string trimmed_unit = gb::string(unit).trimmed();
 
@@ -299,7 +299,7 @@ parse_speed(const QString& str, double* val, const double scale)
   } else if (gb::case_ignore_equal(trimmed_unit, "mih")) {
     *val = MPH_TO_MPS(*val);
   } else {
-    gbWarning("Unsupported speed unit '%s' in item '%s'!\n", trimmed_unit.c_str(), gbLogCStr(str));
+    gbWarning("Unsupported speed unit '%s' in item '%.*s'!\n", trimmed_unit.c_str(), static_cast<int>(str.size()), str.data());
   }
 
   return 2;
@@ -443,12 +443,4 @@ parse_coordinates(const char* str, int datum, const grid_type grid,
   }
 
   return result;
-}
-
-int
-parse_coordinates(const QString& str, int datum, const grid_type grid,
-                  double* latitude, double* longitude)
-{
-  return parse_coordinates(CSTR(str), datum, grid,
-                           latitude, longitude);
 }

@@ -115,11 +115,11 @@ xrealloc(void* p, size_t s)
  * Wrapper for open that honours - for stdin, stdout, unifies error text.
  */
 FILE*
-xfopen(const QString& fname, const char* type)
+xfopen(std::string_view fname, const char* type)
 {
   bool am_writing = strchr(type, 'w') != nullptr;
 
-  if (fname.isEmpty()) {
+  if (fname.empty()) {
     gbFatal("must have a filename specified for %s.\n",
           am_writing ? "write" : "read");
   }
@@ -129,11 +129,8 @@ xfopen(const QString& fname, const char* type)
   }
   FILE* f = ufopen(fname, type);
   if (nullptr == f) {
-    // There are some possible vagaries of using Qt for the full pathname
-    // vs. the STD C library used for the actual file I/O. It's worth it
-    // to get a better error message.
     gbFatal("cannot open '%s' for %s.  Error was '%s'.\n",
-          gbLogCStr(QString::fromStdString(std::filesystem::absolute(fname.toStdString()).string())),
+          std::filesystem::absolute(fname).string().c_str(),
           am_writing ? "write" : "read",
           strerror(errno));
   }
@@ -144,16 +141,15 @@ xfopen(const QString& fname, const char* type)
  * Thin wrapper around fopen() that supports UTF-8 fname on all platforms.
  */
 FILE*
-ufopen(const QString& fname, const char* mode)
+ufopen(std::string_view fname, const char* mode)
 {
 #if __WIN32__
-  // On Windows standard fopen() doesn't support UTF-8, so we have to convert
-  // to wchar_t* (UTF-16) and use the wide-char version of fopen(), _wfopen().
-  return _wfopen((const wchar_t*) fname.utf16(),
-                 (const wchar_t*) QString(mode).utf16());
+  std::filesystem::path p(fname);
+  std::filesystem::path m(mode);
+  return _wfopen(p.c_str(), m.c_str());
 #else
-  // On other platforms, convert to native locale (UTF-8 or other 8-bit).
-  return fopen(qPrintable(fname), mode);
+  std::string s(fname);
+  return fopen(s.c_str(), mode);
 #endif
 }
 
@@ -822,9 +818,9 @@ gb::string strip_html(const gb::string& utfstring)
   return out;
 }
 
-QString get_filename(const QString& fname)
+gb::string get_filename(std::string_view fname)
 {
-  return QString::fromStdString(std::filesystem::path(fname.toStdString()).filename().string());
+  return std::filesystem::path(fname).filename().string();
 }
 
 QTextCodec* get_codec(const QByteArray& cs_name)
@@ -881,10 +877,11 @@ void list_timezones()
   }
 }
 
-QString grapheme_truncate(const QString& input, unsigned int count)
+gb::string grapheme_truncate(std::string_view input, unsigned int count)
 {
-  QString output(input);
-  QTextBoundaryFinder boundary(QTextBoundaryFinder::Grapheme, input);
+  QString qinput = QString::fromUtf8(input.data(), input.size());
+  QString output(qinput);
+  QTextBoundaryFinder boundary(QTextBoundaryFinder::Grapheme, qinput);
   boundary.toStart();
   unsigned int grapheme_cnt = 0;
   QList<int> boundaries{0};
@@ -896,11 +893,11 @@ QString grapheme_truncate(const QString& input, unsigned int count)
     output.truncate(boundaries.at(count));
   }
   if constexpr(false) {
-    qDebug() << input << "->" << output <<  boundaries << ", limit:" <<
-             count << ", input QChars:" << input.size() << ",input graphemes:" << grapheme_cnt <<
+    qDebug() << qinput << "->" << output <<  boundaries << ", limit:" <<
+             count << ", input QChars:" << qinput.size() << ",input graphemes:" << grapheme_cnt <<
              ", output QChars:" << output.size();
   }
-  return output;
+  return output.toStdString();
 }
 
 int xstrtoi(const char* str, char** str_end, int base)

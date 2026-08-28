@@ -28,7 +28,6 @@
 #include <QDateTime>            // for operator>, QDateTime, operator<
 #include <QString>              // for QString
 #include <QStringLiteral>       // for qMakeStringPrivate, QStringLiteral
-#include <QStringView>          // for QStringView
 
 #include "defs.h"
 #include "formspec.h"           // for FormatSpecificDataList

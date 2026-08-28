@@ -32,8 +32,6 @@
 #include <QDebug>               // for QDebug
 #include <QLatin1Char>          // for QLatin1Char
 #include <QString>              // for QString, operator==
-#include <QStringLiteral>       // for qMakeStringPrivate, QStringLiteral
-#include <QStringView>          // for QStringView
 #include <QTime>                // for QTime
 #include <QtGlobal>             // for qint64
 
