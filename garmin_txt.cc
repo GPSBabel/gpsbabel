@@ -80,14 +80,7 @@ bool GarminTxtFormat::is_valid_alt(double alt)
 void
 GarminTxtFormat::init_date_and_time_format()
 {
-  // This is old, and weird, code.. date_time_format is a global that's
-  // explicitly malloced and freed elsewhere. This isn't very C++ at all,
-  // but this format is on its deathbead for deprecation.
-  QString d1 = convert_human_date_format(opt_date_format);
-
-  QString t1 = convert_human_time_format(opt_time_format);
-
-  date_time_format = (d1 + " " + t1).toStdString();
+  date_time_format = convert_human_date_format(opt_date_format) + " " + convert_human_time_format(opt_time_format);
 }
 
 void
@@ -503,18 +496,20 @@ GarminTxtFormat::route_disp_hdr_cb(const route_head* rte)
 
   if (!gtxt_flags.route_header_written) {
     gtxt_flags.route_header_written = 1;
-    *fout << QStringLiteral("\r\n\r\nHeader\t%1\r\n").arg(headers[route_header]);
+    *fout << "\r\n\r\nHeader\t" << headers[route_header].c_str() << "\r\n";
   }
   print_string("\r\nRoute\t%s\t", rte->rte_name);
   print_distance(cur_info->length, false, true, 0);
   print_course(cur_info->first_wpt, cur_info->last_wpt);
-  *fout << QString::asprintf("\t%d waypoints\t", cur_info->count);
+  char count_buf[64];
+  snprintf(count_buf, sizeof(count_buf), "\t%d waypoints\t", cur_info->count);
+  *fout << count_buf;
   if (rte->rte_urls.HasUrlLink()) {
     print_string("%s\r\n", rte->rte_urls.GetUrlLink().url_);
   } else {
     print_string("%s\r\n", "");
   }
-  *fout << QStringLiteral("\r\nHeader\t%1\r\n\r\n").arg(headers[rtept_header]);
+  *fout << "\r\nHeader\t" << headers[rtept_header].c_str() << "\r\n\r\n";
 }
 
 void
@@ -557,7 +552,7 @@ GarminTxtFormat::track_disp_hdr_cb(const route_head* track)
 
   if (!gtxt_flags.track_header_written) {
     gtxt_flags.track_header_written = 1;
-    *fout << QStringLiteral("\r\n\r\nHeader\t%1\r\n").arg(headers[track_header]);
+    *fout << "\r\n\r\nHeader\t" << headers[track_header].c_str() << "\r\n";
   }
   print_string("\r\nTrack\t%s\t", track->rte_name);
   print_date_and_time(cur_info->start, false);
@@ -569,7 +564,7 @@ GarminTxtFormat::track_disp_hdr_cb(const route_head* track)
   } else {
     print_string("%s", "");
   }
-  *fout << QStringLiteral("\r\n\r\nHeader\t%1\r\n\r\n").arg(headers[trkpt_header]);
+  *fout << "\r\n\r\nHeader\t" << headers[trkpt_header].c_str() << "\r\n\r\n";
 }
 
 void
@@ -763,11 +758,11 @@ GarminTxtFormat::write()
     waypt_disp_all(enum_waypt_cb_lambda);
     route_disp_all(nullptr, nullptr, enum_waypt_cb_lambda);
     auto sort_waypt_lambda = [](const Waypoint* wa, const Waypoint* wb)->bool {
-      return wa->shortname.toLower() < wb->shortname.toLower();
+      return case_ignore_strcmp(wa->shortname, wb->shortname) < 0;
     };
     std::sort(wpt_a, wpt_a + waypoints, sort_waypt_lambda);
 
-    *fout << QStringLiteral("Header\t%1\r\n\r\n").arg(headers[waypt_header]);
+    *fout << "Header\t" << headers[waypt_header].c_str() << "\r\n\r\n";
     for (int i = 0; i < waypoints; i++) {
       write_waypt(wpt_a[i]);
     }
