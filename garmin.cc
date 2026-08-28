@@ -1177,12 +1177,12 @@ GarminFormat::garmin_fs_garmin_after_read(const GPS_PWay way, Waypoint* wpt, con
     wpt->set_depth(way->dpth);
   }
   /* will copy until a null character or the end of the fixed length way field is reached, whichever comes first. */
-  if (way->cc[0]) gmsd->cc = str_to_unicode(QByteArray(way->cc, qstrnlen(way->cc, sizeof(way->cc)))).toStdString();
-  if (way->city[0]) gmsd->city = str_to_unicode(QByteArray(way->city, qstrnlen(way->city, sizeof(way->city)))).toStdString();
-  if (way->state[0]) gmsd->state = str_to_unicode(QByteArray(way->state, qstrnlen(way->state, sizeof(way->state)))).toStdString();
-  if (way->facility[0]) gmsd->facility = str_to_unicode(QByteArray(way->facility, qstrnlen(way->facility, sizeof(way->facility)))).toStdString();
-  if (way->cross_road[0]) gmsd->cross_road = str_to_unicode(QByteArray(way->cross_road, qstrnlen(way->cross_road, sizeof(way->cross_road)))).toStdString();
-  if (way->addr[0]) gmsd->addr = str_to_unicode(QByteArray(way->addr, qstrnlen(way->addr, sizeof(way->addr)))).toStdString();
+  if (way->cc[0]) gmsd->cc = str_to_unicode(QByteArray(way->cc, qstrnlen(way->cc, sizeof(way->cc))));
+  if (way->city[0]) gmsd->city = str_to_unicode(QByteArray(way->city, qstrnlen(way->city, sizeof(way->city))));
+  if (way->state[0]) gmsd->state = str_to_unicode(QByteArray(way->state, qstrnlen(way->state, sizeof(way->state))));
+  if (way->facility[0]) gmsd->facility = str_to_unicode(QByteArray(way->facility, qstrnlen(way->facility, sizeof(way->facility))));
+  if (way->cross_road[0]) gmsd->cross_road = str_to_unicode(QByteArray(way->cross_road, qstrnlen(way->cross_road, sizeof(way->cross_road))));
+  if (way->addr[0]) gmsd->addr = str_to_unicode(QByteArray(way->addr, qstrnlen(way->addr, sizeof(way->addr))));
 }
 
 void

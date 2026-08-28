@@ -440,7 +440,9 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
     waypth_ct++;
   }
 
-  gmsd->cc = fread_cstr();
+  if (auto s = fread_cstr(); !s.isEmpty()) {
+    gmsd->cc = s;
+  }
 
 #ifdef GMSD_EXPERIMENTAL
   FREAD(subclass, sizeof(subclass));
@@ -509,9 +511,15 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
   FREAD_i32;				/* color !not implemented! */
   int icon = FREAD_i32;
   gmsd->icon = icon;
-  gmsd->city = fread_cstr();
-  gmsd->state = fread_cstr();
-  gmsd->facility = fread_cstr();
+  if (auto s = fread_cstr(); !s.isEmpty()) {
+    gmsd->city = s;
+  }
+  if (auto s = fread_cstr(); !s.isEmpty()) {
+    gmsd->state = s;
+  }
+  if (auto s = fread_cstr(); !s.isEmpty()) {
+    gmsd->facility = s;
+  }
 
   FREAD(buf, 1);
 
@@ -557,7 +565,9 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
 
     waypt_flag = 0;
 
-    gmsd->addr = fread_cstr();
+    if (auto s = fread_cstr(); !s.isEmpty()) {
+      gmsd->addr = s;
+    }
 
     FREAD(buf, 1);
     unsigned int duration = gbfgetuint32(fin);
@@ -626,11 +636,17 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
   /* VERSION DEPENDENT CODE */
   if (gdb_ver >= kGDBVer3) {
     if (FREAD_i32 == 1) {
-      gmsd->phone_nr = fread_cstr();
+      if (auto s = fread_cstr(); !s.isEmpty()) {
+        gmsd->phone_nr = s;
+      }
       (void) FREAD_STR();		/* ?? fax / mobile ?? */
     }
-    gmsd->country = fread_cstr();
-    gmsd->postal_code = fread_cstr();
+    if (auto s = fread_cstr(); !s.isEmpty()) {
+      gmsd->country = s;
+    }
+    if (auto s = fread_cstr(); !s.isEmpty()) {
+      gmsd->postal_code = s;
+    }
   }
 
   res->icon_descr = gt_find_desc_from_icon_number(icon, GDB);

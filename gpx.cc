@@ -257,22 +257,22 @@ GpxFormat::tag_garmin_fs(tag_type tag, const QString& text, Waypoint* waypt)
     }
     break;
   case tag_type::garmin_wpt_addr:
-    if (!text.isEmpty()) gmsd->addr = text.toStdString();
+    if (!text.isEmpty()) gmsd->addr = text;
     break;
   case tag_type::garmin_wpt_city:
-    if (!text.isEmpty()) gmsd->city = text.toStdString();
+    if (!text.isEmpty()) gmsd->city = text;
     break;
   case tag_type::garmin_wpt_state:
-    if (!text.isEmpty()) gmsd->state = text.toStdString();
+    if (!text.isEmpty()) gmsd->state = text;
     break;
   case tag_type::garmin_wpt_country:
-    if (!text.isEmpty()) gmsd->country = text.toStdString();
+    if (!text.isEmpty()) gmsd->country = text;
     break;
   case tag_type::garmin_wpt_postal_code:
-    if (!text.isEmpty()) gmsd->postal_code = text.toStdString();
+    if (!text.isEmpty()) gmsd->postal_code = text;
     break;
   case tag_type::garmin_wpt_phone_nr:
-    if (!text.isEmpty()) gmsd->phone_nr = text.toStdString();
+    if (!text.isEmpty()) gmsd->phone_nr = text;
     break;
   default:
     // do nothing

@@ -458,23 +458,23 @@ GarminGPIFormat::read_tag(const char* caller, const int tag, Waypoint* wpt)
     }
     if ((mask & GPI_ADDR_CITY) && !(str = gpi_read_string("City")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      gmsd->city = str.toStdString();
+      gmsd->city = str;
     }
     if ((mask & GPI_ADDR_COUNTRY) && !(str = gpi_read_string("Country")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      gmsd->country = str.toStdString();
+      gmsd->country = str;
     }
     if ((mask & GPI_ADDR_STATE) && !(str = gpi_read_string("State")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      gmsd->state = str.toStdString();
+      gmsd->state = str;
     }
     if ((mask & GPI_ADDR_POSTAL_CODE) && !(str = gpi_read_string("Postal code")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      gmsd->postal_code = str.toStdString();
+      gmsd->postal_code = str;
     }
     if ((mask & GPI_ADDR_ADDR) && !(str = gpi_read_string("Street address")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      gmsd->addr = str.toStdString();
+      gmsd->addr = str;
     }
     break;
 
@@ -482,19 +482,19 @@ GarminGPIFormat::read_tag(const char* caller, const int tag, Waypoint* wpt)
     mask = gbfgetint16(fin);
     if ((mask & 1) && !(str = gpi_read_string("Phone")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      gmsd->phone_nr = str.toStdString();
+      gmsd->phone_nr = str;
     }
     if ((mask & 2) && !(str = gpi_read_string("Phone2")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      gmsd->phone_nr2 = str.toStdString();
+      gmsd->phone_nr2 = str;
     }
     if ((mask & 4) && !(str = gpi_read_string("Fax")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      gmsd->fax_nr = str.toStdString();
+      gmsd->fax_nr = str;
     }
     if ((mask & 8) && !(str = gpi_read_string("Email")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      gmsd->email = str.toStdString();
+      gmsd->email = str;
     }
     if ((mask & 0x10) && (str = gpi_read_string("Link"), !str.isEmpty())) {
       waypt_add_url(wpt, str, str);
@@ -511,7 +511,7 @@ GarminGPIFormat::read_tag(const char* caller, const int tag, Waypoint* wpt)
     }
     if ((mask & 1) && !(str = gpi_read_string("Phone")).isEmpty()) {
       gmsd = gpi_gmsd_init(wpt);
-      gmsd->phone_nr = str.toStdString();
+      gmsd->phone_nr = str;
     }
     break;
 

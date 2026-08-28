@@ -1025,17 +1025,25 @@ GarminTxtFormat::parse_waypoint(const std::vector<gb::string>& lineparts)
       wpt->icon_descr = gt_find_desc_from_icon_number(i, GDB);
       break;
     case 12:
-      gmsd->facility = str;
+      if (!str.empty()) {
+        gmsd->facility = str;
+      }
       break;
     case 13:
-      gmsd->city = str;
+      if (!str.empty()) {
+        gmsd->city = str;
+      }
       break;
     case 14:
-      gmsd->state = str;
+      if (!str.empty()) {
+        gmsd->state = str;
+      }
       break;
     case 15:
-      gmsd->country = str;
-      gmsd->cc = gt_get_icao_cc(str.c_str(), wpt->shortname.c_str());
+      if (!str.empty()) {
+        gmsd->country = str;
+        gmsd->cc = gt_get_icao_cc(str, wpt->shortname);
+      }
       break;
     case 16:
       if (gb::DateTime dt = parse_date_and_time(str); dt.isValid()) {
