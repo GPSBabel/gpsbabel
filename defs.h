@@ -977,11 +977,23 @@ inline FILE* ufopen(const QString& fname, const char* mode) {
 
 // FIXME: case_ignore_strcmp() and case_ignore_strncmp() should probably
 // just be replaced at the call sites.  These shims are just here to make
-// them more accommodating of QString input.
 inline int
 case_ignore_strcmp(std::string_view s1, std::string_view s2)
 {
-  return QString::compare(QString::fromUtf8(s1.data(), s1.size()), QString::fromUtf8(s2.data(), s2.size()), Qt::CaseInsensitive);
+  auto it1 = s1.begin();
+  auto it2 = s2.begin();
+  while (it1 != s1.end() && it2 != s2.end()) {
+    int c1 = std::tolower(static_cast<unsigned char>(*it1));
+    int c2 = std::tolower(static_cast<unsigned char>(*it2));
+    if (c1 != c2) {
+      return c1 - c2;
+    }
+    ++it1;
+    ++it2;
+  }
+  if (it1 != s1.end()) return 1;
+  if (it2 != s2.end()) return -1;
+  return 0;
 }
 inline int
 case_ignore_strcmp(const QString& s1, const QString& s2)
@@ -991,12 +1003,12 @@ case_ignore_strcmp(const QString& s1, const QString& s2)
 inline int
 case_ignore_strcmp(std::string_view s1, const QString& s2)
 {
-  return QString::compare(QString::fromUtf8(s1.data(), s1.size()), s2, Qt::CaseInsensitive);
+  return case_ignore_strcmp(s1, std::string_view(s2.toUtf8().constData(), s2.toUtf8().size()));
 }
 inline int
 case_ignore_strcmp(const QString& s1, std::string_view s2)
 {
-  return QString::compare(s1, QString::fromUtf8(s2.data(), s2.size()), Qt::CaseInsensitive);
+  return case_ignore_strcmp(std::string_view(s1.toUtf8().constData(), s1.toUtf8().size()), s2);
 }
 inline int
 case_ignore_strcmp(const char* s1, const char* s2)
@@ -1024,12 +1036,9 @@ case_ignore_strcmp(std::string_view s1, const char* s2)
   return case_ignore_strcmp(s1, std::string_view(s2 ? s2 : ""));
 }
 
-// In 95% of the callers, this could be s1.startsWith(s2)...
 inline int case_ignore_strncmp(std::string_view s1, std::string_view s2, size_t n)
 {
-  auto sv1 = s1.substr(0, n);
-  auto sv2 = s2.substr(0, n);
-  return QString::compare(QString::fromUtf8(sv1.data(), sv1.size()), QString::fromUtf8(sv2.data(), sv2.size()), Qt::CaseInsensitive);
+  return case_ignore_strcmp(s1.substr(0, std::min(n, s1.size())), s2.substr(0, std::min(n, s2.size())));
 }
 inline int case_ignore_strncmp(const QString& s1, const QString& s2, size_t n)
 {
@@ -1037,13 +1046,11 @@ inline int case_ignore_strncmp(const QString& s1, const QString& s2, size_t n)
 }
 inline int case_ignore_strncmp(std::string_view s1, const QString& s2, size_t n)
 {
-  auto sv1 = s1.substr(0, n);
-  return QString::compare(QString::fromUtf8(sv1.data(), sv1.size()), s2.left(n), Qt::CaseInsensitive);
+  return case_ignore_strncmp(s1, std::string_view(s2.toUtf8().constData(), s2.toUtf8().size()), n);
 }
 inline int case_ignore_strncmp(const QString& s1, std::string_view s2, size_t n)
 {
-  auto sv2 = s2.substr(0, n);
-  return QString::compare(s1.left(n), QString::fromUtf8(sv2.data(), sv2.size()), Qt::CaseInsensitive);
+  return case_ignore_strncmp(std::string_view(s1.toUtf8().constData(), s1.toUtf8().size()), s2, n);
 }
 inline int case_ignore_strncmp(const char* s1, const char* s2, size_t n)
 {
