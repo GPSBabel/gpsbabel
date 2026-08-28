@@ -688,9 +688,9 @@ void Vecs::prepare_format(const fmtinfo_t& fmtdata)
           continue;
         }
       }
-      QString qopt = inifile_readstr(global_opts.inifile, fmtdata.fmtname, arg.argstring);
+      QString qopt = inifile_readstr(global_opts.inifile, fmtdata.fmtname, QString(arg.argstring));
       if (qopt.isNull()) {
-        qopt = inifile_readstr(global_opts.inifile, "Common format settings", arg.argstring);
+        qopt = inifile_readstr(global_opts.inifile, QStringLiteral("Common format settings"), QString(arg.argstring));
       }
       if (qopt.isNull()) {
         assign_option(fmtdata.fmtname, arg, arg.defaultvalue, true);
@@ -1104,15 +1104,15 @@ bool Vecs::validate_args(const QString& name, const std::vector<arglist_t>* args
           }
         }
 
-        if (!arg.defaultvalue.isNull() && !int_option->isValid(arg.defaultvalue)) {
+        if (arg.defaultvalue != nullptr && !int_option->isValid(arg.defaultvalue)) {
           Warning() << name << "Int option" << arg.argstring << "default value" << arg.defaultvalue << "is not an integer.";
           ok = false;
         }
-        if (!arg.minvalue.isNull() && !int_option->isValid(arg.minvalue)) {
+        if (arg.minvalue != nullptr && !int_option->isValid(arg.minvalue)) {
           Warning() << name << "Int option" << arg.argstring << "minimum value" << arg.minvalue << "is not an integer.";
           ok = false;
         }
-        if (!arg.maxvalue.isNull() && !int_option->isValid(arg.maxvalue)) {
+        if (arg.maxvalue != nullptr && !int_option->isValid(arg.maxvalue)) {
           Warning() << name << "Int option" << arg.argstring << "maximum value" << arg.maxvalue << "is not an integer.";
           ok = false;
         }
@@ -1130,15 +1130,15 @@ bool Vecs::validate_args(const QString& name, const std::vector<arglist_t>* args
           }
         }
 
-        if (!arg.defaultvalue.isNull() && !double_option->isValid(arg.defaultvalue)) {
+        if (arg.defaultvalue != nullptr && !double_option->isValid(arg.defaultvalue)) {
           Warning() << name << "Float option" << arg.argstring << "default value" << arg.defaultvalue << "is not an float.";
           ok = false;
         }
-        if (!arg.minvalue.isNull() && !double_option->isValid(arg.minvalue)) {
+        if (arg.minvalue != nullptr && !double_option->isValid(arg.minvalue)) {
           Warning() << name << "Float option" << arg.argstring << "minimum value" << arg.minvalue << "is not an float.";
           ok = false;
         }
-        if (!arg.maxvalue.isNull() && !double_option->isValid(arg.maxvalue)) {
+        if (arg.maxvalue != nullptr && !double_option->isValid(arg.maxvalue)) {
           Warning() << name << "Float option" << arg.argstring << "maximum value" << arg.maxvalue << "is not an float.";
           ok = false;
         }
@@ -1148,15 +1148,15 @@ bool Vecs::validate_args(const QString& name, const std::vector<arglist_t>* args
           ok = false;
         }
 
-        if (!arg.defaultvalue.isNull() && !is_bool(arg.defaultvalue)) {
+        if (arg.defaultvalue != nullptr && !is_bool(arg.defaultvalue)) {
           Warning() << name << "Bool option" << arg.argstring << "default value" << arg.defaultvalue << "is not an bool.";
           ok = false;
         }
-        if (!arg.minvalue.isNull() && !is_bool(arg.minvalue)) {
+        if (arg.minvalue != nullptr && !is_bool(arg.minvalue)) {
           Warning() << name << "Bool option" << arg.argstring << "minimum value" << arg.minvalue << "is not an bool.";
           ok = false;
         }
-        if (!arg.maxvalue.isNull() && !is_bool(arg.maxvalue)) {
+        if (arg.maxvalue != nullptr && !is_bool(arg.maxvalue)) {
           Warning() << name << "Bool option" << arg.argstring << "maximum value" << arg.maxvalue << "is not an bool.";
           ok = false;
         }

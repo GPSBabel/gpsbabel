@@ -905,13 +905,13 @@ extern posn_status tracking_status;
 #define ARG_NOMINMAX nullptr, nullptr
 
 struct arglist_t {
-  const QString argstring;
+  const char* const argstring{nullptr};
   Option* const argval{nullptr};
-  const QString helpstring;
-  const QString defaultvalue;
+  const char* const helpstring{nullptr};
+  const char* const defaultvalue{nullptr};
   const uint32_t argtype{ARGTYPE_UNKNOWN};
-  const QString minvalue;    /* minimum value for numeric options */
-  const QString maxvalue;    /* maximum value for numeric options */
+  const char* const minvalue{nullptr};    /* minimum value for numeric options */
+  const char* const maxvalue{nullptr};    /* maximum value for numeric options */
   char* unused{nullptr};     /* TODO: delete from initialization lists */
 };
 

@@ -218,9 +218,9 @@ void FilterVecs::prepare_filter(const fltinfo_t& fltdata)
   /* step 1: initialize by inifile or default values */
   if (args && !args->empty()) {
         for (auto& arg : *args) {
-      QString qtemp = inifile_readstr(global_opts.inifile, fltdata.fltname, arg.argstring);
+      QString qtemp = inifile_readstr(global_opts.inifile, fltdata.fltname, QString(arg.argstring));
       if (qtemp.isNull()) {
-        qtemp = inifile_readstr(global_opts.inifile, "Common filter settings", arg.argstring);
+        qtemp = inifile_readstr(global_opts.inifile, QStringLiteral("Common filter settings"), QString(arg.argstring));
       }
       if (qtemp.isNull()) {
         Vecs::assign_option(fltdata.fltname, arg, arg.defaultvalue, true);
@@ -335,7 +335,8 @@ void FilterVecs::disp_filter_vec(const QString& vecname) const
       for (const auto& arg : *args) {
         if (!(arg.argtype & ARGTYPE_HIDDEN)) {
           printf("	  %-18.18s    %-.50s %s\n",
-                 qPrintable(arg.argstring), qPrintable(arg.helpstring),
+                 arg.argstring ? arg.argstring : "",
+                 arg.helpstring ? arg.helpstring : "",
                  (arg.argtype & ARGTYPE_REQUIRED) ? "(required)" : "");
         }
       }
@@ -350,7 +351,7 @@ void FilterVecs::disp_help_url(const fl_vecs_t& vec, const arglist_t* arg)
 {
   printf("\t" WEB_DOC_DIR "/filter_%s.html", CSTR(vec.name));
   if (arg) {
-    printf("#fmt_%s_o_%s", CSTR(vec.name), CSTR(arg->argstring));
+    printf("#fmt_%s_o_%s", CSTR(vec.name), arg->argstring ? arg->argstring : "");
   }
 }
 
@@ -365,12 +366,12 @@ void FilterVecs::disp_v1(const fl_vecs_t& vec)
       if (!(arg.argtype & ARGTYPE_HIDDEN)) {
         printf("option\t%s\t%s\t%s\t%s\t%s\t%s\t%s",
                CSTR(vec.name),
-               CSTR(arg.argstring),
-               CSTR(arg.helpstring),
+               arg.argstring ? arg.argstring : "",
+               arg.helpstring ? arg.helpstring : "",
                Vecs::name_option(arg.argtype),
-               CSTR(arg.defaultvalue),
-               CSTR(arg.minvalue),
-               CSTR(arg.maxvalue));
+               arg.defaultvalue ? arg.defaultvalue : "",
+               arg.minvalue ? arg.minvalue : "",
+               arg.maxvalue ? arg.maxvalue : "");
         disp_help_url(vec, &arg);
         printf("\n");
       }
