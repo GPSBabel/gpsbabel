@@ -145,7 +145,7 @@ All core filters fully ported to standard C++20 algorithms, `gbtypes.h`, `DateTi
 * `trackfilter.cc` / `trackfilter.h`
 
 ### 3. XML & JSON Subsystems
-* **XML (`gpx.cc`, `kml.cc`, `osm.cc`, `tcx.cc`, `garmin_xt.cc`, `geo.cc`):** Transition `QXmlStreamReader`/`QXmlStreamWriter`/`QDomDocument` to lightweight C++ XML library (e.g. `pugixml`).
+* **XML (`geo.cc`, `gpx.cc`, `kml.cc`, `osm.cc`, `tcx.cc`, `garmin_xt.cc`):** Transition `QXmlStreamReader`/`QXmlStreamWriter`/`QDomDocument` to `tinyxml2`. Target `geo.cc` first as the minimal proof-of-concept for reading and writing XML.
 * **JSON (`geojson.cc`, `googletimeline.cc`, `googletakeout.cc`):** Transition `QJson*` to standard JSON (e.g. `nlohmann/json` or `glaze`).
 
 ### 4. Binary Formats & Devices
