@@ -145,10 +145,15 @@ All core filters fully ported to standard C++20 algorithms, `gbtypes.h`, `DateTi
 * `trackfilter.cc` / `trackfilter.h`
 
 ### 3. XML & JSON Subsystems
-* **XML (`geo.cc`, `gpx.cc`, `kml.cc`, `osm.cc`, `tcx.cc`, `garmin_xt.cc`):** Transition `QXmlStreamReader`/`QXmlStreamWriter`/`QDomDocument` to `tinyxml2`. Target `geo.cc` first as the minimal proof-of-concept for reading and writing XML.
-* **JSON (`geojson.cc`, `googletimeline.cc`, `googletakeout.cc`):** Transition `QJson*` to standard JSON (e.g. `nlohmann/json` or `glaze`).
+* **XML Foundation [IN PROGRESS]:**
+  * `tinyxml2` integrated into build system as static submodule target (`tinyxml2.cmake`).
+  * `XmlTag` DOM model (`src/core/xmltag.h`/`.cc`) completely modernized to standard C++ containers (`gb::string`, `std::string_view`, `std::vector<std::pair<gb::string, gb::string>>`).
+  * `geo.cc` / `geo.h` (EasyGPS .loc) 100% ported to pure C++20 and tinyxml2.
+  * Next: Modernize `gpsbabel::XmlStreamWriter` into a standalone, streaming C++ XML serializer without `QXmlStreamWriter`, and port `gpx.cc`, `kml.cc`, `osm.cc`, `tcx.cc` (`gtrnctr.cc`), and `garmin_xt.cc`.
+* **JSON Subsystem:** Transition `geojson.cc`, `googletimeline.cc`, `googletakeout.cc` to standard modern C++ JSON.
 
-### 4. Binary Formats & Devices
-* `shape.cc` (`shp`), `gdb.cc`, `gtm.cc`, `gtrnctr.cc`, `igc.cc`, `mtk_logger.cc`, `qstarz_bl_1000.cc`, `seventymai.cc`, `skytraq.cc`, `tpg.cc`, `tpo.cc`.
-* Serial / USB device protocols (`jeeps/*`, `garmin.cc`, `gbser.cc`, `gbser_posix.cc`).
+### 4. Active Linked Binary Decoupling Audit
+* **Total active linked `.cc` files in `gpsbabel`:** 107 files (excluding `gui/`, `deprecated/`, and obsolete PalmDB formats).
+* **Already Qt-free:** 43 files (all 19 filters, vector engine internals, `geo.cc`, etc.).
+* **Remaining active files with Qt includes:** 64 files across 4 distinct clusters (XML/JSON cohort, binary formats/devices, mechanical text formats, perimeter/main).
 
