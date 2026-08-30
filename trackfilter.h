@@ -68,8 +68,8 @@ private:
   static bool trackfilter_init_sort_cb(const route_head* ha, const route_head* hb);
   static bool trackfilter_merge_sort_cb(const Waypoint* wa, const Waypoint* wb);
   fix_type trackfilter_parse_fix(int* nsats);
-  static QDateTime trackfilter_get_first_time(const route_head* track);
-  static QDateTime trackfilter_get_last_time(const route_head* track);
+  static gpsbabel::DateTime trackfilter_get_first_time(const route_head* track);
+  static gpsbabel::DateTime trackfilter_get_last_time(const route_head* track);
   void trackfilter_fill_track_list_cb(const route_head* track);
   void trackfilter_minpoint_list_cb(const route_head* track);
   void trackfilter_split_init_rte_name(route_head* track, const gpsbabel::DateTime& dt);

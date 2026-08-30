@@ -25,10 +25,6 @@
 #include <cstdio>                 // for sscanf
 #include <tuple>                  // for tie, tuple
 
-#include <QByteArray>             // for QByteArray
-#include <QString>                // for QString
-#include <QtGlobal>               // for qPrintable, qint64
-
 #include "defs.h"
 #include "grtcirc.h"              // for RAD, gcdist, linedistprj, radtomi
 #include "src/core/datetime.h"    // for DateTime
@@ -108,7 +104,6 @@ void ArcDistanceFilter::process()
 
   if (arcfileopt) {
     int fileline = 0;
-    QString qline;
 
     gpsbabel::TextStream stream;
     stream.open(arcfileopt.get_view(), QIODevice::ReadOnly);
@@ -118,7 +113,11 @@ void ArcDistanceFilter::process()
     arcdist_arc_disp_hdr_cb(nullptr);
 
     arcpt2->latitude = arcpt2->longitude = BADVAL;
-    while (stream.readLineInto(&qline)) {
+    while (true) {
+      auto qline = stream.readLine();
+      if (qline.isNull()) {
+        break;
+      }
       gb::string line = qline.toStdString();
       fileline++;
 
@@ -134,7 +133,7 @@ void ArcDistanceFilter::process()
       int argsfound = sscanf(line.c_str(), "%lf %lf", &arcpt2->latitude, &arcpt2->longitude);
 
       if ((argsfound != 2) && (!line.trimmed().empty())) {
-        gbWarning("Warning: Arc file contains unusable vertex on line %d.\n", fileline);
+        Warning() << "Warning: Arc file contains unusable vertex on line" << fileline;
       } else {
         Waypoint* arcpttmp = arcpt1;
         arcdist_arc_disp_wpt_cb(arcpt2);

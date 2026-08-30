@@ -104,7 +104,7 @@ void Kalman::process() {
         // Per-track state initialization
         is_initialized_ = false;
         initial_velocity_estimated_ = false;
-        last_timestamp_ = QDateTime();
+        last_timestamp_ = gpsbabel::DateTime();
         last_nvector_ = gpsbabel::NVector();
         x_ = Matrix(STATE_SIZE, 1);
         P_ = Matrix::identity(STATE_SIZE) * INITIAL_UNCERTAINTY;
@@ -152,7 +152,7 @@ void Kalman::process() {
         double median_speed = speed_samples_for_stats.empty()? 0.0 : median(speed_samples_for_stats);
 
         // Auto-profile inference logic (moved here)
-        QString current_profile = profile_option_.get(); // Use a new variable to avoid confusion
+        gb::string current_profile = profile_option_.get().toStdString(); // Use a new variable to avoid confusion
         if (current_profile == "auto") {
             if (median_speed <= 2.0) { // Walking speed
                 current_profile = "walking";
@@ -167,7 +167,7 @@ void Kalman::process() {
             }
         }
 
-        auto it = profile_params.find(current_profile.toStdString());
+        auto it = profile_params.find(current_profile);
         if (it != profile_params.end()) {
             auto params = it->second;
             if (max_speed_option_.isDefaulted()) {
@@ -378,7 +378,7 @@ void Kalman::process() {
                                 const gpsbabel::NVector nb(current_original_wpt->latitude, current_original_wpt->longitude);
                                 const gpsbabel::NVector interpolated_nvector = gpsbabel::NVector::linepart(na, nb, frac);
 
-                                const QDateTime gen_time = last_kept_for_interp->GetCreationTime().addMSecs(qRound64(frac * gap));
+                                const gpsbabel::DateTime gen_time = last_kept_for_interp->GetCreationTime().addMSecs(static_cast<qint64>(std::round(frac * gap)));
 
                                 auto* const new_wpt = new Waypoint();
                                 new_wpt->latitude = interpolated_nvector.latitude();
@@ -387,7 +387,7 @@ void Kalman::process() {
                                   new_wpt->altitude = last_alt + frac * (current_alt - last_alt);
                                 }
                                 new_wpt->SetCreationTime(gen_time);
-                                new_wpt->shortname = "interpolated" + QString::number(i) + "-" + QString::number(k);
+                                new_wpt->shortname = "interpolated" + std::to_string(i) + "-" + std::to_string(k);
                                 new_wpt->extra_data = new KalmanExtraData(); // Default to false
 
                                 track_add_wpt(rte, new_wpt);
@@ -427,7 +427,7 @@ void Kalman::kalman_point_cb(Waypoint* wpt) {
     // https://github.com/mintisan/awesome-kalman-filter
 
     const gpsbabel::NVector current_nvector(wpt->latitude, wpt->longitude);
-    const QDateTime current_timestamp = wpt->GetCreationTime();
+    const gpsbabel::DateTime current_timestamp = wpt->GetCreationTime();
 
     if (!is_initialized_) {
         // First point: store it and wait for the second point to estimate initial velocity

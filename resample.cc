@@ -24,15 +24,9 @@
 #include <cmath>                // for round
 #include <optional>             // for optional
 #include <tuple>                // for tuple, tuple_element<>::type
-#include <utility>              // for as_const
-
-#include <QDebug>               // for QDebug
-#include <QTextStream>          // for qSetRealNumberPrecision
-#include <QtGlobal>             // for qDebug, qint64
-
 #include "defs.h"               // for Waypoint, route_head, gbFatal, WaypointList, track_add_wpt, track_disp_all, RouteList, track_add_head, track_del_wpt, track_swap, UrlList, gb_color, global_options, global_opts
 #include "src/core/datetime.h"  // for DateTime
-#include "src/core/logging.h"   // for FatalMsg
+#include "src/core/logging.h"   // for FatalMsg, Debug
 #include "src/core/nvector.h"   // for NVector
 #include "src/core/vector3d.h"  // for operator<<, Vector3D
 
@@ -211,7 +205,7 @@ void ResampleFilter::process()
       // Filter in the reverse direction
       if (global_opts.debug_level >= 5)
       {
-        qDebug() << "Backward pass";
+        Debug() << "Backward pass";
       }
       history.clear();
       for (auto it = rte->waypoint_list.crbegin(); it != rte->waypoint_list.crend(); ++it)

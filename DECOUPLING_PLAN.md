@@ -122,15 +122,33 @@ With the core vector engine, option framework, and 10 diversity formats fully de
 Port the remaining long tail of simple text/delimited formats directly to `gbtypes.h` and `csv_util.h`:
 * `arc.cc`, `bcr.cc`, `cetus.cc`, `dna.cc`, `easygps.cc`, `fugawi.cc`, `garmin_poi.cc`, `geocaching.cc`, `ggv_log.cc`, `glog*.cc`, `magellan.cc`, `mapsource.cc`, `navilink.cc`, `nmn4.cc`, `openoffice.cc`, `pcx.cc`, `pocketfms.cc`, `raymarine.cc`, `teletype.cc`, `text.cc`, `vcard.cc`, `vitovtt.cc`, `wbt.cc`, `yahoo.cc`, etc.
 
-### 2. Core Filters Modernization
-Modernize remaining filters in `src/core/filters/` to standard C++20 algorithms, `gbtypes.h`, and `std::ranges`:
-* `radius.cc`, `polygon.cc`, `simplify.cc`, `sort.cc`, `trackfilter.cc`, `transform.cc`, `kalman.cc`, `interpolate.cc`, `duplicate.cc`, `discard.cc`, `height.cc`, `swap.cc`.
+### 2. Core Filters Modernization [100% COMPLETE]
+All core filters fully ported to standard C++20 algorithms, `gbtypes.h`, `DateTime`, and `std::ranges` with 0 compiler warnings and 0 `./testo` regression failures:
+* `radius.cc` / `radius.h`
+* `polygon.cc` / `polygon.h`
+* `height.cc` / `height.h`
+* `swapdata.cc` / `swapdata.h`
+* `duplicate.cc` / `duplicate.h`
+* `discard.cc` / `discard.h`
+* `sort.cc` / `sort.h`
+* `transform.cc` / `transform.h`
+* `smplrout.cc` / `smplrout.h` (`simplify`)
+* `kalman.cc` / `kalman.h`
+* `interpolate.cc` / `interpolate.h`
+* `position.cc` / `position.h`
+* `resample.cc` / `resample.h`
+* `reverse_route.cc` / `reverse_route.h`
+* `stackfilter.cc` / `stackfilter.h`
+* `bend.cc` / `bend.h`
+* `arcdist.cc` / `arcdist.h`
+* `nukedata.cc` / `nukedata.h`
+* `trackfilter.cc` / `trackfilter.h`
 
 ### 3. XML & JSON Subsystems
-* **XML (`gpx.cc`, `kml.cc`, `osm.cc`, `tcx.cc`, `garmxt.cc`):** Transition `QXmlStreamReader`/`QXmlStreamWriter`/`QDomDocument` to lightweight C++ XML library (e.g. `pugixml`).
+* **XML (`gpx.cc`, `kml.cc`, `osm.cc`, `tcx.cc`, `garmin_xt.cc`, `geo.cc`):** Transition `QXmlStreamReader`/`QXmlStreamWriter`/`QDomDocument` to lightweight C++ XML library (e.g. `pugixml`).
 * **JSON (`geojson.cc`, `googletimeline.cc`, `googletakeout.cc`):** Transition `QJson*` to standard JSON (e.g. `nlohmann/json` or `glaze`).
 
 ### 4. Binary Formats & Devices
-* `shape.cc` (`shapelib`), `gdb.cc`, `holux.cc`, `igo8.cc`, `mmo.cc`, `navicache.cc`, `netstumbler.cc`, `stmwpt.cc`, `tiger.cc`, `tomtom.cc`, `vcf.cc`, `wahoo_elemnt.cc`.
-* Serial / USB device protocols (`jeeps/*`, `garmin.cc`, `navilink.cc`, `magellan.cc`, `skytraq.cc`).
+* `shape.cc` (`shp`), `gdb.cc`, `gtm.cc`, `gtrnctr.cc`, `igc.cc`, `mtk_logger.cc`, `qstarz_bl_1000.cc`, `seventymai.cc`, `skytraq.cc`, `tpg.cc`, `tpo.cc`.
+* Serial / USB device protocols (`jeeps/*`, `garmin.cc`, `gbser.cc`, `gbser_posix.cc`).
 

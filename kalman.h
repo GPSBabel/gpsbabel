@@ -18,8 +18,6 @@
 #ifndef KALMAN_H_INCLUDED_
 #define KALMAN_H_INCLUDED_
 
-#include <QDateTime>           // for QDateTime
-#include <QString>             // for QString
 #include <vector>             // for std::vector
 
 #include "defs.h"              // for arglist_t, ARG_NOMINMAX, ARGTYPE_FLOAT, ARGTYPE_STRING, Waypoint
@@ -89,7 +87,7 @@ class Kalman : public Filter {
 
   bool is_initialized_{false};
   bool initial_velocity_estimated_{false};
-  QDateTime last_timestamp_;
+  gpsbabel::DateTime last_timestamp_;
   gpsbabel::NVector last_nvector_;
 
   // Kalman filter matrices
