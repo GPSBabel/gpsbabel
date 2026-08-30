@@ -231,7 +231,7 @@ private:
   void gpx_end(QStringView unused);
   void gpx_cdata(QStringView s);
   QString qualifiedName() const;
-  void write_attributes(const QXmlStreamAttributes& attributes) const;
+  void write_attributes(const std::vector<std::pair<gb::string, gb::string>>& attributes) const;
   void fprint_xml_chain(const XmlTag* tag) const;
   void write_gpx_url(const UrlList& urls) const;
   void write_gpx_url(const Waypoint* waypointp) const;

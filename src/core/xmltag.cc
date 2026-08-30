@@ -19,13 +19,11 @@
 
  */
 
-#include <QString>                      // for QString
-#include <QStringView>                  // for QStringView
-#include <Qt>                           // for CaseInsensitive
-#include <QXmlStreamAttribute>          // for QXmlStreamAttribute
-#include <QXmlStreamAttributes>         // for QXmlStreamAttributes
-
 #include "src/core/xmltag.h"
+
+#include <string_view>
+
+#include "src/core/gbtypes.h"
 
 
 /*
@@ -51,28 +49,28 @@ XmlTag* XmlTag::xml_next(const XmlTag* root)
   return cur;
 }
 
-XmlTag* XmlTag::xml_findnext(const XmlTag* root, QStringView name)
+XmlTag* XmlTag::xml_findnext(const XmlTag* root, std::string_view name)
 {
   XmlTag* result = this;
   do {
     result = result->xml_next(root);
-  } while (result && result->tagname.compare(name, Qt::CaseInsensitive));
+  } while (result && !gb::case_ignore_equal(result->tagname, name));
   return result;
 }
 
-XmlTag* XmlTag::xml_findfirst(QStringView name)
+XmlTag* XmlTag::xml_findfirst(std::string_view name)
 {
   return xml_findnext(this, name);
 }
 
-QString XmlTag::xml_attribute(const QString& attrname) const
+gb::string XmlTag::xml_attribute(std::string_view attrname) const
 {
-  for (const auto& attribute : this->attributes) {
-    if (attribute.qualifiedName().compare(attrname, Qt::CaseInsensitive) == 0) {
-      return attribute.value().toString();
+  for (const auto& [key, val] : this->attributes) {
+    if (gb::case_ignore_equal(key, attrname)) {
+      return val;
     }
   }
-  return QString();
+  return {};
 }
 
 static void

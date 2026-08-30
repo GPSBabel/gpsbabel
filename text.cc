@@ -155,39 +155,41 @@ TextFormat::text_disp(const Waypoint* wpt)
     const auto* fs_gpx = reinterpret_cast<fs_xml*>(wpt->fs.FsChainFind(kFsGpx));
     if (fs_gpx && fs_gpx->tag) {
       XmlTag* root = fs_gpx->tag;
-      XmlTag* curlog = root->xml_findfirst(u"groundspeak:log");
+      XmlTag* curlog = root->xml_findfirst("groundspeak:log");
       while (curlog) {
         *file_out << "\n";
 
-        XmlTag* logpart = curlog->xml_findfirst(u"groundspeak:type");
+        XmlTag* logpart = curlog->xml_findfirst("groundspeak:type");
         if (logpart) {
           *file_out << logpart->cdata << " by ";
         }
 
-        logpart = curlog->xml_findfirst(u"groundspeak:finder");
+        logpart = curlog->xml_findfirst("groundspeak:finder");
         if (logpart) {
           *file_out << logpart->cdata << " on ";
         }
 
-        logpart = curlog->xml_findfirst(u"groundspeak:date");
+        logpart = curlog->xml_findfirst("groundspeak:date");
         if (logpart) {
           gpsbabel::DateTime logtime = xml_parse_time(logpart->cdata).toUTC();
-          *file_out << logtime.toString(u"yyyy-MM-dd") << "\n";
+          *file_out << logtime.toString("yyyy-MM-dd") << "\n";
         }
 
-        logpart = curlog->xml_findfirst(u"groundspeak:log_wpt");
+        logpart = curlog->xml_findfirst("groundspeak:log_wpt");
         if (logpart) {
-          double lat = logpart->xml_attribute("lat").toDouble();
-          double lon = logpart->xml_attribute("lon").toDouble();
+          double lat = 0.0;
+          double lon = 0.0;
+          sscanf(logpart->xml_attribute("lat").c_str(), "%lf", &lat);
+          sscanf(logpart->xml_attribute("lon").c_str(), "%lf", &lon);
           *file_out << pretty_deg_format(lat, lon, degformat, " ", false) << "\n";
         }
 
-        logpart = curlog->xml_findfirst(u"groundspeak:text");
+        logpart = curlog->xml_findfirst("groundspeak:text");
         if (logpart) {
-          QString encstr = logpart->xml_attribute("encoded");
-          bool encoded = !encstr.startsWith('F', Qt::CaseInsensitive);
+          gb::string encstr = logpart->xml_attribute("encoded");
+          bool encoded = encstr.empty() || (encstr.front() != 'F' && encstr.front() != 'f');
 
-          QString s;
+          gb::string s;
           if (txt_encrypt && encoded) {
             s = rot13(logpart->cdata);
           } else {
@@ -198,7 +200,7 @@ TextFormat::text_disp(const Waypoint* wpt)
         }
 
         *file_out << "\n";
-        curlog = curlog->xml_findnext(root, u"groundspeak:log");
+        curlog = curlog->xml_findnext(root, "groundspeak:log");
       }
     }
   }

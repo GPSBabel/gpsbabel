@@ -338,6 +338,7 @@ if(APPLE)
 endif()
 
 include(shapelib.cmake)
+include(tinyxml2.cmake)
 include(zlib.cmake)
 include(libusb.cmake)
 include(strptime.cmake)

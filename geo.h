@@ -19,15 +19,13 @@
 #ifndef GEO_H_INCLUDED_
 #define GEO_H_INCLUDED_
 
-#include <QString>           // for QString
-#include <vector>           // for std::vector
-#include <QXmlStreamReader>  // for QXmlStreamReader
-#include <QXmlStreamWriter>  // for QXmlStreamWriter
+#include <vector>            // for std::vector
 
 #include "defs.h"
 #include "format.h"          // for Format
 #include "geocache.h"        // for Geocache, Geocache::container_t
 #include "option.h"          // for OptionBool, OptionString
+#include "tinyxml2.h"        // for tinyxml2::XMLDocument, XMLElement
 
 
 class GeoFormat : public Format
@@ -61,9 +59,9 @@ private:
 
   /* Member Functions */
 
-  static void GeoReadLoc(QXmlStreamReader& reader);
-  void geo_waypt_pr(const Waypoint* waypointp, QXmlStreamWriter& writer);
-  static Geocache::container_t wpt_container(const QString& args);
+  static void GeoReadLoc(tinyxml2::XMLDocument& doc);
+  void geo_waypt_pr(const Waypoint* waypointp, tinyxml2::XMLElement* parent, tinyxml2::XMLDocument& doc);
+  static Geocache::container_t wpt_container(std::string_view args);
 
   /* Data Members */
 
