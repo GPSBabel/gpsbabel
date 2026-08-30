@@ -39,7 +39,8 @@ namespace gpsbabel
 class File : public QFile
 {
 public:
-    explicit File(const QString& s) : QFile(s) {}
+  explicit File(const QString& s) : QFile(s) {}
+  explicit File(std::string_view s) : QFile(QString::fromUtf8(s.data(), s.size())) {}
 
   /* in the tradition of gbfile we assume WriteOnly or ReadOnly, not ReadWrite */
   bool open(OpenMode mode) override {

@@ -22,22 +22,23 @@
 #ifndef SESSION_H_INCLUDED_
 #define SESSION_H_INCLUDED_
 
-#include <QString>         // for QString
 #include <utility>
+
+#include "src/core/gbtypes.h"
 
 struct session_t {
 public:
-  QString name;					/* in normal case the name of a format */
-  QString filename;			/* used file within format */
+  gb::string name;					/* in normal case the name of a format */
+  gb::string filename;			/* used file within format */
 
 public:
-  session_t(QString name_p, QString filename_p) : name{std::move(name_p)},filename{std::move(filename_p)} {}
+  session_t(gb::string name_p, gb::string filename_p) : name{std::move(name_p)}, filename{std::move(filename_p)} {}
 };
 
 void session_init();
 void session_exit();
 
-void start_session(const QString& name, const QString& filename);
+void start_session(const gb::string& name, const gb::string& filename);
 const session_t* curr_session();
 
 #endif  // SESSION_H_INCLUDED_

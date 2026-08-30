@@ -88,6 +88,7 @@ for a little more info, see structures:
 #include "defs.h"
 #include "parse.h"         // for parse_double
 #include "src/core/gbtypes.h"
+#include "src/core/logging.h"
 
 
 void
@@ -148,7 +149,7 @@ std::vector<V900Format::field_id_t> V900Format::parse_header(const gb::string& l
       ids.push_back(it->second);
     } else {
       ids.push_back(field_id_t::unknown);
-      gbWarning("Ignoring unrecognized field %s\n", header_part.c_str());
+      Warning() << "Ignoring unrecognized field" << header_part;
     }
   }
   return ids;
@@ -375,9 +376,12 @@ V900Format::read()
         waypt_add(wpt2.release());
       } else {
         if (!tag.empty()) {
-          gbWarning("unrecognized tag \"%s\" at line %d. Skipping waypoint generation.\n", tag.c_str(), lc);
+          Warning() << " unrecognized tag \"" << tag
+		  << "\" at line " << lc
+		  << ". Skipping waypoint generation.";
         } else {
-          gbWarning("missing or empty tag at line %d. Skipping waypoint generation.\n", lc);
+          Warning() << "missing or empty tag at line" << lc
+		  << ". Skipping waypoint generation.";
         }
       }
     }

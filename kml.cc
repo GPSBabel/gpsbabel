@@ -1003,7 +1003,7 @@ void KmlFormat::kml_gc_all_tabs_text(QString& cdataStr)
 
 }
 
-const QString KmlFormat::map_templates[] = {
+const gb::string KmlFormat::map_templates[] = {
   R"(<a href="https://www.google.com/maps?q=$[gc_lat],$[gc_lon]" target="_blank">Google Maps</a>)",
   R"(<a href="http://www.geocaching.com/map/default.aspx?lat=$[gc_lat]&lng=$[gc_lon]" target="_blank">Geocaching.com Google Map</a>)",
   R"(<a href="http://www.mytopo.com/maps.cfm?lat=$[gc_lat]&lon=$[gc_lon]&pid=groundspeak" target="_blank">MyTopo Maps</a>)",
@@ -1499,7 +1499,7 @@ void KmlFormat::kml_track_tlr(const route_head* header)
  */
 
 void KmlFormat::kml_mt_simple_array(const route_head* header,
-                                    const QString& name,
+                                    const gb::string& name,
                                     wp_field member) const
 {
   writer->writeStartElement(QStringLiteral("gx:SimpleArrayData"));
@@ -1822,13 +1822,14 @@ void KmlFormat::kml_write_AbstractView()
 }
 
 
-void KmlFormat::kml_mt_array_schema(const QString& field_name, const QString& display_name,
-                                    const QString& type) const
+void KmlFormat::kml_mt_array_schema(const gb::string& field_name,
+                                    const gb::string& display_name,
+                                    const gb::string& type) const
 {
-  writer->writeStartElement(QStringLiteral("gx:SimpleArrayField"));
-  writer->writeAttribute(QStringLiteral("name"), field_name);
-  writer->writeAttribute(QStringLiteral("type"), type);
-  writer->writeTextElement(QStringLiteral("displayName"), display_name);
+  writer->writeStartElement("gx:SimpleArrayField");
+  writer->writeAttribute(gb::string("name"), field_name);
+  writer->writeAttribute(gb::string("type"), type);
+  writer->writeTextElement(gb::string("displayName"), display_name);
   writer->writeEndElement(); // Close gx:SimpleArrayField tag
 }
 
@@ -2007,11 +2008,11 @@ void KmlFormat::write()
 /*
  * This depends on the table being sorted correctly.
  */
-QString KmlFormat::kml_get_posn_icon(int freshness)
+gb::string KmlFormat::kml_get_posn_icon(int freshness)
 {
   struct kml_tracking_icon {
     int freshness;
-    QString icon;
+    gb::string icon;
   };
   static const std::vector<kml_tracking_icon> kml_tracking_icons = {
     { 60, ICON_BASE "youarehere-60.png" }, // Red

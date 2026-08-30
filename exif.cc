@@ -62,6 +62,7 @@
 #include "jeeps/gpsmath.h"      // for GPS_Math_WGS84_To_Known_Datum_M
 #include "src/core/datetime.h"  // for DateTime
 #include "src/core/gbtypes.h"   // for gb::string, gb::Date, gb::Time, gb::DateTime
+#include "src/core/logging.h"   // for Warning, Fatal
 
 
 #define IFD0    0
@@ -715,7 +716,7 @@ ExifFormat::exif_get_exif_time(ExifApp* app)
         int total_offset_secs = sign * ((offset_hours * 60) + offset_mins) * 60;
         res = res.addSecs(-total_offset_secs);
       } else if (opt_offsettime) {
-        gbWarning("OffsetTime is expected to be +HH:MM or -HH:MM, but was %s.\n", time_tag.c_str());
+        Warning() << "OffsetTime is expected to be +HH:MM or -HH:MM, but was " << time_tag;
       }
     } else if (res.isValid()) {
       time_t local_secs = res.toSecsSinceEpoch();
@@ -849,7 +850,7 @@ ExifFormat::exif_waypt_from_exif_app(ExifApp* app)
   if (!datum.empty()) {
     int idatum = gt_lookup_datum_index(datum.c_str());
     if (idatum < 0) {
-      gbFatal("Unknown GPSMapDatum \"%s\"!\n", datum.c_str());
+      gbFatal(FatalMsg() << "Unknown GPSMapDatum \" << datum << \"!\n");
     }
     if (idatum != kDatumWGS84) {
       GPS_Math_WGS84_To_Known_Datum_M(wpt->latitude, wpt->longitude, 0.0,
@@ -1550,7 +1551,7 @@ ExifFormat::write()
       int64_t diff = std::abs(exif_time_ref.toSecsSinceEpoch() - exif_wpt_ref->GetCreationTime().toSecsSinceEpoch());
       if (diff > frame) {
         gb::string time_str = exif_time_str(exif_time_ref);
-        gbWarning("No matching point found for image date %s!\n", time_str.c_str());
+        Warning() << "No matching point found for image date" <<  time_str;
         if (exif_wpt_ref != nullptr) {
           gb::DateTime wpt_dt = gb::DateTime::fromMSecsSinceEpoch(exif_wpt_ref->GetCreationTime().toMSecsSinceEpoch());
           gb::string str = exif_time_str(wpt_dt);

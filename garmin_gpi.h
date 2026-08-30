@@ -49,7 +49,7 @@
 #include <QByteArray>   // for QByteArray
 #include <QString>      // for QString
 #include <QTextCodec>   // for QTextCodec
-#include <vector>      // for std::vector
+#include <vector>       // for std::vector
 
 #include <cstdint>      // for int32_t, int16_t, uint16_t
 #include <ctime>        // for time_t
@@ -100,8 +100,8 @@ private:
     time_t crdate{};	/* creation date and time */
     char POI[4]{};		/* "POI" */
     char S8[3]{};
-    QString group;
-    QString category;
+    gb::string group;
+    gb::string category;
   };
 
   struct writer_data_t {
@@ -158,12 +158,12 @@ private:
     int sz{0};
     int alerts{0};
     short mask{0};
-    QString addr;
-    QString city;
-    QString country;
-    QString phone_nr;
-    QString postal_code;
-    QString state;
+    gb::string addr;
+    gb::string city;
+    gb::string country;
+    gb::string phone_nr;
+    gb::string postal_code;
+    gb::string state;
   };
 
   struct lc_string {
@@ -290,9 +290,6 @@ private:
   void read_poi_group(int sz, int tag);
   int read_tag(const char* caller, int tag, Waypoint* wpt);
   void write_string(const QByteArray& str, char long_format) const;
-  static bool compare_wpt_cb(const Waypoint* a, const Waypoint* b);
-  static char compare_strings(const QString& s1, const QString& s2);
-  static char compare_strings(std::string_view s1, std::string_view s2);
   static writer_data_t* wdata_alloc();
   static void wdata_free(writer_data_t* data);
   static void wdata_add_wpt(writer_data_t* data, Waypoint* wpt);

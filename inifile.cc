@@ -33,6 +33,7 @@
 #include "defs.h"              // for gbFatal, gbWarning
 #include "src/core/file.h"     // for File
 #include "src/core/gbtypes.h"  // for gb::string
+#include "src/core/logging.h"  // for Fatal
 
 
 struct inifile_t {
@@ -140,8 +141,8 @@ inifile_load_file(gb::File* file, inifile_t* inifile)
         section_name = gb::string(buf.substr(1, close_bracket - 1)).trimmed();
       }
       if (section_name.empty()) {
-        gbFatal("invalid section header '%s' in '%s'.\n", section_name.c_str(),
-              inifile->source.c_str());
+        gbFatal(FatalMsg() << "invalid section header '" << section_name
+			<< "' in '" << inifile->source << "'.");
       }
 
       // form lowercase key to implement CaseInsensitive matching.

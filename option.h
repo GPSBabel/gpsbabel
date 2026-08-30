@@ -43,7 +43,8 @@ public:
   [[nodiscard]] virtual bool empty() const { return isEmpty(); }
   [[nodiscard]] virtual const QString& get() const = 0;
   [[nodiscard]] virtual std::string_view get_view() const = 0;
-  virtual void init(const QString& id) {}
+  virtual void init(std::string_view id) {}
+  virtual void init(const QString& id) { init(std::string_view(id.toUtf8().constData(), id.toUtf8().size())); }
   virtual void reset() = 0;
   virtual void set(std::string_view s) = 0;
   virtual void set(const char* s) { set(std::string_view(s ? s : "")); }
@@ -108,7 +109,8 @@ public:
     return value_;
   }
 
-  void init(const QString& id) override;
+  void init(std::string_view id) override;
+  void init(const QString& id) override { init(std::string_view(id.toUtf8().constData(), id.toUtf8().size())); }
   void reset() override;
   void set(std::string_view s) override;
   void set(const char* s) override { set(std::string_view(s ? s : "")); }
@@ -205,7 +207,8 @@ public:
     isDefaulted_ = defaulted;
   }
 
-  void init(const QString& id) override;
+  void init(std::string_view id) override;
+  void init(const QString& id) override { init(std::string_view(id.toUtf8().constData(), id.toUtf8().size())); }
   void reset() override;
   void set(std::string_view s) override;
   void set(const char* s) override { set(std::string_view(s ? s : "")); }
@@ -293,7 +296,8 @@ public:
     isDefaulted_ = defaulted;
   }
 
-  void init(const QString& id) override;
+  void init(std::string_view id) override;
+  void init(const QString& id) override { init(std::string_view(id.toUtf8().constData(), id.toUtf8().size())); }
   void reset() override;
   void set(std::string_view s) override;
   void set(const char* s) override { set(std::string_view(s ? s : "")); }

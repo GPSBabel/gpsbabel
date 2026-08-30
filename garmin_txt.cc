@@ -40,10 +40,7 @@
 #include <QDebug>                  // for QDebug
 #include <QIODevice>               // for QIODevice, QIODeviceBase::ReadOnly, QIODeviceBase::WriteOnly
 #include <QString>                 // for QString, operator!=
-#include <QStringList>             // for QStringList
-#include <QStringLiteral>          // for qMakeStringPrivate, QStringLiteral
 #include <QTextStream>             // for QTextStream
-#include <vector>                 // for std::vector
 #include <Qt>                      // for CaseInsensitive
 #include <QtGlobal>                // for qRound, qPrintable
 
@@ -277,7 +274,7 @@ GarminTxtFormat::print_date_and_time(const time_t time, const bool time_only)
 void
 GarminTxtFormat::print_categories(uint16_t categories)
 {
-  const QStringList categoryList = garmin_fs_t::print_categories(categories);
+  auto categoryList = garmin_fs_t::print_categories(categories);
   if (!categoryList.isEmpty()) {
     *fout << categoryList.join(',');
   }
@@ -405,11 +402,11 @@ GarminTxtFormat::write_waypt(const Waypoint* wpt)
 
   const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
 
-  int i = gmsd ? gmsd->display.value_or(0) : 0;
-  if (!((i >= 0) && (i < gt_display_mode_names.size()))) {
+  size_t i = gmsd ? gmsd->display.value_or(0) : 0;
+  if (i >= gt_display_mode_names.size()) {
     i = 0;
   }
-  const QString& dspl_mode = gt_display_mode_names[i];
+  const auto& dspl_mode = gt_display_mode_names[i];
 
   int wpt_class = gmsd ? gmsd->wpt_class.value_or(0) : 0;
   if ((wpt_class >= 0) && (wpt_class < gt_waypt_class_names.size())) {
@@ -739,11 +736,11 @@ GarminTxtFormat::write()
     track_disp_wpt_cb(waypointp);
   };
 
-  QString grid_str = gt_get_mps_grid_longname(grid_index);
-  grid_str = grid_str.replace('*', u'°');
+  gb::string grid_str = gt_get_mps_grid_longname(grid_index);
+  grid_str = grid_str.replace("*", "°");
   *fout << "Grid\t" << grid_str << "\r\n";
 
-  QString datum_str = gt_get_mps_datum_name(datum_index);
+  auto datum_str = gt_get_mps_datum_name(datum_index);
   *fout << "Datum\t" << datum_str << "\r\n\r\n";
 
   waypoints = 0;
@@ -822,7 +819,7 @@ GarminTxtFormat::parse_categories(const gb::string& str) const
     gb::string cin = catstring.trimmed();
     if (!cin.empty()) {
       if (std::optional<uint16_t> cat = garmin_fs_t::convert_category(cin.c_str()); !cat.has_value()) {
-        gbWarning("Unable to convert category \"%s\" at line %d!\n", cin.c_str(), current_line);
+        Warning() << "Unable to convert category \"" << cin << "\" at line " << current_line;
       } else {
         res = res | *cat;
       }
@@ -855,7 +852,7 @@ GarminTxtFormat::parse_temperature(const gb::string& str, double* temperature) c
     }
     return true;
   } else {
-    gbFatal("Invalid temperature \"%s\" at line %d!\n", str.c_str(), current_line);
+    gbFatal(FatalMsg() << "Invalid temperature" << str << "at line" << current_line);
   }
   return false;
 }
@@ -877,12 +874,12 @@ GarminTxtFormat::parse_display(const gb::string& str, int* val) const
   }
 
   for (int i = 0; i < (int)gt_display_mode_names.size(); ++i) {
-    if (gb::case_ignore_equal(str, gt_display_mode_names[i].toStdString())) {
+    if (gb::case_ignore_equal(str, gt_display_mode_names[i])) {
       *val = i;
       return true;
     }
   }
-  gbWarning("Unknown display mode \"%s\" at line %d.\n", str.c_str(), current_line);
+  Warning() << "Unknown display mode \"" << str << "\" at line" << current_line;
   return false;
 }
 
@@ -913,7 +910,7 @@ GarminTxtFormat::bind_fields(const header_type ht)
         gbDebug("Binding field \"%s\" to internal number %d (%d,%d)\n", name.c_str(), field_no, ht, i);
       }
     } else {
-      gbWarning("Field %s not recognized!\n", name.c_str());
+      Warning() << "Field" << name <<  "is not recognized!";
     }
   }
   header_column_names.clear();
@@ -1286,8 +1283,7 @@ GarminTxtFormat::read()
       parse_track_header(lineparts);
     } else if (gb::case_ignore_equal(linetype, "Map")) /* do nothing */ ;
     else {
-      gbFatal("Unknown identifier (%s) at line %d!\n", linetype.c_str(), current_line);
+      gbFatal(FatalMsg() << "Unknown identifier (" << linetype << "at line"<< current_line);
     }
-
   }
 }

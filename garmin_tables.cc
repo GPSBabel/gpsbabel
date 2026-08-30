@@ -294,15 +294,16 @@ const QStringList gt_waypt_class_names = {
 };
 
 /* gt_display_mode_names: this order is used by most devices */
-const QStringList gt_display_mode_names = {
+static constexpr const char* const kGtDisplayModeNames[] = {
   "Symbol & Name",
   "Symbol",
   "Symbol & Description"
 };
+const std::span<const char* const> gt_display_mode_names = kGtDisplayModeNames;
 
 struct grid_mapping_t {
-  QString shortname;
-  QString longname;
+  const char* shortname;
+  const char* longname;
   grid_type grid;
 };
 
@@ -320,8 +321,8 @@ static const std::vector<grid_mapping_t> gt_mps_grid_names = {
 /* gt_mps_datum_names: */
 
 struct datum_mapping_t {
-  QString jeeps_name;
-  QString mps_name;
+  const char* jeeps_name;
+  const char* mps_name;
 };
 
 /* will be continued (when requested) */
@@ -341,7 +342,7 @@ static const std::vector<datum_mapping_t> gt_mps_datum_names = {
 };
 
 struct garmin_color_t {
-  QString name;
+  const char* name;
   int32_t rgb;
 };
 
@@ -664,7 +665,7 @@ gt_lookup_grid_type(const QString& grid_name)
   return grid_unknown;	/* (warnings) */
 }
 
-QString
+const char*
 gt_get_mps_grid_longname(const grid_type grid)
 {
   if ((grid < GRID_INDEX_MIN) || (grid > GRID_INDEX_MAX)) {
@@ -675,10 +676,10 @@ gt_get_mps_grid_longname(const grid_type grid)
   return gt_mps_grid_names[grid].longname;
 }
 
-QString
+const char*
 gt_get_mps_datum_name(const int datum_index)
 {
-  QString result = GPS_Math_Get_Datum_Name(datum_index);
+  auto result = GPS_Math_Get_Datum_Name(datum_index);
 
   for (const auto& datum_mapping : gt_mps_datum_names) {
     if (QString::compare(result, datum_mapping.jeeps_name, Qt::CaseInsensitive) == 0) {

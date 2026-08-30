@@ -92,8 +92,10 @@ private:
   static const QString nullString;
 
   /* Member functions */
-  static void timeline_fatal(const QString& message);
-  static void timeline_warning(const QString& message);
+  static void timeline_fatal(std::string_view message);
+  static void timeline_warning(std::string_view message);
+  static void timeline_fatal(const QString& message) { timeline_fatal(std::string_view(message.toUtf8().constData(), message.toUtf8().size())); }
+  static void timeline_warning(const QString& message) { timeline_warning(std::string_view(message.toUtf8().constData(), message.toUtf8().size())); }
   // Parse a "lat°, lng°" decimal-degree string. Returns false (and leaves lat/lon
   // untouched) on a malformed value.
   static bool parse_latlng(const QString& s, double& lat, double& lon);

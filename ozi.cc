@@ -59,6 +59,7 @@
 #include "mkshort.h"                   // for MakeShort
 #include "src/core/datetime.h"         // for DateTime
 #include "src/core/gbtypes.h"          // for gb::string
+#include "src/core/logging.h"          // for Fatal
 #include "src/core/textstream.h"       // for TextStream
 
 
@@ -664,7 +665,7 @@ OziFormat::read()
       datum = GPS_Lookup_Datum_Index(buff.c_str());
 
       if (datum < 0) {
-        gbFatal("Unsupported datum '%s'.\n", buff.c_str());
+        gbFatal(FatalMsg() << "Unsupported datum" <<  buff);
       }
     } else if (linecount == 3) {
       if (buff.starts_with("Altitude is in ") || buff.starts_with("altitude is in ")) {
@@ -676,7 +677,7 @@ OziFormat::read()
           altunit = 'm';
           alt_scale = 1.0;
         } else {
-          gbFatal("Unknown unit (%s) used by altitude values!\n", unit.c_str());
+          gbFatal(FatalMsg() << "Unknown unit (" << unit <<  ") used by altitude values!");
         }
       }
     } else if ((linecount == 5) && (ozi_objective == trkdata)) {

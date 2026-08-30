@@ -21,9 +21,9 @@
 
 #include <QString>             // for QString
 
-void OptionString::init(const QString& id)
+void OptionString::init(std::string_view id)
 {
-  id_ = id.toStdString();
+  id_ = id;
 }
 
 void OptionString::reset()
@@ -87,9 +87,9 @@ double OptionString::toDouble(bool* ok, QString* end) const
   return res;
 }
 
-void OptionInt::init(const QString& id)
+void OptionInt::init(std::string_view id)
 {
-  id_ = id.toStdString();
+  id_ = id;
 }
 
 void OptionInt::reset()
@@ -159,9 +159,9 @@ bool OptionInt::trailing_data_allowed() const
   return allow_trailing_data_;
 }
 
-void OptionDouble::init(const QString& id)
+void OptionDouble::init(std::string_view id)
 {
-  id_ = id.toStdString();
+  id_ = id;
 }
 
 void OptionDouble::reset()

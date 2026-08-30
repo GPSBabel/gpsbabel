@@ -110,4 +110,27 @@ Defer these subsystems until the 10 cohort formats pass completely:
   * **10-Format Cohort #9 (`inifile.cc` / `inifile.h`):** Fully ported INI sections and key-value entries to `std::unordered_map`, `gb::string`, `std::optional<gb::string>`, `std::filesystem`, and `std::string_view`. Passing all tests with 0 errors.
   * **10-Format Cohort #10 (`lowranceusr.cc` / `lowranceusr.h`):** Fully ported USRv2-v6 format to `std::vector`, standard integer-arithmetic Julian Day in `gb::Date`, UTF-16LE / UTF-8 conversion without `QTextCodec`, and `gbtypes.h`. All `lowranceusr.test` and full test suite passing with 0 errors.
   * **Milestone Achieved:** The 10-format diversity cohort is 100% complete with 0 warnings and 0 test errors across the entire GPSBabel regression suite!
+  * **Core Engine Decoupling:** Fully modernized option parser, vector registry (`vecs.cc`/`vecs.h`), filter vector registry (`filter_vecs.cc`/`filter_vecs.h`), session management (`session.cc`/`session.h`), and XCSV style engine (`xcsv.cc`/`xcsv.h`) to standard C++20 containers, `gb::string`, `std::string_view`, and explicit null/default semantics.
+
+---
+
+## Phase 4: Next Focus Domains
+
+With the core vector engine, option framework, and 10 diversity formats fully decoupled, the remaining targets are organized into focused domains:
+
+### 1. General & Legacy Text/CSV Formats
+Port the remaining long tail of simple text/delimited formats directly to `gbtypes.h` and `csv_util.h`:
+* `arc.cc`, `bcr.cc`, `cetus.cc`, `dna.cc`, `easygps.cc`, `fugawi.cc`, `garmin_poi.cc`, `geocaching.cc`, `ggv_log.cc`, `glog*.cc`, `magellan.cc`, `mapsource.cc`, `navilink.cc`, `nmn4.cc`, `openoffice.cc`, `pcx.cc`, `pocketfms.cc`, `raymarine.cc`, `teletype.cc`, `text.cc`, `vcard.cc`, `vitovtt.cc`, `wbt.cc`, `yahoo.cc`, etc.
+
+### 2. Core Filters Modernization
+Modernize remaining filters in `src/core/filters/` to standard C++20 algorithms, `gbtypes.h`, and `std::ranges`:
+* `radius.cc`, `polygon.cc`, `simplify.cc`, `sort.cc`, `trackfilter.cc`, `transform.cc`, `kalman.cc`, `interpolate.cc`, `duplicate.cc`, `discard.cc`, `height.cc`, `swap.cc`.
+
+### 3. XML & JSON Subsystems
+* **XML (`gpx.cc`, `kml.cc`, `osm.cc`, `tcx.cc`, `garmxt.cc`):** Transition `QXmlStreamReader`/`QXmlStreamWriter`/`QDomDocument` to lightweight C++ XML library (e.g. `pugixml`).
+* **JSON (`geojson.cc`, `googletimeline.cc`, `googletakeout.cc`):** Transition `QJson*` to standard JSON (e.g. `nlohmann/json` or `glaze`).
+
+### 4. Binary Formats & Devices
+* `shape.cc` (`shapelib`), `gdb.cc`, `holux.cc`, `igo8.cc`, `mmo.cc`, `navicache.cc`, `netstumbler.cc`, `stmwpt.cc`, `tiger.cc`, `tomtom.cc`, `vcf.cc`, `wahoo_elemnt.cc`.
+* Serial / USB device protocols (`jeeps/*`, `garmin.cc`, `navilink.cc`, `magellan.cc`, `skytraq.cc`).
 

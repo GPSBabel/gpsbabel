@@ -29,9 +29,10 @@
 #include <QChar>               // for QChar
 #include <QDataStream>         // for QDataStream, QDataStream::SinglePrecision, QDataStream::DoublePrecision, QDataStream::LittleEndian, QDataStream::Ok
 #include <QDebug>              // for QDebug
-#include <QFile>               // for QFile
 #include <QIODevice>           // for QIODevice, QIODevice::ReadOnly
+
 #include "defs.h"
+#include "src/core/file.h"     // for File
 #include "src/core/logging.h"  // for Fatal
 
 
@@ -270,7 +271,7 @@ QstarzBL1000Format::qstarz_bl_1000_read_record(QDataStream& stream, route_head* 
 void
 QstarzBL1000Format::read()
 {
-  QFile file(fname);
+  gpsbabel::File file(fname);
   if (!file.open(QIODevice::ReadOnly)) {
     gbFatal(FatalMsg() << "Error opening file " << fname);
   }

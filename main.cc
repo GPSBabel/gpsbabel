@@ -194,12 +194,12 @@ print_extended_info()
     "\n");
 }
 
-static void setMessagePattern(const QString& id = QString())
+static void setMessagePattern(std::string_view id = {})
 {
-  if (id.isEmpty()) {
+  if (id.empty()) {
     qSetMessagePattern("%{if-category}%{category}: %{endif}main: %{message}");
   } else {
-    qSetMessagePattern(QStringLiteral("%{if-category}%{category}: %{endif}%1: %{message}").arg(id));
+    qSetMessagePattern(QStringLiteral("%{if-category}%{category}: %{endif}%1: %{message}").arg(QString::fromUtf8(id.data(), id.size())));
   }
 }
 

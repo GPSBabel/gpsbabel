@@ -264,11 +264,12 @@ void TrackFilter::trackfilter_split_init_rte_name(route_head* track, const gpsba
     } else {
       track->rte_name = QStringLiteral("%1-%2").arg(opt_title.get(), datetimestring);
     }
-  } else if (!track->rte_name.isEmpty()) {
-    track->rte_name = QStringLiteral("%1-%2").arg(track->rte_name, datetimestring);
-  } else {
-    track->rte_name = datetimestring;
-  }
+    } else if (!track->rte_name.isEmpty()) {
+        // Preserve existing name and append date string (original behavior)
+        track->rte_name = QStringLiteral("%1-%2").arg(track->rte_name, datetimestring);
+    } else {
+        track->rte_name = datetimestring;
+    }
 }
 
 void TrackFilter::trackfilter_pack_init_rte_name(route_head* track, const gpsbabel::DateTime& default_time)

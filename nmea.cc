@@ -1213,7 +1213,7 @@ void
 NmeaFormat::nmea_wayptpr(const Waypoint* wpt) const
 {
   char obuf[200];
-  QString s;
+  gb::string s;
 
   double lat = degrees2ddmm(wpt->latitude);
   double lon = degrees2ddmm(wpt->longitude);
@@ -1225,7 +1225,7 @@ NmeaFormat::nmea_wayptpr(const Waypoint* wpt) const
 
   snprintf(obuf, sizeof(obuf),  "GPWPL,%08.3f,%c,%09.3f,%c,%s",
            fabs(lat), lat < 0 ? 'S' : 'N',
-           fabs(lon), lon < 0 ? 'W' : 'E', CSTRc(s)
+           fabs(lon), lon < 0 ? 'W' : 'E', s.c_str()
           );
   int cksum = nmea_cksum(obuf);
   gbfprintf(file_out, "$%s*%02X\n", obuf, cksum);

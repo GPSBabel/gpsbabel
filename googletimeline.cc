@@ -39,12 +39,12 @@
 
 const QString GoogleTimelineFormat::nullString = QString();
 
-void GoogleTimelineFormat::timeline_fatal(const QString& message)
+void GoogleTimelineFormat::timeline_fatal(std::string_view message)
 {
   gbFatal(FatalMsg() << message);
 }
 
-void GoogleTimelineFormat::timeline_warning(const QString& message)
+void GoogleTimelineFormat::timeline_warning(std::string_view message)
 {
   Warning() << message;
 }

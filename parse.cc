@@ -31,6 +31,7 @@
 #include "parse.h"                 // for parse_double, parse_integer
 #include "defs.h"                  // for gbFatal, grid_type, KPH_TO_MPS, MPH_TO_MPS, gbWarning, FEET_TO_METERS, KNOTS_TO_MPS, kDatumWGS84, FATHOMS_TO_METERS, MILES_TO_METERS, NMILES_TO_METERS, parse_coordinates, CSTR, parse_distance, parse_speed
 #include "jeeps/gpsmath.h"         // for GPS_Math_Known_Datum_To_WGS84_M, GPS_Math_Swiss_EN_To_WGS84, GPS_Math_UKOSMap_To_WGS84_H, GPS_Math_UTM_EN_To_Known_Datum
+#include "src/core/logging.h"      // for Warning
 
 
 /*
@@ -299,7 +300,9 @@ parse_speed(std::string_view str, double* val, const double scale)
   } else if (gb::case_ignore_equal(trimmed_unit, "mih")) {
     *val = MPH_TO_MPS(*val);
   } else {
-    gbWarning("Unsupported speed unit '%s' in item '%.*s'!\n", trimmed_unit.c_str(), static_cast<int>(str.size()), str.data());
+    Warning() << "Unsupported speed unit '" << trimmed_unit
+		    << "' in item '"  <<  static_cast<int>(str.size())
+		    << "'" << str.data();
   }
 
   return 2;

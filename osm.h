@@ -24,10 +24,10 @@
 
 #include <unordered_map>
 #include <utility>                     // for std::pair
+#include <vector>                      // for std::vector
 
 #include <QString>                     // for QString
 #include <QStringList>                 // for QStringList
-#include <vector>                     // for std::vector
 #include <QXmlStreamAttributes>        // for QXmlStreamAttributes
 #include <QtGlobal>                    // for qHashMulti
 

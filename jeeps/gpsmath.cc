@@ -2772,29 +2772,21 @@ void GPS_Math_UTM_EN_to_LatLon(int ReferenceEllipsoid,
 
 /********************************************************************/
 
-int32_t GPS_Lookup_Datum_Index(const char* n)
+int32_t GPS_Lookup_Datum_Index(std::string_view n)
 {
-  const GPS_Datum* dp;
-  const GPS_Datum_Alias* al;
-
-  for (al = GPS_DatumAliases; al->alias; al++) {
-    if (case_ignore_strcmp(al->alias, n) == 0) {
+  for (const auto* al = GPS_DatumAliases; al->alias; al++) {
+    if (gb::case_ignore_equal(al->alias, n)) {
       return al->datum;
     }
   }
 
-  for (dp = GPS_Datums; dp->name; dp++) {
-    if (0 == case_ignore_strcmp(dp->name, n)) {
-      return dp - GPS_Datums;
+  for (const auto* dp = GPS_Datums; dp->name; dp++) {
+    if (gb::case_ignore_equal(dp->name, n)) {
+      return static_cast<int32_t>(dp - GPS_Datums);
     }
   }
 
   return -1;
-}
-
-int32_t GPS_Lookup_Datum_Index(const QString& n)
-{
-  return GPS_Lookup_Datum_Index(CSTR(n));
 }
 
 const char*

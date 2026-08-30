@@ -255,7 +255,7 @@ GarminGPIFormat::read_poi(const int sz, const int tag)
   }
 
   if (wpt->description.isEmpty() && !wpt->notes.empty()) {
-    wpt->description = QString::fromStdString(wpt->notes);
+    wpt->description = wpt->notes;
   }
   if (wpt->notes.empty() && !wpt->description.isEmpty()) {
     wpt->notes = wpt->description;
@@ -565,24 +565,6 @@ GarminGPIFormat::write_string(const QByteArray& str, const char long_format) con
   gbfwrite(str.constData(), 1, len, fout);
 }
 
-bool
-GarminGPIFormat::compare_wpt_cb(const Waypoint* a, const Waypoint* b)
-{
-  return a->shortname < b->shortname;
-}
-
-char
-GarminGPIFormat::compare_strings(const QString& s1, const QString& s2)
-{
-  return s1.compare(s2);
-}
-
-char
-GarminGPIFormat::compare_strings(std::string_view s1, std::string_view s2)
-{
-  return s1.compare(s2);
-}
-
 GarminGPIFormat::writer_data_t*
 GarminGPIFormat::wdata_alloc()
 {
@@ -637,7 +619,8 @@ GarminGPIFormat::wdata_check(writer_data_t* data) const
          at same coordinates */
       ((data->bds.min_lat >= data->bds.max_lat) && (data->bds.min_lon >= data->bds.max_lon))) {
     if (data->waypt_list.size() > 1) {
-      std::stable_sort(data->waypt_list.begin(), data->waypt_list.end(), compare_wpt_cb);
+      std::stable_sort(data->waypt_list.begin(), data->waypt_list.end(),
+                       [](const Waypoint* a, const Waypoint* b) { return a->shortname < b->shortname; });
     }
     return;
   }
@@ -1064,11 +1047,11 @@ GarminGPIFormat::enum_waypt_cb(const Waypoint* ref) const
   for (const Waypoint* cmp : wdata->waypt_list) {
 
     /* sort out nearly equal waypoints */
-    if ((compare_strings(cmp->shortname, ref->shortname) == 0) &&
+    if ((cmp->shortname == ref->shortname) &&
         (cmp->latitude == ref->latitude) &&
         (cmp->longitude == ref->longitude) &&
-        (compare_strings(cmp->description, ref->description) == 0) &&
-        (compare_strings(cmp->notes, ref->notes) == 0)) {
+        (cmp->description == ref->description) &&
+        (cmp->notes == ref->notes)) {
       return;
     }
   }

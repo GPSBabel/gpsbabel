@@ -172,7 +172,8 @@ public:
   /* Member Functions */
 
   static gb::string xcsv_get_char_from_constant_table(std::string_view key);
-  static XcsvStyle xcsv_read_style(const QString& fname);
+  static XcsvStyle xcsv_read_style(const gb::string& fname);
+  static XcsvStyle xcsv_read_style(const QString& fname) { return xcsv_read_style(fname.toStdString()); }
 
   /* Data Members */
 
@@ -286,7 +287,8 @@ public:
   void wr_position(Waypoint* wpt) override;
   void wr_position_deinit() override;
 
-  void xcsv_setup_internal_style(const QString& style_filename);
+  void xcsv_setup_internal_style(const gb::string& style_filename);
+  void xcsv_setup_internal_style(const QString& style_filename) { xcsv_setup_internal_style(style_filename.toStdString()); }
 
 private:
   /* Types */
@@ -378,7 +380,7 @@ private:
   OptionInt opt_utc;
   int utc_offset{};
 
-  QString intstylefile;
+  gb::string intstylefile;
 
   std::vector<arglist_t> xcsv_args = {
     {

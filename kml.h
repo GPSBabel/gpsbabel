@@ -105,9 +105,9 @@ private:
 
   struct mt_field_t {
     wp_field id;
-    const QString name;
-    const QString displayName;
-    const QString type;
+    const gb::string name;
+    const gb::string displayName;
+    const gb::string type;
   };
 
   using track_trait_t = std::bitset<number_wp_fields>;
@@ -171,7 +171,7 @@ private:
   void kml_track_hdr(const route_head* header) const;
   void kml_track_disp(const Waypoint* waypointp) const;
   void kml_track_tlr(const route_head* header);
-  void kml_mt_simple_array(const route_head* header, const QString& name, wp_field member) const;
+  void kml_mt_simple_array(const route_head* header, const gb::string& name, wp_field member) const;
   static bool track_has_time(const route_head* header);
   void write_as_linestring(const route_head* header);
   void kml_accumulate_track_traits(const route_head* rte);
@@ -181,8 +181,8 @@ private:
   void kml_route_disp(const Waypoint* waypointp) const;
   void kml_route_tlr(const route_head* header);
   void kml_write_AbstractView();
-  void kml_mt_array_schema(const QString& field_name, const QString& display_name, const QString& type) const;
-  static QString kml_get_posn_icon(int freshness);
+  void kml_mt_array_schema(const gb::string& field_name, const gb::string& display_name, const gb::string& type) const;
+  static gb::string kml_get_posn_icon(int freshness);
 
   /* Data Members */
 
@@ -346,7 +346,7 @@ private:
   // The TimeSpan/begin and TimeSpan/end DateTimes:
   gpsbabel::DateTime wpt_timespan_begin, wpt_timespan_end;
 
-  static const QString map_templates[];
+  static const gb::string map_templates[];
 
   route_head* posn_trk_head{nullptr};
 };

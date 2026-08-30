@@ -6,7 +6,7 @@
 #include <numbers>   // for pi
 
 #include <QString>   // for QString
-
+#include "src/core/gbtypes.h"
 
 constexpr double GPS_PI = std::numbers::pi;
 
@@ -158,8 +158,15 @@ void GPS_Math_UTM_EN_to_LatLon(int ReferenceEllipsoid,
                                double* Lat, double* Lon,
                                double lambda0, double E0, double N0);
 
-int32_t GPS_Lookup_Datum_Index(const char* n);
-int32_t GPS_Lookup_Datum_Index(const QString& n);
+int32_t GPS_Lookup_Datum_Index(std::string_view n);
+inline int32_t GPS_Lookup_Datum_Index(const char* n)
+{
+  return GPS_Lookup_Datum_Index(std::string_view(n ? n : ""));
+}
+inline int32_t GPS_Lookup_Datum_Index(const QString& n)
+{
+  return GPS_Lookup_Datum_Index(n.toStdString());
+}
 const char* GPS_Math_Get_Datum_Name(int datum_index);
 
 #endif // JEEPS_GPSMATH_H_INCLUDED_

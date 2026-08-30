@@ -100,6 +100,7 @@ private:
     /* Special Member Functions */
     GoogleTakeoutInputStream() = default;
     GoogleTakeoutInputStream(const QString& source) : sources({source}) {}
+    GoogleTakeoutInputStream(const gb::string& source) : sources({QString::fromStdString(source)}) {}
 
     /* Member Functions */
 

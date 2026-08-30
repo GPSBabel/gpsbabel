@@ -221,7 +221,6 @@ void PolygonFilter::process()
   int fileline = 0;
   int first = 1;
   int last = 0;
-  QString qline;
 
   gpsbabel::TextStream stream;
   stream.open(polyfileopt.get_view(), QIODevice::ReadOnly);
@@ -232,7 +231,11 @@ void PolygonFilter::process()
   double lon1 = BADVAL;
   double lat2 = BADVAL;
   double lon2 = BADVAL;
-  while (stream.readLineInto(&qline)) {
+  while (true) {
+    auto qline = stream.readLine();
+    if (qline.isNull()) {
+      break;
+    }
     gb::string line = qline.toStdString();
     fileline++;
 

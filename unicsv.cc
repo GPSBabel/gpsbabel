@@ -403,14 +403,14 @@ UnicsvFormat::unicsv_fondle_header(gb::string header)
 
     if (it == fields_def.cend()) { // not found
       if (global_opts.debug_level) {
-        gbWarning("Unhandled column \"%s\".\n", value.c_str());
+        Warning() << "Unhandled column \"" << value << "\"";
       }
     } else { // found
       const field_t& f = *it;
       unicsv_fields_tab.back() = f.type;
 
       if (global_opts.debug_level) {
-        gbWarning("Interpreting column \"%s\" as %s(%d).\n", value.c_str(), f.name.c_str(), f.type);
+        Warning() << "Interpreting column \"" << value << "\" as " << f.name << "(" << f.type << ").";
       }
 
       /* handle some special items */

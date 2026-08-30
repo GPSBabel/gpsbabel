@@ -23,6 +23,7 @@
 #ifndef GARMIN_TABLES_H
 #define GARMIN_TABLES_H
 
+#include <span>                 // for std::span
 #include <cstdint>              // for uint32_t
 #include <QString>              // for QString
 #include "defs.h"               // for grid_type
@@ -69,7 +70,7 @@ enum gt_display_modes_e {
   gt_display_mode_symbol_and_comment
 };
 
-extern const QStringList gt_display_mode_names;
+extern const std::span<const char* const> gt_display_mode_names;
 
 enum gt_gdb_display_modes_e {
   gt_gdb_display_mode_symbol = 0,
@@ -80,9 +81,9 @@ enum gt_gdb_display_modes_e {
 unsigned char gt_switch_display_mode_value(unsigned char display_mode, int protoid, char device);
 
 grid_type gt_lookup_grid_type(const QString& grid_name);
-QString gt_get_mps_grid_longname(grid_type grid);
+const char* gt_get_mps_grid_longname(grid_type grid);
 int gt_lookup_datum_index(const QString& datum_str);
-QString gt_get_mps_datum_name(int datum_index);
+const char* gt_get_mps_datum_name(int datum_index);
 uint32_t gt_color_value(unsigned int garmin_index);
 uint32_t gt_color_value_by_name(const QString& name);
 int gt_color_index_by_name(const QString& name);

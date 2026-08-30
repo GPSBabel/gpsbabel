@@ -198,9 +198,6 @@ void XcsvStyle::validate_fieldmap(const field_map& fmp, bool is_output)
     gbFatal(FatalMsg() << "xcsv style is missing" <<
           (is_output ? "output" : "input") << "field type.");
   }
-  if (is_output && fmp.printfc.empty()) {
-    gbFatal(FatalMsg() << "xcsv style" << fmp.key << "output is missing format specifier.");
-  }
 }
 
 /*****************************************************************************/
@@ -366,10 +363,6 @@ XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvSty
 {
   gb::string enclosure = "";
   Geocache* gc_data = nullptr;
-
-  if (fmp.printfc.empty()) {
-    gbFatal(FatalMsg() << "xcsv style" << fmp.key << "is missing format specifier\n");
-  }
 
   if (fmp.printfc == "\"%s\"") {
     enclosure = "\"";
@@ -814,7 +807,7 @@ XcsvFormat::read()
   route_head* trk = nullptr;
 
   while (true) {
-    QString buff = xcsv_file->stream.readLine();
+    auto buff = xcsv_file->stream.readLine();
     if (buff.isNull()) {
       break;
     }
@@ -1556,10 +1549,10 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
     break;
     /* specials */
     case XcsvStyle::XT_FILENAME:
-      buff = gb::string::asprintf(fmp.printfc.c_str(), CSTR(wpt->session->filename));
+      buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->session->filename.c_str());
       break;
     case XcsvStyle::XT_FORMAT:
-      buff = gb::string::asprintf(fmp.printfc.c_str(), CSTR(wpt->session->name));
+      buff = gb::string::asprintf(fmp.printfc.c_str(), wpt->session->name.c_str());
       break;
     case XcsvStyle::XT_unused:
       if (fmp.key.starts_with("LON_10E")) {
@@ -1838,7 +1831,7 @@ XcsvStyle::xcsv_parse_style_line(XcsvStyle* style, std::string_view line_in)
 }
 
 XcsvStyle
-XcsvStyle::xcsv_read_style(const QString& fname)
+XcsvStyle::xcsv_read_style(const gb::string& fname)
 {
   XcsvStyle style;
 
@@ -1859,7 +1852,7 @@ XcsvStyle::xcsv_read_style(const QString& fname)
 }
 
 void
-XcsvFormat::xcsv_setup_internal_style(const QString& style_filename)
+XcsvFormat::xcsv_setup_internal_style(const gb::string& style_filename)
 {
   intstylefile = style_filename;
 }
@@ -1871,7 +1864,7 @@ XcsvFormat::rd_init(const QString& fname)
    * if we don't have an internal style defined, we need to
    * read it from a user-supplied style file, or die trying.
    */
-  if (!intstylefile.isEmpty()) {
+  if (!intstylefile.empty()) {
     xcsv_style = new XcsvStyle(XcsvStyle::xcsv_read_style(intstylefile));
   } else {
     if (!styleopt) {
@@ -1895,15 +1888,15 @@ XcsvFormat::rd_init(const QString& fname)
   }
   xcsv_file->fname = fname;
 
-  QString datum_name;
-  if (opt_datum) {
-    datum_name = opt_datum;
+  gb::string datum_name;
+  if (opt_datum && !opt_datum.get_view().empty()) {
+    datum_name = opt_datum.get_view();
   } else if (!xcsv_style->gps_datum_name.empty()) {
-    datum_name = xcsv_style->gps_datum_name.c_str();
+    datum_name = xcsv_style->gps_datum_name;
   } else {
     datum_name = "WGS 84";
   }
-  xcsv_file->gps_datum_idx = GPS_Lookup_Datum_Index(datum_name);
+  xcsv_file->gps_datum_idx = GPS_Lookup_Datum_Index(datum_name.c_str());
   if (xcsv_file->gps_datum_idx < 0) {
     gbFatal("datum \"%s\" is not supported.\n", gbLogCStr(datum_name));
   }
@@ -1929,7 +1922,7 @@ XcsvFormat::wr_init(const QString& fname)
    * if we don't have an internal style defined, we need to
    * read it from a user-supplied style file, or die trying.
    */
-  if (!intstylefile.isEmpty()) {
+  if (!intstylefile.empty()) {
     xcsv_style = new XcsvStyle(XcsvStyle::xcsv_read_style(intstylefile));
   } else {
     if (!styleopt) {
@@ -1977,11 +1970,11 @@ XcsvFormat::wr_init(const QString& fname)
 
   }
 
-  QString datum_name;
+  gb::string datum_name;
   if (opt_datum) {
     datum_name = opt_datum;
   } else if (!xcsv_style->gps_datum_name.empty()) {
-    datum_name = xcsv_style->gps_datum_name.c_str();
+    datum_name = xcsv_style->gps_datum_name;
   } else {
     datum_name = "WGS 84";
   }
