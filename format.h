@@ -70,6 +70,10 @@ public:
     gbFatal("Format does not support reading.\n");
 //	fin = gbfopen(fname, "r");
   }
+  void rd_init(std::string_view fname)
+  {
+    rd_init(QString::fromUtf8(fname.data(), fname.size()));
+  }
 
   virtual void rd_deinit()
   {
@@ -115,6 +119,10 @@ public:
     gbFatal("Format does not support writing.\n");
 //	fout = gbfopen(fname, "w");
   }
+  void wr_init(std::string_view fname)
+  {
+    wr_init(QString::fromUtf8(fname.data(), fname.size()));
+  }
 
   virtual void wr_deinit()
   {
@@ -137,6 +145,10 @@ public:
   {
     gbFatal("Realtime tracking (-T) is not supported by this input type.\n");
   }
+  void rd_position_init(std::string_view fname)
+  {
+    rd_position_init(QString::fromUtf8(fname.data(), fname.size()));
+  }
 
   virtual Waypoint* rd_position(posn_status* /* status */)
   {
@@ -149,6 +161,10 @@ public:
 
   virtual void wr_position_init(const QString& /* fname */)
   {
+  }
+  void wr_position_init(std::string_view fname)
+  {
+    wr_position_init(QString::fromUtf8(fname.data(), fname.size()));
   }
 
   virtual void wr_position(Waypoint* /* wpt */)

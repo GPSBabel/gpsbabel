@@ -690,15 +690,14 @@ void Vecs::prepare_format(const fmtinfo_t& fmtdata)
           continue;
         }
       }
-      QString qopt = inifile_readstr(global_opts.inifile, QString::fromStdString(fmtdata.fmtname), QString(arg.argstring));
-      if (qopt.isNull()) {
-        qopt = inifile_readstr(global_opts.inifile, QStringLiteral("Common format settings"), QString(arg.argstring));
+      auto opt = inifile_readstr(global_opts.inifile, std::string_view(fmtdata.fmtname), std::string_view(arg.argstring ? arg.argstring : ""));
+      if (!opt.has_value()) {
+        opt = inifile_readstr(global_opts.inifile, "Common format settings", std::string_view(arg.argstring ? arg.argstring : ""));
       }
-      if (qopt.isNull()) {
+      if (!opt.has_value()) {
         assign_option(fmtdata.fmtname, arg, arg.defaultvalue, true);
       } else {
-        QByteArray qopt_bytes = qopt.toUtf8();
-        assign_option(fmtdata.fmtname, arg, qopt_bytes.constData(), true);
+        assign_option(fmtdata.fmtname, arg, opt->c_str(), true);
       }
     }
   }

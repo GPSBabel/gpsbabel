@@ -21,9 +21,6 @@
 
 #include "filter_vecs.h"
 
-#include <QString>          // for QString
-#include <QtGlobal>         // for QStringLiteral
-
 #include <algorithm>        // for sort
 #include <cassert>          // for assert
 #include <cstdio>           // for printf
@@ -218,15 +215,14 @@ void FilterVecs::prepare_filter(const fltinfo_t& fltdata)
   /* step 1: initialize by inifile or default values */
   if (args && !args->empty()) {
     for (auto& arg : *args) {
-      QString qtemp = inifile_readstr(global_opts.inifile, QString::fromStdString(fltdata.fltname), QString(arg.argstring));
-      if (qtemp.isNull()) {
-        qtemp = inifile_readstr(global_opts.inifile, QStringLiteral("Common filter settings"), QString(arg.argstring));
+      auto temp = inifile_readstr(global_opts.inifile, std::string_view(fltdata.fltname), std::string_view(arg.argstring ? arg.argstring : ""));
+      if (!temp.has_value()) {
+        temp = inifile_readstr(global_opts.inifile, "Common filter settings", std::string_view(arg.argstring ? arg.argstring : ""));
       }
-      if (qtemp.isNull()) {
+      if (!temp.has_value()) {
         Vecs::assign_option(fltdata.fltname, arg, arg.defaultvalue, true);
       } else {
-        QByteArray qtemp_bytes = qtemp.toUtf8();
-        Vecs::assign_option(fltdata.fltname, arg, qtemp_bytes.constData(), true);
+        Vecs::assign_option(fltdata.fltname, arg, temp->c_str(), true);
       }
     }
   }

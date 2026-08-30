@@ -27,9 +27,8 @@
 #include "gtm.h"
 
 #include <cstdio>               // for SEEK_CUR
+#include <string_view>
 #include <vector>
-
-#include <QString>              // for QString
 
 #include "defs.h"
 #include "gbfile.h"             // for gbfseek, gbfputc, gbfputint32, gbfputflt, gbfputint16, gbfputuint16, gbfgetint32, gbfgetdbl, gbfputdbl, gbfgetint16, gbfwrite, gbfgetflt, gbfile, gbfclose, gbfgetc, gbfopen_le, gbfreadbuf
@@ -49,11 +48,25 @@
 	"\xf5\xff\xff\xff\x0f\x00Times New Roman\x03\x00\x00\x00\x00\x90\x01"\
 	"\x00\x00\x00\x00\x00\x00\x8b\xff\xff\xff\xff\x00\x00\x00\x00\x00\x01"
 
+#define DEFAULTSTYLES \
+	"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"\
+	"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"\
+	"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"\
+	"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"\
+	"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"\
+	"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"\
+	"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"\
+	"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+#define DEFAULTUSERGRID \
+	"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"\
+	"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"\
+	"\x00\x00"
+
 #define unknown_alt_gtm -10000000
 
 /* Read functions, according to specification. */
 
-#define fread_discard(a,b) gbfseek(a, (b), SEEK_CUR)
+#define fread_discard(a,b) gbfseek((a), (b), SEEK_CUR)
 #define fread_byte(a) (unsigned char) gbfgetc(a)
 
 #if 0
@@ -72,7 +85,7 @@ GtmFormat::fread_bool(gbfile* fd)
 #define fread_single(a) gbfgetflt(a)
 #define fread_double(a) gbfgetdbl(a)
 
-QString
+gb::string
 GtmFormat::fread_string(gbfile* fd)
 {
   int len = fread_integer(fd);
@@ -85,7 +98,7 @@ GtmFormat::fread_string_discard(gbfile* fd)
   fread_string(fd);
 }
 
-QString
+gb::string
 GtmFormat::fread_fixedstring(gbfile* fd, int len)
 {
   return gbfreadbuf(len, fd);
@@ -133,17 +146,6 @@ GtmFormat::fwrite_string(gbfile* fd, std::string_view str)
 }
 
 void
-GtmFormat::fwrite_string(gbfile* fd, const QString& str)
-{
-  if (str.isEmpty()) {
-    fwrite_integer(fd, 0);
-  } else {
-    fwrite_integer(fd, str.length());
-    gbfwrite(CSTRc(str), 1, str.length(), fd);
-  }
-}
-
-void
 GtmFormat::fwrite_fixedstring(gbfile* fd, std::string_view str, int fieldlen)
 {
   int len = static_cast<int>(std::min<size_t>(str.size(), static_cast<size_t>(fieldlen)));
@@ -159,12 +161,6 @@ void
 GtmFormat::fwrite_fixedstring(gbfile* fd, const char* str, int fieldlen)
 {
   fwrite_fixedstring(fd, std::string_view(str ? str : ""), fieldlen);
-}
-
-void
-GtmFormat::fwrite_fixedstring(gbfile* fd, const QString& str, int fieldlen)
-{
-  fwrite_fixedstring(fd, str.toStdString(), fieldlen);
 }
 
 /* Auxiliary functions */
@@ -197,7 +193,7 @@ GtmFormat::rd_init(const QString& fname)
 {
   file_in = gbfopen_le(fname, "rb");
   int version = fread_integer(file_in);
-  QString name = fread_fixedstring(file_in, 10);
+  gb::string name = fread_fixedstring(file_in, 10);
   if (version == -29921) {
     gbFatal("Uncompress the file first\n");
   }
@@ -403,7 +399,7 @@ GtmFormat::read()
   }
   // Read the entire tracklog styles section whether we use it or not.
   for (i = 0; i != ts_count; i++) {
-    QString tname = fread_string(file_in);
+    gb::string tname = fread_string(file_in);
     fread_discard(file_in, 12);
     if (static_cast<size_t>(i) < real_track_list.size()) {
       trk_head = real_track_list.at(i);
@@ -419,7 +415,7 @@ GtmFormat::read()
     convert_datum(&wpt->latitude, &wpt->longitude);
     wpt->shortname = fread_fixedstring(file_in, 10);
     wpt->description = fread_string(file_in);
-    QString route_name = fread_string(file_in);
+    gb::string route_name = fread_string(file_in);
     icon = fread_integer(file_in);
     if (icon < sizeof(icon_descr)/sizeof(char*)) {
       wpt->icon_descr = icon_descr[icon];

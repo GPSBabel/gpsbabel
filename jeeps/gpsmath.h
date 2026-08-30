@@ -4,8 +4,8 @@
 #include <cstdint>   // for int32_t
 #include <ctime>     // for time_t
 #include <numbers>   // for pi
+#include <string_view>
 
-#include <QString>   // for QString
 #include "src/core/gbtypes.h"
 
 constexpr double GPS_PI = std::numbers::pi;

@@ -592,12 +592,27 @@ gbfopen(const QString& filename, const char* mode)
   return file;
 }
 
+gbfile*
+gbfopen(std::string_view filename, const char* mode)
+{
+  return gbfopen(QString::fromUtf8(filename.data(), filename.size()), mode);
+}
+
 /*
  * gbfopen_be: as gbfopen, but set the BIG-ENDIAN flag
  */
 
 gbfile*
 gbfopen_be(const QString& filename, const char* mode)
+{
+  gbfile* result = gbfopen(filename, mode);
+  result->big_endian = 1;
+
+  return result;
+}
+
+gbfile*
+gbfopen_be(std::string_view filename, const char* mode)
 {
   gbfile* result = gbfopen(filename, mode);
   result->big_endian = 1;
@@ -797,6 +812,12 @@ gbfputs(const QString& s, gbfile* file)
   QByteArray qs = s.toUtf8();
   int rv =  gbfwrite(qs.constData(), 1, qs.size(), file);
   return rv;
+}
+
+int
+gbfputs(std::string_view s, gbfile* file)
+{
+  return gbfwrite(s.data(), 1, s.size(), file);
 }
 
 /*

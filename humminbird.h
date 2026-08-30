@@ -23,11 +23,9 @@
 
 #include <cstdint>   // for int32_t, uint32_t
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
-
-#include <QString>   // for Format override
-#include <vector>   // for Format override
 
 #include "defs.h"    // for ff_cap, arglist_t, ff_cap_read, Waypoint, route_head, ff_cap_write, short_handle, ff_type, ff_type_file
 #include "format.h"  // for Format
@@ -103,14 +101,14 @@ protected:
   static double geocentric_to_geodetic_hwr(double gc_lat);
   static double gudermannian_i1924(double x);
   static double inverse_gudermannian_i1924(double x);
-  void humminbird_rd_init(const QString& fname);
+  void humminbird_rd_init(std::string_view fname);
   void humminbird_rd_deinit() const;
   void humminbird_read_wpt(gbfile* fin);
   void humminbird_read_route(gbfile* fin) const;
   static void humminbird_read_track(gbfile* fin);
   static void humminbird_read_track_old(gbfile* fin);
   void humminbird_read();
-  void humminbird_wr_init(const QString& fname);
+  void humminbird_wr_init(std::string_view fname);
   void humminbird_wr_deinit();
 
   /* Data Members */
@@ -155,10 +153,10 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override {humminbird_rd_init(fname);}
+  void rd_init(const QString& fname) override {humminbird_rd_init(fname.toStdString());}
   void read() override {humminbird_read();}
   void rd_deinit() override {humminbird_rd_deinit();}
-  void wr_init(const QString& fname) override {humminbird_wr_init(fname);}
+  void wr_init(const QString& fname) override {humminbird_wr_init(fname.toStdString());}
   void write() override;
   void wr_deinit() override {humminbird_wr_deinit();}
 
@@ -199,10 +197,10 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override {humminbird_rd_init(fname);}
+  void rd_init(const QString& fname) override {humminbird_rd_init(fname.toStdString());}
   void read() override {humminbird_read();}
   void rd_deinit() override {humminbird_rd_deinit();}
-  void wr_init(const QString& fname) override {humminbird_wr_init(fname);}
+  void wr_init(const QString& fname) override {humminbird_wr_init(fname.toStdString());}
   void write() override;
   void wr_deinit() override {humminbird_wr_deinit();}
 

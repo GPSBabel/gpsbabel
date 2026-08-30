@@ -20,7 +20,7 @@
 #ifndef VCF_H_INCLUDED_
 #define VCF_H_INCLUDED_
 
-#include <QString>                // for QString
+#include <string_view>
 #include <vector>                // for std::vector
 
 #include "defs.h"                 // for arglist_t, ff_cap, ff_type, ARGTYPE_BOOL, ARG_NOMINMAX, Waypoint

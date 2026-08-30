@@ -26,10 +26,9 @@
 #include <cstring>              // for strncpy, strnlen
 #include <numbers>              // for inv_pi, pi
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
-
-#include <QString>
 
 #include "defs.h"               // for Waypoint, be_read32, be_read16, be_write32, gbFatal, be_write16, route_head, track_add_wpt
 #include "mkshort.h"            // for MakeShort
@@ -205,7 +204,7 @@ HumminbirdBase::inverse_gudermannian_i1924(const double x)
 *******************************************************************************/
 
 void
-HumminbirdBase::humminbird_rd_init(const QString& fname)
+HumminbirdBase::humminbird_rd_init(std::string_view fname)
 {
   fin_ = gbfopen_be(fname, "rb");
 
@@ -555,7 +554,7 @@ HumminbirdBase::humminbird_read()
 /************************************************************************************************/
 
 void
-HumminbirdBase::humminbird_wr_init(const QString& fname)
+HumminbirdBase::humminbird_wr_init(std::string_view fname)
 {
   fout_ = gbfopen_be(fname, "wb");
 

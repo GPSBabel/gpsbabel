@@ -29,8 +29,6 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include <QByteArray>
-
 /* @func GPS_Command_Off ***********************************************
 **
 ** Turn off power on GPS

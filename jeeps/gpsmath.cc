@@ -30,8 +30,6 @@
 #include <cstring>           // for strcmp, strcpy
 #include <ctime>             // for time_t
 
-#include <QString>           // for QString
-
 #include "defs.h"            // for case_ignore_strcmp, gbFatal, CSTR
 #include "jeeps/gpsdatum.h"  // for GPS_ODatum, GPS_OEllipse, GPS_Datums, GPS_Ellipses, UKNG, GPS_SDatum_Alias, GPS_SDatum, GPS_DatumAliases, GPS_PDatum, GPS_PDatum_Alias
 

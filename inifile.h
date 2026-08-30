@@ -24,8 +24,6 @@
 #include <optional>
 #include <string_view>
 
-#include <QString>
-
 #include "src/core/gbtypes.h"
 
 class InifileSection;
@@ -36,18 +34,15 @@ struct inifile_t; // forward declare, opaque to users.
 	  reads inifile filename into memory
  */
 inifile_t* inifile_init(std::string_view filename);
-inifile_t* inifile_init(const QString& filename);
 void inifile_done(inifile_t* inifile);
 
 bool inifile_has_section(const inifile_t* inifile, std::string_view section);
-bool inifile_has_section(const inifile_t* inifile, const QString& section);
 
 /*
      inifile_readstr:
        returns std::nullopt if not found, otherwise the string value of key
  */
 std::optional<gb::string> inifile_readstr(const inifile_t* inifile, std::string_view section, std::string_view key);
-QString inifile_readstr(const inifile_t* inifile, const QString& section, const QString& key);
 
 /*
      inifile_readint:
@@ -55,14 +50,11 @@ QString inifile_readstr(const inifile_t* inifile, const QString& section, const 
        otherwise inifile_readint returns 0
  */
 int inifile_readint(const inifile_t* inifile, std::string_view section, std::string_view key, int* value);
-int inifile_readint(const inifile_t* inifile, const QString& section, const QString& key, int* value);
 
 /*
      inifile_readint_def:
-       if found inifile_readint_def returns value of key, otherwise a default value "def"
+       returns the integer value of key if found and valid, otherwise "def"
  */
-int inifile_readint_def(const inifile_t* inifile, std::string_view section, std::string_view key, int def);
-int inifile_readint_def(const inifile_t* inifile, const QString& section, const QString& key, int def);
+int inifile_readint_def(const inifile_t* inifile, std::string_view section, std::string_view key, const int def);
 
 #endif
-

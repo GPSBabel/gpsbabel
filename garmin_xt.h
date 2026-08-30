@@ -26,8 +26,7 @@
 #define GARMIN_XT_H_INCLUDED_
 
 #include <cstdint>   // for uint8_t, uint16_t, uint32_t
-
-#include <QString>   // for QString
+#include <string_view>
 #include <vector>   // for std::vector
 
 #include "defs.h"

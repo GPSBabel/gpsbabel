@@ -593,7 +593,7 @@ run(const char* prog_name)
       if (argument.isEmpty()) {	/* from GUI to preserve inconsistent options */
         global_opts.inifile = nullptr;
       } else {
-        global_opts.inifile = inifile_init(argument);
+        global_opts.inifile = inifile_init(argument.toStdString());
       }
       break;
     case 'b':
@@ -839,7 +839,7 @@ main(int argc, char* argv[])
   gpsbabel_time = current_time().toTime_t();			/* frozen in testmode */
 
   if (!gpsbabel_testmode()) {	/* within testo ? */
-    global_opts.inifile = inifile_init(QString());
+    global_opts.inifile = inifile_init("");
   }
 
   assert(GPS_Lookup_Datum_Index("OSGB36") == kDatumOSGB36);

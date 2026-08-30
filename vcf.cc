@@ -22,8 +22,7 @@
 
 #include <cmath>                  // for fabs
 #include <cstdlib>                // for abs
-
-#include <QIODevice>              // for QIODevice
+#include <string_view>
 
 #include "defs.h"                 // for Waypoint, UrlLink, rot13, waypt_disp_all
 #include "geocache.h"             // for Geocache

@@ -26,7 +26,7 @@
 #ifndef GTM_H_INCLUDED_
 #define GTM_H_INCLUDED_
 
-#include <QString>   // for QString
+#include <string_view>
 #include <vector>   // for std::vector
 
 #include "defs.h"
@@ -252,16 +252,14 @@ private:
 
   /* Member Functions */
 
-  static QString fread_string(gbfile* fd);
+  static gb::string fread_string(gbfile* fd);
   static void fread_string_discard(gbfile* fd);
-  static QString fread_fixedstring(gbfile* fd, int len);
+  static gb::string fread_fixedstring(gbfile* fd, int len);
   static void fwrite_null(gbfile* fd, int len);
   static void fwrite_string(gbfile* fd, const char* str);
   static void fwrite_string(gbfile* fd, std::string_view str);
-  static void fwrite_string(gbfile* fd, const QString& str);
   static void fwrite_fixedstring(gbfile* fd, std::string_view str, int fieldlen);
   static void fwrite_fixedstring(gbfile* fd, const char* str, int fieldlen);
-  static void fwrite_fixedstring(gbfile* fd, const QString& str, int fieldlen);
   void set_datum(int n);
   void convert_datum(double* lat, double* lon) const;
   void count_track_styles(const route_head* rte);

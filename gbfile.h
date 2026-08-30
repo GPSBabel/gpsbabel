@@ -89,10 +89,28 @@ struct gbfile {
 
 
 gbfile* gbfopen(const QString& filename, const char* mode);
+gbfile* gbfopen(std::string_view filename, const char* mode);
+inline gbfile* gbfopen(const char* filename, const char* mode)
+{
+  return filename ? gbfopen(std::string_view(filename), mode) : gbfopen(QString(), mode);
+}
 gbfile* gbfopen_be(const QString& filename, const char* mode);
+gbfile* gbfopen_be(std::string_view filename, const char* mode);
+inline gbfile* gbfopen_be(const char* filename, const char* mode)
+{
+  return filename ? gbfopen_be(std::string_view(filename), mode) : gbfopen_be(QString(), mode);
+}
 inline gbfile* gbfopen_le(const QString& filename, const char* mode)
 {
   return gbfopen(filename, mode);
+}
+inline gbfile* gbfopen_le(std::string_view filename, const char* mode)
+{
+  return gbfopen(filename, mode);
+}
+inline gbfile* gbfopen_le(const char* filename, const char* mode)
+{
+  return filename ? gbfopen(std::string_view(filename), mode) : gbfopen(QString(), mode);
 }
 void gbfclose(gbfile* file);
 
@@ -107,6 +125,11 @@ QString gbfgets(char* buf, int len, gbfile* file);
 [[gnu::format(printf, 2, 3)]] int gbfprintf(gbfile* file, const char* format, ...);
 int gbfputc(int c, gbfile* file);
 int gbfputs(const QString& s, gbfile* file);
+int gbfputs(std::string_view s, gbfile* file);
+inline int gbfputs(const char* s, gbfile* file)
+{
+  return gbfputs(std::string_view(s ? s : ""), file);
+}
 int gbfwrite(const void* buf, gbsize_t size, gbsize_t members, gbfile* file);
 int gbfflush(gbfile* file);
 

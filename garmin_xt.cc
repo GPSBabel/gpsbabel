@@ -28,8 +28,7 @@
 #include <cstdint>   // for uint8_t, uint32_t, uint16_t, int32_t
 #include <cstdio>    // for SEEK_CUR, SEEK_SET
 #include <cstring>   // for strcmp, strcpy
-
-#include <QString>   // for QString
+#include <string_view>
 
 #include "defs.h"
 #include "gbfile.h"  // for gbfread, gbfgetuint16, gbfseek, gbfgetc, gbfgetuint32, gbfclose, gbfeof, gbfopen

@@ -28,8 +28,6 @@
 #include <unordered_map>
 #include <utility>             // for move
 
-#include <QString>             // for QString overloads
-
 #include "defs.h"              // for gbFatal, gbWarning
 #include "src/core/file.h"     // for File
 #include "src/core/gbtypes.h"  // for gb::string
@@ -193,8 +191,6 @@ inifile_find_value(const inifile_t* inifile, std::string_view sec_name, std::str
   return ent_it->second;
 }
 
-/* public procedures */
-
 inifile_t*
 inifile_init(std::string_view filename)
 {
@@ -206,24 +202,20 @@ inifile_init(std::string_view filename)
       return nullptr;
     }
   } else {
-    name = filename;
+    name = std::string(filename);
   }
 
   gb::File file(name);
-  file.open(gb::File::ReadOnly);
+  if (!file.open(gb::File::ReadOnly)) {
+    return nullptr;
+  }
 
   auto* result = new inifile_t;
-  result->source = std::filesystem::absolute(file.fileName().c_str()).string();
+  result->source = std::filesystem::absolute(name).string();
   inifile_load_file(&file, result);
 
   file.close();
   return result;
-}
-
-inifile_t*
-inifile_init(const QString& filename)
-{
-  return inifile_init(filename.toStdString());
 }
 
 void
@@ -241,23 +233,10 @@ inifile_has_section(const inifile_t* inifile, std::string_view section)
   return inifile->sections.find(gb::string(section).toLower()) != inifile->sections.end();
 }
 
-bool
-inifile_has_section(const inifile_t* inifile, const QString& section)
-{
-  return inifile_has_section(inifile, section.toStdString());
-}
-
 std::optional<gb::string>
 inifile_readstr(const inifile_t* inifile, std::string_view section, std::string_view key)
 {
   return inifile_find_value(inifile, section, key);
-}
-
-QString
-inifile_readstr(const inifile_t* inifile, const QString& section, const QString& key)
-{
-  auto opt = inifile_find_value(inifile, section.toStdString(), key.toStdString());
-  return opt ? QString::fromStdString(*opt) : QString();
 }
 
 int
@@ -279,12 +258,6 @@ inifile_readint(const inifile_t* inifile, std::string_view section, std::string_
 }
 
 int
-inifile_readint(const inifile_t* inifile, const QString& section, const QString& key, int* value)
-{
-  return inifile_readint(inifile, section.toStdString(), key.toStdString(), value);
-}
-
-int
 inifile_readint_def(const inifile_t* inifile, std::string_view section, std::string_view key, const int def)
 {
   int result;
@@ -292,10 +265,4 @@ inifile_readint_def(const inifile_t* inifile, std::string_view section, std::str
     return def;
   }
   return result;
-}
-
-int
-inifile_readint_def(const inifile_t* inifile, const QString& section, const QString& key, const int def)
-{
-  return inifile_readint_def(inifile, section.toStdString(), key.toStdString(), def);
 }
