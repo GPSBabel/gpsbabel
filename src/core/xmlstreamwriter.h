@@ -21,80 +21,106 @@
 #define XMLSTREAMWRITER_H
 
 #include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
-#include <QString>           // for QString
-#include <QXmlStreamWriter>  // for QXmlStreamWriter
+#include "src/core/datetime.h"
+#include "src/core/file.h"
+#include "src/core/gbtypes.h"
 
 namespace gpsbabel
 {
 
-class XmlStreamWriter : public QXmlStreamWriter
+class XmlStringView
 {
 public:
-  using QXmlStreamWriter::QXmlStreamWriter;
-  using QXmlStreamWriter::writeAttribute;
-  using QXmlStreamWriter::writeCDATA;
-  using QXmlStreamWriter::writeCharacters;
-  using QXmlStreamWriter::writeTextElement;
+  XmlStringView(const char* s) : view_(s ? s : "") {}
+  XmlStringView(std::string_view sv) : view_(sv) {}
+  XmlStringView(const std::string& s) : view_(s) {}
+  XmlStringView(const QString& qs)
+    : utf8_(qs.toUtf8()), view_(utf8_.constData(), utf8_.size()) {}
+  template <typename OptionT>
+    requires requires(const OptionT& opt) { { opt.get() } -> std::convertible_to<QString>; }
+  XmlStringView(const OptionT& opt)
+    : utf8_(opt.get().toUtf8()), view_(utf8_.constData(), utf8_.size()) {}
 
-  /* Member Functions */
+  std::string_view view() const { return view_; }
+  operator std::string_view() const { return view_; }
 
-  void stackAttribute(const QString& name, const QString& value);
-  void stackEndElement();
-  void stackNamespace(const QString& namespaceUri, const QString& prefix);
-  void stackOptionalStartElement(const QString& name);
-  void stackOptionalTextElement(const QString& name, const QString& text);
-  void stackOptionalTextElement(const QString& name, std::string_view text)
+private:
+  QByteArray utf8_;
+  std::string_view view_;
+};
+
+class XmlStreamWriter
+{
+public:
+  explicit XmlStreamWriter(gpsbabel::File* device);
+  explicit XmlStreamWriter(QString* string_buffer);
+  explicit XmlStreamWriter(std::string* string_buffer);
+  ~XmlStreamWriter();
+
+  XmlStreamWriter(const XmlStreamWriter&) = delete;
+  XmlStreamWriter& operator=(const XmlStreamWriter&) = delete;
+
+  /* Basic XML Writing */
+  void setAutoFormatting(bool enable);
+  void setAutoFormattingIndent(int spaces);
+
+  void writeStartDocument(XmlStringView version = "1.0", XmlStringView encoding = "UTF-8");
+  void writeStartDocument(XmlStringView version, bool standalone);
+  void writeEndDocument();
+
+  void writeComment(XmlStringView text);
+  void writeStartElement(XmlStringView name);
+  void writeEndElement();
+  void writeEmptyElement(XmlStringView name);
+
+  void writeAttribute(XmlStringView name, XmlStringView value);
+  void writeNamespace(XmlStringView namespaceUri, XmlStringView prefix = "");
+  void writeDefaultNamespace(XmlStringView namespaceUri)
   {
-    if (!text.empty()) {
-      stackOptionalTextElement(name, QString::fromUtf8(text.data(), text.size()));
+    writeNamespace(namespaceUri, "");
+  }
+  void writeCharacters(XmlStringView text);
+  void writeCDATA(XmlStringView text);
+
+  void writeTextElement(XmlStringView name, XmlStringView text);
+  void writeOptionalTextElement(XmlStringView name, XmlStringView text);
+
+  template <typename T>
+  void writeOptionalTextElement(XmlStringView name, const std::optional<T>& opt)
+  {
+    if (opt.has_value()) {
+      writeOptionalTextElement(name, *opt);
     }
   }
+
+  /* Stack-based (conditional element tree) Methods */
+  void stackStartElement(XmlStringView name);
+  void stackOptionalStartElement(XmlStringView name);
+  void stackEndElement();
+  void stackAttribute(XmlStringView name, XmlStringView value);
+  void stackNamespace(XmlStringView namespaceUri, XmlStringView prefix = "");
+  void stackTextElement(XmlStringView name, XmlStringView text);
+  void stackOptionalTextElement(XmlStringView name, XmlStringView text);
+
   template <typename T>
-  void stackOptionalTextElement(const QString& name, const std::optional<T>& opt)
+  void stackOptionalTextElement(XmlStringView name, const std::optional<T>& opt)
   {
     if (opt.has_value()) {
       stackOptionalTextElement(name, *opt);
     }
   }
-  void stackStartElement(const QString& name);
-  void stackTextElement(const QString& name, const QString& text);
-
-  void writeOptionalTextElement(const QString& qualifiedName, const QString& text);
-  void writeOptionalTextElement(const QString& qualifiedName, std::string_view text)
-  {
-    if (!text.empty()) {
-      writeOptionalTextElement(qualifiedName, QString::fromUtf8(text.data(), text.size()));
-    }
-  }
-  template <typename T>
-  void writeOptionalTextElement(const QString& qualifiedName, const std::optional<T>& opt)
-  {
-    if (opt.has_value()) {
-      writeOptionalTextElement(qualifiedName, *opt);
-    }
-  }
-  void writeTextElement(const QString& qualifiedName, std::string_view text)
-  {
-    QXmlStreamWriter::writeTextElement(qualifiedName, QString::fromUtf8(text.data(), text.size()));
-  }
-  void writeAttribute(const QString& qualifiedName, std::string_view value)
-  {
-    QXmlStreamWriter::writeAttribute(qualifiedName, QString::fromUtf8(value.data(), value.size()));
-  }
-  void writeCDATA(std::string_view text)
-  {
-    QXmlStreamWriter::writeCDATA(QString::fromUtf8(text.data(), text.size()));
-  }
-  void writeCharacters(std::string_view text)
-  {
-    QXmlStreamWriter::writeCharacters(QString::fromUtf8(text.data(), text.size()));
-  }
 
 private:
-  /* Types */
+  void rawWrite(std::string_view text);
+  void writeIndent();
+  void escapeAndWriteText(std::string_view text);
+  void escapeAndWriteAttr(std::string_view text);
+  void closeOpeningTag();
 
   enum class xml_wrt_cmd_t {
     start_element,
@@ -105,28 +131,23 @@ private:
   };
 
   struct xml_command {
-    explicit xml_command(xml_wrt_cmd_t t,
-                         QString n = QString(),
-                         QString v = QString())
+    xml_command(xml_wrt_cmd_t t, gb::string n = {}, gb::string v = {})
       : type(t), name(std::move(n)), value(std::move(v)) {}
 
     xml_wrt_cmd_t type;
-    QString name;
-    QString value;
+    gb::string name;
+    gb::string value;
   };
-
-  using xml_stack_t = QList<xml_command>;
 
   struct xml_stack_list_entry_t {
     void append(const xml_stack_list_entry_t& other)
     {
-      stack.append(other.stack);
+      stack.insert(stack.end(), other.stack.begin(), other.stack.end());
       element_count += other.element_count;
     }
 
-    void append(const xml_command& cmd)
+    void append(xml_command cmd)
     {
-      stack.append(cmd);
       switch (cmd.type) {
       case xml_wrt_cmd_t::start_element:
         ++element_count;
@@ -142,21 +163,30 @@ private:
       case xml_wrt_cmd_t::name_space:
         break;
       }
+      stack.push_back(std::move(cmd));
     }
 
-    xml_stack_t stack;
+    std::vector<xml_command> stack;
     int element_count{0};
     int element_depth{0};
   };
 
-  /* Member Functions */
-
   xml_stack_list_entry_t& activeStack();
 
-  /* Data Members */
+  gpsbabel::File* file_device_{nullptr};
+  QString* qstring_buffer_{nullptr};
+  std::string* std_string_buffer_{nullptr};
 
-  QList<xml_stack_list_entry_t> stack_list;
+  bool auto_formatting_{false};
+  int indent_spaces_{0};
+  int depth_{0};
+  bool tag_open_{false};
+  bool empty_tag_open_{false};
+  bool last_was_text_{false};
 
+  std::vector<std::pair<gb::string, gb::string>> pending_namespaces_;
+  std::vector<gb::string> element_stack_;
+  std::vector<xml_stack_list_entry_t> stack_list_;
 };
 
 } // namespace gpsbabel

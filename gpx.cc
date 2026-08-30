@@ -156,8 +156,17 @@ GpxFormat::tag_gpx(const QXmlStreamAttributes& attr)
     QString namespaceUri = n.namespaceUri().toString();
     /* don't toss any xsi declaration, it might used for tt_unknown or passthrough. */
     if (!prefix.isEmpty()) {
-      if (! gpx_namespace_attribute.hasAttribute(prefix.prepend("xmlns:"))) {
-        gpx_namespace_attribute.append(prefix, namespaceUri);
+      gb::string qname = "xmlns:";
+      qname += prefix.toStdString();
+      bool found = false;
+      for (const auto& [k, v] : gpx_namespace_attribute) {
+        if (k == qname) {
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        gpx_namespace_attribute.emplace_back(std::move(qname), namespaceUri.toStdString());
       }
     }
   }
@@ -1026,7 +1035,9 @@ GpxFormat::wr_init(const QString& fname)
                              QStringLiteral("http://www.garmin.com/xmlschemas/TrackPointExtension/v1"));
     }
   } else {
-    writer->writeAttributes(gpx_namespace_attribute);
+    for (const auto& [name, value] : gpx_namespace_attribute) {
+      writer->writeAttribute(name, value);
+    }
   }
 
   if (gpx_write_version > gpx_1_0) {

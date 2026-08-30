@@ -198,7 +198,7 @@ GtrnctrFormat::gtc_waypt_pr(const Waypoint* wpt)
   if (wpt->heartrate) {
     fout->writeStartElement(QStringLiteral("HeartRateBpm"));
     // mimic gpsbabel <= 1.10.0 writing of xsi:type attribute.
-    fout->writeAttribute(xsi_ns_uri, QStringLiteral("type"), QStringLiteral("HeartRateInBeatsPerMinute_t"));
+    fout->writeAttribute(QStringLiteral("xsi:type"), QStringLiteral("HeartRateInBeatsPerMinute_t"));
     fout->writeTextElement(QStringLiteral("Value"), QString::number(wpt->heartrate));
     fout->writeEndElement(); // HeartRateBpm
   }
@@ -211,17 +211,25 @@ GtrnctrFormat::gtc_waypt_pr(const Waypoint* wpt)
     // as opposed to more modern Garmin writers that use a prefix corresponding to an initially
     // declared non-default namespace.
     if (opt_global_ns) {
-      fout->writeStartElement(activity_extension_ns_uri, QStringLiteral("TPX"));
+      fout->writeStartElement(QStringLiteral("ns3:TPX"));
     } else {
       fout->writeStartElement(QStringLiteral("TPX"));
       fout->writeDefaultNamespace(activity_extension_ns_uri);
     }
     /* see http://www8.garmin.com/xmlschemas/ActivityExtensionv2.xsd */
     if (wpt->speed_has_value()) {
-      fout->writeTextElement(activity_extension_ns_uri, QStringLiteral("Speed"), QString::number(wpt->speed_value(), 'f', 3));
+      if (opt_global_ns) {
+        fout->writeTextElement(QStringLiteral("ns3:Speed"), QString::number(wpt->speed_value(), 'f', 3));
+      } else {
+        fout->writeTextElement(QStringLiteral("Speed"), QString::number(wpt->speed_value(), 'f', 3));
+      }
     }
     if (wpt->power) {
-      fout->writeTextElement(activity_extension_ns_uri, QStringLiteral("Watts"), QString::number(wpt->power, 'f', 0));
+      if (opt_global_ns) {
+        fout->writeTextElement(QStringLiteral("ns3:Watts"), QString::number(wpt->power, 'f', 0));
+      } else {
+        fout->writeTextElement(QStringLiteral("Watts"), QString::number(wpt->power, 'f', 0));
+      }
     }
     fout->writeEndElement(); // TPX
     fout->writeEndElement(); // Extensions
@@ -264,14 +272,14 @@ GtrnctrFormat::gtc_fake_hdr(const computed_trkdata& tdata)
   if (tdata.avg_hrt) {
     fout->writeStartElement(QStringLiteral("AverageHeartRateBpm"));
     // mimic gpsbabel <= 1.10.0 writing of xsi:type attribute.
-    fout->writeAttribute(xsi_ns_uri, QStringLiteral("type"), QStringLiteral("HeartRateInBeatsPerMinute_t"));
+    fout->writeAttribute(QStringLiteral("xsi:type"), QStringLiteral("HeartRateInBeatsPerMinute_t"));
     fout->writeTextElement(QStringLiteral("Value"), QString::number(qRound(*tdata.avg_hrt)));
     fout->writeEndElement(); // AverageHeartRateBpm
   }
   if (tdata.max_hrt) {
     fout->writeStartElement(QStringLiteral("MaximumHeartRateBpm"));
     // mimic gpsbabel <= 1.10.0 writing of xsi:type attribute.
-    fout->writeAttribute(xsi_ns_uri, QStringLiteral("type"), QStringLiteral("HeartRateInBeatsPerMinute_t"));
+    fout->writeAttribute(QStringLiteral("xsi:type"), QStringLiteral("HeartRateInBeatsPerMinute_t"));
     fout->writeTextElement(QStringLiteral("Value"), QString::number(*tdata.max_hrt));
     fout->writeEndElement(); // MaximumHeartRateBpm
   }

@@ -269,7 +269,7 @@ private:
   QVersionNumber gpx_highest_version_read;
   OptionString opt_gpxver;
   QVersionNumber gpx_write_version;
-  QXmlStreamAttributes gpx_namespace_attribute;
+  std::vector<std::pair<gb::string, gb::string>> gpx_namespace_attribute;
 
   QString current_tag;
 
