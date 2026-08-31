@@ -30,9 +30,7 @@
 #include <QDateTime>             // for operator>, QDateTime
 #include <QDebug>                // for QDebug
 #include <QIODevice>             // for QIODevice, operator|
-#include <QLatin1Char>           // for QLatin1Char
 #include <QStringLiteral>        // for qMakeStringPrivate, QStringLiteral
-#include <QXmlStreamAttributes>  // for QXmlStreamAttributes
 #include <Qt>                    // for CaseSensitivity
 #include <QtGlobal>              // for qRound
 

@@ -22,10 +22,9 @@
 
 #include <cstdint>               // for int32_t
 #include <cstring>               // for strncpy, strchr, strlen, strncmp
-
-#include <QChar>                 // for operator==, QChar
-#include <QDebug>                // for QDebug
 #include <vector>               // for std::vector
+
+#include <QDebug>                // for QDebug
 #include <Qt>                    // for CaseInsensitive
 
 #include "defs.h"

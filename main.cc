@@ -27,7 +27,6 @@
 #include <QDateTime>                  // for QDateTime
 #include <QDebug>                     // for QDebug
 #include <QElapsedTimer>              // for QElapsedTimer
-#include <QFile>                      // for QFile
 #include <QIODevice>                  // for QIODevice::ReadOnly
 #include <QLocale>                    // for QLocale
 #include <QMessageLogContext>         // for qSetMessagePattern, qFormatLogMessage, qInstallMessageHandler, QMessageLogContext, QtMsgType

@@ -4,7 +4,6 @@
 #include <algorithm>             // for sort
 #include <cstdio>                // for printf
 
-#include <QString>               // for QString, operator<
 #include <vector>               // for std::vector<>::iterator, std::vector
 
 #include "garmin_icon_tables.h"  // for icon_mapping_t, garmin_icon_table, garmin_smart_icon_table

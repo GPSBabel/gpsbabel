@@ -37,11 +37,6 @@
 #include <QStringList>                      // for QStringList
 #include <QTime>                            // for QTime
 #include <QVersionNumber>                   // for QVersionNumber
-#include <QXmlStreamAttribute>              // for QXmlStreamAttribute
-#include <QXmlStreamAttributes>             // for QXmlStreamAttributes
-#include <QXmlStreamNamespaceDeclaration>   // for QXmlStreamNamespaceDeclaration
-#include <QXmlStreamNamespaceDeclarations>  // for QXmlStreamNamespaceDeclarations
-#include <QXmlStreamReader>                 // for QXmlStreamReader, QXmlStreamReader::Characters, QXmlStreamReader::EndDocument, QXmlStreamReader::EndElement, QXmlStreamReader::Invalid, QXmlStreamReader::StartElement
 #include <Qt>                               // for CaseInsensitive, UTC
 
 #include "defs.h"

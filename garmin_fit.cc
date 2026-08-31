@@ -25,17 +25,10 @@
 #include <cstdint>             // for uint8_t, uint16_t, uint32_t, int32_t, int8_t, uint64_t
 #include <cstdio>              // for EOF, SEEK_SET, snprintf
 #include <deque>               // for deque, _Deque_iterator, operator!=
+#include <filesystem>
 #include <string>              // for operator+, to_string, char_traits
 #include <utility>             // for pair
 #include <vector>              // for vector
-
-#include <QByteArray>          // for QByteArray
-#include <filesystem>
-#include <QDateTime>           // for QDateTime
-#include <QLatin1Char>         // for QLatin1Char
-#include <QString>             // for QString
-#include <Qt>                  // for CaseInsensitive
-#include <QtGlobal>            // for uint, qint64
 
 #include "defs.h"
 #include "garmin_fit.h"
@@ -141,7 +134,7 @@ GarminFitFormat::fit_parse_header()
     }
   }
 
-  qint64 size = std::filesystem::file_size(fin->name.toStdString());
+  auto size = std::filesystem::file_size(fin->name.toStdString());
   if ((len + fit_data.len + 2) != size) {
     Warning().nospace() << "File size " << size << " is not expected given header len " << len << ", data length " << fit_data.len << " and a 2 byte file CRC.";
   } else if (global_opts.debug_level >= 1) {

@@ -26,6 +26,7 @@
 #include <cstdio>                      // for sscanf, EOF
 #include <optional>                    // for optional
 #include <tuple>                       // for tuple, make_tuple
+#include <vector>                     // for std::vector
 
 #include <QChar>                       // for QChar
 #include <QFile>                       // for QFile
@@ -33,7 +34,6 @@
 #include <QString>                     // for QString, QStringLiteral, operator+, operator!=
 #include <QStringList>                 // for QStringList
 #include <QStringLiteral>              // for qMakeStringPrivate, QStringLit...
-#include <vector>                     // for std::vector
 #include <QXmlStreamAttributes>        // for QXmlStreamAttributes
 #include <Qt>                          // for ISODate
 #include <QtGlobal>                    // for qint64, qRound, qPrintable

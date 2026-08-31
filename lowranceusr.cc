@@ -99,7 +99,6 @@
 #include <utility>              // for as_const
 #include <vector>               // for vector
 
-#include <QString>              // for Format interface and shims
 #include <QTimeZone>            // for QTimeZone
 
 #include "defs.h"
