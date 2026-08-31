@@ -53,7 +53,7 @@ public:
     return { ff_cap_none, ff_cap_write, ff_cap_none }; // waypoints, track, route; for now, we just do tracks
   }
 
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
 
@@ -70,8 +70,8 @@ private:
   OptionString opt_gpstime;
   OptionString opt_gpsdate;
   OptionString opt_format;
-  QDateTime gps_datetime;    // Date time corresponding to video video_offset_ms
-  QDateTime video_datetime;  // Date time corresponding to video time 00:00:00,000.
+  gpsbabel::DateTime gps_datetime;    // Date time corresponding to video video_offset_ms
+  gpsbabel::DateTime video_datetime;  // Date time corresponding to video time 00:00:00,000.
   int video_offset_ms{0};
   int stnum{1};
   gpsbabel::TextStream* fout{nullptr};

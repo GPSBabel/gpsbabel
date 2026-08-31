@@ -71,7 +71,7 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override {}
+  void rd_init(std::string_view fname) override {}
   void read() override;
   void qstarz_bl_1000_read(QDataStream& stream);
   void qstarz_bl_1000_read_record(QDataStream& stream, route_head* track_route);

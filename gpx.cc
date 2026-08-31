@@ -944,7 +944,7 @@ GpxFormat::gpx_cdata(std::string_view s)
 }
 
 void
-GpxFormat::rd_init(const QString& fname)
+GpxFormat::rd_init(std::string_view fname)
 {
   iqfile = new gpsbabel::File(fname);
   iqfile->open(QIODevice::ReadOnly);
@@ -974,7 +974,7 @@ GpxFormat::rd_deinit()
 }
 
 void
-GpxFormat::wr_init(const QString& fname)
+GpxFormat::wr_init(std::string_view fname)
 {
   mkshort_handle = nullptr;
   oqfile = new gpsbabel::File(fname);

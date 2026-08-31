@@ -30,7 +30,7 @@
 
 
 void
-VcfFormat::wr_init(const QString& fname)
+VcfFormat::wr_init(std::string_view fname)
 {
   file_out = new gpsbabel::TextStream;
   file_out->open(fname, QIODevice::WriteOnly | QIODeviceBase::Text);

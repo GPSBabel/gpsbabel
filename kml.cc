@@ -27,10 +27,7 @@
 #include <optional>                    // for optional
 #include <tuple>                       // for tuple, make_tuple
 
-#include <QByteArray>                  // for QByteArray
 #include <QChar>                       // for QChar
-#include <QDate>                       // for QDate
-#include <QDateTime>                   // for QDateTime
 #include <QFile>                       // for QFile
 #include <QIODevice>                   // for operator|, QIODevice, QIODevice::Text, QIODevice::WriteOnly
 #include <QString>                     // for QString, QStringLiteral, operator+, operator!=
@@ -141,7 +138,7 @@ void KmlFormat::kml_step_color()
   kml_color_sequencer.seq += kml_color_sequencer.step;
 }
 
-void KmlFormat::wpt_s(const QString& /*args*/, const gpsbabel::XmlStreamAttributes* /*attrs*/)
+void KmlFormat::wpt_s([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (wpt_tmp) {
     gbFatal("wpt_s: invalid kml file\n");
@@ -155,7 +152,7 @@ void KmlFormat::wpt_s(const QString& /*args*/, const gpsbabel::XmlStreamAttribut
   wpt_timespan_end = gpsbabel::DateTime();
 }
 
-void KmlFormat::wpt_e(const QString& /*args*/, const gpsbabel::XmlStreamAttributes* /*attrs*/)
+void KmlFormat::wpt_e([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (!wpt_tmp) {
     gbFatal("wpt_e: invalid kml file\n");
@@ -170,7 +167,7 @@ void KmlFormat::wpt_e(const QString& /*args*/, const gpsbabel::XmlStreamAttribut
   wpt_tmp_queued = false;
 }
 
-void KmlFormat::wpt_name(const QString& args, const gpsbabel::XmlStreamAttributes* /*attrs*/)
+void KmlFormat::wpt_name(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (!wpt_tmp) {
     gbFatal("wpt_name: invalid kml file\n");
@@ -178,7 +175,7 @@ void KmlFormat::wpt_name(const QString& args, const gpsbabel::XmlStreamAttribute
   wpt_tmp->shortname = args;
 }
 
-void KmlFormat::wpt_desc(const QString& args, const gpsbabel::XmlStreamAttributes* /*attrs*/)
+void KmlFormat::wpt_desc(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (!wpt_tmp) {
     gbFatal("wpt_desc: invalid kml file\n");
@@ -186,7 +183,7 @@ void KmlFormat::wpt_desc(const QString& args, const gpsbabel::XmlStreamAttribute
   wpt_tmp->description += args.trimmed();
 }
 
-void KmlFormat::wpt_time(const QString& args, const gpsbabel::XmlStreamAttributes* /*attrs*/)
+void KmlFormat::wpt_time(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (!wpt_tmp) {
     gbFatal("wpt_time: invalid kml file\n");
@@ -194,17 +191,17 @@ void KmlFormat::wpt_time(const QString& args, const gpsbabel::XmlStreamAttribute
   wpt_tmp->SetCreationTime(xml_parse_time(args));
 }
 
-void KmlFormat::wpt_ts_begin(const QString& args, const gpsbabel::XmlStreamAttributes* /*attrs*/)
+void KmlFormat::wpt_ts_begin(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_timespan_begin = xml_parse_time(args);
 }
 
-void KmlFormat::wpt_ts_end(const QString& args, const gpsbabel::XmlStreamAttributes* /*attrs*/)
+void KmlFormat::wpt_ts_end(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_timespan_end = xml_parse_time(args);
 }
 
-void KmlFormat::wpt_coord(const QString& args, const gpsbabel::XmlStreamAttributes* /*attrs*/)
+void KmlFormat::wpt_coord(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   double lat;
   double lon;
@@ -213,7 +210,7 @@ void KmlFormat::wpt_coord(const QString& args, const gpsbabel::XmlStreamAttribut
     return;
   }
   // Alt is actually optional.
-  int n = sscanf(CSTRc(args), "%lf,%lf,%lf", &lon, &lat, &alt);
+  int n = sscanf(args.c_str(), "%lf,%lf,%lf", &lon, &lat, &alt);
   if (n >= 2) {
     wpt_tmp->latitude = lat;
     wpt_tmp->longitude = lon;
@@ -224,24 +221,24 @@ void KmlFormat::wpt_coord(const QString& args, const gpsbabel::XmlStreamAttribut
   wpt_tmp_queued = true;
 }
 
-void KmlFormat::wpt_icon(const QString& args, const gpsbabel::XmlStreamAttributes* /*attrs*/)
+void KmlFormat::wpt_icon(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (wpt_tmp)  {
     wpt_tmp->icon_descr = args;
   }
 }
 
-void KmlFormat::trk_coord(const QString& args, const gpsbabel::XmlStreamAttributes* /*attrs*/)
+void KmlFormat::trk_coord(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   auto* trk_head = new route_head;
-  if (wpt_tmp && !wpt_tmp->shortname.isEmpty()) {
+  if (wpt_tmp && !wpt_tmp->shortname.empty()) {
     trk_head->rte_name  = wpt_tmp->shortname;
   }
   track_add_head(trk_head);
 
   const auto vecs = args.simplified().split(' ');
   for (const auto& vec : vecs) {
-    const QStringList coords = vec.split(',');
+    const auto coords = vec.split(',');
     auto csize = coords.size();
     auto* trkpt = new Waypoint;
 
@@ -283,13 +280,13 @@ void KmlFormat::trk_coord(const QString& args, const gpsbabel::XmlStreamAttribut
   }
 }
 
-void KmlFormat::gx_trk_s(const QString& /*args*/, const gpsbabel::XmlStreamAttributes* /*attrs*/)
+void KmlFormat::gx_trk_s([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   gx_trk_head = new route_head;
-  if (wpt_tmp && !wpt_tmp->shortname.isEmpty()) {
+  if (wpt_tmp && !wpt_tmp->shortname.empty()) {
     gx_trk_head->rte_name  = wpt_tmp->shortname;
   }
-  if (wpt_tmp && !wpt_tmp->description.isEmpty()) {
+  if (wpt_tmp && !wpt_tmp->description.empty()) {
     gx_trk_head->rte_desc  = wpt_tmp->description;
   }
   track_add_head(gx_trk_head);
@@ -299,7 +296,7 @@ void KmlFormat::gx_trk_s(const QString& /*args*/, const gpsbabel::XmlStreamAttri
   gx_trk_coords = new QList<std::tuple<int, double, double, double>>;
 }
 
-void KmlFormat::gx_trk_e(const QString& /*args*/, const gpsbabel::XmlStreamAttributes* /*attrs*/)
+void KmlFormat::gx_trk_e([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   // Check that for every temporal value (kml:when) in a kml:Track there is a position (kml:coord) value.
   // Check that for every temporal value (kml:when) in a gx:Track there is a position (gx:coord) value.
@@ -340,7 +337,7 @@ void KmlFormat::gx_trk_e(const QString& /*args*/, const gpsbabel::XmlStreamAttri
   gx_trk_coords = nullptr;
 }
 
-void KmlFormat::gx_trk_when(const QString& args, const gpsbabel::XmlStreamAttributes* /*attrs*/)
+void KmlFormat::gx_trk_when(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (! gx_trk_times) {
     gbFatal("gx_trk_when: invalid kml file\n");
@@ -348,7 +345,7 @@ void KmlFormat::gx_trk_when(const QString& args, const gpsbabel::XmlStreamAttrib
   gx_trk_times->append(xml_parse_time(args));
 }
 
-void KmlFormat::gx_trk_coord(const QString& args, const gpsbabel::XmlStreamAttributes* /*attrs*/)
+void KmlFormat::gx_trk_coord(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (! gx_trk_coords) {
     gbFatal("gx_trk_coord: invalid kml file\n");
@@ -357,14 +354,14 @@ void KmlFormat::gx_trk_coord(const QString& args, const gpsbabel::XmlStreamAttri
   double lat;
   double lon;
   double alt;
-  int n = sscanf(CSTR(args), "%lf %lf %lf", &lon, &lat, &alt);
+  int n = sscanf(args.c_str(), "%lf %lf %lf", &lon, &lat, &alt);
   if (EOF != n && 2 != n && 3 != n) {
     gbFatal("coord field decode failure on \"%s\".\n", gbLogCStr(args));
   }
   gx_trk_coords->append(std::make_tuple(n, lat, lon, alt));
 }
 
-void KmlFormat::rd_init(const QString& fname)
+void KmlFormat::rd_init(std::string_view fname)
 {
   xml_reader = new XmlGenericReader;
   xml_reader->xml_init(fname, this, kml_map, nullptr, kml_tags_to_ignore, kml_tags_to_skip);
@@ -381,7 +378,7 @@ void KmlFormat::rd_deinit()
   xml_reader = nullptr;
 }
 
-void KmlFormat::wr_init(const QString& fname)
+void KmlFormat::wr_init(std::string_view fname)
 {
   waypt_init_bounds(&kml_bounds);
   kml_time_min = gpsbabel::DateTime();
@@ -2032,7 +2029,7 @@ void KmlFormat::wr_position(Waypoint* wpt)
 {
   static gpsbabel::DateTime last_valid_fix;
 
-  wr_init(posnfilenametmp);
+  wr_init(posnfilenametmp.toStdString().c_str());
 
   if (!posn_trk_head) {
     posn_trk_head = new route_head;

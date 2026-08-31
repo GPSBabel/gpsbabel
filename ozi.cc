@@ -67,7 +67,7 @@
 #define DAYS_SINCE_1990	25569
 
 void
-OziFormat::ozi_open_io(const QString& fname, QIODevice::OpenModeFlag mode)
+OziFormat::ozi_open_io(std::string_view fname, QIODevice::OpenModeFlag mode)
 {
   stream = new gpsbabel::TextStream;
   stream->open(fname, mode, opt_codec.get().toUtf8());
@@ -138,7 +138,7 @@ OziFormat::ozi_convert_datum(Waypoint* wpt) const
 }
 
 void
-OziFormat::ozi_openfile(const QString& fname)
+OziFormat::ozi_openfile(std::string_view fname)
 {
   const char* ozi_extensions[] = {nullptr, "plt", "wpt", "rte"};
 
@@ -153,7 +153,7 @@ OziFormat::ozi_openfile(const QString& fname)
     return;
   }
 
-  std::filesystem::path p(fname.toStdString());
+  std::filesystem::path p(fname);
   std::string stem = p.parent_path().empty() ? p.stem().string() : (p.parent_path() / p.stem()).string();
   std::string tmpname = stem;
   if ((track_out_count) && (ozi_objective == trkdata)) {
@@ -167,7 +167,7 @@ OziFormat::ozi_openfile(const QString& fname)
     ozi_close_io();
   }
 
-  ozi_open_io(QString::fromStdString(tmpname), QFile::WriteOnly);
+  ozi_open_io(tmpname, QFile::WriteOnly);
 }
 
 void
@@ -346,7 +346,7 @@ OziFormat::ozi_init_units(const int direction)	/* 0 = in; 1 = out */
 }
 
 void
-OziFormat::rd_init(const QString& fname)
+OziFormat::rd_init(std::string_view fname)
 {
   ozi_open_io(fname, QFile::ReadOnly);
 
@@ -360,7 +360,7 @@ OziFormat::rd_deinit()
 }
 
 void
-OziFormat::wr_init(const QString& fname)
+OziFormat::wr_init(std::string_view fname)
 {
 
   /* At this point, we have no idea whether we'll be writing waypoint,

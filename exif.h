@@ -41,9 +41,6 @@
 #include <variant>     // for variant
 #include <vector>      // for vector
 
-#include <QString>     // for QString
-#include <vector>     // for std::vector
-
 #include "defs.h"      // for arglist_t, ff_cap, Waypoint, ARG_NOMINMAX, ARGTYPE_BOOL, ff_cap_none, ARGTYPE_INT, ARGTYPE_STRING, ff_cap_read, ff_cap_write, ff_type, ff_type_file
 #include "format.h"    // for Format
 #include "gbfile.h"    // for gbfile, gbsize_t
@@ -73,10 +70,10 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
 

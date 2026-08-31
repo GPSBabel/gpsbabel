@@ -18,15 +18,15 @@
     Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 
-#include <random>               // for mt19937
+#include "random.h"
 
-#include <QByteArray>           // for QByteArray
-#include <QDateTime>            // for QDateTime
-#include <QString>              // for QString
-#include <QThread>              // for QThread
+#include <chrono>               // for milliseconds
+#include <cstdio>               // for snprintf
+#include <random>               // for mt19937
+#include <string>               // for string
+#include <thread>               // for sleep_for
 
 #include "defs.h"
-#include "random.h"
 #include "formspec.h"           // for FormatSpecificDataList
 #include "garmin_fs.h"          // for garmin_fs_t, GMSD_SET, garmin_fs_flags_t
 #include "src/core/datetime.h"  // for DateTime
@@ -52,12 +52,12 @@ RandomFormat::rand_int(const int max)
 
 /* rand_str always returns a valid string with len >= 0 */
 
-QString
+gb::string
 RandomFormat::rand_str(const int maxlen, const char* fmt)
 {
   int len = rand_int(maxlen) + 1;
 
-  QByteArray res;
+  std::string res;
   res.resize(len);
 
   for (int i = 0; i < len; ++i) {
@@ -69,10 +69,14 @@ RandomFormat::rand_str(const int maxlen, const char* fmt)
     } else {
       c = (c - 52) + '0';
     }
-    res[i] = c;
+    res[i] = static_cast<char>(c);
   }
-  return (fmt != nullptr)?
-         QString::asprintf(fmt, res.constData()) : QString(res);
+  if (fmt != nullptr) {
+    char buf[256];
+    snprintf(buf, sizeof(buf), fmt, res.c_str());
+    return gb::string(buf);
+  }
+  return gb::string(res);
 }
 
 void
@@ -87,7 +91,7 @@ RandomFormat::random_set_generator()
 }
 
 void
-RandomFormat::rd_init(const QString& /*unused*/)
+RandomFormat::rd_init([[maybe_unused]]std::string_view)
 {
   random_set_generator();
 }
@@ -101,7 +105,7 @@ RandomFormat::rd_deinit()
 #define RND(a) (rand_int(a) > 0)
 
 Waypoint*
-RandomFormat::random_generate_wpt(int i, const QDateTime& time, const Waypoint* prev)
+RandomFormat::random_generate_wpt(int i, const gpsbabel::DateTime& time, const Waypoint* prev)
 {
   auto* wpt = new Waypoint;
   auto* gmsd = new garmin_fs_t(-1);
@@ -203,7 +207,7 @@ RandomFormat::read()
 {
   route_head* head;
   Waypoint* prev = nullptr;
-  QDateTime time = current_time().toUTC();
+  gpsbabel::DateTime time = current_time().toUTC();
 
   int points = opt_points? opt_points.get_result() : rand_int(128) + 1;
   if (doing_trks || doing_rtes) {
@@ -239,7 +243,7 @@ RandomFormat::read()
 }
 
 void
-RandomFormat::rd_position_init(const QString& /*unused*/)
+RandomFormat::rd_position_init([[maybe_unused]] std::string_view)
 {
   random_set_generator();
   realtime = new realtime_data;
@@ -269,7 +273,7 @@ RandomFormat::rd_position(posn_status* status)
   int delta_msecs= 1000 + rand_int(1000);
   realtime->time = realtime->time.addMSecs(delta_msecs);
   if (!opt_nodelay) {
-    QThread::msleep(delta_msecs);
+    std::this_thread::sleep_for(std::chrono::milliseconds(delta_msecs));
   }
 
   // copy the waypoint as main will delete the returned waypt

@@ -1605,7 +1605,7 @@ XcsvFormat::xcsv_replace_tokens(const QString& original) const
   // Don't do potentially expensive replacements if token prefix
   // isn't present;
   if (original.contains("__")) {
-    replacement.replace("__FILE__", xcsv_file->fname);
+    replacement.replace("__FILE__", xcsv_file->fname.c_str());
     replacement.replace("__VERSION__", gpsbabel_testmode()? "" : gpsbabel_version);
 
     QDateTime dt = current_time().toUTC();
@@ -1858,7 +1858,7 @@ XcsvFormat::xcsv_setup_internal_style(const gb::string& style_filename)
 }
 
 void
-XcsvFormat::rd_init(const QString& fname)
+XcsvFormat::rd_init(std::string_view fname)
 {
   /*
    * if we don't have an internal style defined, we need to
@@ -1916,7 +1916,7 @@ XcsvFormat::rd_deinit()
 }
 
 void
-XcsvFormat::wr_init(const QString& fname)
+XcsvFormat::wr_init(std::string_view fname)
 {
   /*
    * if we don't have an internal style defined, we need to
@@ -1985,7 +1985,7 @@ XcsvFormat::wr_init(const QString& fname)
 }
 
 void
-XcsvFormat::wr_position_init(const QString& fname)
+XcsvFormat::wr_position_init(std::string_view fname)
 {
   wr_init(fname);
 }

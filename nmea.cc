@@ -24,6 +24,7 @@
 
 #include <algorithm>                   // for max, min
 #include <cassert>                     // for assert
+#include <chrono>                      // for milliseconds
 #include <cmath>                       // for fabs, lround
 #include <cstdio>                      // for snprintf, sscanf, fprintf, fputc, stderr
 #include <cstdlib>                     // for strtol, strtod
@@ -31,13 +32,12 @@
 #include <iterator>                    // for operator!=, reverse_iterator
 #include <regex>                       // for regex, regex_replace
 #include <string>                      // for string
+#include <thread>                      // for sleep_for
 #include <vector>                      // for vector
 
 #include <QDebug>                      // for QDebug
 #include <QString>                     // for QString
-#include <QThread>                     // for QThread
 #include <QTimeZone>                   // for QTimeZone
-#include <QtGlobal>                    // for qPrintable
 
 #include "defs.h"
 #include "gbfile.h"                    // for gbfprintf, gbfflush, gbfclose, gbfopen, gbfgetstr, gbfile
@@ -215,7 +215,7 @@ NmeaFormat::nmea_release_wpt(Waypoint* wpt)
 }
 
 void
-NmeaFormat::rd_init(const QString& fname)
+NmeaFormat::rd_init(std::string_view fname)
 {
   curr_waypt = nullptr;
   last_waypt = nullptr;
@@ -271,7 +271,7 @@ NmeaFormat::rd_deinit()
 }
 
 void
-NmeaFormat::wr_init(const QString& fname)
+NmeaFormat::wr_init(std::string_view fname)
 {
   file_out = gbfopen(fname, opt_append ? "a+" : "w+");
 
@@ -1083,9 +1083,9 @@ NmeaFormat::read()
 }
 
 void
-NmeaFormat::rd_position_init(const QString& fname)
+NmeaFormat::rd_position_init(std::string_view fname)
 {
-  if ((gbser_handle = gbser_init(qPrintable(fname))) != nullptr) {
+  if ((gbser_handle = gbser_init(gbLogCStr(fname))) != nullptr) {
     read_mode = rm_serial;
     gbser_set_speed(gbser_handle, 4800);
   } else {
@@ -1231,7 +1231,7 @@ NmeaFormat::nmea_wayptpr(const Waypoint* wpt) const
   gbfprintf(file_out, "$%s*%02X\n", obuf, cksum);
   if (sleepms >= 0) {
     gbfflush(file_out);
-    QThread::msleep(sleepms);
+    std::this_thread::sleep_for(std::chrono::milliseconds(sleepms));
   }
 }
 
@@ -1252,14 +1252,14 @@ NmeaFormat::nmea_trackpt_pr(const Waypoint* wpt)
     gbfflush(file_out);
     if (!first_trkpt) {
       if (sleepms >= 0) {
-        QThread::msleep(sleepms);
+        std::this_thread::sleep_for(std::chrono::milliseconds(sleepms));
       } else {
         // wait_time will be 0 if either creation time is invalid.
         long wait_time = (wpt->GetCreationTime().isValid() && last_write_time.isValid())
           ? (wpt->GetCreationTime().toMSecsSinceEpoch() - last_write_time.toMSecsSinceEpoch())
           : 0;
         if (wait_time > 0) {
-          QThread::msleep(wait_time);
+          std::this_thread::sleep_for(std::chrono::milliseconds(wait_time));
         }
       }
     }
@@ -1381,7 +1381,7 @@ NmeaFormat::write()
 }
 
 void
-NmeaFormat::wr_position_init(const QString& fname)
+NmeaFormat::wr_position_init(std::string_view fname)
 {
   wr_init(fname);
 }
@@ -1445,6 +1445,6 @@ void NmeaFormat::reset_sirf_to_nmea(int br)
   pkt[27] = br & 0xff;
 
   sirf_write(pkt);
-  QThread::msleep(250);
+  std::this_thread::sleep_for(std::chrono::milliseconds(250));
   gbser_flush(gbser_handle);
 }

@@ -258,7 +258,7 @@ GlobalsatSportFormat::globalsat_probe_device()
 }
 
 void
-GlobalsatSportFormat::rd_init(const QString& fname)
+GlobalsatSportFormat::rd_init(std::string_view fname)
 {
   if (global_opts.debug_level > 1) {
     gbDebug("rd_init()\n");
@@ -274,7 +274,7 @@ GlobalsatSportFormat::rd_init(const QString& fname)
     }
   }
   if (!opt_input_dump_file) {
-    serial_init(qPrintable(fname));
+    serial_init(std::string(fname).c_str());
   } else {
     // read from dump-file instead of serial
     in_file = gbfopen(fname, "rb");

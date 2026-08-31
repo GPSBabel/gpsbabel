@@ -62,10 +62,10 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
 
@@ -89,35 +89,35 @@ private:
   void gtc_crs_hdr(const route_head* rte);
   void gtc_crs_ftr(const route_head*  /* unused */);
 
-  void gtc_trk_s(const QString&  /* unused */, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_trk_ident(const QString& args, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_trk_lap_s(const QString&  /* unused */, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_trk_lap_e(const QString&  /* unused */, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_trk_pnt_s(const QString&  /* unused */, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_trk_pnt_e(const QString&  /* unused */, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_trk_utc(const QString& args, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_trk_lat(const QString& args, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_trk_long(const QString& args, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_trk_alt(const QString& args, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_trk_dist(const QString& args, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_trk_hr(const QString& args, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_trk_cad(const QString& args, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_trk_pwr(const QString& args, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_trk_spd(const QString& args, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_wpt_crs_s(const QString&  /* unused */, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_wpt_crs_e(const QString&  /* unused */, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_wpt_pnt_s(const QString&  /* unused */, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_wpt_pnt_e(const QString&  /* unused */, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_wpt_ident(const QString& args, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_wpt_lat(const QString& args, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_wpt_long(const QString& args, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_wpt_icon(const QString& args, const gpsbabel::XmlStreamAttributes*  /* unused */);
-  void gtc_wpt_notes(const QString& args, const gpsbabel::XmlStreamAttributes*  /* unused */);
+  void gtc_trk_s(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_ident(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_lap_s(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_lap_e(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_pnt_s(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_pnt_e(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_utc(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_lat(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_long(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_alt(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_dist(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_hr(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_cad(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_pwr(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_spd(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_wpt_crs_s(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_wpt_crs_e(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_wpt_pnt_s(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_wpt_pnt_e(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_wpt_ident(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_wpt_lat(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_wpt_long(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_wpt_icon(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_wpt_notes(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
 
   /* Data Members */
 
   static const QStringList gtc_tags_to_ignore;
-  QString gtc_fname;
+  std::string gtc_fname;
   gpsbabel::File* ofile{nullptr};
   gpsbabel::XmlStreamWriter* fout{nullptr};
   int lap_ct = 0;

@@ -46,7 +46,7 @@
  * %%%        Reader callbacks                                              %%% *
  *******************************************************************************/
 void
-GarminXTFormat::rd_init(const QString& fname)
+GarminXTFormat::rd_init(std::string_view fname)
 {
   fin = gbfopen(fname, "rb");
 }

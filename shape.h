@@ -54,18 +54,18 @@ public:
     return FF_CAP_RW_ALL;
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
 
 private:
-  static SHPHandle SHPAPI_CALL SHPOpenGpsbabel(const QString& pszLayer, const char* pszAccess);
-  static SHPHandle SHPAPI_CALL SHPCreateGpsbabel(const QString& pszLayer, int nShapeType);
-  static DBFHandle SHPAPI_CALL DBFOpenGpsbabel(const QString& pszFilename, const char* pszAccess);
-  static DBFHandle SHPAPI_CALL DBFCreateExGpsbabel(const QString& pszFilename, const char* pszCodePage);
+  static SHPHandle SHPAPI_CALL SHPOpenGpsbabel(const std::string& pszLayer, const char* pszAccess);
+  static SHPHandle SHPAPI_CALL SHPCreateGpsbabel(const std::string& pszLayer, int nShapeType);
+  static DBFHandle SHPAPI_CALL DBFOpenGpsbabel(const std::string& pszFilename, const char* pszAccess);
+  static DBFHandle SHPAPI_CALL DBFCreateExGpsbabel(const std::string& pszFilename, const char* pszCodePage);
   [[noreturn]] void dump_fields() const;
   void check_field_index(int fieldIdx) const;
   int get_field_index(const QString& fieldName) const;
@@ -83,8 +83,8 @@ private:
   double* polybufx{};
   double* polybufy{};
   double* polybufz{};
-  QString ifname;
-  QString ofname;
+  std::string ifname;
+  std::string ofname;
   int nameFieldIdx{};	// the field index of the field with fieldName "name" in the output DBF.
 
   OptionString opt_name;

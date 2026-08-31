@@ -32,16 +32,13 @@
 
 #include <cstdint>    // for uint8_t, int16_t, uint16_t
 #include <cstdio>     // for size_t
-
-#include "src/core/gbtypes.h"
-#include <QDateTime>  // for QDateTime
-#include <QString>    // for QString
-#include <vector>    // for std::vector
+#include <vector>     // for std::vector
 
 #include "defs.h"
-#include "format.h"   // for Format
-#include "gbfile.h"   // for gbfile
-#include "option.h"   // for OptionBool
+#include "format.h"              // for Format
+#include "gbfile.h"              // for gbfile
+#include "option.h"              // for OptionBool
+#include "src/core/gbtypes.h"    // for DateTime
 
 
 class Dg100Format : public Format
@@ -126,9 +123,9 @@ protected:
   void dg100_getfile(int16_t num, route_head** track);
   void dg100_getfiles();
   int dg100_erase();
-  void common_rd_init(const QString& fname);
-  void dg100_rd_init(const QString& fname, bool is_file);
-  void dg200_rd_init(const QString& fname, bool is_file);
+  void common_rd_init(std::string_view fname);
+  void dg100_rd_init(std::string_view fname, bool is_file);
+  void dg200_rd_init(std::string_view fname, bool is_file);
 
   /* Data Members */
 
@@ -167,7 +164,7 @@ public:
     return ff_type_serial;
   }
 
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {
     dg100_rd_init(fname, false);
   }
@@ -182,7 +179,7 @@ public:
     return ff_type_internal;
   }
 
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {
     dg100_rd_init(fname, true);
   }
@@ -197,7 +194,7 @@ public:
     return ff_type_serial;
   }
 
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {
     dg200_rd_init(fname, false);
   }
@@ -212,7 +209,7 @@ public:
     return ff_type_internal;
   }
 
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {
     dg200_rd_init(fname, true);
   }

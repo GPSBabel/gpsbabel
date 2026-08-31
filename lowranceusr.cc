@@ -403,7 +403,7 @@ LowranceusrFormat::lowranceusr4_find_index_from_icon_desc_and_color_desc(std::st
 }
 
 void
-LowranceusrFormat::rd_init(const QString& fname)
+LowranceusrFormat::rd_init(std::string_view fname)
 {
   file_in = gbfopen_le(fname, "rb");
 }
@@ -415,7 +415,7 @@ LowranceusrFormat::rd_deinit()
 }
 
 void
-LowranceusrFormat::wr_init(const QString& fname)
+LowranceusrFormat::wr_init(std::string_view fname)
 {
   file_out = gbfopen_le(fname, "wb");
   mkshort_handle = new MakeShort;

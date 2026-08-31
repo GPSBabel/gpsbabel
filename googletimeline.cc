@@ -22,9 +22,7 @@
 #include "googletimeline.h"
 
 #include <QChar>                // for QChar
-#include <QDateTime>            // for QDateTime
 #include <QDebug>               // for QDebug
-#include <QIODevice>            // for QIODevice, gb::File::ReadOnly
 #include <QJsonArray>           // for QJsonArray, QJsonArray::const_iterator
 #include <QJsonDocument>        // for QJsonDocument
 #include <QJsonObject>          // for QJsonObject
@@ -77,7 +75,7 @@ gpsbabel::DateTime GoogleTimelineFormat::parse_time(const QString& s)
   // Timeline times are ISO-8601 with milliseconds and a UTC offset, e.g.
   // "2024-11-22T11:17:53.000-05:00". The absolute instant is unambiguous; gpsbabel
   // stores it as UTC.
-  return QDateTime::fromString(s, Qt::ISODateWithMs);
+  return gpsbabel::DateTime::fromString(s, Qt::ISODateWithMs);
 }
 
 Waypoint* GoogleTimelineFormat::make_waypoint(

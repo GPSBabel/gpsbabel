@@ -38,9 +38,9 @@
 #ifndef OZI_H_INCLUDED_
 #define OZI_H_INCLUDED_
 
+#include <vector>                 // for std::vector
+
 #include <QIODevice>              // for QIODeviceBase, QIODeviceBase::OpenModeFlag
-#include <QString>                // for QString
-#include <vector>                // for std::vector
 
 #include "defs.h"
 #include "format.h"               // for Format
@@ -69,10 +69,10 @@ public:
     return FF_CAP_RW_ALL;
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
 
@@ -93,13 +93,13 @@ private:
 
   /* Member Functions */
 
-  void ozi_open_io(const QString& fname, QIODevice::OpenModeFlag mode);
+  void ozi_open_io(std::string_view fname, QIODevice::OpenModeFlag mode);
   void ozi_close_io();
   ozi_fsdata* ozi_alloc_fsdata();
   static gb::string ozi_get_time_str(const Waypoint* waypointp);
   static void ozi_set_time_str(const gb::string& str, Waypoint* waypointp);
   void ozi_convert_datum(Waypoint* wpt) const;
-  void ozi_openfile(const QString& fname);
+  void ozi_openfile(std::string_view fname);
   void ozi_track_hdr(const route_head* rte);
   void ozi_track_disp(const Waypoint* waypointp);
   void ozi_track_pr();
@@ -193,6 +193,6 @@ private:
 
   gpsdata_type ozi_objective{unknown_gpsdata};
 
-  QString ozi_ofname;
+  gb::string ozi_ofname;
 };
 #endif // OZI_H_INCLUDED_

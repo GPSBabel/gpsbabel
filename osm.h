@@ -63,10 +63,10 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
   void exit() override;
@@ -91,14 +91,14 @@ private:
   int osm_feature_ikey(const QString& key) const;
   QString osm_feature_symbol(int ikey, const QString& value) const;
   static QString osm_strip_html(const QString& str);
-  void osm_node_end(const QString& /* unused */, const gpsbabel::XmlStreamAttributes* /* unused */);
-  void osm_node(const QString& /* unused */, const gpsbabel::XmlStreamAttributes* attrv);
-  void osm_node_tag(const QString& /* unused */, const gpsbabel::XmlStreamAttributes* attrv);
-  void osm_way(const QString& /* unused */, const gpsbabel::XmlStreamAttributes* attrv);
-  void osm_way_nd(const QString& /* unused */, const gpsbabel::XmlStreamAttributes* attrv);
-  void osm_way_tag(const QString& /* unused */, const gpsbabel::XmlStreamAttributes* attrv);
-  void osm_way_center(const QString& /* unused */, const gpsbabel::XmlStreamAttributes* attrv);
-  void osm_way_end(const QString& /* unused */, const gpsbabel::XmlStreamAttributes* /* unused */);
+  void osm_node_end(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
+  void osm_node(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
+  void osm_node_tag(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
+  void osm_way(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
+  void osm_way_nd(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
+  void osm_way_tag(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
+  void osm_way_center(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
+  void osm_way_end(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
   void osm_init_icons();
   void osm_write_tag(const QString& key, const QString& value) const;
   void osm_write_tag(const QString& key, std::string_view value) const;

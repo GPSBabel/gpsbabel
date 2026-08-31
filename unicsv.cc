@@ -439,7 +439,7 @@ UnicsvFormat::unicsv_fondle_header(gb::string header)
 }
 
 void
-UnicsvFormat::rd_init(const QString& fname)
+UnicsvFormat::rd_init(std::string_view fname)
 {
   QString buff;
   unicsv_altscale = 1.0;
@@ -1686,7 +1686,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
 
 
 void
-UnicsvFormat::wr_init(const QString& fname)
+UnicsvFormat::wr_init(std::string_view fname)
 {
   if (opt_fields) {
     gbFatal(FatalMsg() <<

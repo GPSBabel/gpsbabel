@@ -153,10 +153,10 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override {humminbird_rd_init(fname.toStdString());}
+  void rd_init(std::string_view fname) override {humminbird_rd_init(fname);}
   void read() override {humminbird_read();}
   void rd_deinit() override {humminbird_rd_deinit();}
-  void wr_init(const QString& fname) override {humminbird_wr_init(fname.toStdString());}
+  void wr_init(std::string_view fname) override {humminbird_wr_init(fname);}
   void write() override;
   void wr_deinit() override {humminbird_wr_deinit();}
 
@@ -197,10 +197,10 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override {humminbird_rd_init(fname.toStdString());}
+  void rd_init(std::string_view fname) override {humminbird_rd_init(fname);}
   void read() override {humminbird_read();}
   void rd_deinit() override {humminbird_rd_deinit();}
-  void wr_init(const QString& fname) override {humminbird_wr_init(fname.toStdString());}
+  void wr_init(std::string_view fname) override {humminbird_wr_init(fname);}
   void write() override;
   void wr_deinit() override {humminbird_wr_deinit();}
 

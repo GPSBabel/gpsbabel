@@ -27,9 +27,6 @@
 
 #include <string>
 #include <unordered_map>
-#include <vector>
-
-#include <QString>                // for QString in Format base
 #include <vector>                // for std::vector in Format base
 
 #include "defs.h"                 // for ff_cap, ff_type
@@ -60,7 +57,7 @@ public:
     return {ff_cap_read, ff_cap_read, ff_cap_none};
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
 

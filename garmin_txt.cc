@@ -648,7 +648,7 @@ GarminTxtFormat::garmin_txt_adjust_time(gb::DateTime& dt) const
 }
 
 void
-GarminTxtFormat::wr_init(const QString& fname)
+GarminTxtFormat::wr_init(std::string_view fname)
 {
   gtxt_flags = {};
 
@@ -1215,7 +1215,7 @@ GarminTxtFormat::parse_track_waypoint(const std::vector<gb::string>& lineparts)
 /***************************************************************/
 
 void
-GarminTxtFormat::rd_init(const QString& fname)
+GarminTxtFormat::rd_init(std::string_view fname)
 {
   gtxt_flags = {};
 

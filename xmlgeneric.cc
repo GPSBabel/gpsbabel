@@ -59,7 +59,7 @@ XmlGenericReader::xml_tbl_lookup(const QString& tag, xg_cb_type cb_type)
 }
 
 void
-XmlGenericReader::xml_common_init(const QString& fname,
+XmlGenericReader::xml_common_init(std::string_view fname,
                                   const char* encoding,
                                   const QStringList& ignorelist,
                                   const QStringList& skiplist)
@@ -125,13 +125,14 @@ XmlGenericReader::xml_run_parser(gpsbabel::XmlStreamReader& reader)
       cb = xml_tbl_lookup(current_tag, xg_cb_type::cb_start);
       if (cb) {
         const auto& attrs = reader.attributes();
-        (*cb)(nullptr, &attrs);
+        (*cb)({}, attrs);
       }
 
       cb = xml_tbl_lookup(current_tag, xg_cb_type::cb_cdata);
       if (cb) {
         QString c = reader.readElementText(gpsbabel::XmlStreamReader::IncludeChildElements);
-        (*cb)(c, nullptr);
+        const auto& attrs = reader.attributes();
+        (*cb)(c.toStdString(), attrs);
         current_tag.chop(reader.qualifiedName().length() + 1);
       }
       break;
@@ -143,7 +144,8 @@ XmlGenericReader::xml_run_parser(gpsbabel::XmlStreamReader& reader)
 
       cb = xml_tbl_lookup(current_tag, xg_cb_type::cb_end);
       if (cb) {
-        (*cb)(reader.name(), nullptr);
+        const auto& attrs = reader.attributes();
+        (*cb)(reader.name().toStdString(), attrs);
       }
       current_tag.chop(reader.qualifiedName().length() + 1);
       break;

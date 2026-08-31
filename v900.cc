@@ -92,13 +92,13 @@ for a little more info, see structures:
 
 
 void
-V900Format::rd_init(const QString& fname)
+V900Format::rd_init(std::string_view fname)
 {
   stream = new gpsbabel::TextStream;
   stream->open(fname, QIODevice::ReadOnly);
 
   utc_offset = opt_utc ? opt_utc.get_result() * SECONDS_PER_HOUR : 0;
-  fileName = std::filesystem::path(fname.toStdString()).filename().string();
+  fileName = std::filesystem::path(fname).filename().string();
 }
 
 void

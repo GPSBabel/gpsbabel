@@ -21,14 +21,12 @@
 #define RANDOM_H_INCLUDED_
 
 #include <random>     // for mt19937
-
-#include <QDateTime>  // for QDateTime
-#include <QString>    // for QString
-#include <vector>    // for std::vector
+#include <vector>     // for std::vector
 
 #include "defs.h"
-#include "format.h"   // for Format
-#include "option.h"   // for OptionString, OptionBool
+#include "format.h"              // for Format
+#include "option.h"              // for OptionString, OptionBool
+#include "src/core/datetime.h"   // for DateTime
 
 
 class RandomFormat : public Format
@@ -55,10 +53,10 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void rd_position_init(const QString& fname) override;
+  void rd_position_init(std::string_view fname) override;
   Waypoint* rd_position(posn_status* status) override;
   void rd_position_deinit() override;
 
@@ -66,7 +64,7 @@ private:
   /* Types */
 
   struct realtime_data {
-    QDateTime time;
+    gpsbabel::DateTime time;
     int points{-1};
     int point_count{0};
     Waypoint prev;
@@ -77,9 +75,9 @@ private:
   double rand_dbl(double max);
   float rand_flt(float max);
   int rand_int(int max);
-  QString rand_str(int maxlen, const char* fmt);
+  gb::string rand_str(int maxlen, const char* fmt);
   void random_set_generator();
-  Waypoint* random_generate_wpt(int i, const QDateTime& time, const Waypoint* prev);
+  Waypoint* random_generate_wpt(int i, const gpsbabel::DateTime& time, const Waypoint* prev);
 
   /* Data Members */
 

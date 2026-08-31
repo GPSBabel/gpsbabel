@@ -30,9 +30,6 @@
 #include <utility>                // for pair
 #include <vector>                 // for vector
 
-#include <QString>                // for QString
-#include <vector>                // for std::vector
-
 #include "defs.h"
 #include "format.h"               // for Format
 #include "option.h"               // for OptionString, OptionInt
@@ -58,10 +55,10 @@ public:
     return FF_CAP_RW_ALL;
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
 

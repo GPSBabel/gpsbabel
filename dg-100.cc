@@ -29,6 +29,8 @@
  */
 
 
+#include "dg-100.h"
+
 #include <cassert>                     // for assert
 #include <cstdarg>                     // for va_end, va_list, va_start
 #include <cstdint>                     // for uint8_t, uint16_t, int16_t
@@ -36,18 +38,10 @@
 #include <cstdlib>                     // for abs
 #include <cstring>                     // for memcpy, memcmp, strcmp
 
-#include <QByteArray>                  // for QByteArray
-#include <QDateTime>                   // for QDateTime
-#include <QScopedArrayPointer>         // for QScopedArrayPointer
-#include <QString>                     // for QString
-#include <Qt>                          // for TextDate, UTC
-#include <QtGlobal>                    // for qPrintable
-
 #include "defs.h"
-#include "dg-100.h"
 #include "gbfile.h"                    // for gbfread, gbfclose, gbfgetc, gbfopen, gbfile
-#include "gbser.h"
-#include "src/core/gbtypes.h"          // for gb::Date, gb::Time                     // for gbser_deinit, gbser_flush, gbser_init, gbser_read_wait, gbser_readc_wait, gbser_set_speed, gbser_write, gbser_ERROR, gbser_OK, gbser_NOTHING
+#include "gbser.h"                     // for gbser_deinit, gbser_flush, gbser_init, gbser_read_wait, gbser_readc_wait, gbser_set_speed, gbser_write, gbser_ERROR, gbser_OK, gbser_NOTHING
+#include "src/core/gbtypes.h"          // for gb::Date, gb::Time
 
 
 const Dg100Format::dg100_command Dg100Format::dg100_commands[] = {
@@ -197,9 +191,11 @@ Dg100Format::process_gpsfile(uint8_t data[], route_head** track)
       int bintime = be_read32(data + i +  8) & 0x7FFFFFFF;
       int bindate = be_read32(data + i + 12);
       gb::DateTime creation_time = bintime2utc(bindate, bintime);
-      QString datetime = QString::fromStdString(creation_time.toString("%Y/%m/%d %H:%M:%S"));
+      gb::string datetime = creation_time.toString("%Y/%m/%d %H:%M:%S");
       *track = new route_head;
-      (*track)->rte_name = QStringLiteral("%1 tracklog (%2)").arg(model->name, datetime);
+      char track_name[256];
+      snprintf(track_name, sizeof(track_name), "%s tracklog (%s)", model->name, datetime.c_str());
+      (*track)->rte_name = track_name;
       (*track)->rte_desc = "GPS tracklog data";
       track_add_head(*track);
     }
@@ -219,7 +215,8 @@ Dg100Format::process_gpsfile(uint8_t data[], route_head** track)
     if (style >= 1) {
       int bintime = be_read32(data + i +  8) & 0x7FFFFFFF;
       int bindate = be_read32(data + i + 12);
-      wpt->SetCreationTime(QDateTime::fromMSecsSinceEpoch(bintime2utc(bindate, bintime).toMSecsSinceEpoch()).toUTC());
+      auto ct = bintime2utc(bindate, bintime);
+      wpt->SetCreationTime(ct.toSecsSinceEpoch(), ct.time().msec());
       /* The device presents the speed as a fixed-point number
        * with a scaling factor of 100, in km/h.
        * The waypoint struct wants the speed as a
@@ -638,12 +635,12 @@ Dg100Format::dg100_erase()
 *******************************************************************************/
 
 void
-Dg100Format::common_rd_init(const QString& fname)
+Dg100Format::common_rd_init(std::string_view fname)
 {
   if (isfile) {
     fin = gbfopen(fname, "rb");
   } else {
-    if (serial_handle = gbser_init(qPrintable(fname)), nullptr == serial_handle) {
+    if (serial_handle = gbser_init(gbLogCStr(fname)), nullptr == serial_handle) {
       gbFatal("Can't open port '%s'\n", gbLogCStr(fname));
     }
     if (gbser_set_speed(serial_handle, model->speed) != gbser_OK) {
@@ -656,7 +653,7 @@ Dg100Format::common_rd_init(const QString& fname)
 }
 
 void
-Dg100Format::dg100_rd_init(const QString& fname, bool is_file)
+Dg100Format::dg100_rd_init(std::string_view fname, bool is_file)
 {
   static const model_t dg100_model = { "DG-100", 115200, true, true, dg100_commands, sizeof(dg100_commands) / sizeof(dg100_command) };
   model = &dg100_model;
@@ -665,7 +662,7 @@ Dg100Format::dg100_rd_init(const QString& fname, bool is_file)
 }
 
 void
-Dg100Format::dg200_rd_init(const QString& fname, bool is_file)
+Dg100Format::dg200_rd_init(std::string_view fname, bool is_file)
 {
   static const model_t dg200_model = { "DG-200", 230400, false, false, dg200_commands, sizeof(dg200_commands) / sizeof(dg100_command) };
   model = &dg200_model;

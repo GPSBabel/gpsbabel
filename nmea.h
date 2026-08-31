@@ -22,10 +22,7 @@
 #ifndef NMEA_H_INCLUDED_
 #define NMEA_H_INCLUDED_
 
-#include <vector>                      // for vector
-
-#include <QString>                     // for QString
-#include <vector>                     // for std::vector
+#include <vector>                      // for std::vector
 
 #include "defs.h"
 #include "format.h"                    // for Format
@@ -59,16 +56,16 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
-  void rd_position_init(const QString& fname) override;
+  void rd_position_init(std::string_view fname) override;
   Waypoint* rd_position(posn_status* status) override;
   void rd_position_deinit() override;
-  void wr_position_init(const QString& fname) override;
+  void wr_position_init(std::string_view fname) override;
   void wr_position(Waypoint* wpt) override;
   void wr_position_deinit() override;
 
@@ -128,7 +125,7 @@ private:
   Waypoint* curr_waypt{};
   Waypoint* last_waypt{};
   void* gbser_handle{};
-  QString posn_fname;
+  gb::string posn_fname;
   std::vector<Waypoint*> pcmpt_head;
 
   int without_date{};	/* number of created trackpoints without a valid date */

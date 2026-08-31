@@ -103,7 +103,7 @@ retry:
   return (igc_rec_type_t) c[0];
 }
 
-void IgcFormat::rd_init(const QString& fname)
+void IgcFormat::rd_init(std::string_view fname)
 {
   char* ibuf;
 
@@ -982,7 +982,7 @@ void IgcFormat::wr_track()
   }
 }
 
-void IgcFormat::wr_init(const QString& fname)
+void IgcFormat::wr_init(std::string_view fname)
 {
   file_out = gbfopen(fname, "wb");
 }

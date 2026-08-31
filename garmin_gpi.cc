@@ -1239,7 +1239,7 @@ char GarminGPIFormat::parse_units(const QString& str)
 *******************************************************************************/
 
 void
-GarminGPIFormat::rd_init(const QString& fname)
+GarminGPIFormat::rd_init(std::string_view fname)
 {
   fin = gbfopen_le(fname, "rb");
   rdata = new reader_data_t;
@@ -1259,7 +1259,7 @@ GarminGPIFormat::rd_init(const QString& fname)
 }
 
 void
-GarminGPIFormat::wr_init(const QString& fname)
+GarminGPIFormat::wr_init(std::string_view fname)
 {
   if ((gpi_timestamp != 0) && !gpsbabel_testmode()) {      /* not the first gpi output session */
     time_t t = time(nullptr);

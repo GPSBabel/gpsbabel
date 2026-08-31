@@ -31,8 +31,6 @@
 #include <QDateTime>                // for QDateTime
 #include <QString>                  // for QString, operator!=, operator==
 #include <QTime>                    // for QTime
-#include <Qt>                       // for CaseInsensitive
-#include <QtGlobal>                 // for qPrintable,
 
 #include <cmath>                    // for fabs
 #include <cstdio>                   // for SEEK_SET
@@ -955,7 +953,7 @@ GdbFormat::read_track()
 /*******************************************************************************/
 
 void
-GdbFormat::rd_init(const QString& fname)
+GdbFormat::rd_init(std::string_view fname)
 {
   fin = gbfopen_le(fname, "rb");
   ftmp = gbfopen_le(nullptr, "wb");
@@ -1633,7 +1631,7 @@ GdbFormat::write_track_cb(const route_head* trk)
 /*-----------------------------------------------------------------------------*/
 
 void
-GdbFormat::wr_init(const QString& fname)
+GdbFormat::wr_init(std::string_view fname)
 {
   fout = gbfopen_le(fname, "wb");
   ftmp = gbfopen_le(nullptr, "wb");

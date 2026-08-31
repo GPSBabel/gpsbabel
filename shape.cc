@@ -45,17 +45,17 @@
 /************************************************************************/
 
 SHPHandle SHPAPI_CALL
-ShapeFormat::SHPOpenGpsbabel(const QString& pszLayer, const char* pszAccess)
+ShapeFormat::SHPOpenGpsbabel(const std::string& pszLayer, const char* pszAccess)
 
 {
   SAHooks sHooks;
 
 #ifdef SHPAPI_UTF8_HOOKS
   SASetupUtf8Hooks(&sHooks);
-  return SHPOpenLL(pszLayer.toUtf8().constData(), pszAccess, &sHooks);
+  return SHPOpenLL(pszLayer.c_str(), pszAccess, &sHooks);
 #else
   SASetupDefaultHooks(&sHooks);
-  return SHPOpenLL(qPrintable(pszLayer), pszAccess, &sHooks);
+  return SHPOpenLL(pszLayer.c_str(), pszAccess, &sHooks);
 #endif
 
 }
@@ -68,17 +68,17 @@ ShapeFormat::SHPOpenGpsbabel(const QString& pszLayer, const char* pszAccess)
 /************************************************************************/
 
 SHPHandle SHPAPI_CALL
-ShapeFormat::SHPCreateGpsbabel(const QString& pszLayer, int nShapeType)
+ShapeFormat::SHPCreateGpsbabel(const std::string& pszLayer, int nShapeType)
 
 {
   SAHooks sHooks;
 
 #ifdef SHPAPI_UTF8_HOOKS
   SASetupUtf8Hooks(&sHooks);
-  return SHPCreateLL(pszLayer.toUtf8().constData(), nShapeType, &sHooks);
+  return SHPCreateLL(pszLayer.c_str(), nShapeType, &sHooks);
 #else
   SASetupDefaultHooks(&sHooks);
-  return SHPCreateLL(qPrintable(pszLayer), nShapeType, &sHooks);
+  return SHPCreateLL(pszLayer.c_str(), nShapeType, &sHooks);
 #endif
 
 }
@@ -90,17 +90,17 @@ ShapeFormat::SHPCreateGpsbabel(const QString& pszLayer, int nShapeType)
 /************************************************************************/
 
 DBFHandle SHPAPI_CALL
-ShapeFormat::DBFOpenGpsbabel(const QString& pszFilename, const char* pszAccess)
+ShapeFormat::DBFOpenGpsbabel(const std::string& pszFilename, const char* pszAccess)
 
 {
   SAHooks sHooks;
 
 #ifdef SHPAPI_UTF8_HOOKS
   SASetupUtf8Hooks(&sHooks);
-  return DBFOpenLL(pszFilename.toUtf8().constData(), pszAccess, &sHooks);
+  return DBFOpenLL(pszFilename.c_str(), pszAccess, &sHooks);
 #else
   SASetupDefaultHooks(&sHooks);
-  return DBFOpenLL(qPrintable(pszFilename), pszAccess, &sHooks);
+  return DBFOpenLL(pszFilename.c_str(), pszAccess, &sHooks);
 #endif
 
 }
@@ -112,17 +112,17 @@ ShapeFormat::DBFOpenGpsbabel(const QString& pszFilename, const char* pszAccess)
 /************************************************************************/
 
 DBFHandle SHPAPI_CALL
-ShapeFormat::DBFCreateExGpsbabel(const QString& pszFilename, const char* pszCodePage)
+ShapeFormat::DBFCreateExGpsbabel(const std::string& pszFilename, const char* pszCodePage)
 
 {
   SAHooks sHooks;
 
 #ifdef SHPAPI_UTF8_HOOKS
   SASetupUtf8Hooks(&sHooks);
-  return DBFCreateLL(pszFilename.toUtf8().constData(), pszCodePage, &sHooks);
+  return DBFCreateLL(pszFilename.c_str(), pszCodePage, &sHooks);
 #else
   SASetupDefaultHooks(&sHooks);
-  return DBFCreateLL(qPrintable(pszFilename), pszCodePage, &sHooks);
+  return DBFCreateLL(pszFilename.c_str(), pszCodePage, &sHooks);
 #endif
 
 }
@@ -135,7 +135,7 @@ ShapeFormat::DBFCreateExGpsbabel(const QString& pszFilename, const char* pszCode
 /************************************************************************/
 
 DBFHandle SHPAPI_CALL
-ShapeFormat::DBFCreateGpsbabel(const QString& pszFilename)
+ShapeFormat::DBFCreateGpsbabel(const std::string& pszFilename)
 
 {
   return DBFCreateExGpsbabel(pszFilename, "LDID/87");   // 0x57
@@ -175,16 +175,16 @@ int ShapeFormat::get_field_index(const QString& fieldName) const
 }
 
 void
-ShapeFormat::rd_init(const QString& fname)
+ShapeFormat::rd_init(std::string_view fname)
 {
   ifname = fname;
   // TODO: The .prj file can define the the coordinate system and projection information.
-  ihandle = SHPOpenGpsbabel(fname, "rb");
+  ihandle = SHPOpenGpsbabel(std::string(fname), "rb");
   if (ihandle == nullptr) {
     gbFatal("Cannot open shp file %s for reading\n", gbLogCStr(ifname));
   }
 
-  ihandledb = DBFOpenGpsbabel(fname, "rb");
+  ihandledb = DBFOpenGpsbabel(std::string(fname), "rb");
   if (ihandledb == nullptr) {
     gbFatal("Cannot open dbf file %s for reading\n", gbLogCStr(ifname));
   }
@@ -386,7 +386,7 @@ ShapeFormat::rd_deinit()
 }
 
 void
-ShapeFormat::wr_init(const QString& fname)
+ShapeFormat::wr_init(std::string_view fname)
 {
   ofname = fname;
 }

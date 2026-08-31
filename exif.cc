@@ -1428,7 +1428,7 @@ ExifFormat::exif_write_apps()
 *******************************************************************************/
 
 void
-ExifFormat::rd_init(const QString& fname)
+ExifFormat::rd_init(std::string_view fname)
 {
   fin_ = gbfopen_be(fname, "rb");
   exif_apps = new std::vector<ExifApp*>;
@@ -1463,10 +1463,10 @@ ExifFormat::read()
 }
 
 void
-ExifFormat::wr_init(const QString& fname)
+ExifFormat::wr_init(std::string_view fname)
 {
   exif_success = 0;
-  exif_fout_name = fname.toStdString();
+  exif_fout_name = fname;
 
   exif_apps = new std::vector<ExifApp*>;
 
@@ -1491,7 +1491,7 @@ ExifFormat::wr_init(const QString& fname)
     gbFatal("No valid timestamp found in picture!\n");
   }
 
-  QString filename(fname);
+  std::string filename(fname);
   filename += ".jpg";
   fout_ = gbfopen_be(filename, "wb");
 }

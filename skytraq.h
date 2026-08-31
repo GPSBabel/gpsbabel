@@ -25,16 +25,14 @@
 #ifndef SKYTRAQ_H_INCLUDED_
 #define SKYTRAQ_H_INCLUDED_
 
-#include <QDateTime>  // for QDateTime
-#include <QString>    // for QString
-#include <vector>    // for std::vector
-
 #include <cstdint>    // for uint8_t, int32_t, uint32_t, uint16_t, int16_t
+#include <vector>     // for std::vector
 
 #include "defs.h"
-#include "format.h"   // for Format
-#include "gbfile.h"   // for gbfile
-#include "option.h"   // for OptionString, OptionBool
+#include "format.h"              // for Format
+#include "gbfile.h"              // for gbfile
+#include "option.h"              // for OptionString, OptionBool
+#include "src/core/datetime.h"   // for DateTime
 
 
 class SkytraqBase
@@ -129,7 +127,7 @@ protected:
   int skytraq_configure_logging();
   int skytraq_get_log_buffer_status(uint32_t* log_wr_ptr, uint16_t* sectors_free, uint16_t* sectors_total);
   static unsigned int me_read32(const unsigned char* p);
-  QDateTime gpstime_to_qdatetime(int week, int sec);
+  gpsbabel::DateTime gpstime_to_qdatetime(int week, int sec);
   static void ECEF_to_LLA(double x, double y, long int z, double* lat, double* lon, double* alt);
   static void state_init(read_state* pst);
   Waypoint* make_trackpoint(read_state* st, double lat, double lon, double alt);
@@ -141,7 +139,7 @@ protected:
   int skytraq_probe();
   int skytraq_erase();
   void skytraq_set_location();
-  void skytraq_rd_init(const QString& fname);
+  void skytraq_rd_init(std::string_view fname);
   void skytraq_read();
   void skytraq_rd_deinit();
 
@@ -183,7 +181,7 @@ public:
     return { ff_cap_read, ff_cap_read, ff_cap_none };
   }
 
-  void rd_init(const QString& fname) override {skytraq_rd_init(fname);}
+  void rd_init(std::string_view fname) override {skytraq_rd_init(fname);}
   void read() override {skytraq_read();}
   void rd_deinit() override {skytraq_rd_deinit();}
 
@@ -261,7 +259,7 @@ public:
     return { ff_cap_read, ff_cap_read, ff_cap_none };
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
 
@@ -317,7 +315,7 @@ public:
     return { ff_cap_read, ff_cap_read, ff_cap_none };
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
 
@@ -336,7 +334,7 @@ private:
 
   static void lla2ecef(double lat, double lng, double alt, double* ecef_x, double* ecef_y, double* ecef_z);
   void miniHomer_get_poi();
-  int miniHomer_set_poi(uint16_t poinum, const QString& opt_poi);
+  int miniHomer_set_poi(uint16_t poinum, const OptionString& opt_poi);
 
   /* Data Members */
 
@@ -370,7 +368,7 @@ private:
     },
   };
 
-  QString mhport;
+  gb::string mhport;
 
 };
 

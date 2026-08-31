@@ -27,9 +27,6 @@
 #include <cctype>           // for isalnum
 #include <cstring>          // for memcmp
 
-#include <QChar>            // for QChar
-#include <QString>          // for QString
-
 #include "defs.h"
 #include "gbfile.h"         // for gbfwrite, gbfgetint16, gbfputint16, gbfclose, gbfgetdbl, gbfgetpstr, gbfopen_le, gbfputdbl, gbfgetint32, gbfputc, gbfputpstr, gbfread
 #include "jeeps/gpsmath.h"  // for GPS_Lookup_Datum_Index, GPS_Math_Known_Datum_To_WGS84_M, GPS_Math_WGS84_To_Known_Datum_M
@@ -64,7 +61,7 @@ TpgFormat::tpg_common_init()
 }
 
 void
-TpgFormat::rd_init(const QString& fname)
+TpgFormat::rd_init(std::string_view fname)
 {
   tpg_common_init();
   tpg_file_in = gbfopen_le(fname, "rb");
@@ -77,7 +74,7 @@ TpgFormat::rd_deinit()
 }
 
 void
-TpgFormat::wr_init(const QString& fname)
+TpgFormat::wr_init(std::string_view fname)
 {
   tpg_common_init();
   tpg_file_out = gbfopen_le(fname, "wb");

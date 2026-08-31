@@ -71,12 +71,13 @@
 #ifndef TPO_H_INCLUDED_
 #define TPO_H_INCLUDED_
 
-#include <QString>   // for QString
-#include <vector>   // for std::vector
-#include <cstdint>   // for uint8_t
 #include "defs.h"    // for ff_cap, arglist_t, ff_cap_none, ff_cap_read, Waypoint, ff_type, ff_type_file
+
 #include "format.h"  // for Format
 #include "gbfile.h"  // for gbfile
+#include <cstdint>   // for uint8_t
+#include <string>    // for std::string
+#include <vector>    // for std::vector
 
 
 class TpoFormatBase
@@ -91,7 +92,7 @@ protected:
   class StyleInfo
   {
   public:
-    QString name;
+    gb::string name;
     uint8_t color[3] {0, 0, 0}; // keep R/G/B values separate because line_color needs BGR
     uint8_t wide{0};
     uint8_t dash{0};
@@ -107,13 +108,13 @@ protected:
   int tpo_find_block(unsigned int block_desired);
   static Waypoint* tpo_convert_ll(int lat, int lon);
   void tpo_process_tracks();
-  void tpo_process_waypoints(QList<Waypoint>& tpo_wp_index);
+  void tpo_process_waypoints(std::vector<Waypoint>& tpo_wp_index);
   void tpo_process_map_notes();
   void tpo_process_symbols();
   void tpo_process_text_labels();
-  void tpo_process_routes(const QList<Waypoint>& tpo_wp_index);
+  void tpo_process_routes(const std::vector<Waypoint>& tpo_wp_index);
   void tpo_read_3_x();
-  void tpo_rd_init(const QString& fname);
+  void tpo_rd_init(std::string_view fname);
   void tpo_rd_deinit();
   void tpo_read();
 
@@ -146,7 +147,7 @@ public:
     return { ff_cap_none, ff_cap_read,  ff_cap_none };
   }
 
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {
     tpo_rd_init(fname);
   }
@@ -180,7 +181,7 @@ public:
     return { ff_cap_read, ff_cap_read, ff_cap_read };
   }
 
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {
     tpo_rd_init(fname);
   }

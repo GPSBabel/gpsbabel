@@ -408,7 +408,7 @@ OsmFormat::osm_strip_html(const QString& str)
 }
 
 void
-OsmFormat::osm_node_end(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* /*unused*/)
+OsmFormat::osm_node_end([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrv)
 {
   if (wpt) {
     if (wpt->wpt_flags.fmt_use) {
@@ -421,13 +421,13 @@ OsmFormat::osm_node_end(const QString& /*unused*/, const gpsbabel::XmlStreamAttr
 }
 
 void
-OsmFormat::osm_node(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* attrv)
+OsmFormat::osm_node([[maybe_unused]] const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv)
 {
   wpt = new Waypoint;
 
-  if (attrv->hasAttribute("id")) {
-    QString atstr = attrv->value("id").toString();
-    wpt->description =  "osm-id " + atstr;
+  if (attrv.hasAttribute("id")) {
+    QString atstr = attrv.value("id").toString();
+    wpt->description =  "osm-id " + atstr.toStdString();
     if (waypoints.find(atstr) != waypoints.end()) {
       gbWarning("Duplicate osm-id %s!\n", gbLogCStr(atstr));
     } else {
@@ -436,32 +436,32 @@ OsmFormat::osm_node(const QString& /*unused*/, const gpsbabel::XmlStreamAttribut
     }
   }
 
-  // if (attrv->hasAttribute("user")) ; // ignored
+  // if (attrv.hasAttribute("user")) ; // ignored
 
-  if (attrv->hasAttribute("lat")) {
-    wpt->latitude = attrv->value("lat").toDouble();
+  if (attrv.hasAttribute("lat")) {
+    wpt->latitude = attrv.value("lat").toDouble();
   }
-  if (attrv->hasAttribute("lon")) {
-    wpt->longitude = attrv->value("lon").toDouble();
+  if (attrv.hasAttribute("lon")) {
+    wpt->longitude = attrv.value("lon").toDouble();
   }
 
-  if (attrv->hasAttribute("timestamp")) {
-    QString ts = attrv->value("timestamp").toString();
+  if (attrv.hasAttribute("timestamp")) {
+    QString ts = attrv.value("timestamp").toString();
     wpt->creation_time = xml_parse_time(ts);
   }
 }
 
 void
-OsmFormat::osm_node_tag(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* attrv)
+OsmFormat::osm_node_tag([[maybe_unused]] const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv)
 {
   QString key;
   QString value;
 
-  if (attrv->hasAttribute("k")) {
-    key = attrv->value("k").toString();
+  if (attrv.hasAttribute("k")) {
+    key = attrv.value("k").toString();
   }
-  if (attrv->hasAttribute("v")) {
-    value = attrv->value("v").toString();
+  if (attrv.hasAttribute("v")) {
+    value = attrv.value("v").toString();
   }
 
   QString str = osm_strip_html(value);
@@ -505,21 +505,21 @@ OsmFormat::osm_node_tag(const QString& /*unused*/, const gpsbabel::XmlStreamAttr
 }
 
 void
-OsmFormat::osm_way(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* attrv)
+OsmFormat::osm_way([[maybe_unused]] const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv)
 {
   rte = new route_head;
   // create a wpt to represent the route center if it has a center tag
   wpt = new Waypoint;
-  if (attrv->hasAttribute("id")) {
-    rte->rte_desc =  "osm-id " + attrv->value("id").toString();
+  if (attrv.hasAttribute("id")) {
+    rte->rte_desc =  "osm-id " + attrv.value("id").toString();
   }
 }
 
 void
-OsmFormat::osm_way_nd(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* attrv)
+OsmFormat::osm_way_nd([[maybe_unused]] const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv)
 {
-  if (attrv->hasAttribute("ref")) {
-    QString atstr = attrv->value("ref").toString();
+  if (attrv.hasAttribute("ref")) {
+    QString atstr = attrv.value("ref").toString();
 
     auto it = waypoints.find(atstr);
     if (it != waypoints.end()) {
@@ -533,16 +533,16 @@ OsmFormat::osm_way_nd(const QString& /*unused*/, const gpsbabel::XmlStreamAttrib
 }
 
 void
-OsmFormat::osm_way_tag(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* attrv)
+OsmFormat::osm_way_tag([[maybe_unused]] const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv)
 {
   QString key;
   QString value;
 
-  if (attrv->hasAttribute("k")) {
-    key = attrv->value("k").toString();
+  if (attrv.hasAttribute("k")) {
+    key = attrv.value("k").toString();
   }
-  if (attrv->hasAttribute("v")) {
-    value = attrv->value("v").toString();
+  if (attrv.hasAttribute("v")) {
+    value = attrv.value("v").toString();
   }
 
   QString str = osm_strip_html(value);
@@ -570,20 +570,20 @@ OsmFormat::osm_way_tag(const QString& /*unused*/, const gpsbabel::XmlStreamAttri
 }
 
 void
-OsmFormat::osm_way_center(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* attrv)
+OsmFormat::osm_way_center([[maybe_unused]] const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv)
 {
   wpt->wpt_flags.fmt_use = 1;
 
-  if (attrv->hasAttribute("lat")) {
-    wpt->latitude = attrv->value("lat").toDouble();
+  if (attrv.hasAttribute("lat")) {
+    wpt->latitude = attrv.value("lat").toDouble();
   }
-  if (attrv->hasAttribute("lon")) {
-    wpt->longitude = attrv->value("lon").toDouble();
+  if (attrv.hasAttribute("lon")) {
+    wpt->longitude = attrv.value("lon").toDouble();
   }
 }
 
 void
-OsmFormat::osm_way_end(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* /*unused*/)
+OsmFormat::osm_way_end([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrv)
 {
   if (rte) {
     route_add_head(rte);
@@ -601,7 +601,7 @@ OsmFormat::osm_way_end(const QString& /*unused*/, const gpsbabel::XmlStreamAttri
 }
 
 void
-OsmFormat::rd_init(const QString& fname)
+OsmFormat::rd_init(std::string_view fname)
 {
   wpt = nullptr;
   rte = nullptr;
@@ -847,7 +847,7 @@ OsmFormat::osm_rte_disp_trail(const route_head* route)
 /*-----------------------------------------------------------------------------*/
 
 void
-OsmFormat::wr_init(const QString& fname)
+OsmFormat::wr_init(std::string_view fname)
 {
   ofile = new gpsbabel::File(fname);
   ofile->open(QIODevice::WriteOnly | QIODevice::Text);

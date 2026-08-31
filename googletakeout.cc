@@ -26,8 +26,6 @@
 #include <filesystem>
 #include <QDateTime>            // for QDateTime
 #include <QDebug>               // for QDebug
-#include <QDir>                 // for QDir
-#include <QIODevice>            // for operator|, QIODevice
 #include <QJsonArray>           // for QJsonArray, QJsonArray::const_iterator
 #include <QJsonDocument>        // for QJsonDocument
 #include <QJsonObject>          // for QJsonObject, QJsonObject::const_iterator

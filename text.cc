@@ -21,28 +21,25 @@
 
 #include "text.h"
 
-#include <QIODevice>               // for QIODevice, QIODevice::WriteOnly
-#include <regex>
-#include <QString>                 // for QString, operator!=
-#include <QTextStream>             // for QTextStream
-#include <Qt>                      // for CaseInsensitive
-
 #include <cstdint>                 // for int32_t
+#include <cstdio>                  // for snprintf, sscanf
+#include <string>                  // for to_string
 
 #include "defs.h"
 #include "formspec.h"              // for FormatSpecificDataList, kFsGpx
 #include "geocache.h"              // for Geocache, Geocache::UtfString
 #include "jeeps/gpsmath.h"         // for GPS_Math_WGS84_To_UTM_EN
 #include "src/core/datetime.h"     // for DateTime
+#include "src/core/file.h"         // for File
 #include "src/core/textstream.h"   // for TextStream
 #include "src/core/xmltag.h"       // for xml_findfirst, xml_tag, xml_attribute, fs_xml, xml_findnext
 
 
 void
-TextFormat::wr_init(const QString& fname)
+TextFormat::wr_init(std::string_view fname)
 {
   waypoint_count = 0;
-  output_name = fname.toStdString();
+  output_name = fname;
   if (!split_output) {
     file_out = new gpsbabel::TextStream;
     file_out->open(output_name, QIODevice::WriteOnly);

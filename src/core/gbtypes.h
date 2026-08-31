@@ -301,6 +301,8 @@ public:
   int minute() const { return min_; }
   int second() const { return sec_; }
   int msec() const { return msec_; }
+  int toSecsSinceStartOfDay() const { return hour_ * 3600 + min_ * 60 + sec_; }
+  int toMSecsSinceStartOfDay() const { return toSecsSinceStartOfDay() * 1000 + msec_; }
   auto operator<=>(const Time&) const = default;
 
   static Time fromString(std::string_view str, const char* format) {

@@ -49,7 +49,7 @@
 *******************************************************************************/
 
 void
-GarminFitFormat::rd_init(const QString& fname)
+GarminFitFormat::rd_init(std::string_view fname)
 {
   fin = gbfopen_le(fname, "rb");
 }
@@ -63,7 +63,7 @@ GarminFitFormat::rd_deinit()
 }
 
 void
-GarminFitFormat::wr_init(const QString& fname)
+GarminFitFormat::wr_init(std::string_view fname)
 {
   fout = gbfopen_le(fname, "w+b");
 }

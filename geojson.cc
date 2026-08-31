@@ -33,7 +33,7 @@
 
 
 void
-GeoJsonFormat::rd_init(const QString& fname)
+GeoJsonFormat::rd_init(std::string_view fname)
 {
   ifd = new gb::File(fname);
   /*
@@ -45,7 +45,7 @@ GeoJsonFormat::rd_init(const QString& fname)
 }
 
 void
-GeoJsonFormat::wr_init(const QString& fname)
+GeoJsonFormat::wr_init(std::string_view fname)
 {
   feature_collection = new QJsonArray;
   ofd = new gb::File(fname);

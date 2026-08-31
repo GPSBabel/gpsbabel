@@ -54,13 +54,13 @@ public:
     return FF_CAP_RW_ALL;
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override
   {
     rw_deinit();
   }
-  void wr_init(const QString& fname) override
+  void wr_init(std::string_view fname) override
   {
     rw_init(fname);
   }
@@ -69,7 +69,7 @@ public:
   {
     rw_deinit();
   }
-  void rd_position_init(const QString& fname) override;
+  void rd_position_init(std::string_view fname) override;
   Waypoint* rd_position(posn_status* status) override;
   void rd_position_deinit() override
   {
@@ -83,7 +83,7 @@ private:
   QByteArray str_from_unicode(std::string_view str);
   QString str_to_unicode(const QByteArray& cstr);
   static void write_char_string(char* dest, const char* source, size_t destsize);
-  void rw_init(const QString& fname);
+  void rw_init(std::string_view fname);
   void rw_deinit();
   static int waypt_read_cb(int total_ct, GPS_SWay** /* unused */);
   void waypt_read();

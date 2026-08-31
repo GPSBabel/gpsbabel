@@ -533,6 +533,16 @@ Waypoint::SetCreationTime(const gpsbabel::DateTime& t)
 }
 
 void
+Waypoint::SetCreationTime(const gb::Time& t)
+{
+  if (t.isValid()) {
+    creation_time = gpsbabel::DateTime(QTime(t.hour(), t.minute(), t.second(), t.msec()));
+  } else {
+    creation_time = gpsbabel::DateTime(QTime());
+  }
+}
+
+void
 Waypoint::SetCreationTime(qint64 t, qint64 ms)
 {
   creation_time.setMSecsSinceEpoch((t * 1000) + ms);

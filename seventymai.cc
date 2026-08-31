@@ -21,13 +21,16 @@
 
 #include "seventymai.h"
 
-#include <QByteArray>              // for QByteArray
+#include <cctype>                  // for tolower
+#include <charconv>                // for from_chars
+#include <string>                  // for to_string
+#include <string_view>             // for string_view
+#include <vector>                  // for vector
+
 #include <QIODevice>               // for QIODevice
-#include <QString>                 // for QString
-#include <Qt>                      // for CaseSensitivity
-#include <QtGlobal>                // for qPrintable
 
 #include "defs.h"                  // for gbWarning, Waypoint, route_head, track_add_head, track_add_wpt
+#include "src/core/file.h"         // for File
 #include "src/core/textstream.h"   // for TextStream
 
 
@@ -36,7 +39,7 @@ void SeventymaiFormat::add_track_head(route_head* trk, int& trk_num)
   // save or delete existing track
   if (!trk->rte_waypt_empty()) {
     trk->rte_num = ++trk_num;
-    trk->rte_name = QStringLiteral("Track %1").arg(trk_num);
+    trk->rte_name = "Track " + std::to_string(trk_num);
     track_add_head(trk);
   } else {
     delete trk;
@@ -49,12 +52,18 @@ void SeventymaiFormat::read()
   int trk_num = 0;
   auto* trk = new route_head;
 
-  QString buff;
-  while (stream->readLineInto(&buff)) {
+  QString qbuff;
+  while (stream->readLineInto(&qbuff)) {
     line_no++;
+    gb::string buff = qbuff.toStdString();
 
     // new track indicator?
-    if (buff.startsWith(QLatin1String("$V02"), Qt::CaseInsensitive)) {
+    std::string_view sv = buff;
+    if (sv.size() >= 4 &&
+        sv[0] == '$' &&
+        (sv[1] == 'V' || sv[1] == 'v') &&
+        sv[2] == '0' &&
+        sv[3] == '2') {
       // save or delete existing track
       add_track_head(trk, trk_num);
       // allocate new track
@@ -63,12 +72,21 @@ void SeventymaiFormat::read()
       continue;
     }
 
-    // We don't need to escape delimters, which allows us to use
-    // QString::split, which is much faster than csv_linesplit.
-    const auto values = buff.split(',');
+    // Split on comma
+    std::vector<std::string_view> values;
+    size_t start = 0;
+    while (start <= sv.size()) {
+      size_t comma = sv.find(',', start);
+      if (comma == std::string_view::npos) {
+        values.push_back(sv.substr(start));
+        break;
+      }
+      values.push_back(sv.substr(start, comma - start));
+      start = comma + 1;
+    }
 
-    if (values.size() != kNumCols) {
-      gbWarning("Expected %d columns, got %lld.  Ignoring line number %d.\n", kNumCols,
+    if (static_cast<int>(values.size()) != kNumCols) {
+      gbWarning("Expected %d columns, got %zu.  Ignoring line number %d.\n", kNumCols,
                 values.size(), line_no);
       continue;
     }
@@ -76,74 +94,92 @@ void SeventymaiFormat::read()
     auto* wpt = new Waypoint;
 
     for (int i = 0; i < kNumCols; ++i) {
-      const auto value = values.at(i).trimmed();
+      std::string_view val = values[i];
+      // trim
+      while (!val.empty() && (val.front() == ' ' || val.front() == '\t' || val.front() == '\r' || val.front() == '\n')) {
+        val.remove_prefix(1);
+      }
+      while (!val.empty() && (val.back() == ' ' || val.back() == '\t' || val.back() == '\r' || val.back() == '\n')) {
+        val.remove_suffix(1);
+      }
+
       switch (i + 1) {
       case kColTime: {
-        bool ok;
-        auto tt  = value.toLongLong(&ok);
-        if (ok) {
+        int64_t tt = 0;
+        auto [p, ec] = std::from_chars(val.data(), val.data() + val.size(), tt);
+        if (ec == std::errc() && p == val.data() + val.size()) {
           wpt->SetCreationTime(tt);
         } else {
-          gbWarning("parse of string '%s' on line number %d as time_t failed.\n",
-                    qPrintable(values.at(0)), line_no);
+          gbWarning("parse of string '%.*s' on line number %d as time_t failed.\n",
+                    static_cast<int>(values[0].size()), values[0].data(), line_no);
         }
         break;
       }
       case kColStatus:
-        if (value.compare('A', Qt::CaseInsensitive) == 0) {
+        if (val.size() == 1 && (val[0] == 'A' || val[0] == 'a')) {
           wpt->fix = fix_2d;
         } else {
           wpt->fix = fix_none;
         }
         break;
       case kColLatitude: {
-        bool ok;
-        auto lat = value.toDouble(&ok);
-        if (ok) {
-          wpt->latitude = lat;
-        } else {
-          gbWarning("parse of string '%s' on line number %d as double failed.\n",
-                    qPrintable(values.at(2)), line_no);
+        try {
+          size_t idx = 0;
+          double lat = std::stod(std::string(val), &idx);
+          if (idx == val.size()) {
+            wpt->latitude = lat;
+          } else {
+            gbWarning("parse of string '%.*s' on line number %d as double failed.\n",
+                      static_cast<int>(values[2].size()), values[2].data(), line_no);
+          }
+        } catch (...) {
+          gbWarning("parse of string '%.*s' on line number %d as double failed.\n",
+                    static_cast<int>(values[2].size()), values[2].data(), line_no);
         }
         break;
       }
       case kColLongitude: {
-        bool ok;
-        auto lon= value.toDouble(&ok);
-        if (ok) {
-          wpt->longitude = lon;
-        } else {
-          gbWarning("parse of string '%s' on line number %d as double failed.\n",
-                    qPrintable(values.at(3)), line_no);
+        try {
+          size_t idx = 0;
+          double lon = std::stod(std::string(val), &idx);
+          if (idx == val.size()) {
+            wpt->longitude = lon;
+          } else {
+            gbWarning("parse of string '%.*s' on line number %d as double failed.\n",
+                      static_cast<int>(values[3].size()), values[3].data(), line_no);
+          }
+        } catch (...) {
+          gbWarning("parse of string '%.*s' on line number %d as double failed.\n",
+                    static_cast<int>(values[3].size()), values[3].data(), line_no);
         }
         break;
       }
       case kColCourse: {
-        bool ok;
-        auto course = static_cast<float>(value.toInt(&ok));
-        if (ok) {
-          wpt->set_course(course / 100.0F);
+        int course = 0;
+        auto [p, ec] = std::from_chars(val.data(), val.data() + val.size(), course);
+        if (ec == std::errc() && p == val.data() + val.size()) {
+          wpt->set_course(static_cast<float>(course) / 100.0F);
         } else {
-          gbWarning("parse of string '%s' on line number %d as double failed.\n",
-                    qPrintable(values.at(4)), line_no);
+          gbWarning("parse of string '%.*s' on line number %d as double failed.\n",
+                    static_cast<int>(values[4].size()), values[4].data(), line_no);
         }
         break;
       }
       case kColSpeed: {
-        bool ok;
-        auto speed = static_cast<float>(value.toInt(&ok));
-        if (ok) {
-          wpt->set_speed(speed / 100.0F);
+        int speed = 0;
+        auto [p, ec] = std::from_chars(val.data(), val.data() + val.size(), speed);
+        if (ec == std::errc() && p == val.data() + val.size()) {
+          wpt->set_speed(static_cast<float>(speed) / 100.0F);
         } else {
-          gbWarning("parse of string '%s' on line number %d as double failed.\n",
-                    qPrintable(values.at(5)), line_no);
+          gbWarning("parse of string '%.*s' on line number %d as double failed.\n",
+                    static_cast<int>(values[5].size()), values[5].data(), line_no);
         }
         break;
       }
       case kColVideo:
         // A500 uses 0 instead of video file name
-        if (value != QLatin1String("0")) {
-          wpt->notes = value;
+        if (val != "0") {
+          wpt->notes = gb::string(val);
         }
         break;
       default:
@@ -171,7 +207,7 @@ void SeventymaiFormat::read()
   add_track_head(trk, trk_num);
 }
 
-void SeventymaiFormat::rd_init(const QString& fname)
+void SeventymaiFormat::rd_init(std::string_view fname)
 {
   stream = new gpsbabel::TextStream;
   stream->open(fname, QIODevice::ReadOnly);

@@ -202,7 +202,7 @@ SubripFormat::subrip_trkpt_pr(const Waypoint* waypointp)
 /* global callback (exported) functions */
 
 void
-SubripFormat::wr_init(const QString& fname)
+SubripFormat::wr_init(std::string_view fname)
 {
   stnum = 1;
   prevwpp = nullptr;

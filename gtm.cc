@@ -189,7 +189,7 @@ void GtmFormat::convert_datum(double* lat, double* lon) const
 /* Callbacks */
 
 void
-GtmFormat::rd_init(const QString& fname)
+GtmFormat::rd_init(std::string_view fname)
 {
   file_in = gbfopen_le(fname, "rb");
   int version = fread_integer(file_in);
@@ -240,7 +240,7 @@ void GtmFormat::count_track_styles(const route_head* rte)
 }
 
 void
-GtmFormat::wr_init(const QString& fname)
+GtmFormat::wr_init(std::string_view fname)
 {
   // Count the number of track style entires.
   // We don't output a track style for any track that doesn't have any

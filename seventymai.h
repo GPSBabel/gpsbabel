@@ -43,7 +43,7 @@ public:
     return {ff_cap_none, ff_cap_read, ff_cap_none};
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
 

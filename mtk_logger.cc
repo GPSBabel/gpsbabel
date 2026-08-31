@@ -115,11 +115,11 @@ void MtkLoggerBase::dbg(int l, const char* msg, ...)
 //
 // It returns a temporary C string - it's totally kludged in to replace
 // TEMP_DATA_BIN being string constants.
-QString MtkLoggerBase::GetTempName(bool backup)
+std::string MtkLoggerBase::GetTempName(bool backup)
 {
   const char kData[]= "data.bin";
   const char kDataBackup[]= "data_old.bin";
-  return QString::fromStdString((std::filesystem::temp_directory_path() / (backup ? kDataBackup : kData)).string());
+  return std::filesystem::temp_directory_path() / (backup ? kDataBackup : kData);
 }
 #define TEMP_DATA_BIN GetTempName(false)
 #define TEMP_DATA_BIN_OLD GetTempName(true)
@@ -234,13 +234,13 @@ int MtkLoggerBase::do_cmd(const char* cmd, const char* expect, char** rslt, time
 /*******************************************************************************
 * %%%        global callbacks called by gpsbabel main process              %%% *
 *******************************************************************************/
-void MtkLoggerBase::mtk_rd_init_m241(const QString& fname)
+void MtkLoggerBase::mtk_rd_init_m241(std::string_view fname)
 {
   mtk_device = HOLUX_M241;
   mtk_rd_init(fname);
 }
 
-void MtkLoggerBase::mtk_rd_init(const QString& fname)
+void MtkLoggerBase::mtk_rd_init(std::string_view fname)
 {
   int rc;
   char* model;
@@ -248,8 +248,8 @@ void MtkLoggerBase::mtk_rd_init(const QString& fname)
   port = fname;
 
   errno = 0;
-  dbg(1, "Opening port %s...\n", qPrintable(port));
-  if ((fd = gbser_init(qPrintable(port))) == nullptr) {
+  dbg(1, "Opening port %s...\n", port.c_str());
+  if ((fd = gbser_init(port.c_str())) == nullptr) {
     gbFatal(FatalMsg() << "Can't initialise port" << port << strerror(errno));
   }
 
@@ -375,7 +375,7 @@ void MtkLoggerBase::mtk_read()
     dpos = 0;
     init_scan = 1;
   }
-  dbg(1, "Download %s -> %s\n", qPrintable(port), gbLogCStr(TEMP_DATA_BIN));
+  dbg(1, "Download %s -> %s\n", port.c_str(), gbLogCStr(TEMP_DATA_BIN));
 
   // check log status - is logging disabled ?
   do_cmd(CMD_LOG_STATUS, "PMTK182,3,7,", &fusage, 2);
@@ -415,7 +415,7 @@ void MtkLoggerBase::mtk_read()
     fclose(dout);
     dsize = 0;
     init_scan = 0;
-    QFile::rename(TEMP_DATA_BIN, TEMP_DATA_BIN_OLD);
+    std::filesystem::rename(TEMP_DATA_BIN, TEMP_DATA_BIN_OLD);
     dout = ufopen(TEMP_DATA_BIN, "wb");
     if (dout == nullptr) {
       gbFatal(FatalMsg() << "Can't create temporary file " << TEMP_DATA_BIN);
@@ -1256,15 +1256,16 @@ int MtkLoggerBase::mtk_log_len(unsigned int bitmask)
 
 /********************** File-in interface ********************************/
 
-void MtkLoggerBase::file_init_m241(const QString& fname)
+void MtkLoggerBase::file_init_m241(std::string_view fname)
 {
   mtk_device = HOLUX_M241;
   file_init(fname);
 }
 
-void MtkLoggerBase::file_init(const QString& fname)
+void MtkLoggerBase::file_init(std::string_view ifname)
 {
-  dbg(4, "Opening file %s...\n", gbLogCStr(fname));
+  std::string fname(ifname);
+  dbg(4, "Opening file %s...\n", fname.c_str());
   if (fl = ufopen(fname, "rb"), nullptr == fl) {
     gbFatal(FatalMsg() << "Can't open file" <<  fname);
   }

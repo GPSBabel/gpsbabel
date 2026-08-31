@@ -65,7 +65,13 @@ public:
   {
   }
 
-  DateTime(const QDate& date, const QTime& time) : QDateTime(date, time) {}
+#ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
+  DateTime(const QDate& date, const QTime& time) : QDateTime(date, time, QTimeZone::UTC) {}
+  DateTime(const QTime& time) : QDateTime(QDate(), time, QTimeZone::UTC) {}
+#else
+  DateTime(const QDate& date, const QTime& time) : QDateTime(date, time, Qt::UTC) {}
+  DateTime(const QTime& time) : QDateTime(QDate(), time, Qt::UTC) {}
+#endif
   DateTime(const QDateTime& dt) : QDateTime(dt) {}
 
   // Temporary: Override the standard, also handle time_t 0 as invalid.

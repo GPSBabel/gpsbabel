@@ -58,7 +58,7 @@ const QStringList GtrnctrFormat::gtc_tags_to_ignore = {
 const QStringList GtrnctrFormat::gtc_sportlist = { "Biking", "Running", "Other" };
 
 void
-GtrnctrFormat::rd_init(const QString& fname)
+GtrnctrFormat::rd_init(std::string_view fname)
 {
   xml_reader = new XmlGenericReader;
   xml_reader->xml_init(fname, this, gtc_map, nullptr, gtc_tags_to_ignore);
@@ -78,7 +78,7 @@ GtrnctrFormat::rd_deinit()
 }
 
 void
-GtrnctrFormat::wr_init(const QString& fname)
+GtrnctrFormat::wr_init(std::string_view fname)
 {
   oops_point_without_time = false;
   oops_track_without_times = false;
@@ -404,46 +404,48 @@ GtrnctrFormat::write()
 }
 
 void
-GtrnctrFormat::gtc_trk_s(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_s([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   trk_head = new route_head;
   track_add_head(trk_head);
 }
 
 void
-GtrnctrFormat::gtc_trk_ident(const QString& args, const gpsbabel::XmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_ident(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   trk_head->rte_name = args;
 }
 
 void
-GtrnctrFormat::gtc_trk_lap_s(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_lap_s([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   lap_ct++;
   lap_s = 1;
 }
 
 void
-GtrnctrFormat::gtc_trk_lap_e(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_lap_e([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   lap_s = 0;
 }
 
 void
-GtrnctrFormat::gtc_trk_pnt_s(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_pnt_s([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp = new Waypoint;
 }
 
 void
-GtrnctrFormat::gtc_trk_pnt_e(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_pnt_e([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (wpt_tmp->longitude != 0. && wpt_tmp->latitude != 0.) {
     if (lap_s) {
       /* Add the first point of an ActivityLap as
       a waypoint as well as a trackpoint. */
       auto* wpt_lap_s = new Waypoint(*wpt_tmp);
-      wpt_lap_s->shortname = QStringLiteral("LAP%1").arg(lap_ct, 3, 10, QLatin1Char('0'));
+      char lap_name[32];
+      snprintf(lap_name, sizeof(lap_name), "LAP%03d", lap_ct);
+      wpt_lap_s->shortname = lap_name;
       waypt_add(wpt_lap_s);
       lap_s = 0;
     }
@@ -457,62 +459,62 @@ GtrnctrFormat::gtc_trk_pnt_e(const QString& /*unused*/, const gpsbabel::XmlStrea
 }
 
 void
-GtrnctrFormat::gtc_trk_utc(const QString& args, const gpsbabel::XmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_utc(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->creation_time = xml_parse_time(args);
 }
 
 void
-GtrnctrFormat::gtc_trk_lat(const QString& args, const gpsbabel::XmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_lat(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->latitude = args.toDouble();
 }
 
 void
-GtrnctrFormat::gtc_trk_long(const QString& args, const gpsbabel::XmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_long(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->longitude = args.toDouble();
 }
 
 void
-GtrnctrFormat::gtc_trk_alt(const QString& args, const gpsbabel::XmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_alt(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->altitude = args.toDouble();
 }
 
-void GtrnctrFormat::gtc_trk_dist(const QString& args, const gpsbabel::XmlStreamAttributes* /*unused*/)
+void GtrnctrFormat::gtc_trk_dist(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->odometer_distance = args.toDouble();
 }
-void GtrnctrFormat::gtc_trk_hr(const QString& args, const gpsbabel::XmlStreamAttributes* /*unused*/)
+void GtrnctrFormat::gtc_trk_hr(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->heartrate = args.toDouble();
 }
-void GtrnctrFormat::gtc_trk_cad(const QString& args, const gpsbabel::XmlStreamAttributes* /*unused*/)
+void GtrnctrFormat::gtc_trk_cad(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->cadence = args.toDouble();
 }
 
 void
-GtrnctrFormat::gtc_trk_pwr(const QString& args, const gpsbabel::XmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_pwr(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->power = args.toDouble();
 }
 
 void
-GtrnctrFormat::gtc_trk_spd(const QString& args, const gpsbabel::XmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_spd(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->set_speed(args.toDouble());
 }
 
 void
-GtrnctrFormat::gtc_wpt_crs_s(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_wpt_crs_s([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp = new Waypoint;
 }
 
 void
-GtrnctrFormat::gtc_wpt_crs_e(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_wpt_crs_e([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (wpt_tmp->longitude != 0. && wpt_tmp->latitude != 0.) {
     waypt_add(wpt_tmp);
@@ -524,19 +526,21 @@ GtrnctrFormat::gtc_wpt_crs_e(const QString& /*unused*/, const gpsbabel::XmlStrea
 }
 
 void
-GtrnctrFormat::gtc_wpt_pnt_s(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_wpt_pnt_s([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp = new Waypoint;
   lap_ct++;
 }
 
 void
-GtrnctrFormat::gtc_wpt_pnt_e(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_wpt_pnt_e([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (wpt_tmp->longitude != 0. && wpt_tmp->latitude != 0.) {
     /* Add the begin position of a CourseLap as
     a waypoint. */
-    wpt_tmp->shortname = QString::asprintf("LAP%03d", lap_ct);
+    char lap_name[32];
+    snprintf(lap_name, sizeof(lap_name), "LAP%03d", lap_ct);
+    wpt_tmp->shortname = lap_name;
     waypt_add(wpt_tmp);
   } else {
     delete wpt_tmp;
@@ -545,25 +549,25 @@ GtrnctrFormat::gtc_wpt_pnt_e(const QString& /*unused*/, const gpsbabel::XmlStrea
   wpt_tmp = nullptr;
 }
 
-void GtrnctrFormat::gtc_wpt_ident(const QString& args, const gpsbabel::XmlStreamAttributes* /*unused*/)
+void GtrnctrFormat::gtc_wpt_ident(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
-  wpt_tmp->shortname = (args);
+  wpt_tmp->shortname = args;
   /* Set also as notes for compatibility with garmin usb format */
-  wpt_tmp->notes = (args);
+  wpt_tmp->notes = args;
 }
-void GtrnctrFormat::gtc_wpt_lat(const QString& args, const gpsbabel::XmlStreamAttributes* /*unused*/)
+void GtrnctrFormat::gtc_wpt_lat(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->latitude = args.toDouble();
 }
-void GtrnctrFormat::gtc_wpt_long(const QString& args, const gpsbabel::XmlStreamAttributes* /*unused*/)
+void GtrnctrFormat::gtc_wpt_long(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->longitude = args.toDouble();
 }
-void GtrnctrFormat::gtc_wpt_icon(const QString& args, const gpsbabel::XmlStreamAttributes* /*unused*/)
+void GtrnctrFormat::gtc_wpt_icon(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->icon_descr = args;
 }
-void GtrnctrFormat::gtc_wpt_notes(const QString& args, const gpsbabel::XmlStreamAttributes* /*unused*/)
+void GtrnctrFormat::gtc_wpt_notes(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->description = args;
 }

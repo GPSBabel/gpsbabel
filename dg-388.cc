@@ -24,12 +24,11 @@
 
 #include "dg-388.h"
 
-#include <QChar>                       // for QChar
+#include <cstdio>                      // for snprintf
+#include <cstring>                     // for memcpy
+
 #include <QDataStream>                 // for QDataStream
 #include <QIODevice>                   // for QIODevice
-#include <QLatin1Char>                 // for QLatin1Char
-#include <QString>                     // for QString
-#include <QStringLiteral>              // for QStringLiteral
 
 #include "defs.h"              // for Waypoint, route_head, waypt_add,
                                //     track_add_head, track_add_wpt,
@@ -40,7 +39,7 @@
 
 
 void
-Dg388Format::rd_init(const QString& fname)
+Dg388Format::rd_init(std::string_view fname)
 {
   fin = new gpsbabel::File(fname);
   fin->open(QIODevice::ReadOnly);
@@ -69,7 +68,7 @@ Dg388Format::is_valid_record(const Dg388Format::record& buf)
     return false;
   }
 
-  /* Validate date and time via QDateTime */
+  /* Validate date and time via gb::DateTime */
   int year   = buf.date_int / 10000;
   int month  = (buf.date_int / 100) % 100;
   int day    = buf.date_int % 100;
@@ -120,7 +119,7 @@ Dg388Format::record_to_waypoint(const Dg388Format::record& buf)
   wpt->longitude = buf.lon_raw / 1.0e7;
   wpt->altitude  = buf.alt_raw / 10.0;          /* decimeters -> meters */
 
-  wpt->SetCreationTime(QDateTime::fromMSecsSinceEpoch(dt.toMSecsSinceEpoch()).toUTC());
+  wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
 
   wpt->set_speed(KPH_TO_MPS(buf.speed_raw / 100.0));   /* cm-kph -> m/s */
   wpt->set_course(buf.hdg_raw / 100.0);                 /* centi-degrees -> degrees */
@@ -175,14 +174,15 @@ Dg388Format::read()
     if (buf.flag == FLAG_WAYPOINT) {
       /* Manual waypoint: give it a sequential name */
       waypoint_count++;
-      wpt->shortname = QStringLiteral("WPT-%1")
-                          .arg(waypoint_count, 3, 10, QLatin1Char('0'));
+      char wpt_name[32];
+      snprintf(wpt_name, sizeof(wpt_name), "WPT-%03d", waypoint_count);
+      wpt->shortname = wpt_name;
       waypt_add(wpt);
     } else {
       /* Track point (flag == FLAG_AUTO or any other value) */
       if (track == nullptr) {
         track = new route_head;
-        track->rte_name = QStringLiteral("DG-388 Track");
+        track->rte_name = "DG-388 Track";
         track_add_head(track);
       }
       track_add_wpt(track, wpt);

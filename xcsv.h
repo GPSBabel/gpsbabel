@@ -277,13 +277,13 @@ public:
     return FF_CAP_RW_WPT; /* This is a bit of a lie for now... */
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
-  void wr_position_init(const QString& fname) override;
+  void wr_position_init(std::string_view fname) override;
   void wr_position(Waypoint* wpt) override;
   void wr_position_deinit() override;
 
@@ -300,7 +300,7 @@ private:
     /* Data Members */
 
     gpsbabel::TextStream stream;
-    QString fname;
+    gb::string fname;
     int gps_datum_idx{-1};		/* result of GPS_Lookup_Datum_Index */
     MakeShort mkshort_handle;
   };

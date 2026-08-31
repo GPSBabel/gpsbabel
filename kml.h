@@ -59,10 +59,10 @@ public:
     return FF_CAP_RW_ALL;
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
   void wr_position_init(const QString& fname) override;
@@ -124,20 +124,20 @@ private:
     return (blue)<<16 | (green)<<8 | (red);
   }
   void kml_step_color();
-  void wpt_s(const QString& args, const gpsbabel::XmlStreamAttributes* attrs);
-  void wpt_e(const QString& args, const gpsbabel::XmlStreamAttributes* attrs);
-  void wpt_name(const QString& args, const gpsbabel::XmlStreamAttributes* attrs);
-  void wpt_desc(const QString& args, const gpsbabel::XmlStreamAttributes* attrs);
-  void wpt_coord(const QString& args, const gpsbabel::XmlStreamAttributes* attrs);
-  void wpt_icon(const QString& args, const gpsbabel::XmlStreamAttributes* attrs);
-  void trk_coord(const QString& args, const gpsbabel::XmlStreamAttributes* attrs);
-  void wpt_time(const QString& args, const gpsbabel::XmlStreamAttributes* attrs);
-  void wpt_ts_begin(const QString& args, const gpsbabel::XmlStreamAttributes* attrs);
-  void wpt_ts_end(const QString& args, const gpsbabel::XmlStreamAttributes* attrs);
-  void gx_trk_s(const QString& args, const gpsbabel::XmlStreamAttributes* attrs);
-  void gx_trk_e(const QString& args, const gpsbabel::XmlStreamAttributes* attrs);
-  void gx_trk_when(const QString& args, const gpsbabel::XmlStreamAttributes* attrs);
-  void gx_trk_coord(const QString& args, const gpsbabel::XmlStreamAttributes* attrs);
+  void wpt_s(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void wpt_e(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void wpt_name(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void wpt_desc(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void wpt_coord(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void wpt_icon(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void trk_coord(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void wpt_time(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void wpt_ts_begin(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void wpt_ts_end(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gx_trk_s(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gx_trk_e(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gx_trk_when(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gx_trk_coord(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
   void kml_output_linestyle(const QString& color, int width) const;
   void kml_write_bitmap_style_(const QString& style, const QString& bitmap, bool highlighted, bool force_heading) const;
   void kml_write_bitmap_style(kml_point_type pt_type, const QString& bitmap, const QString& customstyle) const;

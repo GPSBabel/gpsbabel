@@ -50,7 +50,7 @@ public:
     return {ff_cap_write, ff_cap_none, ff_cap_none};
   }
 
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
 

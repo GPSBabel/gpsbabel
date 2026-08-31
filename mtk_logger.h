@@ -216,7 +216,7 @@ protected:
 
   void* fd{};  /* serial fd */
   FILE* fl{};  /* bin.file fd */
-  QString port; /* serial port name */
+  std::string port; /* serial port name */
   OptionBool OPT_erase;  /* erase ? command option */
   OptionBool OPT_erase_only;  /* erase_only ? command option */
   OptionBool OPT_log_enable;  /* enable ? command option */
@@ -271,11 +271,11 @@ protected:
   gbfile* cd{};
 
   [[gnu::format(printf, 2, 3)]] static void dbg(int l, const char* msg, ...);
-  static QString GetTempName(bool backup);
+  static std::string GetTempName(bool backup);
   int do_send_cmd(const char* cmd, int cmdLen);
   int do_cmd(const char* cmd, const char* expect, char** rslt, time_t timeout_sec);
-  void mtk_rd_init_m241(const QString& fname);
-  void mtk_rd_init(const QString& fname);
+  void mtk_rd_init_m241(std::string_view fname);
+  void mtk_rd_init(std::string_view fname);
   void mtk_rd_deinit();
   int mtk_erase();
   void mtk_read();
@@ -286,8 +286,8 @@ protected:
   int mtk_parse(unsigned char* data, int dataLen, unsigned int bmask);
   int mtk_parse_info(const unsigned char* data, int dataLen);
   int mtk_log_len(unsigned int bitmask);
-  void file_init_m241(const QString& fname);
-  void file_init(const QString& fname);
+  void file_init_m241(std::string_view fname);
+  void file_init(std::string_view fname);
   void file_deinit();
   void holux245_init();
   int is_holux_string(const unsigned char* data, int dataLen);
@@ -312,7 +312,7 @@ public:
     return { ff_cap_read, ff_cap_read, ff_cap_none };
   }
 
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {
     mtk_rd_init(fname);
   }
@@ -346,7 +346,7 @@ public:
     return { ff_cap_none, ff_cap_read, ff_cap_none };
   }
 
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {
     mtk_rd_init_m241(fname);
   }
@@ -380,7 +380,7 @@ public:
     return { ff_cap_read, ff_cap_read, ff_cap_none };
   }
 
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {
     file_init(fname);
   }
@@ -414,7 +414,7 @@ public:
     return { ff_cap_read, ff_cap_read, ff_cap_none };
   }
 
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {
     file_init_m241(fname);
   }

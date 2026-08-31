@@ -77,7 +77,7 @@ GarminFormat::write_char_string(char* dest, const char* source, size_t destsize)
 }
 
 void
-GarminFormat::rw_init(const QString& fname)
+GarminFormat::rw_init(std::string_view ifname)
 {
   receiver_must_upper = true;
   QByteArray receiver_charset = "US-ASCII";
@@ -97,8 +97,9 @@ GarminFormat::rw_init(const QString& fname)
   }
   GPS_Enable_Error();
 
+  gb::string fname = ifname;
   if (poweroff) {
-    GPS_Command_Off(qPrintable(fname));
+    GPS_Command_Off(fname.c_str());
     return;
   }
 
@@ -119,7 +120,7 @@ GarminFormat::rw_init(const QString& fname)
     }
   }
 
-  if (GPS_Init(qPrintable(fname)) < 0) {
+  if (GPS_Init(fname.c_str()) < 0) {
     gbFatal("Can't init %s\n", gbLogCStr(fname));
   }
 
@@ -130,11 +131,11 @@ GarminFormat::rw_init(const QString& fname)
    */
   if (resettime) {
     GPS_User("Issuing Time Reset...\n");
-    GPS_Command_Send_Time(qPrintable(fname), current_time().toTime_t());
+    GPS_Command_Send_Time(fname.c_str(), current_time().toTime_t());
     GPS_User("done.\n");
   }
 
-  portname = xstrdup(qPrintable(fname));
+  portname = xstrdup(fname.c_str());
 
   if (baud && baud != DEFAULT_BAUD) {
     if (0 == GPS_Set_Baud_Rate(portname, baud)) {
@@ -297,7 +298,7 @@ GarminFormat::rw_init(const QString& fname)
 }
 
 void
-GarminFormat::rd_init(const QString& fname)
+GarminFormat::rd_init(std::string_view fname)
 {
   rw_init(fname);
 }
@@ -641,10 +642,12 @@ GarminFormat::pvt2wpt(GPS_PPvt_Data pvt, Waypoint* wpt)
 }
 
 void
-GarminFormat::rd_position_init(const QString& fname)
+GarminFormat::rd_position_init(std::string_view ifname)
 {
-  rw_init(fname);
-  GPS_Command_Pvt_On(qPrintable(fname), &pvt_fd);
+  rw_init(ifname);
+
+  gb::string fname = ifname;
+  GPS_Command_Pvt_On(fname.c_str(), &pvt_fd);
 }
 
 Waypoint*
