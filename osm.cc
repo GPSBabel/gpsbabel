@@ -408,7 +408,7 @@ OsmFormat::osm_strip_html(const QString& str)
 }
 
 void
-OsmFormat::osm_node_end(const QString& /*unused*/, const QXmlStreamAttributes* /*unused*/)
+OsmFormat::osm_node_end(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* /*unused*/)
 {
   if (wpt) {
     if (wpt->wpt_flags.fmt_use) {
@@ -421,7 +421,7 @@ OsmFormat::osm_node_end(const QString& /*unused*/, const QXmlStreamAttributes* /
 }
 
 void
-OsmFormat::osm_node(const QString& /*unused*/, const QXmlStreamAttributes* attrv)
+OsmFormat::osm_node(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* attrv)
 {
   wpt = new Waypoint;
 
@@ -452,7 +452,7 @@ OsmFormat::osm_node(const QString& /*unused*/, const QXmlStreamAttributes* attrv
 }
 
 void
-OsmFormat::osm_node_tag(const QString& /*unused*/, const QXmlStreamAttributes* attrv)
+OsmFormat::osm_node_tag(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* attrv)
 {
   QString key;
   QString value;
@@ -505,7 +505,7 @@ OsmFormat::osm_node_tag(const QString& /*unused*/, const QXmlStreamAttributes* a
 }
 
 void
-OsmFormat::osm_way(const QString& /*unused*/, const QXmlStreamAttributes* attrv)
+OsmFormat::osm_way(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* attrv)
 {
   rte = new route_head;
   // create a wpt to represent the route center if it has a center tag
@@ -516,7 +516,7 @@ OsmFormat::osm_way(const QString& /*unused*/, const QXmlStreamAttributes* attrv)
 }
 
 void
-OsmFormat::osm_way_nd(const QString& /*unused*/, const QXmlStreamAttributes* attrv)
+OsmFormat::osm_way_nd(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* attrv)
 {
   if (attrv->hasAttribute("ref")) {
     QString atstr = attrv->value("ref").toString();
@@ -533,7 +533,7 @@ OsmFormat::osm_way_nd(const QString& /*unused*/, const QXmlStreamAttributes* att
 }
 
 void
-OsmFormat::osm_way_tag(const QString& /*unused*/, const QXmlStreamAttributes* attrv)
+OsmFormat::osm_way_tag(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* attrv)
 {
   QString key;
   QString value;
@@ -570,7 +570,7 @@ OsmFormat::osm_way_tag(const QString& /*unused*/, const QXmlStreamAttributes* at
 }
 
 void
-OsmFormat::osm_way_center(const QString& /*unused*/, const QXmlStreamAttributes* attrv)
+OsmFormat::osm_way_center(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* attrv)
 {
   wpt->wpt_flags.fmt_use = 1;
 
@@ -583,7 +583,7 @@ OsmFormat::osm_way_center(const QString& /*unused*/, const QXmlStreamAttributes*
 }
 
 void
-OsmFormat::osm_way_end(const QString& /*unused*/, const QXmlStreamAttributes* /*unused*/)
+OsmFormat::osm_way_end(const QString& /*unused*/, const gpsbabel::XmlStreamAttributes* /*unused*/)
 {
   if (rte) {
     route_add_head(rte);

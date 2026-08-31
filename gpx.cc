@@ -134,13 +134,13 @@ GpxFormat::get_tag(const QString& t) const
 }
 
 void
-GpxFormat::tag_gpx(const QXmlStreamAttributes& attr)
+GpxFormat::tag_gpx(const gpsbabel::XmlStreamAttributes& attr)
 {
-  if (attr.hasAttribute(QLatin1String("version"))) {
+  if (attr.hasAttribute("version")) {
     /* Set the default output version to the highest input
      * version.
      */
-    QVersionNumber thisVersion = QVersionNumber::fromString(attr.value(QLatin1String("version")).toString()).normalized();
+    QVersionNumber thisVersion = QVersionNumber::fromString(attr.value("version").toString()).normalized();
     if (gpx_highest_version_read.isNull()) {
       gpx_highest_version_read = thisVersion;
     } else if (!thisVersion.isNull() && (gpx_highest_version_read < thisVersion)) {
@@ -150,14 +150,10 @@ GpxFormat::tag_gpx(const QXmlStreamAttributes& attr)
   /* save namespace declarations in case we pass through elements
    * that use them to the writer.
    */
-  const QXmlStreamNamespaceDeclarations ns = reader->namespaceDeclarations();
-  for (const auto& n : ns) {
-    QString prefix = n.prefix().toString();
-    QString namespaceUri = n.namespaceUri().toString();
-    /* don't toss any xsi declaration, it might used for tt_unknown or passthrough. */
-    if (!prefix.isEmpty()) {
-      gb::string qname = "xmlns:";
-      qname += prefix.toStdString();
+  for (const auto& a : attr.list()) {
+    std::string_view name = a.name();
+    if (name.rfind("xmlns:", 0) == 0) {
+      gb::string qname(name);
       bool found = false;
       for (const auto& [k, v] : gpx_namespace_attribute) {
         if (k == qname) {
@@ -166,58 +162,58 @@ GpxFormat::tag_gpx(const QXmlStreamAttributes& attr)
         }
       }
       if (!found) {
-        gpx_namespace_attribute.emplace_back(std::move(qname), namespaceUri.toStdString());
+        gpx_namespace_attribute.emplace_back(std::move(qname), std::string(a.value()));
       }
     }
   }
 }
 
 void
-GpxFormat::tag_wpt(const QXmlStreamAttributes& attr)
+GpxFormat::tag_wpt(const gpsbabel::XmlStreamAttributes& attr)
 {
   wpt_tmp = new Waypoint;
   link_ = new UrlLink;
 
   cur_tag = nullptr;
-  if (attr.hasAttribute(QLatin1String("lat"))) {
-    wpt_tmp->latitude = attr.value(QLatin1String("lat")).toDouble();
+  if (attr.hasAttribute("lat")) {
+    wpt_tmp->latitude = attr.value("lat").toDouble();
   }
-  if (attr.hasAttribute(QLatin1String("lon"))) {
-    wpt_tmp->longitude = attr.value(QLatin1String("lon")).toDouble();
+  if (attr.hasAttribute("lon")) {
+    wpt_tmp->longitude = attr.value("lon").toDouble();
   }
   fs_ptr = &wpt_tmp->fs;
 }
 
 void
-GpxFormat::tag_cache_desc(const QXmlStreamAttributes& attr)
+GpxFormat::tag_cache_desc(const gpsbabel::XmlStreamAttributes& attr)
 {
   cache_descr_is_html = false;
-  if (attr.hasAttribute(QLatin1String("html"))) {
-    if (attr.value(QLatin1String("html")).compare(QLatin1String("True")) == 0) {
+  if (attr.hasAttribute("html")) {
+    if (attr.value("html").compare("True") == 0) {
       cache_descr_is_html = true;
     }
   }
 }
 
 void
-GpxFormat::tag_gs_cache(const QXmlStreamAttributes& attr) const
+GpxFormat::tag_gs_cache(const gpsbabel::XmlStreamAttributes& attr) const
 {
   Geocache* gc_data = wpt_tmp->AllocGCData();
 
-  if (attr.hasAttribute(QLatin1String("id"))) {
-    gc_data->id = attr.value(QLatin1String(QLatin1String("id"))).toLongLong();
+  if (attr.hasAttribute("id")) {
+    gc_data->id = attr.value("id").toLongLong();
   }
-  if (attr.hasAttribute(QLatin1String("available"))) {
-    if (attr.value(QLatin1String("available")).compare(QLatin1String("True"), Qt::CaseInsensitive) == 0) {
+  if (attr.hasAttribute("available")) {
+    if (attr.value("available").compare("True", Qt::CaseInsensitive) == 0) {
       gc_data->is_available = Geocache::status_t::gs_true;
-    } else if (attr.value(QLatin1String("available")).compare(QLatin1String("False"), Qt::CaseInsensitive) == 0) {
+    } else if (attr.value("available").compare("False", Qt::CaseInsensitive) == 0) {
       gc_data->is_available = Geocache::status_t::gs_false;
     }
   }
-  if (attr.hasAttribute(QLatin1String("archived"))) {
-    if (attr.value(QLatin1String("archived")).compare(QLatin1String("True"), Qt::CaseInsensitive) == 0) {
+  if (attr.hasAttribute("archived")) {
+    if (attr.value("archived").compare("True", Qt::CaseInsensitive) == 0) {
       gc_data->is_archived = Geocache::status_t::gs_true;
-    } else if (attr.value(QLatin1String("archived")).compare(QLatin1String("False"), Qt::CaseInsensitive) == 0) {
+    } else if (attr.value("archived").compare("False", Qt::CaseInsensitive) == 0) {
       gc_data->is_archived = Geocache::status_t::gs_false;
     }
   }
@@ -290,31 +286,29 @@ GpxFormat::tag_garmin_fs(tag_type tag, const QString& text, Waypoint* waypt)
 }
 
 void
-GpxFormat::start_something_else(QStringView el, const QXmlStreamAttributes& attr)
+GpxFormat::start_something_else(std::string_view el, const gpsbabel::XmlStreamAttributes& attr)
 {
   if (!fs_ptr) {
     return;
   }
 
   auto* new_tag = new XmlTag;
-  new_tag->tagname = el.toString();
+  new_tag->tagname = QString::fromUtf8(el.data(), el.size());
 
-  const QXmlStreamNamespaceDeclarations ns = reader->namespaceDeclarations();
-  new_tag->attributes.reserve(attr.size() + ns.size());
-  /*
-   * It was found to be faster to append one element at a time compared to
-   *   a) assiging new_tag->attributes = attr, or
-   *   b) appending in one step, new_tag.attributes.apppend(attr)
-   * Tested with on ubuntu bionic with Qt 5.9.5 and a large Geocache file
-   * generated by Groundspeak.
-   */
-  for (const auto& a : attr) {
-    new_tag->attributes.emplace_back(a.qualifiedName().toString().toStdString(), a.value().toString().toStdString());
+  new_tag->attributes.reserve(attr.size());
+  // Non-xmlns attributes first (like schemaLocation), then xmlns declarations,
+  // matching QXmlStreamReader's attributes presentation order.
+  for (const auto& a : attr.list()) {
+    std::string_view name = a.name();
+    if (name.rfind("xmlns", 0) != 0) {
+      new_tag->attributes.emplace_back(std::string(name), std::string(a.value()));
+    }
   }
-  for (const auto& n : ns) {
-    QString prefix = n.prefix().toString().prepend(n.prefix().isEmpty()? "xmlns" : "xmlns:");
-    QString namespaceUri = n.namespaceUri().toString();
-    new_tag->attributes.emplace_back(prefix.toStdString(), namespaceUri.toStdString());
+  for (const auto& a : attr.list()) {
+    std::string_view name = a.name();
+    if (name.rfind("xmlns", 0) == 0) {
+      new_tag->attributes.emplace_back(std::string(name), std::string(a.value()));
+    }
   }
 
   if (cur_tag) {
@@ -358,17 +352,17 @@ GpxFormat::end_something_else()
 }
 
 void
-GpxFormat::tag_log_wpt(const QXmlStreamAttributes& attr) const
+GpxFormat::tag_log_wpt(const gpsbabel::XmlStreamAttributes& attr) const
 {
   /* create a new waypoint */
   auto* lwp_tmp = new Waypoint;
 
   /* extract the lat/lon attributes */
-  if (attr.hasAttribute(QLatin1String("lat"))) {
-    lwp_tmp->latitude = attr.value(QLatin1String("lat")).toDouble();
+  if (attr.hasAttribute("lat")) {
+    lwp_tmp->latitude = attr.value("lat").toDouble();
   }
-  if (attr.hasAttribute(QLatin1String("lon"))) {
-    lwp_tmp->longitude = attr.value(QLatin1String("lon")).toDouble();
+  if (attr.hasAttribute("lon")) {
+    lwp_tmp->longitude = attr.value("lon").toDouble();
   }
   /* Make a new shortname.  Since this is a groundspeak extension,
     we assume that GCBLAH is the current shortname format and that
@@ -385,7 +379,7 @@ GpxFormat::tag_log_wpt(const QXmlStreamAttributes& attr) const
 }
 
 void
-GpxFormat::gpx_start(QStringView el, const QXmlStreamAttributes& attr)
+GpxFormat::gpx_start(std::string_view el, const gpsbabel::XmlStreamAttributes& attr)
 {
   /*
    * Reset end-of-string without actually emptying/reallocing cdatastr.
@@ -398,16 +392,16 @@ GpxFormat::gpx_start(QStringView el, const QXmlStreamAttributes& attr)
     tag_gpx(attr);
     break;
   case tag_type::link:
-    if (attr.hasAttribute(QLatin1String("href"))) {
-      link_url = attr.value(QLatin1String("href")).toString();
+    if (attr.hasAttribute("href")) {
+      link_url = attr.value("href").toString();
     }
     break;
   case tag_type::wpt:
     tag_wpt(attr);
     break;
   case tag_type::wpttype_link:
-    if (attr.hasAttribute(QLatin1String("href"))) {
-      link_url = attr.value(QLatin1String("href")).toString();
+    if (attr.hasAttribute("href")) {
+      link_url = attr.value("href").toString();
     }
     break;
   case tag_type::rte:
@@ -434,8 +428,8 @@ GpxFormat::gpx_start(QStringView el, const QXmlStreamAttributes& attr)
     break;
   case tag_type::rte_link:
   case tag_type::trk_link:
-    if (attr.hasAttribute(QLatin1String("href"))) {
-      link_url = attr.value(QLatin1String("href")).toString();
+    if (attr.hasAttribute("href")) {
+      link_url = attr.value("href").toString();
     }
     break;
   case tag_type::unknown:
@@ -454,8 +448,8 @@ GpxFormat::gpx_start(QStringView el, const QXmlStreamAttributes& attr)
     tag_cache_desc(attr);
     break;
   case tag_type::cache_placer:
-    if (attr.hasAttribute(QLatin1String("id"))) {
-      wpt_tmp->AllocGCData()->placer_id = attr.value(QLatin1String("id")).toInt();
+    if (attr.hasAttribute("id")) {
+      wpt_tmp->AllocGCData()->placer_id = attr.value("id").toInt();
     }
     break;
   default:
@@ -539,7 +533,7 @@ xml_parse_time(std::string_view dateTimeString)
 }
 
 void
-GpxFormat::gpx_end(QStringView /*unused*/)
+GpxFormat::gpx_end(std::string_view /*unused*/)
 {
   static gpsbabel::DateTime gc_log_date;
 
@@ -928,10 +922,10 @@ GpxFormat::gpx_end(QStringView /*unused*/)
 
 
 void
-GpxFormat::gpx_cdata(QStringView s)
+GpxFormat::gpx_cdata(std::string_view s)
 {
   gb::string* cdata;
-  cdatastr += s.toString();
+  cdatastr += QString::fromUtf8(s.data(), s.size());
 
   if (!cur_tag) {
     return;
@@ -954,7 +948,7 @@ GpxFormat::rd_init(const QString& fname)
 {
   iqfile = new gpsbabel::File(fname);
   iqfile->open(QIODevice::ReadOnly);
-  reader = new QXmlStreamReader(iqfile);
+  reader = new gpsbabel::XmlStreamReader(iqfile);
 
   current_tag.clear();
 
@@ -1123,12 +1117,11 @@ GpxFormat::qualifiedName() const
     {"http://humminbird.com", "h"}
   };
 
-  auto uri = reader->namespaceUri().toString();
-  auto it = tag_ns_prefixes.find(uri.toStdString());
+  auto it = tag_ns_prefixes.find(std::string(reader->namespaceUri_view()));
   if (it != tag_ns_prefixes.end()) {
     return QStringLiteral("%1:%2").arg(it->second.c_str()).arg(reader->name());
   } else {
-    return reader->qualifiedName().toString();
+    return reader->qualifiedName();
   }
 }
 
@@ -1139,44 +1132,27 @@ GpxFormat::read()
     reader->readNext();
     // do processing
     switch (reader->tokenType()) {
-    case QXmlStreamReader::StartElement:
+    case gpsbabel::XmlStreamReader::StartElement:
       current_tag.append(QLatin1Char('/'));
       current_tag.append(qualifiedName());
-      gpx_start(reader->qualifiedName(), reader->attributes());
+      gpx_start(reader->qualifiedName_view(), reader->attributes());
       break;
 
-    case QXmlStreamReader::EndElement:
-      gpx_end(reader->qualifiedName());
+    case gpsbabel::XmlStreamReader::EndElement:
+      gpx_end(reader->qualifiedName_view());
       current_tag.chop(qualifiedName().length() + 1);
       cdatastr.clear();
       break;
 
-    case QXmlStreamReader::Characters:
+    case gpsbabel::XmlStreamReader::Characters:
 //    It is tempting to skip this if reader->isWhitespace().
 //    That would lose all whitespace element values if the exist,
 //    but it would skip line endings and indentation that doesn't matter.
-      gpx_cdata(reader->text());
+      gpx_cdata(reader->text_view());
       break;
 
-//  On windows with input redirection we can read an Invalid token
-//  after the EndDocument token.  This also will set an error
-//  "Premature end of document." that we will fatal on below.
-//  This occurs with Qt 5.9.2 on windows when the file being
-//  sent to stdin has dos line endings.
-//  This does NOT occur with Qt 5.9.2 on windows when the file being
-//  sent to stdin has unix line endings.
-//  This does NOT occur with Qt 5.9.2 on windows with either line
-//  endings if the file is read directly, i.e. not sent through stdin.
-//  An example of a problematic file is reference/basecamp.gpx,
-//  which fails on windows with this invocation from a command prompt:
-//  .\GPSBabel.exe -i gpx -f - < reference\basecamp.gpx
-//  This was demonstrated on 64 bit windows 10.  Other versions of
-//  windows and Qt likely fail as well.
-//  To avoid this we quit reading when we see the EndDocument.
-//  This does not prevent us from correctly detecting the error
-//  "Extra content at end of document."
-    case QXmlStreamReader::EndDocument:
-    case QXmlStreamReader::Invalid:
+    case gpsbabel::XmlStreamReader::EndDocument:
+    case gpsbabel::XmlStreamReader::Invalid:
       atEnd = true;
       break;
 

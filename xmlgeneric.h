@@ -34,8 +34,7 @@
 #include <QTextCodec>            // for QTextCodec
 
 #include "src/core/gbtypes.h"     // for gb::string
-#include <QXmlStreamAttributes>  // for QXmlStreamAttributes
-#include <QXmlStreamReader>      // for QXmlStreamReader
+#include "src/core/xmlstreamreader.h"
 
 
 enum class xg_cb_type {
@@ -71,10 +70,10 @@ public:
   template<class MyFormat>
   struct xg_fmt_map_entry {
     // Constructor from a Member Function Pointer
-    using XgMfpCb = void (MyFormat::*)(const QString&, const QXmlStreamAttributes*);
+    using XgMfpCb = void (MyFormat::*)(const QString&, const gpsbabel::XmlStreamAttributes*);
     xg_fmt_map_entry(XgMfpCb mfp, xg_cb_type ty, const char* tp) : tag_mfp_cb(mfp), cb_type(ty), tag_pattern(tp) {}
     // Constructor from a Function Pointer.
-    using XgFpCb = void (const QString&, const QXmlStreamAttributes*);
+    using XgFpCb = void (const QString&, const gpsbabel::XmlStreamAttributes*);
     xg_fmt_map_entry(XgFpCb fp, xg_cb_type ty, const char* tp) : tag_fp_cb(fp), cb_type(ty), tag_pattern(tp) {}
 
     /* Data Members */
@@ -116,16 +115,16 @@ private:
     XgCallbackBase(XgCallbackBase&&) = delete;
     XgCallbackBase& operator=(XgCallbackBase&&) = delete;
 
-    virtual void operator()(const QString& string, const QXmlStreamAttributes* attrs) const = 0;
+    virtual void operator()(const QString& string, const gpsbabel::XmlStreamAttributes* attrs) const = 0;
   };
 
   template<class XgFormat>
   class XgFunctor : public XgCallbackBase
   {
   public:
-    using XgCb = void (XgFormat::*)(const QString&, const QXmlStreamAttributes*);
+    using XgCb = void (XgFormat::*)(const QString&, const gpsbabel::XmlStreamAttributes*);
     XgFunctor(XgFormat* obj, XgCb cb) : that_(obj), cb_(cb) {}
-    void operator()(const QString& string, const QXmlStreamAttributes* attrs) const override
+    void operator()(const QString& string, const gpsbabel::XmlStreamAttributes* attrs) const override
     {
       (that_->*cb_)(string, attrs);
     }
@@ -138,9 +137,9 @@ private:
   class XgFunctionPtrCallback : public XgCallbackBase
   {
   public:
-    using XgCb = void (const QString&, const QXmlStreamAttributes*);
+    using XgCb = void (const QString&, const gpsbabel::XmlStreamAttributes*);
     explicit XgFunctionPtrCallback(XgCb cb) : cb_(cb) {}
-    void operator()(const QString& string, const QXmlStreamAttributes* attrs) const override
+    void operator()(const QString& string, const gpsbabel::XmlStreamAttributes* attrs) const override
     {
       (*cb_)(string, attrs);
     }
@@ -168,7 +167,7 @@ private:
   void xml_common_init(const QString& fname, const char* encoding,
                        const QStringList& ignorelist, const QStringList& skiplist);
   xg_shortcut xml_shortcut(QStringView name);
-  void xml_run_parser(QXmlStreamReader& reader);
+  void xml_run_parser(gpsbabel::XmlStreamReader& reader);
 
   // translate xg_fmt_map_entries to xg_tag_map_entries.
   template<class MyFormat>

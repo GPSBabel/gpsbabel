@@ -203,6 +203,7 @@ set(SUPPORT
   src/core/textstream.cc
   src/core/usasciicodec.cc
   src/core/vector3d.cc
+  src/core/xmlstreamreader.cc
   src/core/xmlstreamwriter.cc
   src/core/xmltag.cc
   units.cc
@@ -301,6 +302,7 @@ set(HEADERS
   src/core/textstream.h
   src/core/usasciicodec.h
   src/core/vector3d.h
+  src/core/xmlstreamreader.h
   src/core/xmlstreamwriter.h
   src/core/xmltag.h
 )

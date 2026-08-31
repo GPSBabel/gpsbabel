@@ -91,14 +91,14 @@ private:
   int osm_feature_ikey(const QString& key) const;
   QString osm_feature_symbol(int ikey, const QString& value) const;
   static QString osm_strip_html(const QString& str);
-  void osm_node_end(const QString& /* unused */, const QXmlStreamAttributes* /* unused */);
-  void osm_node(const QString& /* unused */, const QXmlStreamAttributes* attrv);
-  void osm_node_tag(const QString& /* unused */, const QXmlStreamAttributes* attrv);
-  void osm_way(const QString& /* unused */, const QXmlStreamAttributes* attrv);
-  void osm_way_nd(const QString& /* unused */, const QXmlStreamAttributes* attrv);
-  void osm_way_tag(const QString& /* unused */, const QXmlStreamAttributes* attrv);
-  void osm_way_center(const QString& /* unused */, const QXmlStreamAttributes* attrv);
-  void osm_way_end(const QString& /* unused */, const QXmlStreamAttributes* /* unused */);
+  void osm_node_end(const QString& /* unused */, const gpsbabel::XmlStreamAttributes* /* unused */);
+  void osm_node(const QString& /* unused */, const gpsbabel::XmlStreamAttributes* attrv);
+  void osm_node_tag(const QString& /* unused */, const gpsbabel::XmlStreamAttributes* attrv);
+  void osm_way(const QString& /* unused */, const gpsbabel::XmlStreamAttributes* attrv);
+  void osm_way_nd(const QString& /* unused */, const gpsbabel::XmlStreamAttributes* attrv);
+  void osm_way_tag(const QString& /* unused */, const gpsbabel::XmlStreamAttributes* attrv);
+  void osm_way_center(const QString& /* unused */, const gpsbabel::XmlStreamAttributes* attrv);
+  void osm_way_end(const QString& /* unused */, const gpsbabel::XmlStreamAttributes* /* unused */);
   void osm_init_icons();
   void osm_write_tag(const QString& key, const QString& value) const;
   void osm_write_tag(const QString& key, std::string_view value) const;
@@ -143,7 +143,7 @@ private:
   route_head* rte{};
   Waypoint* wpt{};
 
-  std::vector<XmlGenericReader::xg_fmt_map_entry<OsmFormat>> osm_map  {
+  std::vector<XmlGenericReader::xg_fmt_map_entry<OsmFormat>> osm_map = {
     {&OsmFormat::osm_node, xg_cb_type::cb_start,	"/osm/node"},
     {&OsmFormat::osm_node_tag, xg_cb_type::cb_start,	"/osm/node/tag"},
     {&OsmFormat::osm_node_end, xg_cb_type::cb_end,		"/osm/node"},

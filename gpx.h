@@ -28,8 +28,6 @@
 #include <QStringView>                 // for QStringView
 #include <vector>                     // for std::vector
 #include <QVersionNumber>              // for QVersionNumber
-#include <QXmlStreamAttributes>        // for QXmlStreamAttributes
-#include <QXmlStreamReader>            // for QXmlStreamReader
 
 #include "defs.h"
 #include "format.h"                    // for Format
@@ -38,6 +36,7 @@
 #include "mkshort.h"                   // for MakeShort
 #include "option.h"                    // for OptionBool, OptionString
 #include "src/core/file.h"             // for File
+#include "src/core/xmlstreamreader.h"  // for XmlStreamReader, XmlStreamAttributes
 #include "src/core/xmlstreamwriter.h"  // for XmlStreamWriter
 #include "src/core/xmltag.h"           // for xml_tag
 
@@ -219,17 +218,17 @@ private:
   void gpx_reset_short_handle();
   void gpx_write_gdata(const QStringList& ge, const QString& tag) const;
   tag_mapping get_tag(const QString& t) const;
-  void tag_gpx(const QXmlStreamAttributes& attr);
-  void tag_wpt(const QXmlStreamAttributes& attr);
-  void tag_cache_desc(const QXmlStreamAttributes& attr);
-  void tag_gs_cache(const QXmlStreamAttributes& attr) const;
+  void tag_gpx(const gpsbabel::XmlStreamAttributes& attr);
+  void tag_wpt(const gpsbabel::XmlStreamAttributes& attr);
+  void tag_cache_desc(const gpsbabel::XmlStreamAttributes& attr);
+  void tag_gs_cache(const gpsbabel::XmlStreamAttributes& attr) const;
   static void tag_garmin_fs(tag_type tag, const QString& text, Waypoint* waypt);
-  void start_something_else(QStringView el, const QXmlStreamAttributes& attr);
+  void start_something_else(std::string_view el, const gpsbabel::XmlStreamAttributes& attr);
   void end_something_else();
-  void tag_log_wpt(const QXmlStreamAttributes& attr) const;
-  void gpx_start(QStringView el, const QXmlStreamAttributes& attr);
-  void gpx_end(QStringView unused);
-  void gpx_cdata(QStringView s);
+  void tag_log_wpt(const gpsbabel::XmlStreamAttributes& attr) const;
+  void gpx_start(std::string_view el, const gpsbabel::XmlStreamAttributes& attr);
+  void gpx_end(std::string_view unused);
+  void gpx_cdata(std::string_view s);
   QString qualifiedName() const;
   void write_attributes(const std::vector<std::pair<gb::string, gb::string>>& attributes) const;
   void fprint_xml_chain(const XmlTag* tag) const;
@@ -253,7 +252,7 @@ private:
   void gpx_waypt_bound_calc(const Waypoint* waypointp);
   void gpx_write_bounds();
 
-  QXmlStreamReader* reader{};
+  gpsbabel::XmlStreamReader* reader{};
   XmlTag* cur_tag{};
   QString cdatastr;
   OptionBool opt_logpoint;

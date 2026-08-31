@@ -29,13 +29,11 @@
 #include <QLatin1Char>           // for QLatin1Char
 #include <QStringView>           // for QStringView
 #include <QTextCodec>            // for QTextCodec
-#include <QXmlStreamAttributes>  // for QXmlStreamAttributes, QXmlStreamReader::Characters, QXmlStreamReader::EndElement, QXmlStreamReader::IncludeChildElements, QXmlStreamReader::StartDocument, QXmlStreamReader::StartElement
-#include <QXmlStreamReader>      // for QXmlStreamReader
 #include <QtGlobal>              // for qPrintable
 
 #include "defs.h"                // for gbFatal
 #include "src/core/file.h"       // for File
-
+#include "src/core/xmlstreamreader.h"
 
 /***********************************************************************
  * These implement a simple interface for "generic" XML that
@@ -61,28 +59,23 @@ XmlGenericReader::xml_tbl_lookup(const QString& tag, xg_cb_type cb_type)
 }
 
 void
-XmlGenericReader::xml_common_init(const QString& fname, const char* encoding,
-                                  const QStringList& ignorelist, const QStringList& skiplist)
+XmlGenericReader::xml_common_init(const QString& fname,
+                                  const char* encoding,
+                                  const QStringList& ignorelist,
+                                  const QStringList& skiplist)
 {
   rd_fname = fname;
-
-  if (encoding != nullptr) {
+  if (encoding) {
     codec = QTextCodec::codecForName(encoding);
-    if (codec == nullptr) {
-      gbFatal("codec \"%s\" is not available.\n", encoding);
-    }
-  } else {
-    codec = QTextCodec::codecForName("UTF-8");
   }
 
-  xg_shortcut_taglist.clear();
-  std::for_each(ignorelist.cbegin(), ignorelist.cend(), [this](const QString& tag)->void {
-    xg_shortcut_taglist[tag.toStdString()] = xg_shortcut::sc_ignore;
-  });
+  for (const auto& str : ignorelist) {
+    xg_shortcut_taglist[str.toStdString()] = xg_shortcut::sc_ignore;
+  }
 
-  std::for_each(skiplist.cbegin(), skiplist.cend(), [this](const QString& tag)->void {
-    xg_shortcut_taglist[tag.toStdString()] = xg_shortcut::sc_skip;
-  });
+  for (const auto& str : skiplist) {
+    xg_shortcut_taglist[str.toStdString()] = xg_shortcut::sc_skip;
+  }
 }
 
 XmlGenericReader::xg_shortcut
@@ -96,14 +89,14 @@ XmlGenericReader::xml_shortcut(QStringView name)
 }
 
 void
-XmlGenericReader::xml_run_parser(QXmlStreamReader& reader)
+XmlGenericReader::xml_run_parser(gpsbabel::XmlStreamReader& reader)
 {
   XgCallbackBase* cb;
   QString current_tag;
 
   while (!reader.atEnd()) {
     switch (reader.tokenType()) {
-    case QXmlStreamReader::StartDocument:
+    case gpsbabel::XmlStreamReader::StartDocument:
       if (!reader.documentEncoding().isEmpty()) {
         codec = QTextCodec::codecForName(reader.documentEncoding().toUtf8());
       }
@@ -115,7 +108,7 @@ XmlGenericReader::xml_run_parser(QXmlStreamReader& reader)
       }
       break;
 
-    case QXmlStreamReader::StartElement:
+    case gpsbabel::XmlStreamReader::StartElement:
       switch (xml_shortcut(reader.name())) {
       case xg_shortcut::sc_skip:
         reader.skipCurrentElement();
@@ -131,35 +124,31 @@ XmlGenericReader::xml_run_parser(QXmlStreamReader& reader)
 
       cb = xml_tbl_lookup(current_tag, xg_cb_type::cb_start);
       if (cb) {
-        const QXmlStreamAttributes attrs = reader.attributes();
+        const auto& attrs = reader.attributes();
         (*cb)(nullptr, &attrs);
       }
 
       cb = xml_tbl_lookup(current_tag, xg_cb_type::cb_cdata);
       if (cb) {
-        QString c = reader.readElementText(QXmlStreamReader::IncludeChildElements);
-        // readElementText advances the tokenType to QXmlStreamReader::EndElement,
-        // thus we will not process the EndElement case as we will issue a readNext first.
-        // does a caller ever expect to be able to use both a cb_cdata and a
-        // cb_end callback?
+        QString c = reader.readElementText(gpsbabel::XmlStreamReader::IncludeChildElements);
         (*cb)(c, nullptr);
         current_tag.chop(reader.qualifiedName().length() + 1);
       }
       break;
 
-    case QXmlStreamReader::EndElement:
+    case gpsbabel::XmlStreamReader::EndElement:
       if (xml_shortcut(reader.name()) == xg_shortcut::sc_skip) {
         goto readnext;
       }
 
       cb = xml_tbl_lookup(current_tag, xg_cb_type::cb_end);
       if (cb) {
-        (*cb)(reader.name().toString(), nullptr);
+        (*cb)(reader.name(), nullptr);
       }
       current_tag.chop(reader.qualifiedName().length() + 1);
       break;
 
-    case QXmlStreamReader::Characters:
+    case gpsbabel::XmlStreamReader::Characters:
       break;
 
     default:
@@ -167,10 +156,6 @@ XmlGenericReader::xml_run_parser(QXmlStreamReader& reader)
     }
 
 readnext:
-    // readNextStartElement will cause a "Premature end of document." error
-    // if you use it to try to read past the end of the document.
-    // See https://bugreports.qt-project.org/browse/QTBUG-25944,
-    // which is a bug report from 2012 that doesn't seem to be going anywhere.
     reader.readNext();
   }
 }
@@ -181,11 +166,11 @@ void XmlGenericReader::xml_read()
 
   file.open(QIODevice::ReadOnly);
 
-  QXmlStreamReader reader(&file);
+  gpsbabel::XmlStreamReader reader(&file);
 
   xml_run_parser(reader);
   if (reader.hasError())  {
-    gbFatal("Read error: %s (%s, line %lld, col %lld)\n",
+    gbFatal("Read error: %s (%s, line %d, col %d)\n",
           gbLogCStr(reader.errorString()),
           gbLogCStr(file.fileName()),
           reader.lineNumber(),
@@ -206,11 +191,11 @@ void XmlGenericReader::xml_readstring(const char* str)
 {
   reader_data.append(str);
 
-  QXmlStreamReader reader(reader_data);
+  gpsbabel::XmlStreamReader reader(reader_data);
 
   xml_run_parser(reader);
   if (reader.hasError())  {
-    gbFatal("Read error: %s (%s, line %lld, col %lld)\n",
+    gbFatal("Read error: %s (%s, line %d, col %d)\n",
           gbLogCStr(reader.errorString()),
           "unknown",
           reader.lineNumber(),
@@ -222,7 +207,7 @@ void XmlGenericReader::xml_readstring(const char* str)
 // encoding because the source is already Qt's internal UTF-16.
 void XmlGenericReader::xml_readunicode(const QString& str)
 {
-  QXmlStreamReader reader(str);
+  gpsbabel::XmlStreamReader reader(str);
 
   xml_run_parser(reader);
 }
