@@ -24,7 +24,6 @@
 #include <unordered_map>
 
 #include <QString>                     // for QString
-#include <QStringList>                 // for QStringList
 #include <QStringView>                 // for QStringView
 #include <vector>                     // for std::vector
 #include <QVersionNumber>              // for QVersionNumber
@@ -212,11 +211,11 @@ private:
   };
 
 
-  static void gpx_add_to_global(QStringList& ge, const QString& s);
+  static void gpx_add_to_global(std::vector<std::string>& ge, const QString& s);
   static inline QString toString(double d);
   static inline QString toString(float f);
   void gpx_reset_short_handle();
-  void gpx_write_gdata(const QStringList& ge, const QString& tag) const;
+  void gpx_write_gdata(const std::vector<std::string>& ge, const std::string& tag) const;
   tag_mapping get_tag(const QString& t) const;
   void tag_gpx(const gpsbabel::XmlStreamAttributes& attr);
   void tag_wpt(const gpsbabel::XmlStreamAttributes& attr);
@@ -310,13 +309,13 @@ private:
    * combined, by this implementation.
    */
   struct GpxGlobal {
-    QStringList name;
-    QStringList desc;
-    QStringList author;
-    QStringList email;
-    QStringList url;
-    QStringList urlname;
-    QStringList keywords;
+    std::vector<std::string> name;
+    std::vector<std::string> desc;
+    std::vector<std::string> author;
+    std::vector<std::string> email;
+    std::vector<std::string> url;
+    std::vector<std::string> urlname;
+    std::vector<std::string> keywords;
     UrlList link;
     /* time and bounds aren't here; they're recomputed. */
   };

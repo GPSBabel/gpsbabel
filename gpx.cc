@@ -33,8 +33,9 @@
 #include <QDate>                            // for QDate
 #include <QDateTime>                        // for QDateTime
 #include <QIODevice>                        // for QIODevice, operator|, QIODevice::ReadOnly, QIODevice::Text, QIODevice::WriteOnly
-#include <QString>                          // for QString, QStringLiteral, operator+, operator==
-#include <QStringList>                      // for QStringList
+#include <QString>                          // for QString, operator+, operator==
+#include <vector>
+#include <string>
 #include <QTime>                            // for QTime
 #include <QVersionNumber>                   // for QVersionNumber
 #include <Qt>                               // for CaseInsensitive, UTC
@@ -56,10 +57,11 @@
 #endif
 
 void
-GpxFormat::gpx_add_to_global(QStringList& ge, const QString& s)
+GpxFormat::gpx_add_to_global(std::vector<std::string>& ge, const QString& s)
 {
-  if (!ge.contains(s)) {
-    ge.append(s);
+  std::string val = s.toStdString();
+  if (std::find(ge.begin(), ge.end(), val) == ge.end()) {
+    ge.push_back(val);
   }
 }
 
@@ -96,9 +98,9 @@ GpxFormat::gpx_reset_short_handle()
 }
 
 void
-GpxFormat::gpx_write_gdata(const QStringList& ge, const QString& tag) const
+GpxFormat::gpx_write_gdata(const std::vector<std::string>& ge, const std::string& tag) const
 {
-  if (!ge.isEmpty()) {
+  if (!ge.empty()) {
     writer->writeStartElement(tag);
     // TODO: This seems questionable.
     // We concatenate element content from multiple elements,
@@ -1030,15 +1032,15 @@ GpxFormat::wr_init(std::string_view fname)
     writer->writeStartElement(QStringLiteral("metadata"));
   }
   if (gpx_global) {
-    gpx_write_gdata(gpx_global->name, QStringLiteral("name"));
-    gpx_write_gdata(gpx_global->desc, QStringLiteral("desc"));
+    gpx_write_gdata(gpx_global->name, "name");
+    gpx_write_gdata(gpx_global->desc, "desc");
   }
   /* In GPX 1.1, author changed from a string to a PersonType.
    * since it's optional, we just drop it instead of rewriting it.
    */
   if (gpx_write_version < gpx_1_1) {
     if (gpx_global) {
-      gpx_write_gdata(gpx_global->author, QStringLiteral("author"));
+      gpx_write_gdata(gpx_global->author, "author");
     }
   } // else {
   // TODO: gpx 1.1 author goes here.
@@ -1046,9 +1048,9 @@ GpxFormat::wr_init(std::string_view fname)
   /* In GPX 1.1 email, url, urlname aren't allowed. */
   if (gpx_write_version < gpx_1_1) {
     if (gpx_global) {
-      gpx_write_gdata(gpx_global->email, QStringLiteral("email"));
-      gpx_write_gdata(gpx_global->url, QStringLiteral("url"));
-      gpx_write_gdata(gpx_global->urlname, QStringLiteral("urlname"));
+      gpx_write_gdata(gpx_global->email, "email");
+      gpx_write_gdata(gpx_global->url, "url");
+      gpx_write_gdata(gpx_global->urlname, "urlname");
     }
   } else {
     if (gpx_global) {
@@ -1067,7 +1069,7 @@ GpxFormat::wr_init(std::string_view fname)
   writer->writeTextElement(QStringLiteral("time"), now.toPrettyString());
 
   if (gpx_global) {
-    gpx_write_gdata(gpx_global->keywords, QStringLiteral("keywords"));
+    gpx_write_gdata(gpx_global->keywords, "keywords");
   }
 
   gpx_write_bounds();
