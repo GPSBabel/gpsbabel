@@ -33,11 +33,8 @@
 #include <QDate>                            // for QDate
 #include <QDateTime>                        // for QDateTime
 #include <QIODevice>                        // for QIODevice, operator|, QIODevice::ReadOnly, QIODevice::Text, QIODevice::WriteOnly
-#include <QLatin1Char>                      // for QLatin1Char
-#include <QLatin1String>                    // for QLatin1String
 #include <QString>                          // for QString, QStringLiteral, operator+, operator==
 #include <QStringList>                      // for QStringList
-#include <QStringView>                      // for QStringView
 #include <QTime>                            // for QTime
 #include <QVersionNumber>                   // for QVersionNumber
 #include <QXmlStreamAttribute>              // for QXmlStreamAttribute
@@ -116,8 +113,8 @@ GpxFormat::gpx_write_gdata(const QStringList& ge, const QString& tag) const
     for (const auto& str : ge) {
       writer->writeCharacters(str);
       /* Some tags we just output once. */
-      if ((tag == QLatin1String("url")) ||
-          (tag == QLatin1String("email"))) {
+      if ((tag == "url") ||
+          (tag == "email")) {
         break;
       }
     }
@@ -875,15 +872,15 @@ GpxFormat::gpx_end(std::string_view /*unused*/)
     wpt_tmp->sat = cdatastr.toInt();
     break;
   case tag_type::wpttype_fix:
-    if (cdatastr == QLatin1String("none")) {
+    if (cdatastr == "none") {
       wpt_tmp->fix = fix_none;
-    } else if (cdatastr == QLatin1String("2d")) {
+    } else if (cdatastr == "2d") {
       wpt_tmp->fix = fix_2d;
-    } else if (cdatastr == QLatin1String("3d")) {
+    } else if (cdatastr == "3d") {
       wpt_tmp->fix = fix_3d;
-    } else if (cdatastr == QLatin1String("dgps")) {
+    } else if (cdatastr == "dgps") {
       wpt_tmp->fix = fix_dgps;
-    } else if (cdatastr == QLatin1String("pps")) {
+    } else if (cdatastr == "pps") {
       wpt_tmp->fix = fix_pps;
     } else {
       wpt_tmp->fix = fix_unknown;
@@ -1133,7 +1130,7 @@ GpxFormat::read()
     // do processing
     switch (reader->tokenType()) {
     case gpsbabel::XmlStreamReader::StartElement:
-      current_tag.append(QLatin1Char('/'));
+      current_tag.append('/');
       current_tag.append(qualifiedName());
       gpx_start(reader->qualifiedName_view(), reader->attributes());
       break;
