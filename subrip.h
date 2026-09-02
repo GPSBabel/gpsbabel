@@ -60,7 +60,7 @@ public:
 private:
   /* Member Functions */
 
-  QTime video_time(const gpsbabel::DateTime& dt) const;
+  QTime video_time(const gb::DateTime& dt) const;
   void subrip_prevwp_pr(const Waypoint* waypointp);
   void subrip_trkpt_pr(const Waypoint* waypointp);
 
@@ -70,8 +70,8 @@ private:
   OptionString opt_gpstime;
   OptionString opt_gpsdate;
   OptionString opt_format;
-  gpsbabel::DateTime gps_datetime;    // Date time corresponding to video video_offset_ms
-  gpsbabel::DateTime video_datetime;  // Date time corresponding to video time 00:00:00,000.
+  gb::DateTime gps_datetime;    // Date time corresponding to video video_offset_ms
+  gb::DateTime video_datetime;  // Date time corresponding to video time 00:00:00,000.
   int video_offset_ms{0};
   int stnum{1};
   gpsbabel::TextStream* fout{nullptr};

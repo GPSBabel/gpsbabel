@@ -28,14 +28,13 @@
 
 #include "defs.h"
 #include "subrip.h"
-#include "src/core/datetime.h"  // for DateTime
 #include "src/core/logging.h"   // for Fatal
 
 
 /* internal helper functions */
 
 QTime
-SubripFormat::video_time(const gpsbabel::DateTime& dt) const
+SubripFormat::video_time(const gb::DateTime& dt) const
 {
   return QTime::fromMSecsSinceStartOfDay(video_datetime.msecsTo(dt));
 }
@@ -59,7 +58,7 @@ SubripFormat::subrip_prevwp_pr(const Waypoint* waypointp)
   *fout << QString::number(stnum++) << "\n";
 
   /* Writes start and end time for subtitle display to file. */
-  gpsbabel::DateTime end_datetime;
+  gb::DateTime end_datetime;
   if (!waypointp) {
     // prevwpp is the last waypoint, so we don't have a datetime for the
     // next waypoint.  Instead, estimate it from length of the previous
@@ -212,7 +211,7 @@ SubripFormat::wr_init(std::string_view fname)
   if (opt_gpstime != opt_gpsdate) {
     gbFatal(FatalMsg() << "Either both or neither of the gps_date and gps_time options must be supplied!");
   }
-  gps_datetime = gpsbabel::DateTime();
+  gps_datetime = gb::DateTime();
   if (opt_gpstime && opt_gpsdate) {
     QDate gps_date = QDate::fromString(opt_gpsdate, u"yyyyMMdd");
     if (!gps_date.isValid()) {
@@ -225,7 +224,7 @@ SubripFormat::wr_init(std::string_view fname)
         gbFatal(FatalMsg().nospace() << "option gps_time value (" << opt_gpstime.get() << ") is invalid.  Expected hhmmss[.sss]");
       }
     }
-    gps_datetime = gpsbabel::DateTime(gb::Date(gps_date.year(), gps_date.month(), gps_date.day()),
+    gps_datetime = gb::DateTime(gb::Date(gps_date.year(), gps_date.month(), gps_date.day()),
                                       gb::Time(gps_time.hour(), gps_time.minute(), gps_time.second(), gps_time.msec()));
   }
 
@@ -241,7 +240,7 @@ SubripFormat::wr_init(std::string_view fname)
     video_offset_ms = video_time.msecsSinceStartOfDay();
   }
 
-  video_datetime = gpsbabel::DateTime();
+  video_datetime = gb::DateTime();
 
   fout = new gpsbabel::TextStream;
   fout->open(fname, QIODevice::WriteOnly);

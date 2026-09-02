@@ -57,7 +57,6 @@
 #include "formspec.h"                  // for FormatSpecificDataList, kFsOzi
 #include "jeeps/gpsmath.h"             // for GPS_Lookup_Datum_Index, GPS_Math_Known_Datum_To_WGS84_M
 #include "mkshort.h"                   // for MakeShort
-#include "src/core/datetime.h"         // for DateTime
 #include "src/core/gbtypes.h"          // for gb::string
 #include "src/core/logging.h"          // for Fatal
 #include "src/core/textstream.h"       // for TextStream

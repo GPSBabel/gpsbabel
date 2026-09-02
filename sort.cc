@@ -23,7 +23,6 @@
 
 #include "defs.h"
 #include "geocache.h"           // for Geocache
-#include "src/core/datetime.h"  // for DateTime
 
 
 #if FILTERS_ENABLED

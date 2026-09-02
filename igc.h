@@ -43,7 +43,6 @@
 #include "gbfile.h"             // for gbfprintf, gbfclose, gbfopen, gbfputs, gbfgetstr, gbfile
 #include "kml.h"                // for wp_field
 #include "option.h"             // for OptionBool, OptionString
-#include "src/core/datetime.h"  // for DateTime
 
 /*
  * Notes on IGC extensions:
@@ -246,14 +245,14 @@ private:
     unsigned int num_tp{0};
     unsigned int tp_ct{0};
     route_head* rte_head{nullptr};
-    gpsbabel::DateTime creation;
+    gb::DateTime creation;
     state_t state{state_t::id};
   };
 
   class Interpolater
   {
   public:
-    double interpolate_alt(const route_head* track, const gpsbabel::DateTime& time);
+    double interpolate_alt(const route_head* track, const gb::DateTime& time);
 
   private:
     std::optional<WaypointList::const_iterator> prev_wpt;
@@ -276,8 +275,8 @@ private:
   void detect_other_track(const route_head* rh, int& max_waypt_ct);
   void get_tracks(const route_head** pres_track, const route_head** gnss_track);
   static QByteArray latlon2str(const Waypoint* wpt);
-  static QByteArray date2str(const gpsbabel::DateTime& dt);
-  static QByteArray tod2str(const gpsbabel::DateTime& tod);
+  static QByteArray date2str(const gb::DateTime& dt);
+  static QByteArray tod2str(const gb::DateTime& tod);
   void wr_header();
   void wr_task_wpt_name(const Waypoint* wpt, const char* alt_name);
   void wr_task_hdr(const route_head* rte, unsigned int task_num);

@@ -26,7 +26,6 @@
 #include "defs.h"
 #include "format.h"              // for Format
 #include "option.h"              // for OptionString, OptionBool
-#include "src/core/datetime.h"   // for DateTime
 
 
 class RandomFormat : public Format
@@ -64,7 +63,7 @@ private:
   /* Types */
 
   struct realtime_data {
-    gpsbabel::DateTime time;
+    gb::DateTime time;
     int points{-1};
     int point_count{0};
     Waypoint prev;
@@ -77,7 +76,7 @@ private:
   int rand_int(int max);
   gb::string rand_str(int maxlen, const char* fmt);
   void random_set_generator();
-  Waypoint* random_generate_wpt(int i, const gpsbabel::DateTime& time, const Waypoint* prev);
+  Waypoint* random_generate_wpt(int i, const gb::DateTime& time, const Waypoint* prev);
 
   /* Data Members */
 

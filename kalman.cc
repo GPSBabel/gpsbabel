@@ -32,7 +32,6 @@
 
 #include "defs.h"               // Waypoint, WaypointList, route_head, wp_flags, RouteList, global_options, global_opts, gbFatal, track_add_wpt, unknown_alt, arglist_t
 #include "option.h"             // for OptionDouble, OptionString
-#include "src/core/datetime.h"  // for DateTime
 #include "src/core/gbtypes.h"   // for gb::string
 #include "src/core/logging.h"   // for FatalMsg
 #include "src/core/nvector.h"   // for NVector
@@ -104,7 +103,7 @@ void Kalman::process() {
         // Per-track state initialization
         is_initialized_ = false;
         initial_velocity_estimated_ = false;
-        last_timestamp_ = gpsbabel::DateTime();
+        last_timestamp_ = gb::DateTime();
         last_nvector_ = gpsbabel::NVector();
         x_ = Matrix(STATE_SIZE, 1);
         P_ = Matrix::identity(STATE_SIZE) * INITIAL_UNCERTAINTY;
@@ -118,7 +117,7 @@ void Kalman::process() {
         // Calculate track statistics for auto-profile inference
         // Also validate that all points have valid times, and that they increase.
         std::vector<double> speed_samples_for_stats;
-        gpsbabel::DateTime prev_time_for_stats;
+        gb::DateTime prev_time_for_stats;
         gpsbabel::NVector prev_nvector_for_stats;
         bool first_point_for_stats = true;
         Waypoint* prev_wpt = nullptr;
@@ -129,7 +128,7 @@ void Kalman::process() {
                                    << toString(*wpt_stats));
             }
 
-            const gpsbabel::DateTime cur_time_for_stats = wpt_stats->GetCreationTime();
+            const gb::DateTime cur_time_for_stats = wpt_stats->GetCreationTime();
             const gpsbabel::NVector cur_nvector_for_stats(wpt_stats->latitude, wpt_stats->longitude);
 
             if (!first_point_for_stats) {
@@ -378,7 +377,7 @@ void Kalman::process() {
                                 const gpsbabel::NVector nb(current_original_wpt->latitude, current_original_wpt->longitude);
                                 const gpsbabel::NVector interpolated_nvector = gpsbabel::NVector::linepart(na, nb, frac);
 
-                                const gpsbabel::DateTime gen_time = last_kept_for_interp->GetCreationTime().addMSecs(static_cast<qint64>(std::round(frac * gap)));
+                                const gb::DateTime gen_time = last_kept_for_interp->GetCreationTime().addMSecs(static_cast<qint64>(std::round(frac * gap)));
 
                                 auto* const new_wpt = new Waypoint();
                                 new_wpt->latitude = interpolated_nvector.latitude();
@@ -427,7 +426,7 @@ void Kalman::kalman_point_cb(Waypoint* wpt) {
     // https://github.com/mintisan/awesome-kalman-filter
 
     const gpsbabel::NVector current_nvector(wpt->latitude, wpt->longitude);
-    const gpsbabel::DateTime current_timestamp = wpt->GetCreationTime();
+    const gb::DateTime current_timestamp = wpt->GetCreationTime();
 
     if (!is_initialized_) {
         // First point: store it and wait for the second point to estimate initial velocity

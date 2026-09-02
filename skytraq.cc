@@ -495,7 +495,7 @@ unsigned int SkytraqBase::me_read32(const unsigned char* p)
   return ((unsigned)be_read16(p+2) << 16) | ((unsigned)be_read16(p));
 }
 
-gpsbabel::DateTime
+gb::DateTime
 SkytraqBase::gpstime_to_qdatetime(int week, int sec)
 {
   /* Notes:
@@ -527,7 +527,7 @@ SkytraqBase::gpstime_to_qdatetime(int week, int sec)
   int override = opt_gps_utc_offset.get_result();
   if (override) {
     gps_timet -= override;
-    return gpsbabel::DateTime::fromSecsSinceEpoch(gps_timet);
+    return gb::DateTime::fromSecsSinceEpoch(gps_timet);
   }
 
   /* leap second compensation: */
@@ -550,7 +550,7 @@ SkytraqBase::gpstime_to_qdatetime(int week, int sec)
   // Future: Consult http://maia.usno.navy.mil/ser7/tai-utc.dat
   // use http://www.stevegs.com/utils/jd_calc/ for Julian to UNIX sec
 
-  return gpsbabel::DateTime::fromSecsSinceEpoch(gps_timet);
+  return gb::DateTime::fromSecsSinceEpoch(gps_timet);
 }
 
 void

@@ -48,7 +48,6 @@ static constexpr bool TRACKF_DBG = false;
 #include "trackfilter.h"
 
 #include "grtcirc.h"                       // for RAD, gcdist, radtometers, heading_true_degrees
-#include "src/core/datetime.h"             // for DateTime
 #include "src/core/logging.h"              // for FatalMsg
 
 
@@ -164,7 +163,7 @@ fix_type TrackFilter::trackfilter_parse_fix(int* nsats)
   return fix_unknown;
 }
 
-gpsbabel::DateTime TrackFilter::trackfilter_get_first_time(const route_head* track)
+gb::DateTime TrackFilter::trackfilter_get_first_time(const route_head* track)
 {
   if (track->waypoint_list.empty()) {
     return {};
@@ -173,7 +172,7 @@ gpsbabel::DateTime TrackFilter::trackfilter_get_first_time(const route_head* tra
   }
 }
 
-gpsbabel::DateTime TrackFilter::trackfilter_get_last_time(const route_head* track)
+gb::DateTime TrackFilter::trackfilter_get_last_time(const route_head* track)
 {
   if (track->waypoint_list.empty()) {
     return {};
@@ -242,7 +241,7 @@ void TrackFilter::trackfilter_minpoint_list_cb(const route_head* track)
 * track title producers
 *******************************************************************************/
 
-void TrackFilter::trackfilter_split_init_rte_name(route_head* track, const gpsbabel::DateTime& dt)
+void TrackFilter::trackfilter_split_init_rte_name(route_head* track, const gb::DateTime& dt)
 {
   QString datetimestring;
 
@@ -268,12 +267,12 @@ void TrackFilter::trackfilter_split_init_rte_name(route_head* track, const gpsba
     }
 }
 
-void TrackFilter::trackfilter_pack_init_rte_name(route_head* track, const gpsbabel::DateTime& default_time)
+void TrackFilter::trackfilter_pack_init_rte_name(route_head* track, const gb::DateTime& default_time)
 {
   if (opt_title.get().contains('%')) {
     // Uggh.  strftime format exposed to user.
 
-    gpsbabel::DateTime dt;
+    gb::DateTime dt;
     if (track->rte_waypt_empty()) {
       dt = default_time;
     } else {
@@ -300,7 +299,7 @@ void TrackFilter::trackfilter_title()
     gbFatal("title: Missing your title!\n");
   }
   for (auto* track : std::as_const(track_list)) {
-    trackfilter_pack_init_rte_name(track, gpsbabel::DateTime::fromMSecsSinceEpoch(0));
+    trackfilter_pack_init_rte_name(track, gb::DateTime::fromMSecsSinceEpoch(0));
   }
 }
 
@@ -610,7 +609,7 @@ void TrackFilter::trackfilter_synth()
 {
   PositionDeg last_course_pos;
   PositionDeg last_speed_pos;
-  gpsbabel::DateTime last_speed_time;
+  gb::DateTime last_speed_time;
   int nsats = 0;
 
   fix_type fix = trackfilter_parse_fix(&nsats);
@@ -671,9 +670,9 @@ void TrackFilter::trackfilter_synth()
 * option: "start" / "stop"
 *******************************************************************************/
 
-gpsbabel::DateTime TrackFilter::trackfilter_range_check(const QString& timestr)
+gb::DateTime TrackFilter::trackfilter_range_check(const QString& timestr)
 {
-  gpsbabel::DateTime result;
+  gb::DateTime result;
 
   QString fmtstart("00000101000000.000");
   fmtstart.replace(0, timestr.size(), timestr);
@@ -690,7 +689,7 @@ gpsbabel::DateTime TrackFilter::trackfilter_range_check(const QString& timestr)
     qdt.setTimeSpec(Qt::UTC);
 #endif
     if (qdt.isValid()) {
-      result = gpsbabel::DateTime::fromMSecsSinceEpoch(qdt.toMSecsSinceEpoch());
+      result = gb::DateTime::fromMSecsSinceEpoch(qdt.toMSecsSinceEpoch());
     }
     if (!result.isValid()) {
       gbFatal("range-check: Invalid timestamp \"%s\"!\n", gbLogCStr(timestr));
@@ -704,8 +703,8 @@ gpsbabel::DateTime TrackFilter::trackfilter_range_check(const QString& timestr)
 
 void TrackFilter::trackfilter_range()
 {
-  gpsbabel::DateTime start; // constructed such that isValid() is false
-  gpsbabel::DateTime stop;  // constructed such that isValid() is false
+  gb::DateTime start; // constructed such that isValid() is false
+  gb::DateTime stop;  // constructed such that isValid() is false
 
   if (opt_start) {
     start = trackfilter_range_check(opt_start);
@@ -852,7 +851,7 @@ TrackFilter::faketime_t TrackFilter::trackfilter_faketime_check(const QString& t
     qdt.setTimeSpec(Qt::UTC);
 #endif
     if (qdt.isValid()) {
-      result.start = gpsbabel::DateTime::fromMSecsSinceEpoch(qdt.toMSecsSinceEpoch());
+      result.start = gb::DateTime::fromMSecsSinceEpoch(qdt.toMSecsSinceEpoch());
     }
     if (!result.start.isValid()) {
       gbFatal("faketime-check: Invalid timestamp \"%s\"!\n", gbLogCStr(start));

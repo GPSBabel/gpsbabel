@@ -22,7 +22,6 @@
 #include <string_view>          // for std::string_view
 #include <vector>               // for std::vector
 
-#include "src/core/datetime.h"  // for DateTime
 #include "src/core/gbtypes.h"   // for gb::string
 
 
@@ -99,7 +98,7 @@ public:
   status_t is_available:2{status_t::gs_unknown};
   status_t is_memberonly:2{status_t::gs_unknown};
   status_t has_customcoords:2{status_t::gs_unknown};
-  gpsbabel::DateTime last_found;
+  gb::DateTime last_found;
   gb::string placer; /* Placer name */
   int placer_id{0}; /* Placer id */
   gb::string hint; /* all these UTF8, XML entities removed, May be not HTML. */

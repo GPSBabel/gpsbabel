@@ -44,7 +44,6 @@
 #include "formspec.h"                  // for FsChainFind, kFsGpxm kFsIGC
 #include "geocache.h"                  // for Geocache, Geocache::type_t
 #include "grtcirc.h"                   // for RAD, gcdist, radtometers
-#include "src/core/datetime.h"         // for DateTime
 #include "src/core/file.h"             // for File
 #include "src/core/logging.h"          // for Warning, Fatal
 #include "src/core/xmlstreamwriter.h"  // for XmlStreamWriter
@@ -149,8 +148,8 @@ void KmlFormat::wpt_s([[maybe_unused]] const gb::string& args, [[maybe_unused]] 
 
   /* Invalidate timespan elements for a beginning Placemark,
    * so that each Placemark has its own (or no) TimeSpan. */
-  wpt_timespan_begin = gpsbabel::DateTime();
-  wpt_timespan_end = gpsbabel::DateTime();
+  wpt_timespan_begin = gb::DateTime();
+  wpt_timespan_end = gb::DateTime();
 }
 
 void KmlFormat::wpt_e([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
@@ -292,7 +291,7 @@ void KmlFormat::gx_trk_s([[maybe_unused]] const gb::string& args, [[maybe_unused
   }
   track_add_head(gx_trk_head);
   delete gx_trk_times;
-  gx_trk_times = new QList<gpsbabel::DateTime>;
+  gx_trk_times = new QList<gb::DateTime>;
   delete gx_trk_coords;
   gx_trk_coords = new QList<std::tuple<int, double, double, double>>;
 }
@@ -382,8 +381,8 @@ void KmlFormat::rd_deinit()
 void KmlFormat::wr_init(std::string_view fname)
 {
   waypt_init_bounds(&kml_bounds);
-  kml_time_min = gpsbabel::DateTime();
-  kml_time_max = gpsbabel::DateTime();
+  kml_time_min = gb::DateTime();
+  kml_time_max = gb::DateTime();
 
   QChar u = opt_units.isEmpty()? 's' : opt_units.get().front().toLower();
 
@@ -1259,7 +1258,7 @@ QString KmlFormat::kml_geocache_get_logs(const Waypoint* wpt)
 
     logpart = curlog->xml_findfirst("groundspeak:date");
     if (logpart) {
-      gpsbabel::DateTime t = xml_parse_time(logpart->cdata);
+      gb::DateTime t = xml_parse_time(logpart->cdata);
       if (t.isValid()) {
         r += QString::fromStdString(t.date().toString());
       }
@@ -1787,7 +1786,7 @@ void KmlFormat::kml_write_AbstractView()
       // the network position.  So we shove the end of the timespan out to
       // ensure the right edge of that time slider includes us.
       //
-      gpsbabel::DateTime time_max = realtime_positioning ? kml_time_max.addSecs(600)
+      gb::DateTime time_max = realtime_positioning ? kml_time_max.addSecs(600)
                                     : kml_time_max;
       writer->writeTextElement(QStringLiteral("end"), time_max.toPrettyString());
     }
@@ -2026,7 +2025,7 @@ gb::string KmlFormat::kml_get_posn_icon(int freshness)
 
 void KmlFormat::wr_position(Waypoint* wpt)
 {
-  static gpsbabel::DateTime last_valid_fix;
+  static gb::DateTime last_valid_fix;
 
   wr_init(posnfilenametmp.native());
 

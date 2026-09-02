@@ -27,7 +27,6 @@
 
 #include "defs.h"
 #include "grtcirc.h"              // for RAD, gcdist, linedistprj, radtomi
-#include "src/core/datetime.h"    // for DateTime
 #include "src/core/logging.h"     // for Fatal
 #include "src/core/textstream.h"  // for TextStream
 

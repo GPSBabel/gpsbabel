@@ -103,7 +103,6 @@
 #include "gbfile.h"             // for gbfgetint32, gbfputint32, gbfputint16, gbfgetc, gbfgetint16, gbfwrite, gbfputc, gbfeof, gbfgetflt, gbfclose, gbfgetdbl, gbfopen_le, gbfputdbl, gbfputs, gbfile, gbfputflt, gbfread, gbfseek
 #include "mkshort.h"            // for MakeShort
 #include "option.h"             // for OptionBool, OptionString
-#include "src/core/datetime.h"  // for DateTime
 #include "src/core/gbtypes.h"   // for gb::string
 
 
@@ -393,8 +392,8 @@ private:
   static const Waypoint* lowranceusr4_find_global_waypt(uint id1, uint id2, uint id3, uint id4);
   gb::string lowranceusr4_readstr(gbfile* file, int bytes_per_char) const;
   void lowranceusr4_writestr(std::string_view buf, gbfile* file, int bytes_per_char) const;
-  static gpsbabel::DateTime lowranceusr4_get_timestamp(unsigned int jd_number, unsigned int msecs);
-  static Lowranceusr4Timestamp lowranceusr4_jd_from_timestamp(const gpsbabel::DateTime& qdt);
+  static gb::DateTime lowranceusr4_get_timestamp(unsigned int jd_number, unsigned int msecs);
+  static Lowranceusr4Timestamp lowranceusr4_jd_from_timestamp(const gb::DateTime& qdt);
   static gb::string lowranceusr_find_desc_from_icon_number(int icon);
   static int lowranceusr_find_icon_number_from_desc(std::string_view desc);
   static gb::string lowranceusr4_find_desc_from_icon_number(int icon);

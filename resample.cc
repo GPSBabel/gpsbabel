@@ -25,7 +25,6 @@
 #include <optional>             // for optional
 #include <tuple>                // for tuple, tuple_element<>::type
 #include "defs.h"               // for Waypoint, route_head, gbFatal, WaypointList, track_add_wpt, track_disp_all, RouteList, track_add_head, track_del_wpt, track_swap, UrlList, gb_color, global_options, global_opts
-#include "src/core/datetime.h"  // for DateTime
 #include "src/core/logging.h"   // for FatalMsg, Debug
 #include "src/core/nvector.h"   // for NVector
 #include "src/core/vector3d.h"  // for operator<<, Vector3D
@@ -151,7 +150,7 @@ void ResampleFilter::interpolate_rte(route_head* rte)
           wpt_new->SetCreationTime(0, prevwpt->creation_time.toMSecsSinceEpoch() +
                                    round(frac * *timespan));
         } else {
-          wpt_new->creation_time = gpsbabel::DateTime();
+          wpt_new->creation_time = gb::DateTime();
         }
         // zero stuff
         wpt_new->latitude = 0.0;

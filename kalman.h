@@ -87,7 +87,7 @@ class Kalman : public Filter {
 
   bool is_initialized_{false};
   bool initial_velocity_estimated_{false};
-  gpsbabel::DateTime last_timestamp_;
+  gb::DateTime last_timestamp_;
   gpsbabel::NVector last_nvector_;
 
   // Kalman filter matrices

@@ -44,7 +44,6 @@
 #include "geocache.h"                  // for Geocache, Geocache::status_t
 #include "jeeps/gpsmath.h"             // for GPS_Math_UKOSMap_To_WGS84_H, GPS_Math_EN_To_UKOSNG_Map, GPS_Math_Known_Datum_To_UTM_EN, GPS_Math_Known_Datum_To_WGS84_M, GPS_Math_Swiss_EN_To_WGS84, GPS_Math_UTM_EN_To_Known_Datum, GPS_Math_WGS84_To_Known_Datum_M, GPS_Math_WGS84_To_Swiss_EN
 #include "session.h"                   // for session_t
-#include "src/core/datetime.h"         // for DateTime
 #include "src/core/gbtypes.h"          // for gb::string, gb::Date, gb::Time, gb::DateTime
 #include "src/core/logging.h"          // for Warning, Fatal
 #include "src/core/textstream.h"       // for TextStream
@@ -761,7 +760,7 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
 
     case fld_iso_time:
       need_datetime = false;	/* fix result */
-      wpt->SetCreationTime(gpsbabel::DateTime::fromISOString(value));
+      wpt->SetCreationTime(gb::DateTime::fromISOString(value));
       break;
 
     case fld_time:
@@ -919,7 +918,7 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
         if (fdate.isValid() || ftime.isValid()) {
           {
           auto dt = unicsv_adjust_time(fdate, ftime, true);
-          gc_data->last_found = gpsbabel::DateTime::fromMSecsSinceEpoch(dt.toMSecsSinceEpoch()).toUTC();
+          gc_data->last_found = gb::DateTime::fromMSecsSinceEpoch(dt.toMSecsSinceEpoch()).toUTC();
         }
         }
       }

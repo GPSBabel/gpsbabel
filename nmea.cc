@@ -44,7 +44,6 @@
 #include "gbser.h"                     // for gbser_set_speed, gbser_flush, gbser_read_line, gbser_deinit, gbser_init, gbser_write
 #include "jeeps/gpsmath.h"             // for GPS_Lookup_Datum_Index, GPS_Math_Known_Datum_To_WGS84_M
 #include "mkshort.h"                   // for MakeShort
-#include "src/core/datetime.h"         // for DateTime
 #include "src/core/gbtypes.h"          // for gb::string, gb::Date, gb::Time, gb::DateTime
 #include "src/core/logging.h"          // for Warning, Fatal
 

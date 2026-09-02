@@ -33,7 +33,6 @@
 #include "defs.h"
 #include "gbfile.h"             // for gbfseek, gbfputc, gbfputint32, gbfputflt, gbfputint16, gbfputuint16, gbfgetint32, gbfgetdbl, gbfputdbl, gbfgetint16, gbfwrite, gbfgetflt, gbfile, gbfclose, gbfgetc, gbfopen_le, gbfreadbuf
 #include "jeeps/gpsmath.h"      // for GPS_Math_Known_Datum_To_WGS84_M
-#include "src/core/datetime.h"  // for DateTime
 
 
 #define EPOCH89DIFF 631065600

@@ -45,7 +45,6 @@
 #include "garmin_tables.h"                  // for gt_color_index_by_rgb, gt_color_name, gt_color_value_by_name
 #include "geocache.h"                       // for Geocache, Geocache::UtfSt...
 #include "mkshort.h"                        // for MakeShort
-#include "src/core/datetime.h"              // for DateTime
 #include "src/core/file.h"                  // for File
 #include "src/core/logging.h"               // for Warning, Fatal
 #include "src/core/xmlstreamwriter.h"       // for XmlStreamWriter
@@ -454,7 +453,7 @@ GpxFormat::gpx_start(std::string_view el, const gpsbabel::XmlStreamAttributes& a
   }
 }
 
-gpsbabel::DateTime
+gb::DateTime
 xml_parse_time(std::string_view dateTimeString)
 {
   return gb::DateTime::fromISOString(dateTimeString);
@@ -463,7 +462,7 @@ xml_parse_time(std::string_view dateTimeString)
 void
 GpxFormat::gpx_end(std::string_view /*unused*/)
 {
-  static gpsbabel::DateTime gc_log_date;
+  static gb::DateTime gc_log_date;
 
   // Remove leading, trailing whitespace.
   cdatastr = cdatastr.trimmed();
@@ -575,7 +574,7 @@ GpxFormat::gpx_end(std::string_view /*unused*/)
         (!wpt_tmp->gc_data->last_found.isValid())) {
       wpt_tmp->AllocGCData()->last_found = gc_log_date;
     }
-    gc_log_date = gpsbabel::DateTime();
+    gc_log_date = gb::DateTime();
     break;
   case tag_type::cache_favorite_points:
     wpt_tmp->AllocGCData()->favorite_points = cdatastr.toInt();
@@ -999,7 +998,7 @@ GpxFormat::wr_init(std::string_view fname)
     }
   }
 
-  gpsbabel::DateTime now = current_time();
+  gb::DateTime now = current_time();
   writer->writeTextElement(QStringLiteral("time"), now.toPrettyString());
 
   if (gpx_global) {

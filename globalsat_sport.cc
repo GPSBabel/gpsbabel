@@ -50,7 +50,6 @@
 #include "globalsat_sport.h"
 #include "gbfile.h"             // for gbfclose, gbfopen, gbfread, gbfwrite, gbfile
 #include "gbser.h"              // for gbser_deinit, gbser_flush, gbser_init, gbser_readc_wait, gbser_set_speed, gbser_writec, gbser_ERROR, gbser_NOTHING, gbser_OK
-#include "src/core/datetime.h"  // for DateTime
 
 
 void
@@ -478,7 +477,7 @@ GlobalsatSportFormat::track_read()
         free(track_payload);
         track_payload = nullptr;
 
-        gpsbabel::DateTime gpsDateTime;
+        gb::DateTime gpsDateTime;
 
         // Get laps
         while (total_laps_left > 0) {

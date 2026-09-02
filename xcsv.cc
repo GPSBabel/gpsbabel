@@ -56,7 +56,6 @@
 #include "jeeps/gpsmath.h"         // for GPS_Math_WGS84_To_UTM_EN, GPS_Lookup_Datum_Index, GPS_Math_Known_Datum_To_WGS84_M, GPS_Math_UTM_EN_To_Known_Datum, GPS_Math_WGS84_To_Known_Datum_M, GPS_Math_WGS84_To_UKOSMap_H
 #include "jeeps/gpsport.h"         // for int32
 #include "session.h"               // for session_t
-#include "src/core/datetime.h"     // for DateTime
 #include "src/core/logging.h"      // for FatalMsg
 #include "src/core/textstream.h"   // for TextStream
 #include "strptime.h"              // for strptime
@@ -236,10 +235,10 @@ XcsvFormat::yyyymmdd_to_time(const gb::string& s)
   return QDate::fromString(QString::fromStdString(s), u"yyyyMMdd");
 }
 
-gpsbabel::DateTime
+gb::DateTime
 XcsvFormat::xcsv_adjust_time(const QDate date, const QTime time, bool is_localtime) const
 {
-  return gpsbabel::DateTime::make_datetime(gb::Date(date.year(), date.month(), date.day()),
+  return gb::DateTime::make_datetime(gb::Date(date.year(), date.month(), date.day()),
                                            gb::Time(time.hour(), time.minute(), time.second(), time.msec()),
                                            is_localtime, opt_utc, utc_offset);
 }
@@ -331,7 +330,7 @@ XcsvFormat::writetime(const char* format, time_t t, bool gmt)
 }
 
 QString
-XcsvFormat::writetime(const char* format, const gpsbabel::DateTime& t, bool gmt)
+XcsvFormat::writetime(const char* format, const gb::DateTime& t, bool gmt)
 {
   if (!t.isValid()) {
     return QString();
@@ -340,7 +339,7 @@ XcsvFormat::writetime(const char* format, const gpsbabel::DateTime& t, bool gmt)
 }
 
 long
-XcsvFormat::time_to_yyyymmdd(const gpsbabel::DateTime& t)
+XcsvFormat::time_to_yyyymmdd(const gb::DateTime& t)
 {
   gb::Date d = t.toUTC().date();
   return d.year() * 10000 + d.month() * 100 + d.day();
@@ -613,7 +612,7 @@ XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvSty
     break;
   case XcsvStyle::XT_ISO_TIME:
   case XcsvStyle::XT_ISO_TIME_MS:
-    wpt->SetCreationTime(gpsbabel::DateTime::fromISOString(value));
+    wpt->SetCreationTime(gb::DateTime::fromISOString(value));
     parse_data->need_datetime = false;
     break;
   case XcsvStyle::XT_NET_TIME: {
@@ -629,7 +628,7 @@ XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvSty
   break;
   case XcsvStyle::XT_GEOCACHE_LAST_FOUND: {
     QDate date = yyyymmdd_to_time(value);
-    wpt->AllocGCData()->last_found = gpsbabel::DateTime(gb::Date(date.year(), date.month(), date.day()), gb::Time(0, 0, 0));
+    wpt->AllocGCData()->last_found = gb::DateTime(gb::Date(date.year(), date.month(), date.day()), gb::Time(0, 0, 0));
     break;
   }
 
@@ -1612,7 +1611,7 @@ XcsvFormat::xcsv_replace_tokens(const QString& original) const
     replacement.replace("__FILE__", xcsv_file->fname.c_str());
     replacement.replace("__VERSION__", gpsbabel_testmode()? "" : gpsbabel_version);
 
-    gpsbabel::DateTime dt = current_time().toUTC();
+    gb::DateTime dt = current_time().toUTC();
 
     QString dts = QString::fromStdString(dt.toString("%a %b %d %H:%M:%S %Y"));
     replacement.replace("__DATE_AND_TIME__", dts);

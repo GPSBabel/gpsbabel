@@ -45,7 +45,6 @@
 #include <QtGlobal>                     // for qEnvironmentVariableIsSet, QAddConst<>::Type, qPrintable
 
 #include "defs.h"
-#include "src/core/datetime.h"          // for DateTime
 #include "src/core/logging.h"           // for Warning
 
 
@@ -361,7 +360,7 @@ gpsbabel_testmode()
  * world of Qt, sub-second time is convenient, but regenerating all the
  * reference files would be tedious, so we uphold that convention.
  */
-gpsbabel::DateTime
+gb::DateTime
 current_time()
 {
   if (gpsbabel_testmode()) {
@@ -377,16 +376,16 @@ current_time()
  * internals and since we're in the GPS biz, timestamps before 1/1/1970 aren't
  * that interesting to us anyway.
  */
-gpsbabel::DateTime dotnet_time_to_qdatetime(long long dotnet)
+gb::DateTime dotnet_time_to_qdatetime(long long dotnet)
 {
-  gpsbabel::DateTime epoch(gb::Date(1, 1, 1), gb::Time(0, 0, 0));
+  gb::DateTime epoch(gb::Date(1, 1, 1), gb::Time(0, 0, 0));
   int64_t millisecs = (dotnet + 5000)/ 10000;
   return epoch.addMSecs(millisecs);
 }
 
-long long qdatetime_to_dotnet_time(const gpsbabel::DateTime& dt)
+long long qdatetime_to_dotnet_time(const gb::DateTime& dt)
 {
-  gpsbabel::DateTime epoch(gb::Date(1, 1, 1), gb::Time(0, 0, 0));
+  gb::DateTime epoch(gb::Date(1, 1, 1), gb::Time(0, 0, 0));
   int64_t millisecs = epoch.msecsTo(dt);
   return millisecs * 10000;
 }

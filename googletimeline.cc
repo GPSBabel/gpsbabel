@@ -31,7 +31,6 @@
 #include <QStringList>          // for QStringList
 #include <Qt>                   // for ISODateWithMs, CaseInsensitive
 
-#include "src/core/datetime.h"  // for DateTime
 #include "src/core/file.h"      // for File
 #include "src/core/logging.h"   // for Debug, FatalMsg, Warning
 
@@ -70,12 +69,12 @@ bool GoogleTimelineFormat::parse_latlng(const QString& s, double& lat, double& l
   return true;
 }
 
-gpsbabel::DateTime GoogleTimelineFormat::parse_time(const QString& s)
+gb::DateTime GoogleTimelineFormat::parse_time(const QString& s)
 {
   // Timeline times are ISO-8601 with milliseconds and a UTC offset, e.g.
   // "2024-11-22T11:17:53.000-05:00". The absolute instant is unambiguous; gpsbabel
   // stores it as UTC.
-  return gpsbabel::DateTime::fromISOString(s.toStdString());
+  return gb::DateTime::fromISOString(s.toStdString());
 }
 
 Waypoint* GoogleTimelineFormat::make_waypoint(

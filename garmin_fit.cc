@@ -903,7 +903,7 @@ GarminFitFormat::fit_crc16(uint8_t data, uint16_t crc)
 }
 
 void
-GarminFitFormat::fit_write_timestamp(const gpsbabel::DateTime& t) const
+GarminFitFormat::fit_write_timestamp(const gb::DateTime& t) const
 {
   uint32_t t_fit;
   if (t.isValid() && t.toSecsSinceEpoch() >= (int64_t)GPS_Math_Gtime_To_Utime(0)) {
@@ -941,7 +941,7 @@ GarminFitFormat::fit_write_position(double pos) const
 // the message field definitions in fit_msg_fields_* above!
 void
 GarminFitFormat::fit_write_msg_file_id(uint8_t type, uint16_t manufacturer, uint16_t product,
-                                       const gpsbabel::DateTime& time_created) const
+                                       const gb::DateTime& time_created) const
 {
   gbfputc(kWriteLocalIdFileId, fout);
   gbfputc(type, fout);
@@ -959,7 +959,7 @@ GarminFitFormat::fit_write_msg_course(std::string_view name, uint8_t sport) cons
 }
 
 void
-GarminFitFormat::fit_write_msg_lap(const gpsbabel::DateTime& timestamp, const gpsbabel::DateTime& start_time,
+GarminFitFormat::fit_write_msg_lap(const gb::DateTime& timestamp, const gb::DateTime& start_time,
                                    double start_position_lat, double start_position_long,
                                    double end_position_lat, double end_position_long,
                                    uint32_t total_elapsed_time_s, double total_distance_m,
@@ -997,7 +997,7 @@ GarminFitFormat::fit_write_msg_lap(const gpsbabel::DateTime& timestamp, const gp
 }
 
 void
-GarminFitFormat::fit_write_msg_event(const gpsbabel::DateTime& timestamp,
+GarminFitFormat::fit_write_msg_event(const gb::DateTime& timestamp,
                                      uint8_t event, uint8_t event_type, uint8_t event_group) const
 {
   gbfputc(kWriteLocalIdEvent, fout);
@@ -1008,7 +1008,7 @@ GarminFitFormat::fit_write_msg_event(const gpsbabel::DateTime& timestamp,
 }
 
 void
-GarminFitFormat::fit_write_msg_course_point(const gpsbabel::DateTime& timestamp,
+GarminFitFormat::fit_write_msg_course_point(const gb::DateTime& timestamp,
     double position_lat, double position_long,
     double distance_m, std::string_view name,
     uint8_t type) const
@@ -1027,7 +1027,7 @@ GarminFitFormat::fit_write_msg_course_point(const gpsbabel::DateTime& timestamp,
 }
 
 void
-GarminFitFormat::fit_write_msg_record(const gpsbabel::DateTime& timestamp,
+GarminFitFormat::fit_write_msg_record(const gb::DateTime& timestamp,
                                       double position_lat, double position_long,
                                       double distance_m, double altitude,
                                       double speed_ms) const
@@ -1065,7 +1065,7 @@ GarminFitFormat::fit_write_file_header(uint32_t file_size, uint16_t crc) const
 }
 
 void
-GarminFitFormat::fit_write_header_msgs(const gpsbabel::DateTime& ctime, std::string_view name) const
+GarminFitFormat::fit_write_header_msgs(const gb::DateTime& ctime, std::string_view name) const
 {
   fit_write_message_def(kWriteLocalIdFileId, kIdFileId, fit_msg_fields_file_id);
   fit_write_message_def(kWriteLocalIdCourse, kIdCourse, fit_msg_fields_course);
@@ -1142,7 +1142,7 @@ GarminFitFormat::fit_collect_track_tlr(const route_head* rte)
   double prev_lat = 999;
   double prev_lon = 999;
   double max_speed = 0;
-  gpsbabel::DateTime prev_time;
+  gb::DateTime prev_time;
   for (auto& crpt: course) {
     // Distance to prev. point
     double dist;
@@ -1205,9 +1205,9 @@ GarminFitFormat::fit_collect_track_tlr(const route_head* rte)
   }
 
   // Use current time as creation time if we have nothing better
-  gpsbabel::DateTime track_date_time;
-  gpsbabel::DateTime track_end_date_time;
-  gpsbabel::DateTime creation_time;
+  gb::DateTime track_date_time;
+  gb::DateTime track_end_date_time;
+  gb::DateTime creation_time;
   double first_lat = 999;
   double first_lon = 999;
   double last_lat = 999;

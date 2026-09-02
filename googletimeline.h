@@ -28,7 +28,6 @@
 
 #include "defs.h"
 #include "format.h"        // for Format
-#include "src/core/datetime.h"  // for DateTime
 
 /*
  * Reads the device-local Google Maps Timeline export (a single "Timeline.json"
@@ -99,7 +98,7 @@ private:
   // Parse a "lat°, lng°" decimal-degree string. Returns false (and leaves lat/lon
   // untouched) on a malformed value.
   static bool parse_latlng(const QString& s, double& lat, double& lon);
-  static gpsbabel::DateTime parse_time(const QString& s);
+  static gb::DateTime parse_time(const QString& s);
   static Waypoint* make_waypoint(double lat, double lon, const QString& shortname,
                                  const QString& description, const QString& time_str);
   static bool track_maybe_add_wpt(route_head* route, Waypoint* waypoint);

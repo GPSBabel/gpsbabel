@@ -29,7 +29,6 @@
 #include "defs.h"
 #include "formspec.h"           // for FormatSpecificDataList
 #include "garmin_fs.h"          // for garmin_fs_t, GMSD_SET, garmin_fs_flags_t
-#include "src/core/datetime.h"  // for DateTime
 
 
 double
@@ -105,7 +104,7 @@ RandomFormat::rd_deinit()
 #define RND(a) (rand_int(a) > 0)
 
 Waypoint*
-RandomFormat::random_generate_wpt(int i, const gpsbabel::DateTime& time, const Waypoint* prev)
+RandomFormat::random_generate_wpt(int i, const gb::DateTime& time, const Waypoint* prev)
 {
   auto* wpt = new Waypoint;
   auto* gmsd = new garmin_fs_t(-1);
@@ -207,7 +206,7 @@ RandomFormat::read()
 {
   route_head* head;
   Waypoint* prev = nullptr;
-  gpsbabel::DateTime time = current_time().toUTC();
+  gb::DateTime time = current_time().toUTC();
 
   int points = opt_points? opt_points.get_result() : rand_int(128) + 1;
   if (doing_trks || doing_rtes) {

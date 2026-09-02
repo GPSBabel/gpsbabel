@@ -105,7 +105,6 @@
 #include "formspec.h"           // for FsChainFind, FsChainAdd, kFsLowranceusr4, FormatSpecificData
 #include "gbfile.h"             // for gbfgetint32, gbfputint32, gbfputint16, gbfgetc, gbfgetint16, gbfwrite, gbfputc, gbfeof, gbfgetflt, gbfclose, gbfgetdbl, gbfopen_le, gbfputdbl, gbfputs, gbfile, gbfputflt, gbfread, gbfseek
 #include "geocache.h"           // for Geocache, Geocache::status_t
-#include "src/core/datetime.h"  // for DateTime
 #include "src/core/gbtypes.h"   // for gb::string, gb::Date, gb::Time
 #include "src/core/logging.h"   // for Warning
 
@@ -308,7 +307,7 @@ LowranceusrFormat::lowranceusr4_writestr(std::string_view buf, gbfile* file, int
   }
 }
 
-gpsbabel::DateTime
+gb::DateTime
 LowranceusrFormat::lowranceusr4_get_timestamp(unsigned int jd_number, unsigned int msecs)
 {
   gb::Date date = gb::Date::fromJulianDay(jd_number);
@@ -317,13 +316,13 @@ LowranceusrFormat::lowranceusr4_get_timestamp(unsigned int jd_number, unsigned i
   unsigned int s = secs % 60;
   unsigned int mins = (secs / 60) % 60;
   unsigned int h = (secs / 3600);
-  return gpsbabel::DateTime(date, gb::Time(h, mins, s, ms));
+  return gb::DateTime(date, gb::Time(h, mins, s, ms));
 }
 
 LowranceusrFormat::Lowranceusr4Timestamp
-LowranceusrFormat::lowranceusr4_jd_from_timestamp(const gpsbabel::DateTime& dt)
+LowranceusrFormat::lowranceusr4_jd_from_timestamp(const gb::DateTime& dt)
 {
-  gpsbabel::DateTime jdt = dt.toUTC();
+  gb::DateTime jdt = dt.toUTC();
   unsigned int jd_number = static_cast<unsigned int>(jdt.date().toJulianDay());
   gb::Time jd_time = jdt.time();
   unsigned int msecs = (((((jd_time.hour() * 60) + jd_time.minute()) * 60) + jd_time.second()) * 1000) + jd_time.msec();
@@ -1141,7 +1140,7 @@ LowranceusrFormat::lowranceusr4_parse_trail(int* trail_num)
   int create_date = gbfgetint32(file_in);
   int create_time = gbfgetint32(file_in);
   if (global_opts.debug_level == 99) {
-    gpsbabel::DateTime dt = lowranceusr4_get_timestamp(create_date, create_time);
+    gb::DateTime dt = lowranceusr4_get_timestamp(create_date, create_time);
     gbDebug("parse_trails: creation date/time = %s\n", dt.toString("%Y-%m-%d %I:%M:%S %p").c_str());
   }
 
@@ -1301,7 +1300,7 @@ LowranceusrFormat::read()
     int create_date = gbfgetint32(file_in);
     int create_time = gbfgetint32(file_in);
     if (global_opts.debug_level >= 1) {
-      gpsbabel::DateTime dt = lowranceusr4_get_timestamp(create_date, create_time);
+      gb::DateTime dt = lowranceusr4_get_timestamp(create_date, create_time);
       gbDebug("creation date/time : '%s'\n", dt.toString("%Y-%m-%d %I:%M:%S %p").c_str());
     }
 
@@ -1965,7 +1964,7 @@ LowranceusrFormat::write()
     lowranceusr4_writestr(title_val, file_out, 1);
 
     /* date string */
-    gpsbabel::DateTime now = current_time().toUTC();
+    gb::DateTime now = current_time().toUTC();
     lowranceusr4_writestr(now.toString("%m/%d/%Y").toStdString(), file_out, 1);
 
     /* creation date/time */

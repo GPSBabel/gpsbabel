@@ -137,8 +137,8 @@ GtrnctrFormat::wr_deinit()
 void
 GtrnctrFormat::gtc_lap_start(const route_head* /*unused*/)
 {
-  gtc_least_time = gpsbabel::DateTime();
-  gtc_most_time = gpsbabel::DateTime();
+  gtc_least_time = gb::DateTime();
+  gtc_most_time = gb::DateTime();
 }
 
 computed_trkdata

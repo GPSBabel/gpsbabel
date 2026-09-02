@@ -41,7 +41,6 @@
 #include "geocache.h"           // for Geocache
 #include "grtcirc.h"            // for RAD, gcdist, heading_true_degrees, radtometers
 #include "session.h"            // for curr_session, session_t
-#include "src/core/datetime.h"  // for DateTime
 #include "src/core/logging.h"   // for FatalMsg
 
 
@@ -514,14 +513,14 @@ Waypoint::CreationTimeXML() const
   return GetCreationTime().toUTC().toPrettyString();
 }
 
-gpsbabel::DateTime
+gb::DateTime
 Waypoint::GetCreationTime() const
 {
   return creation_time;
 }
 
 void
-Waypoint::SetCreationTime(const gpsbabel::DateTime& t)
+Waypoint::SetCreationTime(const gb::DateTime& t)
 {
   creation_time = t;
 }
@@ -530,9 +529,9 @@ void
 Waypoint::SetCreationTime(const gb::Time& t)
 {
   if (t.isValid()) {
-    creation_time = gpsbabel::DateTime(t);
+    creation_time = gb::DateTime(t);
   } else {
-    creation_time = gpsbabel::DateTime();
+    creation_time = gb::DateTime();
   }
 }
 

@@ -45,7 +45,6 @@
 #include "grtcirc.h"                // for RAD, gcdist, radtometers
 #include "jeeps/gpsmath.h"          // for GPS_Math_Deg_To_Semi, GPS_Math_Semi_To_Deg
 #include "mkshort.h"                // for MakeShort
-#include "src/core/datetime.h"      // for DateTime
 
 
 #define GDB_DEF_CLASS		gt_waypt_class_user_waypoint

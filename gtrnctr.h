@@ -34,7 +34,6 @@
 #include "defs.h"                      // for arglist_t, ff_cap, route_head, Waypoint, ARG_NOMINMAX, computed_trkdata, ff_type, ARGTYPE_BOOL, ARGTYPE_STRING
 #include "format.h"                    // for Format
 #include "option.h"                    // for OptionBool, OptionString
-#include "src/core/datetime.h"         // for DateTime
 #include "src/core/file.h"             // for File
 #include "src/core/xmlstreamwriter.h"  // for XmlStreamWriter
 #include "xmlgeneric.h"                // for xg_cb_type, XmlGenericReader
@@ -128,8 +127,8 @@ private:
   int gtc_sport{};
   int gtc_course_flag{};
 
-  gpsbabel::DateTime gtc_least_time;
-  gpsbabel::DateTime gtc_most_time;
+  gb::DateTime gtc_least_time;
+  gb::DateTime gtc_most_time;
   double gtc_start_lat{};
   double gtc_start_long{};
   double gtc_end_lat{};

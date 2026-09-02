@@ -48,7 +48,6 @@
 #include "defs.h"
 #include "gbfile.h"             // for gbfprintf, gbfclose, gbfopen, gbfputs, gbfgetstr, gbfile
 #include "grtcirc.h"            // for RAD, gcdist, radtometers
-#include "src/core/datetime.h"  // for DateTime
 #include "formspec.h"           // for FormatSpecificData, kFsIGC
 
 
@@ -643,7 +642,7 @@ QByteArray IgcFormat::latlon2str(const Waypoint* wpt)
   return str;
 }
 
-QByteArray IgcFormat::date2str(const gpsbabel::DateTime& dt)
+QByteArray IgcFormat::date2str(const gb::DateTime& dt)
 {
   gb::string s = dt.toUTC().toString("%d%m%y");
   QByteArray str(s.c_str());
@@ -653,7 +652,7 @@ QByteArray IgcFormat::date2str(const gpsbabel::DateTime& dt)
   return str;
 }
 
-QByteArray IgcFormat::tod2str(const gpsbabel::DateTime& tod)
+QByteArray IgcFormat::tod2str(const gb::DateTime& tod)
 {
   gb::string s = tod.toUTC().toString("%H%M%S");
   QByteArray str(s.c_str());
@@ -676,7 +675,7 @@ void IgcFormat::wr_header()
     track = pres_track;
   }
 
-  gpsbabel::DateTime date;
+  gb::DateTime date;
   if (track != nullptr) {
     // Date in header record is that of the first fix record
     date = track->waypoint_list.front()->GetCreationTime();
@@ -687,7 +686,7 @@ void IgcFormat::wr_header()
     // This is a bit silly, there aren't any tracks!
     assert(track_count() == 0);
     // During test, creation_time is 0 seconds since epoch
-    // which gpsbabel::DateTime considers invalid but QDateTime considers valid.
+    // which gb::DateTime considers invalid but QDateTime considers valid.
     date = current_time();
     assert(date.isValid() || gpsbabel_testmode());
   }
@@ -753,9 +752,9 @@ void IgcFormat::wr_task_hdr(const route_head* rte, unsigned int task_num)
     gbFatal("Too much waypoints (more than 99) in task route.\n");
   }
   // Gather data to write to the task identification (first) record
-  gpsbabel::DateTime rte_time = wpt->GetCreationTime().isValid() ? wpt->GetCreationTime() : current_time();
+  gb::DateTime rte_time = wpt->GetCreationTime().isValid() ? wpt->GetCreationTime() : current_time();
   // Either rte_time is valid, or during test, it is 0 seconds since epoch
-  // which gpsbabel::DateTime considers invalid but QDateTime considers valid.
+  // which gb::DateTime considers invalid but QDateTime considers valid.
   assert(rte_time.isValid() || gpsbabel_testmode());
 
   if (!rte->rte_desc.empty()) {
@@ -808,7 +807,7 @@ void IgcFormat::wr_tasks()
  */
 void IgcFormat::wr_fix_record(const Waypoint* wpt, int pres_alt, int gnss_alt)
 {
-  gpsbabel::DateTime tt = wpt->GetCreationTime();
+  gb::DateTime tt = wpt->GetCreationTime();
   if (!tt.isValid()) {
     gbFatal("Bad track timestamp\n");
   }
@@ -852,7 +851,7 @@ int IgcFormat::correlate_tracks(const route_head* pres_track, const route_head* 
       return 0;
     }
   } while (alt_diff > -10.0);
-  gpsbabel::DateTime pres_time = (*std::prev(wpt_rit))->GetCreationTime();
+  gb::DateTime pres_time = (*std::prev(wpt_rit))->GetCreationTime();
   if (global_opts.debug_level >= 1) {
     gbDebug("pressure landing time %s\n", pres_time.toPrettyString().c_str());
   }
@@ -876,7 +875,7 @@ int IgcFormat::correlate_tracks(const route_head* pres_track, const route_head* 
       gbDebug("speed=%.2fm/s\n", speed);
     }
   } while (speed < 2.5);
-  gpsbabel::DateTime gnss_time = (*std::prev(wpt_rit))->GetCreationTime();
+  gb::DateTime gnss_time = (*std::prev(wpt_rit))->GetCreationTime();
   if (global_opts.debug_level >= 1) {
     gbDebug("gnss landing time %s\n", gnss_time.toPrettyString().c_str());
   }
@@ -894,7 +893,7 @@ int IgcFormat::correlate_tracks(const route_head* pres_track, const route_head* 
  * @param  time   The time that we are interested in.
  * @return  The altitude interpolated from the track.
  */
-double IgcFormat::Interpolater::interpolate_alt(const route_head* track, const gpsbabel::DateTime& time)
+double IgcFormat::Interpolater::interpolate_alt(const route_head* track, const gb::DateTime& time)
 {
   int time_diff;
 

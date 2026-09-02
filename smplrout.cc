@@ -64,7 +64,6 @@
 #include "defs.h"
 #include "smplrout.h"
 #include "grtcirc.h"            // for gcdist, linedist, radtometers, linepart
-#include "src/core/datetime.h"  // for DateTime
 
 
 #if FILTERS_ENABLED

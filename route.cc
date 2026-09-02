@@ -33,7 +33,6 @@
 #include "formspec.h"           // for FormatSpecificDataList
 #include "grtcirc.h"            // for RAD, gcdist, heading_true_degrees, radtometers
 #include "session.h"            // for curr_session, session_t (ptr only)
-#include "src/core/datetime.h"  // for DateTime
 
 
 RouteList* global_route_list;

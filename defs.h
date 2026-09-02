@@ -45,7 +45,6 @@
 #include "inifile.h"                 // for inifile_t
 #include "option.h"
 #include "session.h"                 // for session_t
-#include "src/core/datetime.h"       // for DateTime
 
 
 class GbLogString
@@ -368,8 +367,8 @@ public:
   const UrlLink& GetUrlLink() const;
   void AddUrlLink(const UrlLink& l);
   gb::string CreationTimeXML() const;
-  gpsbabel::DateTime GetCreationTime() const;
-  void SetCreationTime(const gpsbabel::DateTime& t);
+  gb::DateTime GetCreationTime() const;
+  void SetCreationTime(const gb::DateTime& t);
   void SetCreationTime(const gb::Time& t);
   void SetCreationTime(qint64 t, qint64 ms = 0);
   Geocache* AllocGCData();
@@ -455,7 +454,7 @@ public:
 
   gb::string icon_descr;
 
-  gpsbabel::DateTime creation_time;
+  gb::DateTime creation_time;
 
   wp_flags wpt_flags;
 
@@ -632,8 +631,8 @@ struct computed_trkdata {
   std::optional<double> avg_hrt;	/* Avg Heartrate */
   std::optional<double> avg_cad;	/* Avg Cadence */
   std::optional<double> avg_pwr;	/* Avg Power */
-  gpsbabel::DateTime start;		/* Min time */
-  gpsbabel::DateTime end;		/* Max time */
+  gb::DateTime start;		/* Min time */
+  gb::DateTime end;		/* Max time */
   std::optional<int> min_hrt;			/* Min Heartrate */
   std::optional<int> max_hrt;			/* Max Heartrate */
   std::optional<int> max_cad;			/* Max Cadence */
@@ -1057,9 +1056,9 @@ inline int case_ignore_strncmp(const QString& s1, const char* s2, size_t n)
 }
 
 bool gpsbabel_testmode();
-gpsbabel::DateTime current_time();
-gpsbabel::DateTime dotnet_time_to_qdatetime(long long dotnet);
-long long qdatetime_to_dotnet_time(const gpsbabel::DateTime& dt);
+gb::DateTime current_time();
+gb::DateTime dotnet_time_to_qdatetime(long long dotnet);
+long long qdatetime_to_dotnet_time(const gb::DateTime& dt);
 gb::string strip_html(const gb::string& utfstring);
 inline QString strip_html(const QString& utfstring) { return QString::fromStdString(strip_html(utfstring.toStdString())); }
 gb::string strip_nastyhtml(const gb::string& in);
@@ -1080,11 +1079,11 @@ inline QString get_filename(const QString& fname) {
 }
 
 /* this lives in gpx.c */
-gpsbabel::DateTime xml_parse_time(std::string_view dateTimeString);
-inline gpsbabel::DateTime xml_parse_time(const char* dateTimeString) {
+gb::DateTime xml_parse_time(std::string_view dateTimeString);
+inline gb::DateTime xml_parse_time(const char* dateTimeString) {
   return xml_parse_time(std::string_view(dateTimeString ? dateTimeString : ""));
 }
-inline gpsbabel::DateTime xml_parse_time(const QString& dateTimeString) {
+inline gb::DateTime xml_parse_time(const QString& dateTimeString) {
   return xml_parse_time(dateTimeString.toStdString());
 }
 

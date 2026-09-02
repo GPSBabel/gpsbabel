@@ -30,7 +30,6 @@
 
 #include "defs.h"
 #include "osm.h"
-#include "src/core/datetime.h"         // for DateTime
 #include "src/core/xmlstreamwriter.h"  // for XmlStreamWriter
 #include "xmlgeneric.h"                // for xml_deinit, xml_init, xml_read
 

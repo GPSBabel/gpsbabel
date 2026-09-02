@@ -41,7 +41,6 @@
 #include "format.h"             // for Format
 #include "gbfile.h"             // for gbfile
 #include "option.h"             // for OptionBool
-#include "src/core/datetime.h"  // for DateTime
 #include "src/core/gbtypes.h"   // for gb::string
 
 
@@ -118,7 +117,7 @@ private:
         course_point_type(course_point_type) {}
     double lat, lon, altitude;
     double speed, odometer_distance;
-    gpsbabel::DateTime creation_time;
+    gb::DateTime creation_time;
     gb::string shortname;
     bool is_course_point;
     unsigned int course_point_type;
@@ -249,17 +248,17 @@ private:
   void fit_check_file_crc() const;
   void fit_write_message_def(uint8_t local_id, uint16_t global_id, const std::vector<fit_field_t>& fields) const;
   static uint16_t fit_crc16(uint8_t data, uint16_t crc);
-  void fit_write_timestamp(const gpsbabel::DateTime& t) const;
+  void fit_write_timestamp(const gb::DateTime& t) const;
   void fit_write_fixed_string(std::string_view s, unsigned int len) const;
   void fit_write_position(double pos) const;
-  void fit_write_msg_file_id(uint8_t type, uint16_t manufacturer, uint16_t product, const gpsbabel::DateTime& time_created) const;
+  void fit_write_msg_file_id(uint8_t type, uint16_t manufacturer, uint16_t product, const gb::DateTime& time_created) const;
   void fit_write_msg_course(std::string_view name, uint8_t sport) const;
-  void fit_write_msg_lap(const gpsbabel::DateTime& timestamp, const gpsbabel::DateTime& start_time, double start_position_lat, double start_position_long, double end_position_lat, double end_position_long, uint32_t total_elapsed_time_s, double total_distance_m, double avg_speed_ms, double max_speed_ms) const;
-  void fit_write_msg_event(const gpsbabel::DateTime& timestamp, uint8_t event, uint8_t event_type, uint8_t event_group) const;
-  void fit_write_msg_course_point(const gpsbabel::DateTime& timestamp, double position_lat, double position_long, double distance_m, std::string_view name, uint8_t type) const;
-  void fit_write_msg_record(const gpsbabel::DateTime& timestamp, double position_lat, double position_long, double distance_m, double altitude, double speed_ms) const;
+  void fit_write_msg_lap(const gb::DateTime& timestamp, const gb::DateTime& start_time, double start_position_lat, double start_position_long, double end_position_lat, double end_position_long, uint32_t total_elapsed_time_s, double total_distance_m, double avg_speed_ms, double max_speed_ms) const;
+  void fit_write_msg_event(const gb::DateTime& timestamp, uint8_t event, uint8_t event_type, uint8_t event_group) const;
+  void fit_write_msg_course_point(const gb::DateTime& timestamp, double position_lat, double position_long, double distance_m, std::string_view name, uint8_t type) const;
+  void fit_write_msg_record(const gb::DateTime& timestamp, double position_lat, double position_long, double distance_m, double altitude, double speed_ms) const;
   void fit_write_file_header(uint32_t file_size, uint16_t crc) const;
-  void fit_write_header_msgs(const gpsbabel::DateTime& ctime, std::string_view name) const;
+  void fit_write_header_msgs(const gb::DateTime& ctime, std::string_view name) const;
   void fit_write_file_finish() const;
   void fit_collect_track_hdr(const route_head* rte);
   void fit_collect_trackpt(const Waypoint* waypointp);

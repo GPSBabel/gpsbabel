@@ -35,7 +35,6 @@
 #include "defs.h"
 #include "format.h"
 #include "option.h"                    // for OptionBool, OptionString
-#include "src/core/datetime.h"         // for DateTime
 #include "src/core/file.h"             // for File
 #include "src/core/xmlstreamwriter.h"  // for XmlStreamWriter
 #include "units.h"                     // for UnitsFormatter
@@ -227,7 +226,7 @@ private:
   std::filesystem::path posnfilenametmp;
 
   route_head* gx_trk_head{nullptr};
-  QList<gpsbabel::DateTime>* gx_trk_times{nullptr};
+  QList<gb::DateTime>* gx_trk_times{nullptr};
   QList<std::tuple<int, double, double, double>>* gx_trk_coords{nullptr};
 
   UnitsFormatter* unitsformatter{nullptr};
@@ -236,8 +235,8 @@ private:
 
   bool realtime_positioning{};
   bounds kml_bounds{};
-  gpsbabel::DateTime kml_time_max;
-  gpsbabel::DateTime kml_time_min;
+  gb::DateTime kml_time_max;
+  gb::DateTime kml_time_min;
 
   std::vector<arglist_t> kml_args = {
     {"deficon", &opt_deficon, "Default icon name", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
@@ -345,7 +344,7 @@ private:
   XmlGenericReader* xml_reader{nullptr};
 
   // The TimeSpan/begin and TimeSpan/end DateTimes:
-  gpsbabel::DateTime wpt_timespan_begin, wpt_timespan_end;
+  gb::DateTime wpt_timespan_begin, wpt_timespan_end;
 
   static const gb::string map_templates[];
 

@@ -48,7 +48,6 @@
 #include "jeeps/gpssend.h"       // for GPS_SWay, GPS_PWay, GPS_STrack, GPS_...
 #include "jeeps/gpsserial.h"     // for DEFAULT_BAUD
 #include "jeeps/gpsutil.h"       // for GPS_User, GPS_Enable_Diagnose, GPS_E...
-#include "src/core/datetime.h"   // for DateTime
 #include "mkshort.h"             // for MakeShort
 
 
@@ -871,7 +870,7 @@ GarminFormat::waypoint_prepare()
     } else {
       tx_waylist[i]->alt = wpt->altitude;
     }
-    gpsbabel::DateTime t = wpt->GetCreationTime();
+    gb::DateTime t = wpt->GetCreationTime();
     if (t.isValid()) {
       tx_waylist[i]->time = t.toSecsSinceEpoch();
       tx_waylist[i]->time_populated = 1;

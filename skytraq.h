@@ -32,7 +32,6 @@
 #include "format.h"              // for Format
 #include "gbfile.h"              // for gbfile
 #include "option.h"              // for OptionString, OptionBool
-#include "src/core/datetime.h"   // for DateTime
 
 
 class SkytraqBase
@@ -127,7 +126,7 @@ protected:
   int skytraq_configure_logging();
   int skytraq_get_log_buffer_status(uint32_t* log_wr_ptr, uint16_t* sectors_free, uint16_t* sectors_total);
   static unsigned int me_read32(const unsigned char* p);
-  gpsbabel::DateTime gpstime_to_qdatetime(int week, int sec);
+  gb::DateTime gpstime_to_qdatetime(int week, int sec);
   static void ECEF_to_LLA(double x, double y, long int z, double* lat, double* lon, double* alt);
   static void state_init(read_state* pst);
   Waypoint* make_trackpoint(read_state* st, double lat, double lon, double alt);

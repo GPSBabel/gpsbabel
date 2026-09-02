@@ -32,7 +32,6 @@
 #include <QJsonParseError>      // for QJsonParseError, QJsonParseError::NoError
 #include <Qt>
 
-#include "src/core/datetime.h"  // for DateTime
 #include "src/core/file.h"      // for File
 #include "src/core/logging.h"   // for Debug, FatalMsg, Warning
 
@@ -64,7 +63,7 @@ Waypoint* GoogleTakeoutFormat::takeout_waypoint(
     waypoint->description = *description;
   }
   if (start_str && !start_str->isEmpty()) {
-    gpsbabel::DateTime start = gpsbabel::DateTime::fromISOString(start_str->toStdString());
+    gb::DateTime start = gb::DateTime::fromISOString(start_str->toStdString());
     waypoint->SetCreationTime(start);
   }
   return waypoint;

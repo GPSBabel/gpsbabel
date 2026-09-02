@@ -81,7 +81,6 @@
 #include "defs.h"
 #include "gbfile.h"            // for gbfprintf, gbfputc, gbfputs, gbfclose, gbfopen, gbfile
 #include "gbser.h"             // for gbser_read_line, gbser_set_port, gbser_OK, gbser_deinit, gbser_init, gbser_print, gbser_TIMEOUT
-#include "src/core/datetime.h" // for DateTime
 #include "src/core/logging.h"  // for Fatal, Warning
 
 

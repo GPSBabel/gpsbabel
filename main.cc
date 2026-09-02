@@ -53,7 +53,6 @@
 #include "jeeps/gpsmath.h"            // for GPS_Lookup_Datum_Index
 #include "mkshort.h"                  // for MakeShort
 #include "session.h"                  // for start_session, session_exit, session_init
-#include "src/core/datetime.h"        // for DateTime
 #include "src/core/file.h"            // for File
 #include "src/core/usasciicodec.h"    // for UsAsciiCodec
 #include "vecs.h"                     // for Vecs

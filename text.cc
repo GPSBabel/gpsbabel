@@ -29,7 +29,6 @@
 #include "formspec.h"              // for FormatSpecificDataList, kFsGpx
 #include "geocache.h"              // for Geocache, Geocache::UtfString
 #include "jeeps/gpsmath.h"         // for GPS_Math_WGS84_To_UTM_EN
-#include "src/core/datetime.h"     // for DateTime
 #include "src/core/file.h"         // for File
 #include "src/core/textstream.h"   // for TextStream
 #include "src/core/xmltag.h"       // for xml_findfirst, xml_tag, xml_attribute, fs_xml, xml_findnext
@@ -168,7 +167,7 @@ TextFormat::text_disp(const Waypoint* wpt)
 
         logpart = curlog->xml_findfirst("groundspeak:date");
         if (logpart) {
-          gpsbabel::DateTime logtime = xml_parse_time(logpart->cdata).toUTC();
+          gb::DateTime logtime = xml_parse_time(logpart->cdata).toUTC();
           *file_out << logtime.toString("yyyy-MM-dd") << "\n";
         }
 
