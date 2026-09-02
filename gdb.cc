@@ -1267,7 +1267,7 @@ GdbFormat::write_waypoint(
 
   FWRITE_i16(gmsd ? gmsd->category.value_or(gdb_category) : gdb_category);
   FWRITE_DBL(wpt->temperature_value_or(0), 0);
-  FWRITE_TIME(wpt->GetCreationTime().toTime_t());
+  FWRITE_TIME(wpt->GetCreationTime().toSecsSinceEpoch());
 
   /* VERSION DEPENDENT CODE */
   if (gdb_ver >= kGDBVer3) {
@@ -1449,7 +1449,7 @@ GdbFormat::write_track(const route_head* trk, const QString& trk_name)
     FWRITE_LATLON(wpt->latitude);
     FWRITE_LATLON(wpt->longitude);
     FWRITE_DBL(wpt->altitude, unknown_alt);
-    FWRITE_TIME(wpt->GetCreationTime().toTime_t());
+    FWRITE_TIME(wpt->GetCreationTime().toSecsSinceEpoch());
     double d = wpt->depth_value_or(unknown_alt);
     FWRITE_DBL(d, unknown_alt);
     d = wpt->temperature_value_or(-99999);

@@ -160,7 +160,7 @@ void IgcFormat::TaskRecordReader::igc_task_rec(const char* rec)
     } else {
       year += 1900;
     }
-    creation = QDateTime(QDate(year, month, day), QTime(hour, minute, second), QtUTC);
+    creation = gb::DateTime(gb::Date(year, month, day), gb::Time(hour, minute, second));
     if (!creation.isValid()) {
       gbFatal("bad date time\n%s\n", rec);
     }
@@ -396,7 +396,8 @@ void IgcFormat::read()
         pres_wpt->fs.FsChainAdd(fsdata);
       }
 
-      pres_wpt->SetCreationTime(QDateTime(date, tod, QtUTC));
+      pres_wpt->SetCreationTime(gb::DateTime(gb::Date(date.year(), date.month(), date.day()),
+                                             gb::Time(tod.hour(), tod.minute(), tod.second())));
 
       // Add the waypoint to the pressure altitude track
       if (pres_alt) {
@@ -644,7 +645,8 @@ QByteArray IgcFormat::latlon2str(const Waypoint* wpt)
 
 QByteArray IgcFormat::date2str(const gpsbabel::DateTime& dt)
 {
-  QByteArray str = dt.toUTC().toString(u"ddMMyy").toUtf8();
+  gb::string s = dt.toUTC().toString("%d%m%y");
+  QByteArray str(s.c_str());
   if (str.size() != 6) {
     gbFatal("Bad date format '%s'\n", str.constData());
   }
@@ -653,7 +655,8 @@ QByteArray IgcFormat::date2str(const gpsbabel::DateTime& dt)
 
 QByteArray IgcFormat::tod2str(const gpsbabel::DateTime& tod)
 {
-  QByteArray str = tod.toUTC().toString(u"hhmmss").toUtf8();
+  gb::string s = tod.toUTC().toString("%H%M%S");
+  QByteArray str(s.c_str());
   if (str.size() != 6) {
     gbFatal("Bad time of day format '%s'\n", str.constData());
   }
@@ -851,7 +854,7 @@ int IgcFormat::correlate_tracks(const route_head* pres_track, const route_head* 
   } while (alt_diff > -10.0);
   gpsbabel::DateTime pres_time = (*std::prev(wpt_rit))->GetCreationTime();
   if (global_opts.debug_level >= 1) {
-    gbDebug("pressure landing time %s\n", CSTR(pres_time.toPrettyString()));
+    gbDebug("pressure landing time %s\n", pres_time.toPrettyString().c_str());
   }
 
   // Deduce the landing time from the GNSS altitude track based on
@@ -875,7 +878,7 @@ int IgcFormat::correlate_tracks(const route_head* pres_track, const route_head* 
   } while (speed < 2.5);
   gpsbabel::DateTime gnss_time = (*std::prev(wpt_rit))->GetCreationTime();
   if (global_opts.debug_level >= 1) {
-    gbDebug("gnss landing time %s\n", CSTR(gnss_time.toPrettyString()));
+    gbDebug("gnss landing time %s\n", gnss_time.toPrettyString().c_str());
   }
   // Time adjustment is difference between the two estimated landing times
   int time_diff = gnss_time.secsTo(pres_time);

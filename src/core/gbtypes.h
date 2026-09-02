@@ -266,6 +266,17 @@ public:
     return Date(year, month, day);
   }
 
+  gb::string toString(const char* fmt = "%Y-%m-%d") const {
+    if (!isValid()) return "";
+    char buf[64];
+    struct tm tm_buf{};
+    tm_buf.tm_year = year_ - 1900;
+    tm_buf.tm_mon = month_ - 1;
+    tm_buf.tm_mday = day_;
+    strftime(buf, sizeof(buf), fmt, &tm_buf);
+    return gb::string(buf);
+  }
+
   static Date fromString(std::string_view str, const char* format) {
     struct tm stm{};
     stm.tm_sec = -1; stm.tm_min = -1; stm.tm_hour = -1;
@@ -489,6 +500,20 @@ public:
     return secs;
   }
 
+  void setMSecsSinceEpoch(int64_t msecs) {
+    if (msecs == 0) {
+      valid_ = false;
+      return;
+    }
+    tp_ = std::chrono::system_clock::time_point(std::chrono::milliseconds(msecs));
+    valid_ = true;
+    is_utc_ = true;
+  }
+
+  void setSecsSinceEpoch(int64_t secs) {
+    setMSecsSinceEpoch(secs * 1000);
+  }
+
   static DateTime fromMSecsSinceEpoch(int64_t msecs) {
     DateTime dt;
     if (msecs == 0) { // Legacy crutch: time_t == 0 is invalid
@@ -532,7 +557,7 @@ public:
   }
   // Mimic QDateTime's toPrettyString with trailing .000 stripped
 
-  gb::string toString(const char* fmt) const {
+  gb::string toString(const char* fmt = "%Y-%m-%dT%H:%M:%SZ") const {
     if (!valid_) return "";
     time_t secs;
     int msec;
@@ -584,6 +609,11 @@ public:
     }
     // Time without date: use 1970-01-01
     *this = DateTime(Date(1970, 1, 1), t);
+  }
+
+  std::chrono::milliseconds operator-(const DateTime& other) const {
+    if (!valid_ || !other.valid_) return std::chrono::milliseconds::zero();
+    return std::chrono::duration_cast<std::chrono::milliseconds>(tp_ - other.tp_);
   }
 
   int64_t msecsTo(const DateTime& other) const {

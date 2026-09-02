@@ -729,7 +729,7 @@ OsmFormat::osm_waypt_disp(const Waypoint* waypoint)
   fout->writeAttribute(QStringLiteral("lon"), QString::number(waypoint->longitude, 'f', 7));
   if (waypoint->creation_time.isValid()) {
     // osm readers don't uniformly support fractional seconds, and may only accept time zone designation Z.
-    fout->writeAttribute(QStringLiteral("timestamp"), waypoint->creation_time.toUTC().toString(Qt::ISODate));
+    fout->writeAttribute(QStringLiteral("timestamp"), QString::fromStdString(waypoint->creation_time.toUTC().toString()));
   }
 
   if (waypoint->hdop) {

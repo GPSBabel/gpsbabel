@@ -232,7 +232,7 @@ public:
   void waypt_disp(const Waypoint* wpt)
   {
     if (wpt->GetCreationTime().isValid()) {
-      printf("%s ", qPrintable(wpt->creation_time.toString()));
+      printf("%s ", wpt->creation_time.toPrettyString().c_str());
     }
     printposn(wpt->latitude, true);
     printposn(wpt->longitude, false);
@@ -835,7 +835,7 @@ main(int argc, char* argv[])
   global_opts.masked_objective = NOTHINGMASK;	/* this makes the default mask behaviour slightly different */
   global_opts.inifile = nullptr;
 
-  gpsbabel_time = current_time().toTime_t();			/* frozen in testmode */
+  gpsbabel_time = current_time().toSecsSinceEpoch();			/* frozen in testmode */
 
   if (!gpsbabel_testmode()) {	/* within testo ? */
     global_opts.inifile = inifile_init("");

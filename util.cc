@@ -365,10 +365,10 @@ gpsbabel::DateTime
 current_time()
 {
   if (gpsbabel_testmode()) {
-    return QDateTime::fromMSecsSinceEpoch(0, QtUTC);
+    return gb::DateTime::fromMSecsSinceEpoch(0);
   }
 
-  return QDateTime::currentDateTimeUtc();
+  return gb::DateTime::current();
 }
 
 /*
@@ -377,17 +377,17 @@ current_time()
  * internals and since we're in the GPS biz, timestamps before 1/1/1970 aren't
  * that interesting to us anyway.
  */
-QDateTime dotnet_time_to_qdatetime(long long dotnet)
+gpsbabel::DateTime dotnet_time_to_qdatetime(long long dotnet)
 {
-  QDateTime epoch = QDateTime(QDate(1, 1, 1), QTime(0, 0, 0), QtUTC);
-  qint64 millisecs = (dotnet + 5000)/ 10000;
+  gpsbabel::DateTime epoch(gb::Date(1, 1, 1), gb::Time(0, 0, 0));
+  int64_t millisecs = (dotnet + 5000)/ 10000;
   return epoch.addMSecs(millisecs);
 }
 
-long long qdatetime_to_dotnet_time(const QDateTime& dt)
+long long qdatetime_to_dotnet_time(const gpsbabel::DateTime& dt)
 {
-  QDateTime epoch = QDateTime(QDate(1, 1, 1), QTime(0, 0, 0), QtUTC);
-  qint64 millisecs = epoch.msecsTo(dt);
+  gpsbabel::DateTime epoch(gb::Date(1, 1, 1), gb::Time(0, 0, 0));
+  int64_t millisecs = epoch.msecsTo(dt);
   return millisecs * 10000;
 }
 

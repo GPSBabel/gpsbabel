@@ -75,7 +75,7 @@ gpsbabel::DateTime GoogleTimelineFormat::parse_time(const QString& s)
   // Timeline times are ISO-8601 with milliseconds and a UTC offset, e.g.
   // "2024-11-22T11:17:53.000-05:00". The absolute instant is unambiguous; gpsbabel
   // stores it as UTC.
-  return gpsbabel::DateTime::fromString(s, Qt::ISODateWithMs);
+  return gpsbabel::DateTime::fromISOString(s.toStdString());
 }
 
 Waypoint* GoogleTimelineFormat::make_waypoint(

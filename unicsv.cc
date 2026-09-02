@@ -761,7 +761,7 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
 
     case fld_iso_time:
       need_datetime = false;	/* fix result */
-      wpt->SetCreationTime(gpsbabel::DateTime::fromString(value.c_str(), Qt::ISODateWithMs));
+      wpt->SetCreationTime(gpsbabel::DateTime::fromISOString(value));
       break;
 
     case fld_time:
@@ -1149,7 +1149,7 @@ UnicsvFormat::unicsv_waypt_enum_cb(const Waypoint* wpt)
   }
   if (wpt->creation_time.isValid()) {
     unicsv_outp_flags[fld_time] = true;
-    if (wpt->creation_time.toTime_t() >= 2 * SECONDS_PER_DAY) {
+    if (wpt->creation_time.toSecsSinceEpoch() >= 2 * SECONDS_PER_DAY) {
       unicsv_outp_flags[fld_date] = true;
     }
   }
@@ -1503,8 +1503,8 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
     }
   }
   if (unicsv_outp_flags[fld_date]) {
-    if (wpt->creation_time.toTime_t() >= 2 * SECONDS_PER_DAY) {
-      gb::DateTime dt = gb::DateTime::fromMSecsSinceEpoch(wpt->GetCreationTime().toMSecsSinceEpoch());
+    if (wpt->creation_time.toSecsSinceEpoch() >= 2 * SECONDS_PER_DAY) {
+      gb::DateTime dt = wpt->GetCreationTime();
       if (opt_utc) {
         dt = dt.addSecs(utc_offset);
       } else {

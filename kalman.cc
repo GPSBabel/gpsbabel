@@ -47,7 +47,7 @@ extern RouteList* global_track_list;
 static QDebug operator<< (QDebug debug, const Waypoint& wpt)
 {
   QDebugStateSaver saver(debug);
-  debug << wpt.GetCreationTime().toString() << wpt.shortname
+  debug << QString::fromStdString(wpt.GetCreationTime().toPrettyString()) << wpt.shortname
         << Qt::fixed << qSetRealNumberPrecision(7)
         << "lat:" << wpt.latitude << "lon:" << wpt.longitude;
   return debug;
@@ -118,7 +118,7 @@ void Kalman::process() {
         // Calculate track statistics for auto-profile inference
         // Also validate that all points have valid times, and that they increase.
         std::vector<double> speed_samples_for_stats;
-        QDateTime prev_time_for_stats;
+        gpsbabel::DateTime prev_time_for_stats;
         gpsbabel::NVector prev_nvector_for_stats;
         bool first_point_for_stats = true;
         Waypoint* prev_wpt = nullptr;
@@ -129,7 +129,7 @@ void Kalman::process() {
                                    << toString(*wpt_stats));
             }
 
-            const QDateTime cur_time_for_stats = wpt_stats->GetCreationTime();
+            const gpsbabel::DateTime cur_time_for_stats = wpt_stats->GetCreationTime();
             const gpsbabel::NVector cur_nvector_for_stats(wpt_stats->latitude, wpt_stats->longitude);
 
             if (!first_point_for_stats) {
@@ -501,7 +501,7 @@ void Kalman::kalman_point_cb(Waypoint* wpt) {
     const double d_squared = d_squared_matrix(0, 0);
 
     if (global_opts.debug_level >= debugLevelVerboseTrace) {
-        qDebug().noquote() << "[t, time]" << current_timestamp.toString(Qt::ISODateWithMs);
+        qDebug().noquote() << "[t, time]" << QString::fromStdString(current_timestamp.toPrettyString());
         qDebug() << "[z, observation]" << z;
         qDebug() << "[y, Innovation]" << y;
         qDebug() << "[S, Innovation covariance]" << S;

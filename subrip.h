@@ -60,7 +60,7 @@ public:
 private:
   /* Member Functions */
 
-  QTime video_time(const QDateTime& dt) const;
+  QTime video_time(const gpsbabel::DateTime& dt) const;
   void subrip_prevwp_pr(const Waypoint* waypointp);
   void subrip_trkpt_pr(const Waypoint* waypointp);
 

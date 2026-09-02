@@ -906,8 +906,8 @@ void
 GarminFitFormat::fit_write_timestamp(const gpsbabel::DateTime& t) const
 {
   uint32_t t_fit;
-  if (t.isValid() && t.toTime_t() >= (unsigned int)GPS_Math_Gtime_To_Utime(0)) {
-    t_fit = GPS_Math_Utime_To_Gtime(t.toTime_t());
+  if (t.isValid() && t.toSecsSinceEpoch() >= (int64_t)GPS_Math_Gtime_To_Utime(0)) {
+    t_fit = GPS_Math_Utime_To_Gtime(t.toSecsSinceEpoch());
   } else {
     t_fit = 0xffffffff;
   }
@@ -1220,7 +1220,7 @@ GarminFitFormat::fit_collect_track_tlr(const route_head* rte)
     last_lat = course.back().lat;
     last_lon = course.back().lon;
   } else {
-    creation_time = gpsbabel::DateTime::currentDateTimeUtc();
+    creation_time = current_time();
   }
   uint32_t total_time = track_date_time.secsTo(track_end_date_time);
 

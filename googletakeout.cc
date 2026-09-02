@@ -64,7 +64,7 @@ Waypoint* GoogleTakeoutFormat::takeout_waypoint(
     waypoint->description = *description;
   }
   if (start_str && !start_str->isEmpty()) {
-    gpsbabel::DateTime start = QDateTime::fromString(*start_str, Qt::ISODate);
+    gpsbabel::DateTime start = gpsbabel::DateTime::fromISOString(start_str->toStdString());
     waypoint->SetCreationTime(start);
   }
   return waypoint;

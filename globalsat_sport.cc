@@ -523,9 +523,9 @@ GlobalsatSportFormat::track_read()
           QDate gpsDate = QDate(header.dateStart.Year+2000, header.dateStart.Month, header.dateStart.Day);
           QTime gpsTime = QTime(header.timeStart.Hour, header.timeStart.Minute, header.timeStart.Second);
           if (timezn != nullptr) {
-            gpsDateTime = gpsbabel::DateTime(QDateTime(gpsDate, gpsTime, *timezn).toUTC());
+            gpsDateTime = gb::DateTime::fromMSecsSinceEpoch(QDateTime(gpsDate, gpsTime, *timezn).toUTC().toMSecsSinceEpoch());
           } else {
-            gpsDateTime = gpsbabel::DateTime(QDateTime(gpsDate, gpsTime, QtLocalTime).toUTC());
+            gpsDateTime = gb::DateTime::fromMSecsSinceEpoch(QDateTime(gpsDate, gpsTime, QtLocalTime).toUTC().toMSecsSinceEpoch());
           }
 
           int laps_in_package = header.gh_laprec.LapIndex - header.gh_ptrec.Index + 1;

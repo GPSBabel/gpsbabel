@@ -511,13 +511,7 @@ Waypoint::CreationTimeXML() const
     return {};
   }
 
-  QDateTime dt = GetCreationTime().toUTC();
-
-  if (dt.time().msec()) {
-    return dt.toString(u"yyyy-MM-ddTHH:mm:ss.zzzZ").toStdString();
-  } else {
-    return dt.toString(u"yyyy-MM-ddTHH:mm:ssZ").toStdString();
-  }
+  return GetCreationTime().toUTC().toPrettyString();
 }
 
 gpsbabel::DateTime
@@ -533,22 +527,12 @@ Waypoint::SetCreationTime(const gpsbabel::DateTime& t)
 }
 
 void
-Waypoint::SetCreationTime(const gb::DateTime& t)
-{
-  if (t.isValid()) {
-    creation_time.setMSecsSinceEpoch(t.toMSecsSinceEpoch());
-  } else {
-    creation_time = gpsbabel::DateTime(QDateTime());
-  }
-}
-
-void
 Waypoint::SetCreationTime(const gb::Time& t)
 {
   if (t.isValid()) {
-    creation_time = gpsbabel::DateTime(QTime(t.hour(), t.minute(), t.second(), t.msec()));
+    creation_time = gpsbabel::DateTime(t);
   } else {
-    creation_time = gpsbabel::DateTime(QTime());
+    creation_time = gpsbabel::DateTime();
   }
 }
 

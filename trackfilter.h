@@ -52,7 +52,7 @@ private:
   /* Types */
 
   struct faketime_t {
-    QDateTime start;
+    gpsbabel::DateTime start;
     long long step{0};
     bool force{false};
   };
@@ -80,7 +80,7 @@ private:
   void trackfilter_split();
   void trackfilter_move();
   void trackfilter_synth();
-  static QDateTime trackfilter_range_check(const QString& timestr);
+  static gpsbabel::DateTime trackfilter_range_check(const QString& timestr);
   void trackfilter_range();
   void trackfilter_seg2trk();
   void trackfilter_trk2seg();

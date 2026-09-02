@@ -457,73 +457,7 @@ GpxFormat::gpx_start(std::string_view el, const gpsbabel::XmlStreamAttributes& a
 gpsbabel::DateTime
 xml_parse_time(std::string_view dateTimeString)
 {
-  int off_hr = 0;
-  int off_min = 0;
-  int off_sign = 1;
-
-  std::string timestr_storage(dateTimeString);
-  char* timestr = timestr_storage.data();
-
-  char* offsetstr = strchr(timestr, 'Z');
-  if (offsetstr) {
-    /* zulu time; offsets stay at defaults */
-    *offsetstr = '\0';
-  } else {
-    offsetstr = strchr(timestr, '+');
-    if (offsetstr) {
-      /* positive offset; parse it */
-      *offsetstr = '\0';
-      sscanf(offsetstr + 1, "%d:%d", &off_hr, &off_min);
-    } else {
-      offsetstr = strchr(timestr, 'T');
-      if (offsetstr) {
-        offsetstr = strchr(offsetstr, '-');
-        if (offsetstr) {
-          /* negative offset; parse it */
-          *offsetstr = '\0';
-          sscanf(offsetstr + 1, "%d:%d", &off_hr, &off_min);
-          off_sign = -1;
-        }
-      }
-    }
-  }
-
-  double fsec = 0;
-  char* pointstr = strchr(timestr, '.');
-  if (pointstr) {
-    sscanf(pointstr, "%le", &fsec);
-#if 0
-    /* Round to avoid FP jitter */
-    if (microsecs) {
-      *microsecs = .5 + (fsec * 1000000.0) ;
-    }
-#endif
-    *pointstr = '\0';
-  }
-
-  int year = 0;
-  int mon = 1;
-  int mday = 1;
-  int hour = 0;
-  int min = 0;
-  int sec = 0;
-  gpsbabel::DateTime dt;
-  int res = sscanf(timestr, "%d-%d-%dT%d:%d:%d", &year, &mon, &mday, &hour,
-                   &min, &sec);
-  if (res > 0) {
-    QDate date(year, mon, mday);
-    QTime time(hour, min, sec);
-    dt = QDateTime(date, time, QtUTC);
-
-    // Fractional part of time.
-    if (fsec) {
-      dt = dt.addMSecs(lround(fsec * 1000));
-    }
-
-    // Any offsets that were stuck at the end.
-    dt = dt.addSecs(-off_sign * off_hr * 3600 - off_sign * off_min * 60);
-  }
-  return dt;
+  return gb::DateTime::fromISOString(dateTimeString);
 }
 
 void

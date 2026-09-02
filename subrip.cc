@@ -35,7 +35,7 @@
 /* internal helper functions */
 
 QTime
-SubripFormat::video_time(const QDateTime& dt) const
+SubripFormat::video_time(const gpsbabel::DateTime& dt) const
 {
   return QTime::fromMSecsSinceStartOfDay(video_datetime.msecsTo(dt));
 }
@@ -59,7 +59,7 @@ SubripFormat::subrip_prevwp_pr(const Waypoint* waypointp)
   *fout << QString::number(stnum++) << "\n";
 
   /* Writes start and end time for subtitle display to file. */
-  QDateTime end_datetime;
+  gpsbabel::DateTime end_datetime;
   if (!waypointp) {
     // prevwpp is the last waypoint, so we don't have a datetime for the
     // next waypoint.  Instead, estimate it from length of the previous
@@ -113,7 +113,7 @@ SubripFormat::subrip_prevwp_pr(const Waypoint* waypointp)
         }
         break;
       case u't': { // timestamp
-        QTime t = prevwpp->GetCreationTime().toUTC().time();
+        gb::Time t = prevwpp->GetCreationTime().toUTC().time();
         *fout << QStringLiteral("%1:%2:%3").arg(t.hour(), 2, 10, QChar('0')).arg(t.minute(), 2, 10, QChar('0')).arg(t.second(), 2, 10, QChar('0'));
         break;
       }
@@ -182,12 +182,12 @@ SubripFormat::subrip_trkpt_pr(const Waypoint* waypointp)
     video_datetime = gps_datetime.addMSecs(-video_offset_ms).toUTC();
     if (global_opts.debug_level >= 2) {
       qDebug().noquote() << "GPS track start is           "
-                         << waypointp->GetCreationTime().toUTC().toString(Qt::ISODateWithMs);
+                         << QString::fromStdString(waypointp->GetCreationTime().toUTC().toPrettyString());
       qDebug().noquote() << "Synchronizing"
                          << video_time(gps_datetime).toString(u"HH:mm:ss,zzz")
-                         << "to" << gps_datetime.toString(Qt::ISODateWithMs);
+                         << "to" << QString::fromStdString(gps_datetime.toPrettyString());
       qDebug().noquote() << "Video start   00:00:00,000 is"
-                         << video_datetime.toString(Qt::ISODateWithMs);
+                         << QString::fromStdString(video_datetime.toPrettyString());
     }
   }
 
@@ -212,7 +212,7 @@ SubripFormat::wr_init(std::string_view fname)
   if (opt_gpstime != opt_gpsdate) {
     gbFatal(FatalMsg() << "Either both or neither of the gps_date and gps_time options must be supplied!");
   }
-  gps_datetime = QDateTime();
+  gps_datetime = gpsbabel::DateTime();
   if (opt_gpstime && opt_gpsdate) {
     QDate gps_date = QDate::fromString(opt_gpsdate, u"yyyyMMdd");
     if (!gps_date.isValid()) {
@@ -225,7 +225,8 @@ SubripFormat::wr_init(std::string_view fname)
         gbFatal(FatalMsg().nospace() << "option gps_time value (" << opt_gpstime.get() << ") is invalid.  Expected hhmmss[.sss]");
       }
     }
-    gps_datetime = QDateTime(gps_date, gps_time, QtUTC);
+    gps_datetime = gpsbabel::DateTime(gb::Date(gps_date.year(), gps_date.month(), gps_date.day()),
+                                      gb::Time(gps_time.hour(), gps_time.minute(), gps_time.second(), gps_time.msec()));
   }
 
   video_offset_ms = 0;
@@ -240,7 +241,7 @@ SubripFormat::wr_init(std::string_view fname)
     video_offset_ms = video_time.msecsSinceStartOfDay();
   }
 
-  video_datetime = QDateTime();
+  video_datetime = gpsbabel::DateTime();
 
   fout = new gpsbabel::TextStream;
   fout->open(fname, QIODevice::WriteOnly);

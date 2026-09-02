@@ -1261,7 +1261,7 @@ QString KmlFormat::kml_geocache_get_logs(const Waypoint* wpt)
     if (logpart) {
       gpsbabel::DateTime t = xml_parse_time(logpart->cdata);
       if (t.isValid()) {
-        r += t.date().toString(Qt::ISODate);
+        r += QString::fromStdString(t.date().toString());
       }
     }
 
@@ -1328,7 +1328,7 @@ void KmlFormat::kml_geocache_pr(const Waypoint* waypointp) const
   kml_output_timestamp(waypointp);
   QString date_placed;
   if (waypointp->GetCreationTime().isValid()) {
-    date_placed = waypointp->GetCreationTime().toString(u"dd-MMM-yyyy");
+    date_placed = QString::fromStdString(waypointp->GetCreationTime().toString("%d-%b-%Y"));
   }
 
   writer->writeTextElement(QStringLiteral("styleUrl"), QStringLiteral("#geocache"));
@@ -1860,7 +1860,7 @@ void KmlFormat::write()
 
   if (!gpsbabel_testmode()) {
     writer->writeTextElement(QStringLiteral("snippet"), QStringLiteral("Created ") +
-                             current_time().toString());
+                             QString::fromStdString(current_time().toPrettyString()));
   }
 
   kml_write_AbstractView();

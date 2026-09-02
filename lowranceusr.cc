@@ -317,17 +317,15 @@ LowranceusrFormat::lowranceusr4_get_timestamp(unsigned int jd_number, unsigned i
   unsigned int s = secs % 60;
   unsigned int mins = (secs / 60) % 60;
   unsigned int h = (secs / 3600);
-  QDateTime qdt(QDate(date.year(), date.month(), date.day()), QTime(h, mins, s, ms), QTimeZone::UTC);
-  return gpsbabel::DateTime(qdt);
+  return gpsbabel::DateTime(date, gb::Time(h, mins, s, ms));
 }
 
 LowranceusrFormat::Lowranceusr4Timestamp
 LowranceusrFormat::lowranceusr4_jd_from_timestamp(const gpsbabel::DateTime& dt)
 {
   gpsbabel::DateTime jdt = dt.toUTC();
-  gb::Date date(jdt.date().year(), jdt.date().month(), jdt.date().day());
-  unsigned int jd_number = static_cast<unsigned int>(date.toJulianDay());
-  QTime jd_time = jdt.time();
+  unsigned int jd_number = static_cast<unsigned int>(jdt.date().toJulianDay());
+  gb::Time jd_time = jdt.time();
   unsigned int msecs = (((((jd_time.hour() * 60) + jd_time.minute()) * 60) + jd_time.second()) * 1000) + jd_time.msec();
   return Lowranceusr4Timestamp(jd_number, msecs);
 }
@@ -543,10 +541,10 @@ LowranceusrFormat::lowranceusr_parse_waypt(Waypoint* wpt_tmp, int object_num_pre
 
   if (global_opts.debug_level > 2) {
     if (global_opts.debug_level == 99) {
-      gbDebug(" '%s'", gbLogCStr(wpt_tmp->GetCreationTime().toString(u"yyyy/MM/dd hh:mm:ss")));
+      gbDebug(" '%s'", wpt_tmp->GetCreationTime().toString("%Y/%m/%d %H:%M:%S").c_str());
     } else {
       gbDebug("parse_waypt: creation time '%s', waypt_time %" PRId64 "\n",
-             gbLogCStr(wpt_tmp->GetCreationTime().toString(u"yyyy/MM/dd hh:mm:ss")), waypt_time);
+             wpt_tmp->GetCreationTime().toString("%Y/%m/%d %H:%M:%S").c_str(), waypt_time);
     }
   }
 
@@ -701,7 +699,7 @@ LowranceusrFormat::lowranceusr4_parse_waypt(Waypoint* wpt_tmp)
       } else {
         gbDebug(" %6zu %16s", desc.length(), desc.c_str());
       }
-      gbDebug(" '%s'", gbLogCStr(wpt_tmp->GetCreationTime().toString(u"yyyy/MM/dd hh:mm:ss")));
+      gbDebug(" '%s'", wpt_tmp->GetCreationTime().toString("%Y/%m/%d %H:%M:%S").c_str());
       gbDebug(" %08x %8.3f %08x %08x %08x\n",
              unused_byte, fsdata->depth, loran_GRI, loran_Tda, loran_Tdb);
     } else {
@@ -1144,7 +1142,7 @@ LowranceusrFormat::lowranceusr4_parse_trail(int* trail_num)
   int create_time = gbfgetint32(file_in);
   if (global_opts.debug_level == 99) {
     gpsbabel::DateTime dt = lowranceusr4_get_timestamp(create_date, create_time);
-    gbDebug("parse_trails: creation date/time = %s\n", gbLogCStr(dt.toString(u"yyyy-MM-dd hh:mm:ss AP")));
+    gbDebug("parse_trails: creation date/time = %s\n", dt.toString("%Y-%m-%d %I:%M:%S %p").c_str());
   }
 
   /* Some flag bytes */
@@ -1209,7 +1207,7 @@ LowranceusrFormat::lowranceusr4_parse_trail(int* trail_num)
     if (global_opts.debug_level >= 2) {
       if (global_opts.debug_level == 99) {
         gbDebug("parse_trails: %+14.9f %+14.9f", wpt_tmp->longitude, wpt_tmp->latitude);
-        gbDebug(" '%s'", gbLogCStr(wpt_tmp->GetCreationTime().toString(u"yyyy/MM/dd hh:mm:ss")));
+        gbDebug(" '%s'", wpt_tmp->GetCreationTime().toString("%Y/%m/%d %H:%M:%S").c_str());
       } else {
         gbDebug("parse_trails: added trailpoint %+.9f,%+.9f to trail %s\n",
                wpt_tmp->longitude, wpt_tmp->latitude, gbLogCStr(trk_head->rte_name));
@@ -1304,7 +1302,7 @@ LowranceusrFormat::read()
     int create_time = gbfgetint32(file_in);
     if (global_opts.debug_level >= 1) {
       gpsbabel::DateTime dt = lowranceusr4_get_timestamp(create_date, create_time);
-      gbDebug("creation date/time : '%s'\n", gbLogCStr(dt.toString(u"yyyy-MM-dd hh:mm:ss AP")));
+      gbDebug("creation date/time : '%s'\n", dt.toString("%Y-%m-%d %I:%M:%S %p").c_str());
     }
 
     unsigned char byte = gbfgetc(file_in); /* unused, apparently */
@@ -1414,7 +1412,7 @@ LowranceusrFormat::lowranceusr_waypt_disp(const Waypoint* wpt)
     /* Lowrance needs it as seconds since Jan 1, 2000 */
     waypt_time -= base_time_secs;
     if (global_opts.debug_level >= 2) {
-      gbDebug("creation_time %" PRId64 ", '%s'", waypt_time, gbLogCStr(wpt->GetCreationTime().toString(u"yyyy-MM-dd hh:mm:ss")));
+      gbDebug("creation_time %" PRId64 ", '%s'", waypt_time, wpt->GetCreationTime().toString("%Y-%m-%d %H:%M:%S").c_str());
     }
   } else {
     /* If false, make sure it is an unknown time value */
@@ -1912,7 +1910,7 @@ LowranceusrFormat::lowranceusr4_trail_disp(const Waypoint* wpt)
   gbfputc(0, file_out);
 
   /* Timestamp */
-  gbfputint32(wpt->GetCreationTime().toTime_t(), file_out);
+  gbfputint32(wpt->GetCreationTime().toSecsSinceEpoch(), file_out);
 
   /* Long/Lat */
   gbfputdbl(wpt->longitude * DEGREESTORADIANS, file_out);
@@ -1968,7 +1966,7 @@ LowranceusrFormat::write()
 
     /* date string */
     gpsbabel::DateTime now = current_time().toUTC();
-    lowranceusr4_writestr(now.toString(u"MM/dd/yyyy").toStdString(), file_out, 1);
+    lowranceusr4_writestr(now.toString("%m/%d/%Y").toStdString(), file_out, 1);
 
     /* creation date/time */
     auto ts = lowranceusr4_jd_from_timestamp(now);

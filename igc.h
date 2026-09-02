@@ -246,7 +246,7 @@ private:
     unsigned int num_tp{0};
     unsigned int tp_ct{0};
     route_head* rte_head{nullptr};
-    QDateTime creation;
+    gpsbabel::DateTime creation;
     state_t state{state_t::id};
   };
 

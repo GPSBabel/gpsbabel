@@ -247,20 +247,16 @@ void TrackFilter::trackfilter_split_init_rte_name(route_head* track, const gpsba
   QString datetimestring;
 
   if (opt_interval) {
-    datetimestring = dt.toUTC().toString(u"yyyyMMddhhmmss");
+    datetimestring = QString::fromStdString(dt.toUTC().toString("%Y%m%d%H%M%S"));
   } else {
-    datetimestring = dt.toUTC().toString(u"yyyyMMdd");
+    datetimestring = QString::fromStdString(dt.toUTC().toString("%Y%m%d"));
   }
 
   if (!opt_title.isEmpty()) {
     if (opt_title.get().contains('%')) {
       // Uggh.  strftime format exposed to user.
 
-      time_t time = dt.toTime_t();
-      std::tm tm = *gmtime(&time);
-      char buff[128];
-      strftime(buff, sizeof(buff), opt_title.get().toUtf8(), &tm);
-      track->rte_name = buff;
+      track->rte_name = QString::fromStdString(dt.toUTC().toString(opt_title.get().toStdString().c_str()));
     } else {
       track->rte_name = QStringLiteral("%1-%2").arg(opt_title.get(), datetimestring);
     }
@@ -284,11 +280,7 @@ void TrackFilter::trackfilter_pack_init_rte_name(route_head* track, const gpsbab
       const auto* wpt = track->waypoint_list.front();
       dt = wpt->GetCreationTime();
     }
-    time_t t = dt.toTime_t();
-    std::tm tm = *gmtime(&t);
-    char buff[128];
-    strftime(buff, sizeof(buff), opt_title.get().toUtf8(), &tm);
-    track->rte_name = buff;
+    track->rte_name = QString::fromStdString(dt.toUTC().toString(opt_title.get().toStdString().c_str()));
   } else {
     track->rte_name = opt_title;
   }
@@ -308,7 +300,7 @@ void TrackFilter::trackfilter_title()
     gbFatal("title: Missing your title!\n");
   }
   for (auto* track : std::as_const(track_list)) {
-    trackfilter_pack_init_rte_name(track, QDateTime::fromMSecsSinceEpoch(0, QtUTC));
+    trackfilter_pack_init_rte_name(track, gpsbabel::DateTime::fromMSecsSinceEpoch(0));
   }
 }
 
@@ -540,7 +532,7 @@ void TrackFilter::trackfilter_split()
                          wpt->GetCreationTime().toLocalTime().date();
         if constexpr(TRACKF_DBG) {
           if (new_track_flag) {
-            gbDebug("new day %s\n", gbLogCStr(wpt->GetCreationTime().toLocalTime().date().toString(Qt::ISODate)));
+            gbDebug("new day %s\n", wpt->GetCreationTime().toLocalTime().date().toString().c_str());
           }
         }
       } else {
@@ -679,9 +671,9 @@ void TrackFilter::trackfilter_synth()
 * option: "start" / "stop"
 *******************************************************************************/
 
-QDateTime TrackFilter::trackfilter_range_check(const QString& timestr)
+gpsbabel::DateTime TrackFilter::trackfilter_range_check(const QString& timestr)
 {
-  QDateTime result;
+  gpsbabel::DateTime result;
 
   QString fmtstart("00000101000000.000");
   fmtstart.replace(0, timestr.size(), timestr);
@@ -691,12 +683,15 @@ QDateTime TrackFilter::trackfilter_range_check(const QString& timestr)
   std::string s_fmt = fmtstart.toStdString();
   if (std::regex_match(s_fmt, match, re)) {
     // QTime::fromString zzz expects exactly 3 digits representing milliseconds.
-    result = QDateTime::fromString(QString::fromStdString(match[0].str()), u"yyyyMMddHHmmss.zzz");
+    QDateTime qdt = QDateTime::fromString(QString::fromStdString(match[0].str()), u"yyyyMMddHHmmss.zzz");
 #ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
-    result.setTimeZone(QTimeZone::UTC);
+    qdt.setTimeZone(QTimeZone::UTC);
 #else
-    result.setTimeSpec(Qt::UTC);
+    qdt.setTimeSpec(Qt::UTC);
 #endif
+    if (qdt.isValid()) {
+      result = gpsbabel::DateTime::fromMSecsSinceEpoch(qdt.toMSecsSinceEpoch());
+    }
     if (!result.isValid()) {
       gbFatal("range-check: Invalid timestamp \"%s\"!\n", gbLogCStr(timestr));
     }
@@ -709,8 +704,8 @@ QDateTime TrackFilter::trackfilter_range_check(const QString& timestr)
 
 void TrackFilter::trackfilter_range()
 {
-  QDateTime start; // constructed such that isValid() is false, unlike gpsbabel::DateTime!
-  QDateTime stop;  // constructed such that isValid() is false, unlike gpsbabel::DateTime!
+  gpsbabel::DateTime start; // constructed such that isValid() is false
+  gpsbabel::DateTime stop;  // constructed such that isValid() is false
 
   if (opt_start) {
     start = trackfilter_range_check(opt_start);
@@ -850,12 +845,15 @@ TrackFilter::faketime_t TrackFilter::trackfilter_faketime_check(const QString& t
     QString start = QString::fromStdString(match[2].str());
     QString fmtstart("00000101000000");
     fmtstart.replace(0, start.size(), start);
-    result.start = QDateTime::fromString(fmtstart, u"yyyyMMddHHmmss");
+    QDateTime qdt = QDateTime::fromString(fmtstart, u"yyyyMMddHHmmss");
 #ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
-    result.start.setTimeZone(QTimeZone::UTC);
+    qdt.setTimeZone(QTimeZone::UTC);
 #else
-    result.start.setTimeSpec(Qt::UTC);
+    qdt.setTimeSpec(Qt::UTC);
 #endif
+    if (qdt.isValid()) {
+      result.start = gpsbabel::DateTime::fromMSecsSinceEpoch(qdt.toMSecsSinceEpoch());
+    }
     if (!result.start.isValid()) {
       gbFatal("faketime-check: Invalid timestamp \"%s\"!\n", gbLogCStr(start));
     }
@@ -871,7 +869,7 @@ TrackFilter::faketime_t TrackFilter::trackfilter_faketime_check(const QString& t
     }
 
     if constexpr(TRACKF_DBG) {
-      qDebug() << "faketime option: force =" << result.force << ", timestamp =" << result.start << ", step =" << result.step << "milliseconds";
+      qDebug() << "faketime option: force =" << result.force << ", timestamp =" << QString::fromStdString(result.start.toPrettyString()) << ", step =" << result.step << "milliseconds";
     }
   } else {
     gbFatal("faketime-check: Invalid value for faketime option \"%s\"!\n", gbLogCStr(timestr));

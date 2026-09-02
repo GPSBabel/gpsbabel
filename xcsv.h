@@ -347,11 +347,11 @@ private:
   /* Member Functions */
 
   static QDate yyyymmdd_to_time(const gb::string& s);
-  QDateTime xcsv_adjust_time(QDate date, QTime time, bool is_localtime) const;
+  gpsbabel::DateTime xcsv_adjust_time(QDate date, QTime time, bool is_localtime) const;
   static void sscanftime(const char* s, const char* format, QDate& date, QTime& time);
   static QString writetime(const char* format, time_t t, bool gmt);
   static QString writetime(const char* format, const gpsbabel::DateTime& t, bool gmt);
-  static long int time_to_yyyymmdd(const QDateTime& t);
+  static long int time_to_yyyymmdd(const gpsbabel::DateTime& t);
   static garmin_fs_t* gmsd_init(Waypoint* wpt);
   static void xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvStyle::field_map& fmp, xcsv_parse_data* parse_data, int line_no);
   void xcsv_resetpathlen(const route_head* head);

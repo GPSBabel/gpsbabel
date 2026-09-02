@@ -341,15 +341,13 @@ NmeaFormat::nmea_set_waypoint_time(Waypoint* wpt, gb::DateTime* prev, const gb::
       without_date--;
     }
   } else if (time.isValid()) {
-    wpt->creation_time = QDateTime(QDate(),
-                                   QTime(time.hour(), time.minute(), time.second(), time.msec()),
-                                   QTimeZone::UTC);
+    wpt->creation_time = gb::DateTime(time);
     if (wpt->wpt_flags.fmt_use == 0) {
       wpt->wpt_flags.fmt_use = 1;
       without_date++;
     }
   } else {
-    wpt->creation_time = QDateTime(QDate(), QTime(), QTimeZone::UTC);
+    wpt->creation_time = gb::DateTime();
     if (wpt->wpt_flags.fmt_use == 0) {
       wpt->wpt_flags.fmt_use = 1;
       without_date++;
@@ -857,8 +855,7 @@ NmeaFormat::nmea_fix_timestamps(route_head* track)
     gb::DateTime prev(opt_tm, gb::Time(0, 0, 0));
 
     for (Waypoint* wpt : track->waypoint_list) {
-      QTime qtime = wpt->creation_time.time();
-      gb::Time time(qtime.hour(), qtime.minute(), qtime.second(), qtime.msec());
+      gb::Time time = wpt->creation_time.time();
       gb::DateTime dt(prev.date(), time);
       if (prev > dt) {
         /* go over midnight ? */
@@ -878,8 +875,7 @@ NmeaFormat::nmea_fix_timestamps(route_head* track)
       if (wpt->wpt_flags.fmt_use != 0) {
         wpt->wpt_flags.fmt_use = 0; /* reset flag */
 
-        QTime qtime = wpt->creation_time.time();
-        gb::Time time(qtime.hour(), qtime.minute(), qtime.second(), qtime.msec());
+        gb::Time time = wpt->creation_time.time();
         gb::DateTime dt(prev.date(), time);
         if (dt > prev) {
           dt = dt.addDays(-1);
@@ -887,10 +883,7 @@ NmeaFormat::nmea_fix_timestamps(route_head* track)
         wpt->SetCreationTime(dt);
         prev = dt;
       } else {
-        QDate qd = wpt->creation_time.date();
-        QTime qt = wpt->creation_time.time();
-        prev = gb::DateTime(gb::Date(qd.year(), qd.month(), qd.day()),
-                            gb::Time(qt.hour(), qt.minute(), qt.second(), qt.msec()));
+        prev = wpt->creation_time;
       }
     }
   }

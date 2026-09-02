@@ -370,7 +370,6 @@ public:
   gb::string CreationTimeXML() const;
   gpsbabel::DateTime GetCreationTime() const;
   void SetCreationTime(const gpsbabel::DateTime& t);
-  void SetCreationTime(const gb::DateTime& t);
   void SetCreationTime(const gb::Time& t);
   void SetCreationTime(qint64 t, qint64 ms = 0);
   Geocache* AllocGCData();
@@ -1057,11 +1056,10 @@ inline int case_ignore_strncmp(const QString& s1, const char* s2, size_t n)
   return case_ignore_strncmp(s1, std::string_view(s2 ? s2 : ""), n);
 }
 
-QDateTime make_datetime(QDate date, QTime time, bool is_localtime, bool force_utc, int utc_offset);
 bool gpsbabel_testmode();
 gpsbabel::DateTime current_time();
-QDateTime dotnet_time_to_qdatetime(long long dotnet);
-long long qdatetime_to_dotnet_time(const QDateTime& dt);
+gpsbabel::DateTime dotnet_time_to_qdatetime(long long dotnet);
+long long qdatetime_to_dotnet_time(const gpsbabel::DateTime& dt);
 gb::string strip_html(const gb::string& utfstring);
 inline QString strip_html(const QString& utfstring) { return QString::fromStdString(strip_html(utfstring.toStdString())); }
 gb::string strip_nastyhtml(const gb::string& in);
