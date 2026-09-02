@@ -163,10 +163,6 @@ inline int32_t GPS_Lookup_Datum_Index(const char* n)
 {
   return GPS_Lookup_Datum_Index(std::string_view(n ? n : ""));
 }
-inline int32_t GPS_Lookup_Datum_Index(const QString& n)
-{
-  return GPS_Lookup_Datum_Index(n.toStdString());
-}
 const char* GPS_Math_Get_Datum_Name(int datum_index);
 
 #endif // JEEPS_GPSMATH_H_INCLUDED_

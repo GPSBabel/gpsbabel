@@ -24,6 +24,7 @@
 
 #include <cmath>                       // for fabs
 #include <cstdio>                      // for sscanf, EOF
+#include <filesystem>
 #include <optional>                    // for optional
 #include <tuple>                       // for tuple, make_tuple
 #include <vector>                     // for std::vector
@@ -418,10 +419,11 @@ void KmlFormat::wr_init(std::string_view fname)
  * The magic here is to try to ensure that posnfilename is atomically
  * updated.
  */
-void KmlFormat::wr_position_init(const QString& fname)
+void KmlFormat::wr_position_init(std::string_view fname)
 {
   posnfilename = fname;
-  posnfilenametmp = QStringLiteral("%1-").arg(fname);
+  posnfilenametmp = fname;
+  posnfilenametmp += "-";
   realtime_positioning = true;
   max_position_points = opt_max_position_points.get_result();
 }
@@ -437,12 +439,9 @@ void KmlFormat::wr_deinit()
   delete unitsformatter;
   unitsformatter = nullptr;
 
-  if (!posnfilenametmp.isEmpty()) {
-    // QFile::rename() can't replace an existing file, so do a QFile::remove()
-    // first (which can fail silently if posnfilename doesn't exist). A race
-    // condition can theoretically still cause rename to fail... oh well.
-    QFile::remove(posnfilename);
-    QFile::rename(posnfilenametmp, posnfilename);
+  if (!posnfilenametmp.empty()) {
+    std::error_code ec;
+    std::filesystem::rename(posnfilenametmp, posnfilename, ec);
   }
 
   kml_track_traits.reset();
@@ -2029,7 +2028,7 @@ void KmlFormat::wr_position(Waypoint* wpt)
 {
   static gpsbabel::DateTime last_valid_fix;
 
-  wr_init(posnfilenametmp.toStdString().c_str());
+  wr_init(posnfilenametmp.native());
 
   if (!posn_trk_head) {
     posn_trk_head = new route_head;

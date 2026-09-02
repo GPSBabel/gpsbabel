@@ -23,6 +23,7 @@
 #define KML_H_INCLUDED_
 
 #include <bitset>                      // for bitset
+#include <filesystem>
 #include <tuple>                       // for tuple, make_tuple, tie
 #include <unordered_map>
 
@@ -65,7 +66,7 @@ public:
   void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
-  void wr_position_init(const QString& fname) override;
+  void wr_position_init(std::string_view fname) override;
   void wr_position(Waypoint* wpt) override;
   void wr_position_deinit() override;
 
@@ -222,8 +223,8 @@ private:
 
   Waypoint* wpt_tmp{nullptr};
   bool wpt_tmp_queued{false};
-  QString posnfilename;
-  QString posnfilenametmp;
+  std::filesystem::path posnfilename;
+  std::filesystem::path posnfilenametmp;
 
   route_head* gx_trk_head{nullptr};
   QList<gpsbabel::DateTime>* gx_trk_times{nullptr};

@@ -100,6 +100,13 @@ Decouple remaining self-contained file formats and device drivers:
 
 ### 5. Category 3: CLI Perimeter & Infrastructure
 * `main.cc`, `util.cc`, `parse.cc`, `option.cc`, `src/core/logging.cc`, `src/core/file.cc`
+### 6. Short Term TODO list
+* Add secsTo/msecsTo/toTime_t/ISO-8601 parse to gb::DateTime; extend test_gbtypes.cc. Goal to minimize number of two-argument calls to SetCreationTime() and such. Our goal, when practical, should be to  have one object with a DateTime and not one object with a DateTime and a side-card of milli (micro?) seconds.
+* Swap gpsbabel::DateTime off QDateTime; convert Qt toString/fromString; drop QDateTime includes
+* Option::get() returns gb::string; drop Format QString overloads; strip QString from defs.h
+* Replace QStringList with vector<gb::string> in the 13 remaining files (xmlgeneric, csv_shim, garmin_fs, vecs, kml/osm/gtrnctr headers, xcsv, shape, igc, googletimeline, main)
+* Replace QByteArray in gbfile, mkshort, GbLogString, then remaining format buffers (gdb, garmin_gpi, igc, xmlgeneric, …)
+
 
 ---
 

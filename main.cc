@@ -255,7 +255,7 @@ private:
 };
 
 static void
-run_reader(Vecs::fmtinfo_t& ivecs, const QString& fname)
+run_reader(Vecs::fmtinfo_t& ivecs, const gb::string& fname)
 {
   if (global_opts.debug_level > 0)  {
     timer.start();
@@ -290,7 +290,7 @@ run_reader(Vecs::fmtinfo_t& ivecs, const QString& fname)
 }
 
 static void
-run_writer(Vecs::fmtinfo_t& ovecs, const QString& ofname)
+run_writer(Vecs::fmtinfo_t& ovecs, const gb::string& ofname)
 {
   if (global_opts.debug_level > 0)  {
     timer.start();
@@ -330,8 +330,8 @@ run(const char* prog_name)
   Vecs::fmtinfo_t ivecs;
   Vecs::fmtinfo_t ovecs;
   FilterVecs::fltinfo_t filter;
-  QString fname;
-  QString ofname;
+  gb::string fname;
+  gb::string ofname;
   int opt_version = 0;
   bool did_something = false;
   QStack<QargStackElement> qargs_stack;

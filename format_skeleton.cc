@@ -80,7 +80,7 @@
 * %%%        global callbacks called by gpsbabel main process              %%% *
 *******************************************************************************/
 
-void FormatSkeletonFormat::rd_init(const QString& fname)
+void FormatSkeletonFormat::rd_init(std::string_view fname)
 {
 //	fin = gbfopen(fname, "r");
 }
@@ -124,7 +124,7 @@ void FormatSkeletonFormat::read()
 //
 }
 
-void FormatSkeletonFormat::wr_init(const QString& fname)
+void FormatSkeletonFormat::wr_init(std::string_view fname)
 {
 //	fout = gbfopen(fname, "w");
 }

@@ -135,7 +135,7 @@ GarminFitFormat::fit_parse_header()
   }
 
   auto size = std::filesystem::file_size(fin->name.toStdString());
-  if ((len + fit_data.len + 2) != size) {
+  if (static_cast<uintmax_t>(len + fit_data.len + 2) != size) {
     Warning().nospace() << "File size " << size << " is not expected given header len " << len << ", data length " << fit_data.len << " and a 2 byte file CRC.";
   } else if (global_opts.debug_level >= 1) {
     Debug(1) << "File size matches expectations from information in the header.";

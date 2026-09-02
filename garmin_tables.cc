@@ -701,12 +701,12 @@ gt_lookup_datum_index(const QString& datum_str)
     }
   }
 
-  int result = GPS_Lookup_Datum_Index(name);
+  int result = GPS_Lookup_Datum_Index(name.toStdString());
 
   // Didn't get a hit?  Try again after modifying the lookup.
   if (result < 0) {
     QString tmp = datum_str + " mean";
-    result = GPS_Lookup_Datum_Index(tmp);
+    result = GPS_Lookup_Datum_Index(tmp.toStdString());
   }
 
   if (result < 0) {

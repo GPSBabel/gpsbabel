@@ -34,7 +34,9 @@
 /config.log
 /config.status
 /config.tests/
+/cscope.in.out
 /cscope.out
+/cscope.po.out
 /debug/
 /docbook.css
 /empty
@@ -64,3 +66,5 @@ Testing/
 build.ninja
 cmake_install.cmake
 rules.ninja
+.aider*
+/tags
