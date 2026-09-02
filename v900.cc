@@ -258,7 +258,7 @@ V900Format::read()
       }
     }
     if (dt.isValid()) {
-      wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
+      wpt->SetCreationTime(dt);
     } else {
       gbWarning("skipping malformed record at line %d.  Failed to parse date and or time.\n", lc);
       continue;

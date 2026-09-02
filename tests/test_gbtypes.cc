@@ -204,6 +204,23 @@ int main() {
   // 12:30:45 +01:00 corresponds to 11:30:45 UTC
   assert(mdt_offset.toSecsSinceEpoch() == mdt_utc.toSecsSinceEpoch() - 3600);
 
+  // Test msecsTo and secsTo
+  gb::DateTime dt_a = gb::DateTime::fromMSecsSinceEpoch(1000000);
+  gb::DateTime dt_b = gb::DateTime::fromMSecsSinceEpoch(1005500);
+  assert(dt_a.msecsTo(dt_b) == 5500);
+  assert(dt_b.msecsTo(dt_a) == -5500);
+  assert(dt_a.secsTo(dt_b) == 5);
+
+  // Test fromISOString
+  gb::DateTime iso_z = gb::DateTime::fromISOString("2024-05-30T14:20:30.500Z");
+  assert(iso_z.isValid());
+  assert(iso_z.date().year() == 2024 && iso_z.date().month() == 5 && iso_z.date().day() == 30);
+  assert(iso_z.time().hour() == 14 && iso_z.time().minute() == 20 && iso_z.time().second() == 30 && iso_z.time().msec() == 500);
+
+  gb::DateTime iso_offset = gb::DateTime::fromISOString("2024-05-30T16:20:30.500+02:00");
+  assert(iso_offset.isValid());
+  assert(iso_offset.toMSecsSinceEpoch() == iso_z.toMSecsSinceEpoch());
+
   std::cout << "All gbtypes tests passed!\n";
   return 0;
 }

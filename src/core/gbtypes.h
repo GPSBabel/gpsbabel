@@ -574,6 +574,93 @@ public:
     return gb::string(buf);
   }
 
+  DateTime(std::chrono::system_clock::time_point tp, bool valid = true, bool is_utc = true)
+    : tp_(tp), valid_(valid), is_utc_(is_utc) {}
+
+  DateTime(const Time& t) {
+    if (!t.isValid()) {
+      valid_ = false;
+      return;
+    }
+    // Time without date: use 1970-01-01
+    *this = DateTime(Date(1970, 1, 1), t);
+  }
+
+  int64_t msecsTo(const DateTime& other) const {
+    if (!valid_ || !other.valid_) return 0;
+    return std::chrono::duration_cast<std::chrono::milliseconds>(other.tp_ - tp_).count();
+  }
+
+  int64_t secsTo(const DateTime& other) const {
+    if (!valid_ || !other.valid_) return 0;
+    return std::chrono::duration_cast<std::chrono::seconds>(other.tp_ - tp_).count();
+  }
+
+  std::chrono::system_clock::time_point time_point() const {
+    return tp_;
+  }
+
+  static DateTime fromISOString(std::string_view dateTimeString) {
+    if (dateTimeString.empty()) return {};
+
+    int off_hr = 0;
+    int off_min = 0;
+    int off_sign = 1;
+
+    std::string timestr(dateTimeString);
+
+    size_t z_pos = timestr.find('Z');
+    if (z_pos != std::string::npos) {
+      timestr.resize(z_pos);
+    } else {
+      size_t plus_pos = timestr.find('+');
+      if (plus_pos != std::string::npos) {
+        std::string offset = timestr.substr(plus_pos + 1);
+        timestr.resize(plus_pos);
+        sscanf(offset.c_str(), "%d:%d", &off_hr, &off_min);
+      } else {
+        size_t t_pos = timestr.find('T');
+        if (t_pos != std::string::npos) {
+          size_t minus_pos = timestr.find('-', t_pos);
+          if (minus_pos != std::string::npos) {
+            std::string offset = timestr.substr(minus_pos + 1);
+            timestr.resize(minus_pos);
+            sscanf(offset.c_str(), "%d:%d", &off_hr, &off_min);
+            off_sign = -1;
+          }
+        }
+      }
+    }
+
+    double fsec = 0;
+    size_t dot_pos = timestr.find('.');
+    if (dot_pos != std::string::npos) {
+      std::string frac = timestr.substr(dot_pos);
+      timestr.resize(dot_pos);
+      sscanf(frac.c_str(), "%le", &fsec);
+    }
+
+    int year = 0, mon = 1, mday = 1, hour = 0, min = 0, sec = 0;
+    int res = sscanf(timestr.c_str(), "%d-%d-%dT%d:%d:%d", &year, &mon, &mday, &hour, &min, &sec);
+    if (res <= 0) {
+      // Try space delimiter instead of 'T'
+      res = sscanf(timestr.c_str(), "%d-%d-%d %d:%d:%d", &year, &mon, &mday, &hour, &min, &sec);
+    }
+    if (res > 0) {
+      Date date(year, mon, mday);
+      Time time(hour, min, sec);
+      DateTime dt(date, time);
+      if (fsec > 0.0) {
+        dt = dt.addMSecs(lround(fsec * 1000.0));
+      }
+      if (off_hr != 0 || off_min != 0) {
+        dt = dt.addSecs(-off_sign * off_hr * 3600 - off_sign * off_min * 60);
+      }
+      return dt;
+    }
+    return {};
+  }
+
   // Parse using strptime
   static DateTime fromString(const gb::string& s, const gb::string& format) {
     DateTime dt;

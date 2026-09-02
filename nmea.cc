@@ -307,7 +307,7 @@ NmeaFormat::nmea_set_waypoint_time(Waypoint* wpt, gb::DateTime* prev, const gb::
 {
   if (date.isValid() && time.isValid()) {
     gb::DateTime dt(date, time);
-    wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
+    wpt->SetCreationTime(dt);
     if (wpt->wpt_flags.fmt_use != 0) {
       wpt->wpt_flags.fmt_use = 0;
       without_date--;
@@ -315,7 +315,7 @@ NmeaFormat::nmea_set_waypoint_time(Waypoint* wpt, gb::DateTime* prev, const gb::
     *prev = dt;
   } else if (date.isValid() && !time.isValid()) {
     gb::DateTime dt(date, gb::Time(0, 0, 0));
-    wpt->SetCreationTime(dt.toSecsSinceEpoch(), 0);
+    wpt->SetCreationTime(dt);
     if (wpt->wpt_flags.fmt_use != 0) {
       wpt->wpt_flags.fmt_use = 0;
       without_date--;
@@ -327,7 +327,7 @@ NmeaFormat::nmea_set_waypoint_time(Waypoint* wpt, gb::DateTime* prev, const gb::
       /* go over midnight ? */
       dt = dt.addDays(1);
     }
-    wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
+    wpt->SetCreationTime(dt);
     if (wpt->wpt_flags.fmt_use != 0) {
       wpt->wpt_flags.fmt_use = 0;
       without_date--;
@@ -335,7 +335,7 @@ NmeaFormat::nmea_set_waypoint_time(Waypoint* wpt, gb::DateTime* prev, const gb::
     *prev = dt;
   } else if (prev->date().isValid() && !time.isValid()) {
     gb::DateTime dt(prev->date(), gb::Time(0, 0, 0));
-    wpt->SetCreationTime(dt.toSecsSinceEpoch(), 0);
+    wpt->SetCreationTime(dt);
     if (wpt->wpt_flags.fmt_use != 0) {
       wpt->wpt_flags.fmt_use = 0;
       without_date--;
@@ -864,7 +864,7 @@ NmeaFormat::nmea_fix_timestamps(route_head* track)
         /* go over midnight ? */
         dt = dt.addDays(1);
       }
-      wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
+      wpt->SetCreationTime(dt);
       prev = dt;
     }
   } else {
@@ -884,7 +884,7 @@ NmeaFormat::nmea_fix_timestamps(route_head* track)
         if (dt > prev) {
           dt = dt.addDays(-1);
         }
-        wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
+        wpt->SetCreationTime(dt);
         prev = dt;
       } else {
         QDate qd = wpt->creation_time.date();

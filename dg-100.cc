@@ -216,7 +216,7 @@ Dg100Format::process_gpsfile(uint8_t data[], route_head** track)
       int bintime = be_read32(data + i +  8) & 0x7FFFFFFF;
       int bindate = be_read32(data + i + 12);
       auto ct = bintime2utc(bindate, bintime);
-      wpt->SetCreationTime(ct.toSecsSinceEpoch(), ct.time().msec());
+      wpt->SetCreationTime(ct);
       /* The device presents the speed as a fixed-point number
        * with a scaling factor of 100, in km/h.
        * The waypoint struct wants the speed as a

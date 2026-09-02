@@ -918,11 +918,11 @@ ExifFormat::exif_waypt_from_exif_app(ExifApp* app)
     if (global_opts.debug_level >= 3) {
       gbDebug("GPSTimeStamp =   %s\n", gps_datetime.toPrettyString().c_str());
     }
-    wpt->SetCreationTime(gps_datetime.toSecsSinceEpoch(), gps_datetime.time().msec());
+    wpt->SetCreationTime(gps_datetime);
   } else {
     gb::DateTime exif_dt = exif_get_exif_time(app);
     if (exif_dt.isValid()) {
-      wpt->SetCreationTime(exif_dt.toSecsSinceEpoch(), exif_dt.time().msec());
+      wpt->SetCreationTime(exif_dt);
     }
   }
 

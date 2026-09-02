@@ -370,6 +370,7 @@ public:
   gb::string CreationTimeXML() const;
   gpsbabel::DateTime GetCreationTime() const;
   void SetCreationTime(const gpsbabel::DateTime& t);
+  void SetCreationTime(const gb::DateTime& t);
   void SetCreationTime(const gb::Time& t);
   void SetCreationTime(qint64 t, qint64 ms = 0);
   Geocache* AllocGCData();

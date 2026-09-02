@@ -1045,7 +1045,7 @@ GarminTxtFormat::parse_waypoint(const std::vector<gb::string>& lineparts)
     case 16:
       if (gb::DateTime dt = parse_date_and_time(str); dt.isValid()) {
         garmin_txt_adjust_time(dt);
-        wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
+        wpt->SetCreationTime(dt);
       }
     break;
     case 17: {
@@ -1181,7 +1181,7 @@ GarminTxtFormat::parse_track_waypoint(const std::vector<gb::string>& lineparts)
     case 2:
       if (gb::DateTime dt = parse_date_and_time(str); dt.isValid()) {
         garmin_txt_adjust_time(dt);
-        wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
+        wpt->SetCreationTime(dt);
       }
     break;
     case 3:

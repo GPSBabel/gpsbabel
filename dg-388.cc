@@ -119,7 +119,7 @@ Dg388Format::record_to_waypoint(const Dg388Format::record& buf)
   wpt->longitude = buf.lon_raw / 1.0e7;
   wpt->altitude  = buf.alt_raw / 10.0;          /* decimeters -> meters */
 
-  wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
+  wpt->SetCreationTime(dt);
 
   wpt->set_speed(KPH_TO_MPS(buf.speed_raw / 100.0));   /* cm-kph -> m/s */
   wpt->set_course(buf.hdg_raw / 100.0);                 /* centi-degrees -> degrees */

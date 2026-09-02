@@ -951,35 +951,23 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
 
   if (need_datetime) {	/* not fixed */
     if (utc_date.isValid() && utc_time.isValid()) {
-      {
       auto dt = unicsv_adjust_time(utc_date, utc_time, false);
-      wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
-    }
+      wpt->SetCreationTime(dt);
     } else if (local_date.isValid() && local_time.isValid()) {
-      {
       auto dt = unicsv_adjust_time(local_date, local_time, true);
-      wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
-    }
+      wpt->SetCreationTime(dt);
     } else if (utc_date.isValid()) {
-      {
       auto dt = unicsv_adjust_time(utc_date, utc_time, false);
-      wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
-    }
+      wpt->SetCreationTime(dt);
     } else if (local_date.isValid()) {
-      {
       auto dt = unicsv_adjust_time(local_date, local_time, true);
-      wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
-    }
+      wpt->SetCreationTime(dt);
     } else if (utc_time.isValid()) {
-      {
       auto dt = unicsv_adjust_time(utc_date, utc_time, false);
-      wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
-    }
+      wpt->SetCreationTime(dt);
     } else if (local_time.isValid()) {
-      {
       auto dt = unicsv_adjust_time(local_date, local_time, true);
-      wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
-    }
+      wpt->SetCreationTime(dt);
     } else if (ymd.tm_year || ymd.tm_mon || ymd.tm_mday) {
       if (ymd.tm_year < 100) {
         if (ymd.tm_year <= 70) {
@@ -996,15 +984,11 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
         ymd.tm_mday = 1;
       }
 
-      {
-        auto dt = unicsv_adjust_time(gb::Date(ymd.tm_year, ymd.tm_mon, ymd.tm_mday), gb::Time(ymd.tm_hour, ymd.tm_min, ymd.tm_sec), true);
-        wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
-      }
+      auto dt = unicsv_adjust_time(gb::Date(ymd.tm_year, ymd.tm_mon, ymd.tm_mday), gb::Time(ymd.tm_hour, ymd.tm_min, ymd.tm_sec), true);
+      wpt->SetCreationTime(dt);
     } else if (ymd.tm_hour || ymd.tm_min || ymd.tm_sec) {
-      {
-        auto dt = unicsv_adjust_time(gb::Date(), gb::Time(ymd.tm_hour, ymd.tm_min, ymd.tm_sec), true);
-        wpt->SetCreationTime(dt.toSecsSinceEpoch(), dt.time().msec());
-      }
+      auto dt = unicsv_adjust_time(gb::Date(), gb::Time(ymd.tm_hour, ymd.tm_min, ymd.tm_sec), true);
+      wpt->SetCreationTime(dt);
     }
 
   }
