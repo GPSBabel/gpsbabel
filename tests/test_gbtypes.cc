@@ -153,6 +153,16 @@ int main() {
   gb::Date invalid_parsed_date = gb::Date::fromString("invalid", "%Y:%m:%d");
   assert(!invalid_parsed_date.isValid());
 
+  // Test Date::addDays
+  gb::Date leap_day(2024, 2, 28);
+  assert(leap_day.addDays(1) == gb::Date(2024, 2, 29));
+  assert(leap_day.addDays(2) == gb::Date(2024, 3, 1));
+  assert(leap_day.addDays(-1) == gb::Date(2024, 2, 27));
+
+  gb::Date year_end(2023, 12, 31);
+  assert(year_end.addDays(1) == gb::Date(2024, 1, 1));
+  assert(year_end.addDays(-365) == gb::Date(2022, 12, 31));
+
   // Test Time::fromString
   gb::Time parsed_time = gb::Time::fromString("14:30:45", "%H:%M:%S");
   assert(parsed_time.isValid());

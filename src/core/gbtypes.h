@@ -333,6 +333,11 @@ public:
     return Date(year, month, day);
   }
 
+  [[nodiscard]] Date addDays(int64_t days) const {
+    if (!isValid()) return Date();
+    return fromJulianDay(toJulianDay() + days);
+  }
+
   gb::string toString(const char* fmt = "%Y-%m-%d") const {
     if (!isValid()) return "";
     char buf[64];
