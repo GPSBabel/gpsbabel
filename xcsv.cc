@@ -44,7 +44,6 @@
 #include <QString>                 // for QString, operator+, operator==
 #include <QStringList>             // for QStringList
 #include <QTextStream>             // for QTextStream
-#include <Qt>                      // for CaseInsensitive
 #include <QtGlobal>                // for qRound, qPrintable
 
 #include "defs.h"

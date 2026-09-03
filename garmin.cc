@@ -33,7 +33,6 @@
 #include <QChar>                 // for QChar
 #include <QString>               // for QString
 #include <QTextCodec>            // for QTextCodec
-#include <Qt>                    // for CaseInsensitive
 #include <QtGlobal>              // for qPrintable, qRound64, Q_INT64_C, qint64
 
 #include "defs.h"
@@ -1139,14 +1138,14 @@ GarminFormat::d103_symbol_from_icon_number(unsigned int n)
 }
 
 int
-GarminFormat::d103_icon_number_from_symbol(const QString& s)
+GarminFormat::d103_icon_number_from_symbol(std::string_view s)
 {
-  if (s.isNull()) {
+  if (s.empty()) {
     return 0;
   }
 
   for (unsigned int i = 0; i < sizeof(d103_icons) / sizeof(d103_icons[0]); i++) {
-    if (0 == (s.compare(d103_icons[i], Qt::CaseInsensitive))) {
+    if (gb::case_ignore_equal(s, d103_icons[i])) {
       return i;
     }
   }

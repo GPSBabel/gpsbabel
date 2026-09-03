@@ -29,7 +29,6 @@
 #include <QChar>       // for QChar, QChar::ReplacementCharacter
 #include <QString>     // for QString
 #include <vector>     // for std::vector
-#include <Qt>          // for CaseInsensitive
 
 #include "defs.h"
 #include "geocache.h"  // for Geocache
@@ -114,7 +113,8 @@ void MakeShort::replace_constants(QByteArray& s)
      * space, replace it.
      */
     if ((s.size() > r.orig.size()) &&
-        (0 == r.orig.compare(s.mid(s.size() - r.orig.size()), Qt::CaseInsensitive)) &&
+        gb::case_ignore_ends_with(std::string_view(s.constData(), s.size()),
+                                  std::string_view(r.orig.constData(), r.orig.size())) &&
         (s.at(s.size() - r.orig.size() - 1) == ' ')) {
       s.truncate(s.size() - r.orig.size());
       s.append(r.replacement);

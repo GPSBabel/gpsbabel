@@ -27,7 +27,6 @@
 #include <QString>               // for QString, Qt::SkipEmptyParts
 #include <QStringList>           // for QStringList
 #include <vector>               // for std::vector
-#include <Qt>                    // for CaseInsensitive
 #include <QtGlobal>              // for qPrintable
 
 #include "defs.h"

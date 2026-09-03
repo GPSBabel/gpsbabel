@@ -27,7 +27,6 @@
 #include <QDateTime>               // for QDateTime
 #include <QString>                 // for QString, operator+, operator<
 #include <QThread>                 // for QThread
-#include <Qt>                      // for CaseInsensitive
 
 #include <algorithm>               // for stable_sort
 #include <cctype>                  // for tolower

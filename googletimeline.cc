@@ -29,7 +29,6 @@
 #include <QJsonParseError>      // for QJsonParseError, QJsonParseError::NoError
 #include <QJsonValue>           // for QJsonValue
 #include <QStringList>          // for QStringList
-#include <Qt>                   // for ISODateWithMs, CaseInsensitive
 
 #include "src/core/file.h"      // for File
 #include "src/core/logging.h"   // for Debug, FatalMsg, Warning

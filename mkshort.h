@@ -27,7 +27,6 @@
 #include <QByteArray>  // for QByteArray
 #include <QString>     // for QString
 #include <vector>     // for std::vector
-#include <Qt>          // for CaseInsensitive
 
 #include "defs.h"
 
@@ -65,7 +64,8 @@ private:
 
     bool operator==(const ShortNameKey& other) const
     {
-      return shortname.compare(other.shortname, Qt::CaseInsensitive) == 0;
+      return gb::case_ignore_equal(std::string_view(shortname.constData(), shortname.size()),
+                                   std::string_view(other.shortname.constData(), other.shortname.size()));
     }
 
     [[nodiscard]] const QByteArray& get() const { return shortname; }

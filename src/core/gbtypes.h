@@ -270,6 +270,12 @@ inline bool case_ignore_starts_with(std::string_view str, std::string_view prefi
   return case_ignore_equal(str.substr(0, prefix.size()), prefix);
 }
 
+inline bool case_ignore_ends_with(std::string_view str, std::string_view suffix)
+{
+  if (str.size() < suffix.size()) return false;
+  return case_ignore_equal(str.substr(str.size() - suffix.size()), suffix);
+}
+
 inline int case_ignore_compare(std::string_view s1, std::string_view s2)
 {
   auto it1 = s1.begin();

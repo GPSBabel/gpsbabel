@@ -30,15 +30,11 @@
 #include <utility>                          // for as_const
 
 #include <QByteArray>                       // for QByteArray
-#include <QDate>                            // for QDate
-#include <QDateTime>                        // for QDateTime
 #include <QIODevice>                        // for QIODevice, operator|, QIODevice::ReadOnly, QIODevice::Text, QIODevice::WriteOnly
 #include <QString>                          // for QString, operator+, operator==
 #include <vector>
 #include <string>
-#include <QTime>                            // for QTime
 #include <QVersionNumber>                   // for QVersionNumber
-#include <Qt>                               // for CaseInsensitive, UTC
 
 #include "defs.h"
 #include "garmin_fs.h"                      // for garmin_fs_t, garmin_ilink_t
@@ -197,16 +193,16 @@ GpxFormat::tag_gs_cache(const gpsbabel::XmlStreamAttributes& attr) const
     gc_data->id = attr.value("id").toLongLong();
   }
   if (attr.hasAttribute("available")) {
-    if (attr.value("available").compare("True", Qt::CaseInsensitive) == 0) {
+    if (gb::case_ignore_equal(attr.value("available"), "True")) {
       gc_data->is_available = Geocache::status_t::gs_true;
-    } else if (attr.value("available").compare("False", Qt::CaseInsensitive) == 0) {
+    } else if (gb::case_ignore_equal(attr.value("available"), "False")) {
       gc_data->is_available = Geocache::status_t::gs_false;
     }
   }
   if (attr.hasAttribute("archived")) {
-    if (attr.value("archived").compare("True", Qt::CaseInsensitive) == 0) {
+    if (gb::case_ignore_equal(attr.value("archived"), "True")) {
       gc_data->is_archived = Geocache::status_t::gs_true;
-    } else if (attr.value("archived").compare("False", Qt::CaseInsensitive) == 0) {
+    } else if (gb::case_ignore_equal(attr.value("archived"), "False")) {
       gc_data->is_archived = Geocache::status_t::gs_false;
     }
   }

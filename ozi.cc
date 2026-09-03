@@ -49,7 +49,6 @@
 #include <QIODevice>                   // for operator&, QIODevice
 #include <QString>                     // for QString
 #include <QTextStream>                 // for QTextStream, operator<<, qSetRealNumberPrecision, QTextStream::FixedNotation
-#include <Qt>                          // for CaseInsensitive
 #include <QtGlobal>                    // for qPrintable
 
 #include "csv_util.h"                  // for csv_stringclean

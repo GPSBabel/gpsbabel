@@ -38,7 +38,6 @@
 #ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
 #include <QTimeZone>                 // for QTimeZone
 #endif
-#include <Qt>                        // for CaseInsensitive
 
 #include "geocache.h"                // for Geocache
 #include "formspec.h"                // for FormatSpecificData

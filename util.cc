@@ -864,7 +864,8 @@ void list_timezones()
 {
   QList<QByteArray> zoneids = QTimeZone::availableTimeZoneIds();
   auto alpha = [](const QByteArray& a, const QByteArray& b)->bool {
-    return QString::compare(a, b, Qt::CaseInsensitive) < 0;
+    return gb::case_ignore_compare(std::string_view(a.constData(), a.size()),
+                                  std::string_view(b.constData(), b.size())) < 0;
   };
   std::sort(zoneids.begin(), zoneids.end(), alpha);
   Warning() << "Available timezones are:";

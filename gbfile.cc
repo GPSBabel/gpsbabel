@@ -24,7 +24,6 @@
 #include <QChar>               // for QChar, operator==, operator!=
 #include <QDebug>              // for QDebug
 #include <QString>             // for QString
-#include <Qt>                  // for CaseInsensitive
 #include <QtGlobal>            // for qPrintable
 
 #include <cassert>             // for assert
@@ -542,7 +541,7 @@ gbfopen(const QString& filename, const char* mode)
     file->is_pipe = (filename == '-');
 
     /* Do we have a '.gz' extension in the filename ? */
-    if ((file->name.size() > 3) && (file->name.endsWith(".gz", Qt::CaseInsensitive))) {
+    if (gb::case_ignore_ends_with(filename.toUtf8().constData(), ".gz")) {
 #if !ZLIB_INHIBITED
       /* force gzipped files on output */
       file->gzapi = 1;

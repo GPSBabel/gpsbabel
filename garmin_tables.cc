@@ -20,13 +20,11 @@
     Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
+#include <charconv>
 #include <cstdint>               // for int32_t
 #include <cstring>               // for strncpy, strchr, strlen, strncmp
 #include <format>
 #include <vector>               // for std::vector
-
-#include <QDebug>                // for QDebug
-#include <Qt>                    // for CaseInsensitive
 
 #include "defs.h"
 #include "garmin_tables.h"
@@ -457,12 +455,12 @@ gt_find_desc_from_icon_number(const int icon, garmin_formats_e garmin_format)
   return DEFAULT_ICON_DESCR;
 }
 
-int gt_find_icon_number_from_desc(const QString& desc, garmin_formats_e garmin_format)
+int gt_find_icon_number_from_desc(std::string_view desc, garmin_formats_e garmin_format)
 {
   static int find_flag = 0;
   int def_icon = DEFAULT_ICON_VALUE;
 
-  if (desc.isNull()) {
+  if (desc.empty()) {
     return def_icon;
   }
 
@@ -470,12 +468,13 @@ int gt_find_icon_number_from_desc(const QString& desc, garmin_formats_e garmin_f
    * If we were given a numeric icon number as a description
    * (i.e. 8255), just return that.
    */
-  int n = desc.toInt();
-  if (n)  {
+  int n = 0;
+  auto [ptr, ec] = std::from_chars(desc.data(), desc.data() + desc.size(), n);
+  if (ec == std::errc() && ptr == desc.data() + desc.size() && n != 0) {
     return n;
   }
 
-  if (desc.startsWith("Custom ", Qt::CaseInsensitive)) {
+  if (gb::case_ignore_starts_with(desc, "Custom ")) {
     int base = 0;
     if (garmin_format == GDB) {
       base = 500;
@@ -484,14 +483,16 @@ int gt_find_icon_number_from_desc(const QString& desc, garmin_formats_e garmin_f
       base = 7680;
     }
     if (base) {
-      n = desc.mid(7).toInt();
-      return n + base;
+      std::string_view num_str = desc.substr(7);
+      int custom_n = 0;
+      std::from_chars(num_str.data(), num_str.data() + num_str.size(), custom_n);
+      return custom_n + base;
     }
   }
 
   if (global_opts.smart_icons) {
     for (const auto& icon_mapping : garmin_smart_icon_table) {
-      if (desc.compare(icon_mapping.icon, Qt::CaseInsensitive) == 0) {
+      if (gb::case_ignore_equal(desc, icon_mapping.icon.toStdString())) {
         switch (garmin_format) {
         case MAPSOURCE:
         case GDB:
@@ -506,7 +507,7 @@ int gt_find_icon_number_from_desc(const QString& desc, garmin_formats_e garmin_f
     }
   }
   for (const auto& icon_mapping : garmin_icon_table) {
-    if (desc.compare(icon_mapping.icon, Qt::CaseInsensitive) == 0) {
+    if (gb::case_ignore_equal(desc, icon_mapping.icon.toStdString())) {
       switch (garmin_format) {
       case MAPSOURCE:
       case GDB:
@@ -526,17 +527,13 @@ int gt_find_icon_number_from_desc(const QString& desc, garmin_formats_e garmin_f
    */
 
   if (find_flag == 0) {
-    static const QStringList prefixes = {
+    static constexpr std::string_view prefixes[] = {
       "White ", "Red ", "Green ", "Blue ", "Black ",
     };
     // Rewrite "Green Square" to "Square, Green".
     for (const auto& prefix : prefixes) {
-      if (desc.startsWith(prefix, Qt::CaseInsensitive)) {
-        QString buff = desc;
-        buff.replace(prefix, "");
-        buff.append(", ");
-        buff.append(prefix);
-        buff = buff.trimmed();
+      if (gb::case_ignore_starts_with(desc, prefix)) {
+        gb::string buff = std::format("{}, {}", desc.substr(prefix.size()), prefix.substr(0, prefix.size() - 1));
 
         find_flag = 1;
         int result = gt_find_icon_number_from_desc(buff, garmin_format);
