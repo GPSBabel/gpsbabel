@@ -47,15 +47,15 @@ HtmlFormat::wr_init(std::string_view fname)
   mkshort_handle = new MakeShort;
 
   static const std::regex re("^(?:ddd|dmm|dms)$");
-  if (std::regex_match(opt_degformat.get().toStdString(), re)) {
-    degformat = opt_degformat.get().at(2).toLatin1();
+  if (std::regex_match(opt_degformat.get(), re)) {
+    degformat = opt_degformat.get().at(2);
   } else {
     gbFatal("Unrecognized degformat %s, expected 'ddd', 'dmm' or 'dms'.\n", gbLogCStr(opt_degformat));
   }
 
-  if (opt_altunits.get().startsWith('f')) {
+  if (opt_altunits.get_view().starts_with('f')) {
     altunits = 'f';
-  } else if (opt_altunits.get().startsWith('m')) {
+  } else if (opt_altunits.get_view().starts_with('m')) {
     altunits = 'm';
   } else {
     gbFatal("Unrecognized altunits %s, expected 'f' for feet or 'm' for meters.\n", gbLogCStr(opt_altunits));

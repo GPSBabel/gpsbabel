@@ -30,21 +30,18 @@ void OptionString::reset()
 {
   value_.clear();
   is_null_ = true;
-  qvalue_valid_ = false;
 }
 
 void OptionString::set(const QString& s)
 {
   is_null_ = s.isNull();
   value_ = s.toStdString();
-  qvalue_valid_ = false;
 }
 
 void OptionString::set(std::string_view s)
 {
   is_null_ = false;
   value_ = s;
-  qvalue_valid_ = false;
 }
 
 int OptionString::toInt() const
@@ -67,6 +64,11 @@ int OptionString::toInt(bool* ok, QString* end, int base) const
   return res;
 }
 
+int OptionString::toInt(bool* ok, std::string* end, int base) const
+{
+  return parse_integer(value_, id_, ok, end, base);
+}
+
 double OptionString::toDouble() const
 {
   return parse_double(value_, id_);
@@ -87,6 +89,11 @@ double OptionString::toDouble(bool* ok, QString* end) const
   return res;
 }
 
+double OptionString::toDouble(bool* ok, std::string* end) const
+{
+  return parse_double(value_, id_, ok, end);
+}
+
 void OptionInt::init(std::string_view id)
 {
   id_ = id;
@@ -98,14 +105,12 @@ void OptionInt::reset()
   result_ = 0;
   end_.clear();
   is_null_ = true;
-  qvalue_valid_ = false;
 }
 
 void OptionInt::set(const QString& s)
 {
   is_null_ = s.isNull();
   value_ = s.toStdString();
-  qvalue_valid_ = false;
 
   // Fatal on conversion error.
   std::string* endp = allow_trailing_data_ ? &end_ : nullptr;
@@ -117,7 +122,6 @@ void OptionInt::set(std::string_view s)
 {
   is_null_ = false;
   value_ = s;
-  qvalue_valid_ = false;
 
   std::string* endp = allow_trailing_data_ ? &end_ : nullptr;
   constexpr bool* dieonerror = nullptr;
@@ -170,14 +174,12 @@ void OptionDouble::reset()
   result_ = 0.0;
   end_.clear();
   is_null_ = true;
-  qvalue_valid_ = false;
 }
 
 void OptionDouble::set(const QString& s)
 {
   is_null_ = s.isNull();
   value_ = s.toStdString();
-  qvalue_valid_ = false;
 
   // Fatal on conversion error.
   std::string* endp = allow_trailing_data_ ? &end_ : nullptr;
@@ -189,7 +191,6 @@ void OptionDouble::set(std::string_view s)
 {
   is_null_ = false;
   value_ = s;
-  qvalue_valid_ = false;
 
   std::string* endp = allow_trailing_data_ ? &end_ : nullptr;
   constexpr bool* dieonerror = nullptr;

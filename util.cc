@@ -819,11 +819,6 @@ gb::string strip_html(const gb::string& utfstring)
   return out;
 }
 
-gb::string get_filename(std::string_view fname)
-{
-  return std::filesystem::path(fname).filename().string();
-}
-
 QTextCodec* get_codec(const QByteArray& cs_name)
 {
   QTextCodec* codec = QTextCodec::codecForName(cs_name);

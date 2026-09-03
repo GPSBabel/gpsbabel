@@ -430,7 +430,7 @@ SkytraqBase::skytraq_configure_logging()
   };
 
   if (!opt_configure_logging.isEmpty()) {
-    unsigned int nn = sscanf(opt_configure_logging.get().toUtf8(), "%u:%u:%u:%u", &tmin, &tmax, &dmin, &dmax);
+    unsigned int nn = sscanf(opt_configure_logging.c_str(), "%u:%u:%u:%u", &tmin, &tmax, &dmin, &dmax);
     if (nn>3) {
       dbg(0, "Reconfiguring logging to: tmin=%u, tmax=%u, dmin=%u, dmax=%u\n", tmin, tmax, dmin, dmax);
       be_write32(MSG_LOG_CONFIGURE_CONTROL+5, tmin);
@@ -1161,7 +1161,7 @@ SkytraqBase::skytraq_set_location()
 
   dbg(3, "set_location='%s'\n", gbLogCStr(opt_set_location));
 
-  sscanf(opt_set_location.get().toUtf8(), "%lf:%lf", &lat, &lng);
+  sscanf(opt_set_location.c_str(), "%lf:%lf", &lat, &lng);
   le_write_double(&MSG_SET_LOCATION[1], lat);
   le_write_double(&MSG_SET_LOCATION[9], lng);
   for (unsigned char i : MSG_SET_LOCATION) {

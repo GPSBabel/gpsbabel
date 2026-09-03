@@ -72,10 +72,10 @@ GeoJsonFormat::geojson_waypt_pr(const Waypoint* waypoint) const
   // Build up the properties.
   QJsonObject properties;
   if (!waypoint->shortname.empty()) {
-    properties[name_opt] = QString::fromStdString(waypoint->shortname);
+    properties[QString::fromStdString(name_opt.get())] = QString::fromStdString(waypoint->shortname);
   }
   if (!waypoint->description.empty()) {
-    properties[desc_opt] = QString::fromStdString(waypoint->description);
+    properties[QString::fromStdString(desc_opt.get())] = QString::fromStdString(waypoint->description);
   }
   if (waypoint->HasUrlLink()) {
     const UrlLink& link = waypoint->GetUrlLink();
@@ -172,11 +172,13 @@ GeoJsonFormat::read()
     QString name;
     QString description;
     if (!properties.empty()) {
-      if (properties.contains(name_opt)) {
-        name = properties[name_opt].toString();
+      QString name_key = QString::fromStdString(name_opt.get());
+      QString desc_key = QString::fromStdString(desc_opt.get());
+      if (properties.contains(name_key)) {
+        name = properties[name_key].toString();
       }
-      if (properties.contains(desc_opt)) {
-        description = properties[desc_opt].toString();
+      if (properties.contains(desc_key)) {
+        description = properties[desc_key].toString();
       }
     }
 
@@ -247,7 +249,7 @@ void GeoJsonFormat::geojson_track_hdr(const route_head* track)
 
   QJsonObject properties;
   if (!track->rte_name.empty()) {
-    properties[name_opt] = QString::fromStdString(track->rte_name);
+    properties[QString::fromStdString(name_opt.get())] = QString::fromStdString(track->rte_name);
   }
   properties["gpsbabel_feature"] = "track";
   (*track_object)[PROPERTIES] = properties;
@@ -286,7 +288,7 @@ void GeoJsonFormat::geojson_route_hdr(const route_head* route)
 
   QJsonObject properties;
   if (!route->rte_name.empty()) {
-    properties[name_opt] = QString::fromStdString(route->rte_name);
+    properties[QString::fromStdString(name_opt.get())] = QString::fromStdString(route->rte_name);
   }
   properties["gpsbabel_feature"] = "route";
   (*route_object)[PROPERTIES] = properties;

@@ -68,7 +68,7 @@ private:
   static DBFHandle SHPAPI_CALL DBFCreateExGpsbabel(const std::string& pszFilename, const char* pszCodePage);
   [[noreturn]] void dump_fields() const;
   void check_field_index(int fieldIdx) const;
-  int get_field_index(const QString& fieldName) const;
+  int get_field_index(std::string_view fieldName) const;
   void write_wpt(const Waypoint* wpt) const;
   void poly_init(const route_head* rte);
   void poly_point(const Waypoint* wpt);

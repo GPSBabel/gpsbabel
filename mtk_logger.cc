@@ -727,7 +727,7 @@ int MtkLoggerBase::add_trackpoint(int idx, unsigned long bmask, data_item* itm)
 
 
 /********************** MTK Logger -- CSV output *************************/
-void MtkLoggerBase::mtk_csv_init(const QString& csv_fname, unsigned long bitmask)
+void MtkLoggerBase::mtk_csv_init(std::string_view csv_fname, unsigned long bitmask)
 {
   FILE* cf;
 

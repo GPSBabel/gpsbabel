@@ -255,7 +255,7 @@ FilterVecs::fltinfo_t FilterVecs::find_filter_vec(const gb::string& fltargstring
   options.erase(options.begin());
 
   for (const auto& vec : d_ptr_->filter_vec_list) {
-    if (case_ignore_strcmp(fltname.c_str(), vec.name.c_str()) != 0) {
+    if (!gb::case_ignore_equal(fltname, vec.name)) {
       continue;
     }
 
@@ -322,7 +322,7 @@ void FilterVecs::disp_filter_vec(const gb::string& vecname) const
      * Display info for all filter is vecname is empty,
      * otherwise just display info for the matching filter.
      */
-    if (!vecname.empty() && (case_ignore_strcmp(vecname.c_str(), vec.name.c_str()) != 0)) {
+    if (!vecname.empty() && !gb::case_ignore_equal(vecname, vec.name)) {
       continue;
     }
     Filter* flt = (vec.factory != nullptr)? vec.factory() : vec.vec;
@@ -390,7 +390,7 @@ void FilterVecs::disp_filters(int version) const
   auto sorted_filter_vec_list = d_ptr_->filter_vec_list;
 
   auto alpha = [](const fl_vecs_t& a, const fl_vecs_t& b)->bool {
-    return case_ignore_strcmp(a.desc.c_str(), b.desc.c_str()) < 0;
+    return gb::case_ignore_compare(a.desc, b.desc) < 0;
   };
 
   std::sort(sorted_filter_vec_list.begin(), sorted_filter_vec_list.end(), alpha);

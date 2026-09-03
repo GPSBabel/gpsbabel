@@ -227,6 +227,30 @@ inline bool case_ignore_equal(std::string_view s1, std::string_view s2)
   });
 }
 
+inline bool case_ignore_starts_with(std::string_view str, std::string_view prefix)
+{
+  if (str.size() < prefix.size()) return false;
+  return case_ignore_equal(str.substr(0, prefix.size()), prefix);
+}
+
+inline int case_ignore_compare(std::string_view s1, std::string_view s2)
+{
+  auto it1 = s1.begin();
+  auto it2 = s2.begin();
+  while (it1 != s1.end() && it2 != s2.end()) {
+    int c1 = std::tolower(static_cast<unsigned char>(*it1));
+    int c2 = std::tolower(static_cast<unsigned char>(*it2));
+    if (c1 != c2) {
+      return c1 - c2;
+    }
+    ++it1;
+    ++it2;
+  }
+  if (it1 != s1.end()) return 1;
+  if (it2 != s2.end()) return -1;
+  return 0;
+}
+
 class Date {
   int year_{0};
   int month_{0};

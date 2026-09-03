@@ -296,11 +296,12 @@ private:
   void wdata_check(writer_data_t* data) const;
   int wdata_compute_size(writer_data_t* data) const;
   void wdata_write(const writer_data_t* data) const;
-  void write_category(const QString& unused, const unsigned char* image, int image_sz) const;
+  void write_category(std::string_view unused, const unsigned char* image, int image_sz) const;
   void write_header() const;
   void enum_waypt_cb(const Waypoint* ref) const;
-  static void load_bitmap_from_file(const QString& fname, const unsigned char** data, int* data_sz);
-  static char parse_units(const QString& str);
+  static void load_bitmap_from_file(std::string_view fname, const unsigned char** data, int* data_sz);
+  static char parse_units(std::string_view str);
+  inline static char parse_units(const QString& str) { return parse_units(str.toStdString()); }
   QByteArray str_from_unicode(const QString& qstr) const {return codec->fromUnicode(qstr);}
   QByteArray str_from_unicode(std::string_view sv) const {return codec->fromUnicode(QString::fromUtf8(sv.data(), sv.size()));}
   QByteArray str_from_unicode(const char* s) const {return str_from_unicode(std::string_view(s ? s : ""));}

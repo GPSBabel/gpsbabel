@@ -286,7 +286,7 @@ GarminFormat::rw_init(std::string_view ifname)
    */
   if (opt_codec) {
     // override expected codec with user supplied choice.
-    receiver_charset = opt_codec.get().toUtf8();
+    receiver_charset = opt_codec.c_str();
   }
   codec = get_codec(receiver_charset);
   if (global_opts.verbose_status) {

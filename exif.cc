@@ -705,10 +705,11 @@ ExifFormat::exif_get_exif_time(ExifApp* app)
     }
 
     if (offset_tag || opt_offsettime) {
-      std::string time_tag = opt_offsettime ? opt_offsettime.get().toStdString() : exif_read_str(offset_tag);
+      gb::string time_tag = opt_offsettime ? opt_offsettime.get() : gb::string(exif_read_str(offset_tag));
       static const std::regex re(R"(^([+-])(\d{2}):(\d{2})$)");
       std::smatch match;
-      if (std::regex_match(time_tag, match, re)) {
+      std::string time_tag_std = time_tag;
+      if (std::regex_match(time_tag_std, match, re)) {
         int sign = (match[1].str() == "-") ? -1 : 1;
         int offset_hours = std::stoi(match[2].str());
         int offset_mins = std::stoi(match[3].str());

@@ -63,7 +63,7 @@ private:
   /* Member Functions */
 
   int trackfilter_opt_count();
-  static qint64 trackfilter_parse_time_opt(const QString& arg);
+  static qint64 trackfilter_parse_time_opt(std::string_view arg);
   static bool trackfilter_init_sort_cb(const route_head* ha, const route_head* hb);
   static bool trackfilter_merge_sort_cb(const Waypoint* wa, const Waypoint* wb);
   fix_type trackfilter_parse_fix(int* nsats);
@@ -79,11 +79,11 @@ private:
   void trackfilter_split();
   void trackfilter_move();
   void trackfilter_synth();
-  static gb::DateTime trackfilter_range_check(const QString& timestr);
+  static gb::DateTime trackfilter_range_check(std::string_view timestr);
   void trackfilter_range();
   void trackfilter_seg2trk();
   void trackfilter_trk2seg();
-  static faketime_t trackfilter_faketime_check(const QString& timestr);
+  static faketime_t trackfilter_faketime_check(std::string_view timestr);
   void trackfilter_faketime();
   static bool trackfilter_points_are_same(const Waypoint* wpta, const Waypoint* wptb);
   static void trackfilter_segment_head(const route_head* rte);

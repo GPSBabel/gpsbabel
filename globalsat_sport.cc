@@ -283,8 +283,8 @@ GlobalsatSportFormat::rd_init(std::string_view fname)
 
   }
   if (opt_timezone) {
-    if (QTimeZone::isTimeZoneIdAvailable(opt_timezone.get().toUtf8())) {
-      timezn = new QTimeZone(opt_timezone.get().toUtf8());
+    if (QTimeZone::isTimeZoneIdAvailable(opt_timezone.c_str())) {
+      timezn = new QTimeZone(opt_timezone.c_str());
     } else {
       list_timezones();
       gbFatal("Requested time zone \"%s\" not available.\n", gbLogCStr(opt_timezone));

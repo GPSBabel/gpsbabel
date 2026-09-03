@@ -103,7 +103,7 @@ private:
   void osm_write_tag(const QString& key, const QString& value) const;
   void osm_write_tag(const QString& key, std::string_view value) const;
   void osm_disp_feature(const Waypoint* waypoint) const;
-  void osm_write_opt_tag(const QString& atag);
+  void osm_write_opt_tag(std::string_view atag);
   static void osm_release_ids(const Waypoint* waypoint);
   static QString osm_name_from_wpt(const Waypoint* waypoint);
   void osm_waypt_disp(const Waypoint* waypoint);

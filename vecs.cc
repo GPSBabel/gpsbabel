@@ -728,7 +728,7 @@ Vecs::fmtinfo_t Vecs::find_vec(const gb::string& fmtargstring)
   options.erase(options.begin());
 
   for (const auto& vec : d_ptr_->vec_list) {
-    if (case_ignore_strcmp(fmtname.c_str(), vec.name.c_str()) != 0) {
+    if (!gb::case_ignore_equal(fmtname, vec.name)) {
       continue;
     }
 
@@ -740,7 +740,7 @@ Vecs::fmtinfo_t Vecs::find_vec(const gb::string& fmtargstring)
    * is to search the list of xcsv styles.
    */
   for (const auto& svec : std::as_const(style_list)) {
-    if (case_ignore_strcmp(fmtname.c_str(), svec.name.c_str()) != 0) {
+    if (!gb::case_ignore_equal(fmtname, svec.name)) {
       continue;
     }
 
@@ -762,7 +762,7 @@ std::optional<gb::string> Vecs::get_option(const std::vector<gb::string>& option
   for (const auto& option : options) {
     auto split = option.find('=');
     gb::string option_name = (split != gb::string::npos) ? gb::string(option.substr(0, split)) : option;
-    if (case_ignore_strcmp(option_name.c_str(), argname.c_str()) == 0) {
+    if (gb::case_ignore_equal(option_name, argname)) {
       if (split != gb::string::npos) {
         return option.substr(split + 1);
       } else {
@@ -838,15 +838,15 @@ std::vector<Vecs::vecinfo_t> Vecs::sort_and_unify_vecs() const
   /* The style formats are based on the xcsv format,
    * Make sure we know which entry in the vector list that is.
    */
-  assert(case_ignore_strcmp(d_ptr_->vec_list.at(0).name.c_str(), "xcsv") == 0);
+  assert(gb::case_ignore_equal(d_ptr_->vec_list.at(0).name, "xcsv"));
 
   Format* xcsvfmt = (d_ptr_->vec_list.at(0).factory != nullptr)? d_ptr_->vec_list.at(0).factory("") : d_ptr_->vec_list.at(0).vec;
   /* The style formats use a modified xcsv argument list that doesn't include
    * the option to set the style file.  Make sure we know which entry in
    * the argument list that is.
    */
-  assert(case_ignore_strcmp(xcsvfmt->get_args()->at(0).helpstring,
-                            "Full path to XCSV style file") == 0);
+  assert(gb::case_ignore_equal(xcsvfmt->get_args()->at(0).helpstring,
+                            "Full path to XCSV style file"));
 
   /* Gather the relevant info for the style based formats. */
   for (const auto& svec : style_list) {
@@ -893,7 +893,7 @@ std::vector<Vecs::vecinfo_t> Vecs::sort_and_unify_vecs() const
    *  parse for help on available command line options.
    */
   auto alpha = [](const vecinfo_t& a, const vecinfo_t& b)->bool {
-    return case_ignore_strcmp(a.desc.c_str(), b.desc.c_str()) < 0;
+    return gb::case_ignore_compare(a.desc, b.desc) < 0;
   };
 
   /* Now that we have everything in an array, alphabetize them */
@@ -911,7 +911,7 @@ void Vecs::disp_vec(const gb::string& vecname) const
      * otherwise just display info for the matching format.
      */
     if (vecname.empty()? (vec.type == ff_type_internal) :
-        (case_ignore_strcmp(vecname.c_str(), vec.name.c_str()) != 0)) {
+        (!gb::case_ignore_equal(vecname, vec.name))) {
       continue;
     }
 

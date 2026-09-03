@@ -384,20 +384,20 @@ void KmlFormat::wr_init(std::string_view fname)
   kml_time_min = gb::DateTime();
   kml_time_max = gb::DateTime();
 
-  QChar u = opt_units.isEmpty()? 's' : opt_units.get().front().toLower();
+  char u = opt_units.isEmpty()? 's' : std::tolower(static_cast<unsigned char>(opt_units.get().front()));
 
   unitsformatter = new UnitsFormatter();
-  switch (u.unicode()) {
-  case u's':
+  switch (u) {
+  case 's':
     unitsformatter->setunits(UnitsFormatter::units_t::statute);
     break;
-  case u'm':
+  case 'm':
     unitsformatter->setunits(UnitsFormatter::units_t::metric);
     break;
-  case u'n':
+  case 'n':
     unitsformatter->setunits(UnitsFormatter::units_t::nautical);
     break;
-  case u'a':
+  case 'a':
     unitsformatter->setunits(UnitsFormatter::units_t::aviation);
     break;
   default:
@@ -458,7 +458,7 @@ void KmlFormat::wr_position_deinit()
 }
 
 
-void KmlFormat::kml_output_linestyle(const QString& color, int width) const
+void KmlFormat::kml_output_linestyle(std::string_view color, int width) const
 {
   // Style settings for line strings
   writer->writeStartElement(QStringLiteral("LineStyle"));
@@ -1441,7 +1441,7 @@ void KmlFormat::kml_waypt_pr(const Waypoint* waypointp) const
   kml_output_timestamp(waypointp);
 
   // Icon - but only if it looks like a URL.
-  icon = opt_deficon ? opt_deficon.get() : QString::fromStdString(waypointp->icon_descr);
+  icon = opt_deficon ? QString::fromStdString(opt_deficon.get()) : QString::fromStdString(waypointp->icon_descr);
   if (icon.contains("://")) {
     writer->writeStartElement(QStringLiteral("Style"));
     writer->writeStartElement(QStringLiteral("IconStyle"));

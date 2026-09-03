@@ -453,7 +453,7 @@ UnicsvFormat::rd_init(std::string_view fname)
   unicsv_datum_idx = gt_lookup_datum_index(opt_datum);
 
   fin = new gpsbabel::TextStream;
-  fin->open(fname, QIODevice::ReadOnly, opt_codec.get().toUtf8());
+  fin->open(fname, QIODevice::ReadOnly, opt_codec.c_str());
   unicsv_lineno = 0;
   if (opt_fields) {
     gb::string fields = opt_fields.get_string();
@@ -1676,7 +1676,7 @@ UnicsvFormat::wr_init(std::string_view fname)
           "option 'fields' is not supported on output");
   }
   fout = new gpsbabel::TextStream;
-  fout->open(fname, QIODevice::WriteOnly, opt_codec.get().toUtf8());
+  fout->open(fname, QIODevice::WriteOnly, opt_codec.c_str());
   fout->setRealNumberNotation(QTextStream::FixedNotation);
 
   unicsv_outp_flags.reset();

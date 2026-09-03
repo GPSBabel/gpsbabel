@@ -1073,11 +1073,6 @@ inline QString convert_human_time_format(const QString& human_timef) {
 }
 gb::string pretty_deg_format(double lat, double lon, char fmt, const char* sep, bool html);    /* decimal ->  dd.dddd or dd mm.mmm or dd mm ss */
 
-gb::string get_filename(std::string_view fname);			/* extract the filename portion */
-inline QString get_filename(const QString& fname) {
-  return QString::fromStdString(get_filename(fname.toStdString()));
-}
-
 /* this lives in gpx.c */
 gb::DateTime xml_parse_time(std::string_view dateTimeString);
 inline gb::DateTime xml_parse_time(const char* dateTimeString) {

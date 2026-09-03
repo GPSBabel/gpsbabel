@@ -69,7 +69,7 @@ void
 OziFormat::ozi_open_io(std::string_view fname, QIODevice::OpenModeFlag mode)
 {
   stream = new gpsbabel::TextStream;
-  stream->open(fname, mode, opt_codec.get().toUtf8());
+  stream->open(fname, mode, opt_codec.c_str());
 
   if (mode & QFile::WriteOnly) {
     stream->setRealNumberNotation(QTextStream::FixedNotation);
@@ -314,10 +314,10 @@ OziFormat::ozi_route_pr()
 void
 OziFormat::ozi_init_units(const int direction)	/* 0 = in; 1 = out */
 {
-  if (altunit_opt.get().startsWith('m', Qt::CaseInsensitive)) {
+  if (gb::case_ignore_starts_with(altunit_opt.get_view(), "m")) {
     altunit = 'm';
     alt_scale = 1.0; /* meters */
-  } else if (altunit_opt.get().startsWith('f', Qt::CaseInsensitive)) {
+  } else if (gb::case_ignore_starts_with(altunit_opt.get_view(), "f")) {
     altunit = 'f';
     alt_scale = FEET_TO_METERS(1.0); /* feet */
   } else {
@@ -327,13 +327,13 @@ OziFormat::ozi_init_units(const int direction)	/* 0 = in; 1 = out */
     alt_scale = 1.0 / alt_scale;
   }
 
-  if (proxunit_opt.get().startsWith('m')) {
+  if (proxunit_opt.get_view().starts_with('m')) {
     proxunit = 'm';
     prox_scale = MILES_TO_METERS(1.0); /* miles */
-  } else if (proxunit_opt.get().startsWith('n')) {
+  } else if (proxunit_opt.get_view().starts_with('n')) {
     proxunit = 'n';
     prox_scale = NMILES_TO_METERS(1.0); /* nautical miles */
-  } else if (proxunit_opt.get().startsWith('k')) {
+  } else if (proxunit_opt.get_view().starts_with('k')) {
     proxunit = 'k';
     prox_scale = 1000.0; /* kilometers */
   } else {

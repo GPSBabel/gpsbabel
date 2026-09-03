@@ -648,11 +648,11 @@ gt_get_icao_cc(std::string_view country, std::string_view shortname)
 }
 
 grid_type
-gt_lookup_grid_type(const QString& grid_name)
+gt_lookup_grid_type(std::string_view grid_name)
 {
   for (const auto& grid_mapping : gt_mps_grid_names) {
-    if (QString::compare(grid_name, grid_mapping.shortname, Qt::CaseInsensitive) == 0 ||
-        QString::compare(grid_name, grid_mapping.longname,Qt::CaseInsensitive) == 0) {
+    if (gb::case_ignore_equal(grid_name, grid_mapping.shortname) ||
+        gb::case_ignore_equal(grid_name, grid_mapping.longname)) {
       return grid_mapping.grid;
     }
   }
@@ -681,7 +681,7 @@ gt_get_mps_datum_name(const int datum_index)
   auto result = GPS_Math_Get_Datum_Name(datum_index);
 
   for (const auto& datum_mapping : gt_mps_datum_names) {
-    if (QString::compare(result, datum_mapping.jeeps_name, Qt::CaseInsensitive) == 0) {
+    if (gb::case_ignore_equal(result, datum_mapping.jeeps_name)) {
       return datum_mapping.mps_name;
     }
   }
@@ -690,23 +690,23 @@ gt_get_mps_datum_name(const int datum_index)
 }
 
 int
-gt_lookup_datum_index(const QString& datum_str)
+gt_lookup_datum_index(std::string_view datum_str)
 {
-  QString name = datum_str;
+  std::string name(datum_str);
 
   for (const auto& datum_mapping : gt_mps_datum_names) {
-    if (QString::compare(name, datum_mapping.mps_name, Qt::CaseInsensitive) == 0) {
+    if (gb::case_ignore_equal(name, datum_mapping.mps_name)) {
       name = datum_mapping.jeeps_name;
       break;
     }
   }
 
-  int result = GPS_Lookup_Datum_Index(name.toStdString());
+  int result = GPS_Lookup_Datum_Index(name);
 
   // Didn't get a hit?  Try again after modifying the lookup.
   if (result < 0) {
-    QString tmp = datum_str + " mean";
-    result = GPS_Lookup_Datum_Index(tmp.toStdString());
+    std::string tmp = std::string(datum_str) + " mean";
+    result = GPS_Lookup_Datum_Index(tmp);
   }
 
   if (result < 0) {
@@ -728,10 +728,10 @@ gt_color_value(const unsigned int garmin_index)
 }
 
 uint32_t
-gt_color_value_by_name(const QString& name)
+gt_color_value_by_name(std::string_view name)
 {
   for (const auto& gt_color : gt_colors) {
-    if (QString::compare(gt_color.name, name, Qt::CaseInsensitive) == 0) {
+    if (gb::case_ignore_equal(gt_color.name, name)) {
       return gt_color.rgb;
     }
   }
@@ -740,10 +740,10 @@ gt_color_value_by_name(const QString& name)
 }
 
 int
-gt_color_index_by_name(const QString& name)
+gt_color_index_by_name(std::string_view name)
 {
   for (size_t i = 0; i < gt_colors.size(); ++i) {
-    if (QString::compare(gt_colors[i].name, name, Qt::CaseInsensitive) == 0) {
+    if (gb::case_ignore_equal(gt_colors[i].name, name)) {
       return static_cast<int>(i);
     }
   }
@@ -763,7 +763,7 @@ gt_color_index_by_rgb(const int rgb)
   return 0; /* unknown */
 }
 
-QString
+gb::string
 gt_color_name(const unsigned int garmin_index)
 {
   if ((garmin_index < gt_colors.size())) {

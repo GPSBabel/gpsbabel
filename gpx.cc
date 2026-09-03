@@ -643,7 +643,7 @@ GpxFormat::gpx_end(std::string_view /*unused*/)
     rte_head->rte_desc = cdatastr;
     break;
   case tag_type::garmin_rte_display_color:
-    rte_head->line_color.bbggrr = gt_color_value_by_name(cdatastr);
+    rte_head->line_color.bbggrr = gt_color_value_by_name(cdatastr.toStdString());
     break;
   case tag_type::rte_link:
     rte_head->rte_urls.AddUrlLink(UrlLink(link_url, link_text, link_type));
@@ -694,7 +694,7 @@ GpxFormat::gpx_end(std::string_view /*unused*/)
     trk_head->rte_desc = cdatastr;
     break;
   case tag_type::garmin_trk_display_color:
-    trk_head->line_color.bbggrr = gt_color_value_by_name(cdatastr);
+    trk_head->line_color.bbggrr = gt_color_value_by_name(cdatastr.toStdString());
     break;
   case tag_type::trk_link:
     trk_head->rte_urls.AddUrlLink(UrlLink(link_url, link_text, link_type));
@@ -916,7 +916,7 @@ GpxFormat::wr_init(std::string_view fname)
   */
 
   if (opt_gpxver) {
-    gpx_write_version = QVersionNumber::fromString(opt_gpxver.get()).normalized();
+    gpx_write_version = QVersionNumber::fromString(QString::fromStdString(opt_gpxver.get())).normalized();
   } else if (!gpx_highest_version_read.isNull()) {
     gpx_write_version = gpx_highest_version_read;
   } else {
@@ -1150,8 +1150,8 @@ GpxFormat::write_gpx_url(const UrlList& urls) const
   } else {
     const UrlLink& l = urls.GetUrlLink();
     if (!l.url_.empty()) {
-      writer->writeTextElement(QStringLiteral("url"), QString(urlbase) + QString::fromStdString(l.url_));
-      writer->writeOptionalTextElement(QStringLiteral("urlname"), QString::fromStdString(l.url_link_text_));
+      writer->writeTextElement("url", urlbase.get() + l.url_);
+      writer->writeOptionalTextElement("urlname", l.url_link_text_);
     }
   }
 }

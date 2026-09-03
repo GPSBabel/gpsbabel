@@ -75,7 +75,7 @@ public:
 
     bool operator==(const WptNamePosnKey& rhs) const noexcept
     {
-      return (case_ignore_strcmp(shortname, rhs.shortname) == 0) &&
+      return gb::case_ignore_equal(shortname, rhs.shortname) &&
              lat == rhs.lat &&
              lon == rhs.lon;
     }
@@ -100,7 +100,7 @@ public:
 
     bool operator==(const WptNameKey& rhs) const noexcept
     {
-      return case_ignore_strcmp(shortname, rhs.shortname) == 0;
+      return gb::case_ignore_equal(shortname, rhs.shortname);
     }
 
     gb::string shortname;

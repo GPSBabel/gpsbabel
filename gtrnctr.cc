@@ -94,14 +94,14 @@ GtrnctrFormat::wr_init(std::string_view fname)
     if (!opt_sport.isEmpty()) {
       for (int i = 0; i < gtc_sportlist.size(); ++i) {
         const auto& item = gtc_sportlist.at(i);
-        if (item.startsWith(opt_sport, Qt::CaseInsensitive)) {
+        if (gb::case_ignore_starts_with(item.toStdString(), opt_sport.get_view())) {
           gtc_sport = i;
           break;
         }
       }
     }
     if (gtc_sport < 0) {
-      gbFatal(FatalMsg().nospace() << "Invalid sport: " << opt_sport.get() <<
+      gbFatal(FatalMsg().nospace() << "Invalid sport: " << opt_sport.get_view() <<
               ".  Valid sports are : " << gtc_sportlist.join(u", "));
     }
   } else {

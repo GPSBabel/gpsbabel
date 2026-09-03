@@ -676,13 +676,14 @@ OsmFormat::osm_disp_feature(const Waypoint* waypoint) const
 }
 
 void
-OsmFormat::osm_write_opt_tag(const QString& atag)
+OsmFormat::osm_write_opt_tag(std::string_view atag)
 {
-  const QStringList tags = atag.split(';');
+  const gb::string satag(atag);
+  const auto tags = satag.split(';');
   for (const auto& tag : tags) {
-    auto idx = tag.indexOf(':');
-    if (idx >= 0) {
-      osm_write_tag(tag.left(idx), tag.mid(idx+1));
+    auto idx = tag.find(':');
+    if (idx != gb::string::npos) {
+      osm_write_tag(QString::fromStdString(tag.substr(0, idx)), tag.substr(idx + 1));
     }
   }
 }
@@ -765,7 +766,7 @@ OsmFormat::osm_waypt_disp(const Waypoint* waypoint)
     break;
   }
 
-  if (QString creator = created_by; !creator.isEmpty()) {
+  if (gb::string creator = created_by.get(); !creator.empty()) {
     if (!gpsbabel_testmode()) {
       if (creator == "GPSBabel") {
         creator += '-';
@@ -781,7 +782,7 @@ OsmFormat::osm_waypt_disp(const Waypoint* waypoint)
     osm_disp_feature(waypoint);
   }
 
-  osm_write_opt_tag(opt_tagnd);
+  osm_write_opt_tag(opt_tagnd.get_view());
 
   fout->writeEndElement(); // node
 }
@@ -825,7 +826,7 @@ OsmFormat::osm_rte_disp_trail(const route_head* route)
     return;
   }
 
-  if (QString creator = created_by; !creator.isEmpty()) {
+  if (gb::string creator = created_by.get(); !creator.empty()) {
     if (!gpsbabel_testmode()) {
       if (creator == "GPSBabel") {
         creator += '-';
@@ -838,7 +839,7 @@ OsmFormat::osm_rte_disp_trail(const route_head* route)
   osm_write_tag("name", route->rte_name);
   osm_write_tag("note", route->rte_desc);
 
-  osm_write_opt_tag(opt_tag);
+  osm_write_opt_tag(opt_tag.get_view());
 
   fout->writeEndElement(); // way
 }

@@ -41,7 +41,7 @@ public:
   [[nodiscard]] virtual bool has_value() const = 0;
   [[nodiscard]] virtual bool isEmpty() const = 0;
   [[nodiscard]] virtual bool empty() const { return isEmpty(); }
-  [[nodiscard]] virtual const QString& get() const = 0;
+  [[nodiscard]] virtual const gb::string& get() const = 0;
   [[nodiscard]] virtual std::string_view get_view() const = 0;
   virtual void init(std::string_view id) {}
   virtual void init(const QString& id) { init(std::string_view(id.toUtf8().constData(), id.toUtf8().size())); }
@@ -59,9 +59,14 @@ public:
   /* Special Member Functions */
   OptionString() = default;
 
-  explicit(false) operator const QString& () const
+  explicit(false) operator const gb::string& () const noexcept
   {
-    return qvalue();
+    return value_;
+  }
+
+  explicit(false) operator std::string_view () const noexcept
+  {
+    return value_;
   }
 
   explicit(false) operator bool () const noexcept
@@ -94,9 +99,9 @@ public:
     return value_.c_str();
   }
 
-  [[nodiscard]] const QString& get() const override
+  [[nodiscard]] const gb::string& get() const override
   {
-    return qvalue();
+    return value_;
   }
 
   [[nodiscard]] std::string_view get_view() const override
@@ -130,26 +135,17 @@ public:
   int toInt() const;
   int toInt(bool* ok) const;
   int toInt(bool* ok, QString* end, int base) const;
+  int toInt(bool* ok, std::string* end, int base) const;
   double toDouble() const;
   double toDouble(bool* ok) const;
   double toDouble(bool* ok, QString* end) const;
+  double toDouble(bool* ok, std::string* end) const;
 
 private:
-  const QString& qvalue() const
-  {
-    if (!qvalue_valid_) {
-      qvalue_ = is_null_ ? QString() : QString::fromUtf8(value_.data(), value_.size());
-      qvalue_valid_ = true;
-    }
-    return qvalue_;
-  }
-
   gb::string value_;
   std::string id_;
   bool is_null_{true};
   bool isDefaulted_{true};
-  mutable QString qvalue_;
-  mutable bool qvalue_valid_{false};
 };
 
 class OptionInt : public Option
@@ -162,9 +158,14 @@ public:
     base_(base)
   {}
 
-  explicit(false) operator const QString& () const
+  explicit(false) operator const gb::string& () const noexcept
   {
-    return qvalue();
+    return value_;
+  }
+
+  explicit(false) operator std::string_view () const noexcept
+  {
+    return value_;
   }
 
   explicit(false) operator int () const noexcept
@@ -187,9 +188,9 @@ public:
     return value_.empty();
   }
 
-  [[nodiscard]] const QString& get() const override
+  [[nodiscard]] const gb::string& get() const override
   {
-    return qvalue();
+    return value_;
   }
 
   [[nodiscard]] std::string_view get_view() const override
@@ -221,15 +222,6 @@ public:
   bool trailing_data_allowed() const;
 
 private:
-  const QString& qvalue() const
-  {
-    if (!qvalue_valid_) {
-      qvalue_ = is_null_ ? QString() : QString::fromUtf8(value_.data(), value_.size());
-      qvalue_valid_ = true;
-    }
-    return qvalue_;
-  }
-
   gb::string value_;
   std::string id_;
   int result_{0};
@@ -238,8 +230,6 @@ private:
   bool allow_trailing_data_{false};
   int base_{10};
   bool isDefaulted_{true};
-  mutable QString qvalue_;
-  mutable bool qvalue_valid_{false};
 };
 
 class OptionDouble : public Option
@@ -251,9 +241,14 @@ public:
     allow_trailing_data_(allow_trailing_data)
   {}
 
-  explicit(false) operator const QString& () const
+  explicit(false) operator const gb::string& () const noexcept
   {
-    return qvalue();
+    return value_;
+  }
+
+  explicit(false) operator std::string_view () const noexcept
+  {
+    return value_;
   }
 
   explicit(false) operator double () const noexcept
@@ -276,9 +271,9 @@ public:
     return value_.empty();
   }
 
-  [[nodiscard]] const QString& get() const override
+  [[nodiscard]] const gb::string& get() const override
   {
-    return qvalue();
+    return value_;
   }
 
   [[nodiscard]] std::string_view get_view() const override
@@ -310,15 +305,6 @@ public:
   bool trailing_data_allowed() const;
 
 private:
-  const QString& qvalue() const
-  {
-    if (!qvalue_valid_) {
-      qvalue_ = is_null_ ? QString() : QString::fromUtf8(value_.data(), value_.size());
-      qvalue_valid_ = true;
-    }
-    return qvalue_;
-  }
-
   gb::string value_;
   std::string id_;
   double result_{0.0};
@@ -326,8 +312,6 @@ private:
   bool is_null_{true};
   bool allow_trailing_data_{false};
   bool isDefaulted_{true};
-  mutable QString qvalue_;
-  mutable bool qvalue_valid_{false};
 };
 
 class OptionBool : public Option
@@ -340,6 +324,16 @@ public:
   explicit(false) operator bool() const noexcept
   {
     return (!is_null_ && (value_ != "0"));
+  }
+
+  explicit(false) operator const gb::string& () const noexcept
+  {
+    return value_;
+  }
+
+  explicit(false) operator std::string_view () const noexcept
+  {
+    return value_;
   }
 
   /* Note that has_value can be used to distinguish an option that wasn't supplied
@@ -355,9 +349,9 @@ public:
     return value_.empty();
   }
 
-  [[nodiscard]] const QString& get() const override
+  [[nodiscard]] const gb::string& get() const override
   {
-    return qvalue();
+    return value_;
   }
 
   [[nodiscard]] std::string_view get_view() const override
@@ -369,21 +363,18 @@ public:
   {
     value_.clear();
     is_null_ = true;
-    qvalue_valid_ = false;
   }
 
   void set(std::string_view s) override
   {
     is_null_ = false;
     value_ = s;
-    qvalue_valid_ = false;
   }
   void set(const char* s) override { set(std::string_view(s ? s : "")); }
   void set(const QString& s) override
   {
     is_null_ = s.isNull();
     value_ = s.toStdString();
-    qvalue_valid_ = false;
   }
 
   [[nodiscard]] bool isDefaulted() const override
@@ -397,19 +388,8 @@ public:
   }
 
 private:
-  const QString& qvalue() const
-  {
-    if (!qvalue_valid_) {
-      qvalue_ = is_null_ ? QString() : QString::fromUtf8(value_.data(), value_.size());
-      qvalue_valid_ = true;
-    }
-    return qvalue_;
-  }
-
   gb::string value_;
   bool is_null_{true};
   bool isDefaulted_{true};
-  mutable QString qvalue_;
-  mutable bool qvalue_valid_{false};
 };
 #endif // OPTION_H_INCLUDED_

@@ -41,9 +41,9 @@ public:
   XmlStringView(const QString& qs)
     : utf8_(qs.toUtf8()), view_(utf8_.constData(), utf8_.size()) {}
   template <typename OptionT>
-    requires requires(const OptionT& opt) { { opt.get() } -> std::convertible_to<QString>; }
+    requires requires(const OptionT& opt) { { opt.get_view() } -> std::convertible_to<std::string_view>; }
   XmlStringView(const OptionT& opt)
-    : utf8_(opt.get().toUtf8()), view_(utf8_.constData(), utf8_.size()) {}
+    : view_(opt.get_view()) {}
 
   std::string_view view() const { return view_; }
   operator std::string_view() const { return view_; }

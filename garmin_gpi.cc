@@ -122,9 +122,9 @@ GarminGPIFormat::gpi_read_string(const char* field)
         if (res1.strlen + 4 + res2.strlen + 4 != l0) {
           gbFatal("Error out of sync (wrong size %d/%d/%d) on field '%s'!\n", l0, res1.strlen, res2.strlen, field);
         }
-        if (opt_lang && (opt_lang.get().toUtf8()  == res1.lc)) {
+        if (opt_lang && (opt_lang.get_view() == std::string_view(res1.lc.constData(), res1.lc.size()))) {
           string = res1.str;
-        } else if (opt_lang && (opt_lang.get().toUtf8() == res2.lc)) {
+        } else if (opt_lang && (opt_lang.get_view() == std::string_view(res2.lc.constData(), res2.lc.size()))) {
           string = res2.str;
         } else {
           gbFatal("Must select language code, %s and %s found.\n", res1.lc.constData(), res2.lc.constData());
@@ -990,7 +990,7 @@ skip_empty_block:
 }
 
 void
-GarminGPIFormat::write_category(const QString& /*unused*/, const unsigned char* image, const int image_sz) const
+GarminGPIFormat::write_category(std::string_view /*unused*/, const unsigned char* image, const int image_sz) const
 {
   int sz = wdata_compute_size(wdata);
   sz += 8;  /* string header */
@@ -1066,7 +1066,7 @@ GarminGPIFormat::enum_waypt_cb(const Waypoint* ref) const
 }
 
 void
-GarminGPIFormat::load_bitmap_from_file(const QString& fname, const unsigned char** data, int* data_sz)
+GarminGPIFormat::load_bitmap_from_file(std::string_view fname, const unsigned char** data, int* data_sz)
 {
   int i;
   int sz;
@@ -1221,12 +1221,12 @@ GarminGPIFormat::load_bitmap_from_file(const QString& fname, const unsigned char
   gbfclose(f);
 }
 
-char GarminGPIFormat::parse_units(const QString& str)
+char GarminGPIFormat::parse_units(std::string_view str)
 {
   char result;
-  if (str.startsWith('m', Qt::CaseInsensitive)) {
+  if (gb::case_ignore_starts_with(str, "m")) {
     result = 'm';
-  } else if (str.startsWith('s', Qt::CaseInsensitive)) {
+  } else if (gb::case_ignore_starts_with(str, "s")) {
     result = 's';
   } else {
     gbFatal("Unknown units parameter (%s).\n", gbLogCStr(str));
@@ -1255,7 +1255,7 @@ GarminGPIFormat::rd_init(std::string_view fname)
     gbFatal("Unsupported code page (%d). File is likely encrypted.\n", codepage);
   }
 
-  units = parse_units(opt_units);
+  units = parse_units(opt_units.get_view());
 }
 
 void
@@ -1287,13 +1287,14 @@ GarminGPIFormat::wr_init(std::string_view fname)
   codepage = 0;
 
   for (int i = 1250; i <= 1257; i++) {
-    if (QStringLiteral("windows-%1").arg(i).compare(opt_writecodec, Qt::CaseInsensitive) == 0) {
+    std::string win_code = "windows-" + std::to_string(i);
+    if (gb::case_ignore_equal(win_code, opt_writecodec.get_view())) {
       codepage = i;
       break;
     }
   }
   if (! codepage) {
-    if (QStringLiteral("utf8").compare(opt_writecodec, Qt::CaseInsensitive) == 0) {
+    if (gb::case_ignore_equal("utf8", opt_writecodec.get_view())) {
       codepage = 65001;
     }
   }
@@ -1303,7 +1304,7 @@ GarminGPIFormat::wr_init(std::string_view fname)
     gbFatal("Valid values are windows-1250 to windows-1257 and utf8.\n");
   }
 
-  codec = get_codec(opt_writecodec.get().toUtf8());
+  codec = get_codec(opt_writecodec.c_str());
 
   units = parse_units(opt_units);
 

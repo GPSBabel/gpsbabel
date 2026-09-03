@@ -654,8 +654,8 @@ GarminTxtFormat::wr_init(std::string_view fname)
   fout = new gpsbabel::TextStream;
   fout->open(fname, QIODevice::WriteOnly, "windows-1252");
 
-  gtxt_flags.metric = opt_dist.get().startsWith("m", Qt::CaseInsensitive);
-  gtxt_flags.celsius = opt_temp.get().startsWith("c", Qt::CaseInsensitive);
+  gtxt_flags.metric = gb::case_ignore_starts_with(opt_dist.get_view(), "m");
+  gtxt_flags.celsius = gb::case_ignore_starts_with(opt_temp.get_view(), "c");
   init_date_and_time_format();
   if (opt_precision) {
     precision = opt_precision.get_result();

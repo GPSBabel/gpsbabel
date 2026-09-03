@@ -164,11 +164,12 @@ void ShapeFormat::check_field_index(const int fieldIdx) const
   }
 }
 
-int ShapeFormat::get_field_index(const QString& fieldName) const
+int ShapeFormat::get_field_index(std::string_view fieldName) const
 {
-  const int fieldIdx = DBFGetFieldIndex(ihandledb, CSTR(fieldName));
+  const std::string name_str(fieldName);
+  const int fieldIdx = DBFGetFieldIndex(ihandledb, name_str.c_str());
   if (fieldIdx < 0) {
-    gbWarning("dbf file for %s doesn't have a field named '%s'.\n", gbLogCStr(ifname), gbLogCStr(fieldName));
+    gbWarning("dbf file for %s doesn't have a field named '%s'.\n", gbLogCStr(ifname), gbLogCStr(name_str));
     dump_fields();
   }
   return fieldIdx;
@@ -190,8 +191,7 @@ ShapeFormat::rd_init(std::string_view fname)
   }
   const char* codepage = DBFGetCodePage(ihandledb);
   if (codepage) {
-    QString qcodepage(codepage);
-    if (qcodepage.compare(u"UTF-8", Qt::CaseInsensitive)) {
+    if (!gb::case_ignore_equal(codepage, "UTF-8")) {
       gbWarning("dbf file %s is in code page %s, but we always process dbf files as UTF-8.\n",gbLogCStr(ifname),codepage);
     }
   } else {
@@ -202,6 +202,11 @@ ShapeFormat::rd_init(std::string_view fname)
 void
 ShapeFormat::read()
 {
+  // TODO: Determine the proper codec from the LDID or .cpg file, but only if they are present.
+  // LDID is in the DBF header, see http://www.autopark.biz/shapefile.php
+  // and https://trac.osgeo.org/gdal/browser/trunk/gdal/ogr/ogrsf_frmts/shape/dbfopen.c?rev=14324#L588.
+  // The .cpg file contains the codepage string name.
+
   // option processing here instead of in rd_init
   // lets the results of option processing be automatic.
   int nameidx;
@@ -209,16 +214,19 @@ ShapeFormat::read()
   std::vector<int> nameindices;
 
   if (opt_name) {
-    const QString qopt_name(opt_name);
-    if (qopt_name.startsWith('?')) {
+    const gb::string& qopt_name = opt_name.get();
+    if (qopt_name.starts_with('?')) {
       dump_fields();
     }
-    if (qopt_name.contains('+')) {
+    if (qopt_name.find('+') != gb::string::npos) {
       // form a compound name from one or more fields.
       nameidx = -2;
-      const QStringList opt_name_fields = qopt_name.split('+', Qt::SkipEmptyParts);
+      const auto opt_name_fields = qopt_name.split('+');
       nameindices.reserve(opt_name_fields.size());
-      for (const auto & opt_name_field : opt_name_fields) {
+      for (const auto& opt_name_field : opt_name_fields) {
+        if (opt_name_field.empty()) {
+          continue;
+        }
         bool ok;
         int fieldIdx = opt_name_field.toInt(&ok);
         if (ok) {
@@ -247,7 +255,7 @@ ShapeFormat::read()
   }
 
   if (opt_url) {
-    const QString qopt_url(opt_url);
+    const gb::string& qopt_url = opt_url.get();
     // if we can convert it to a number assume it is a field index
     // otherwise assume it is a field name.
     bool ok;

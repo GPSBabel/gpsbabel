@@ -80,14 +80,14 @@ enum gt_gdb_display_modes_e {
 
 unsigned char gt_switch_display_mode_value(unsigned char display_mode, int protoid, char device);
 
-grid_type gt_lookup_grid_type(const QString& grid_name);
+grid_type gt_lookup_grid_type(std::string_view grid_name);
 const char* gt_get_mps_grid_longname(grid_type grid);
-int gt_lookup_datum_index(const QString& datum_str);
+int gt_lookup_datum_index(std::string_view datum_str);
 const char* gt_get_mps_datum_name(int datum_index);
 uint32_t gt_color_value(unsigned int garmin_index);
-uint32_t gt_color_value_by_name(const QString& name);
-int gt_color_index_by_name(const QString& name);
+uint32_t gt_color_value_by_name(std::string_view name);
+int gt_color_index_by_name(std::string_view name);
 int gt_color_index_by_rgb(int rgb);
-QString gt_color_name(unsigned int garmin_index);
+gb::string gt_color_name(unsigned int garmin_index);
 
 #endif
