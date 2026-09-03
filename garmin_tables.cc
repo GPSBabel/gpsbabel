@@ -22,6 +22,7 @@
 
 #include <cstdint>               // for int32_t
 #include <cstring>               // for strncpy, strchr, strlen, strncmp
+#include <format>
 #include <vector>               // for std::vector
 
 #include <QDebug>                // for QDebug
@@ -424,15 +425,15 @@ gt_switch_display_mode_value(const unsigned char display_mode, const int protoid
   }
 }
 
-QString
+gb::string
 gt_find_desc_from_icon_number(const int icon, garmin_formats_e garmin_format)
 {
   if ((garmin_format == GDB) && (icon >= 500) && (icon <= 563)) {
-    return QStringLiteral("Custom %1").arg(icon - 500);
+    return std::format("Custom {}", icon - 500);
   }
 
   if ((garmin_format == PCX) && (icon >= 7680) && (icon <= 8191)) {
-    return QStringLiteral("Custom %1").arg(icon - 7680);
+    return std::format("Custom {}", icon - 7680);
   }
 
   for (const auto& icon_mapping : garmin_icon_table) {

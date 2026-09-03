@@ -22,6 +22,7 @@
 #include <csignal>                    // for signal, SIGINT, SIG_ERR
 #include <cstdio>                     // for printf, fflush, fgetc, fprintf, stderr, stdin, stdout
 #include <cstring>                    // for strcmp
+#include <format>
 
 #include <QCoreApplication>           // for QCoreApplication
 #include <QDateTime>                  // for QDateTime
@@ -197,7 +198,7 @@ static void setMessagePattern(std::string_view id = {})
   if (id.empty()) {
     qSetMessagePattern("%{if-category}%{category}: %{endif}main: %{message}");
   } else {
-    qSetMessagePattern(QStringLiteral("%{if-category}%{category}: %{endif}%1: %{message}").arg(QString::fromUtf8(id.data(), id.size())));
+    qSetMessagePattern(QString::fromStdString(std::format("%{{if-category}}%{{category}}: %{{endif}}{}: %{{message}}", id)));
   }
 }
 
@@ -283,8 +284,8 @@ run_reader(Vecs::fmtinfo_t& ivecs, const gb::string& fname)
   }
   setMessagePattern();
   if (global_opts.debug_level > 0)  {
-    qDebug().noquote() << QStringLiteral("reader %1 took %2 seconds.")
-                        .arg(ivecs.fmtname, QString::number(timer.elapsed()/1000.0, 'f', 3));
+    qDebug().noquote() << std::format("reader {} took {:.3f} seconds.",
+                                      ivecs.fmtname, timer.elapsed() / 1000.0);
   }
 }
 
@@ -317,8 +318,8 @@ run_writer(Vecs::fmtinfo_t& ovecs, const gb::string& ofname)
   }
   setMessagePattern();
   if (global_opts.debug_level > 0)  {
-    qDebug().noquote() << QStringLiteral("writer %1 took %2 seconds.")
-                        .arg(ovecs.fmtname, QString::number(timer.elapsed()/1000.0, 'f', 3));
+    qDebug().noquote() << std::format("writer {} took {:.3f} seconds.",
+                                      ovecs.fmtname, timer.elapsed() / 1000.0);
   }
 }
 
@@ -504,8 +505,8 @@ run(const char* prog_name)
         }
         setMessagePattern();
         if (global_opts.debug_level > 0)  {
-          qDebug().noquote() << QStringLiteral("filter %1 took %2 seconds.")
-                              .arg(filter.fltname, QString::number(timer.elapsed()/1000.0, 'f', 3));
+          qDebug().noquote() << std::format("filter {} took {:.3f} seconds.",
+                                            filter.fltname, timer.elapsed() / 1000.0);
         }
       }  else {
         gbFatal("Unknown filter '%s'\n",gbLogCStr(argument));

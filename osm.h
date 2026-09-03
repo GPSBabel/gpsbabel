@@ -100,8 +100,7 @@ private:
   void osm_way_center(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
   void osm_way_end(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
   void osm_init_icons();
-  void osm_write_tag(const QString& key, const QString& value) const;
-  void osm_write_tag(const QString& key, std::string_view value) const;
+  void osm_write_tag(std::string_view key, std::string_view value) const;
   void osm_disp_feature(const Waypoint* waypoint) const;
   void osm_write_opt_tag(std::string_view atag);
   static void osm_release_ids(const Waypoint* waypoint);

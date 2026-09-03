@@ -27,6 +27,7 @@ static constexpr bool TRACKF_DBG = false;
 #include <cmath>                           // for nan
 #include <cstdlib>                         // for abs
 #include <ctime>                           // for gmtime, strftime, time_t, tm
+#include <format>
 #include <iterator>                        // for next
 #include <regex>
 #include <utility>                         // for as_const
@@ -243,28 +244,28 @@ void TrackFilter::trackfilter_minpoint_list_cb(const route_head* track)
 
 void TrackFilter::trackfilter_split_init_rte_name(route_head* track, const gb::DateTime& dt)
 {
-  QString datetimestring;
+  gb::string datetimestring;
 
   if (opt_interval) {
-    datetimestring = QString::fromStdString(dt.toUTC().toString("%Y%m%d%H%M%S"));
+    datetimestring = dt.toUTC().toString("%Y%m%d%H%M%S");
   } else {
-    datetimestring = QString::fromStdString(dt.toUTC().toString("%Y%m%d"));
+    datetimestring = dt.toUTC().toString("%Y%m%d");
   }
 
   if (!opt_title.isEmpty()) {
     if (opt_title.get().contains('%')) {
       // Uggh.  strftime format exposed to user.
 
-      track->rte_name = QString::fromStdString(dt.toUTC().toString(opt_title.get().toStdString().c_str()));
+      track->rte_name = dt.toUTC().toString(opt_title.get().toStdString().c_str());
     } else {
-      track->rte_name = QStringLiteral("%1-%2").arg(opt_title.get(), datetimestring);
+      track->rte_name = std::format("{}-{}", opt_title.get(), datetimestring);
     }
-    } else if (!track->rte_name.isEmpty()) {
-        // Preserve existing name and append date string (original behavior)
-        track->rte_name = QStringLiteral("%1-%2").arg(track->rte_name, datetimestring);
-    } else {
-        track->rte_name = datetimestring;
-    }
+  } else if (!track->rte_name.empty()) {
+    // Preserve existing name and append date string (original behavior)
+    track->rte_name = std::format("{}-{}", track->rte_name, datetimestring);
+  } else {
+    track->rte_name = datetimestring;
+  }
 }
 
 void TrackFilter::trackfilter_pack_init_rte_name(route_head* track, const gb::DateTime& default_time)
@@ -779,8 +780,8 @@ void TrackFilter::trackfilter_seg2trk()
           dest = new route_head;
           dest->rte_num = src->rte_num;
           /* name in the form TRACKNAME #n */
-          if (!src->rte_name.isEmpty()) {
-            dest->rte_name = QStringLiteral("%1 #%2").arg(src->rte_name).arg(++trk_seg_num);
+          if (!src->rte_name.empty()) {
+            dest->rte_name = std::format("{} #{}", src->rte_name, ++trk_seg_num);
           }
 
           /* Insert after original track or after last newly

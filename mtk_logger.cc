@@ -59,8 +59,10 @@
 #include <cerrno>              // for errno
 #include <cmath>               // for fabs
 #include <cstdarg>             // for va_end, va_start
-#include <cstring>             // for memcmp, memset, strncmp, strlen, memmove, strchr, strcpy, strerror, strstr
 #include <cstdlib>             // for strtoul
+#include <cstring>             // for memcmp, memset, strncmp, strlen, memmove, strchr, strcpy, strerror, strstr
+#include <filesystem>
+#include <format>
 #if __WIN32__
 #include <io.h>                // for _chsize
 #else
@@ -68,11 +70,8 @@
 #endif
 
 #include <QByteArray>          // for QByteArray
-#include <QChar>               // for QChar
-#include <filesystem>
 #include <QDateTime>           // for QDateTime
 #include <QFile>               // for QFile
-#include <QLatin1Char>         // for QLatin1Char
 #include <QMessageLogContext>  // for QtMsgType
 #include <QStringLiteral>      // for qMakeStringPrivate, QStringLiteral
 #include <QThread>             // for QThread
@@ -612,7 +611,7 @@ int MtkLoggerBase::add_trackpoint(int idx, unsigned long bmask, data_item* itm)
 
   if (global_opts.masked_objective& TRKDATAMASK && (trk_head == nullptr || (mtk_info.track_event & MTK_EVT_START))) {
     trk_head = new route_head;
-    trk_head->rte_name = QStringLiteral("track-%1").arg(1 + track_count());
+    trk_head->rte_name = std::format("track-{}", 1 + track_count());
 
     QString spds;
     if (mtk_info.speed > 0) {
@@ -707,7 +706,7 @@ int MtkLoggerBase::add_trackpoint(int idx, unsigned long bmask, data_item* itm)
     /* Button press -- create waypoint, start count at 1 */
     auto* w = new Waypoint(*trk);
 
-    w->shortname = QStringLiteral("WP%1").arg(waypt_count() + 1, 6, 10, QLatin1Char('0'));
+    w->shortname = std::format("WP{:06d}", waypt_count() + 1);
     waypt_add(w);
   }
   // In theory we would not add the waypoint to the list of

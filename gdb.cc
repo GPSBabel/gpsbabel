@@ -35,6 +35,7 @@
 #include <cmath>                    // for fabs
 #include <cstdio>                   // for SEEK_SET
 #include <cstring>                  // for memset, strstr, strcmp
+#include <format>
 #include <iterator>                 // for next
 
 #include "defs.h"                   // for Waypoint, gbWarning, route_head, gbFatal, UrlLink, bounds, UrlList, unknown_alt, xfree, waypt_add_to_bounds, waypt_init_bounds, route_add_wpt, route_disp_all, waypt_bounds_valid, xmalloc, gb_color, WaypointList, find_wa...
@@ -243,30 +244,30 @@ GdbFormat::gdb_add_route_waypt(route_head* rte, Waypoint* ref, const int wpt_cla
   return res;
 }
 
-QString GdbFormat::gdb_to_ISO8601_duration(unsigned int seconds)
+gb::string GdbFormat::gdb_to_ISO8601_duration(unsigned int seconds)
 {
   if (seconds == 0u) {
-    return QString("PT0S");
+    return "PT0S";
   }
   unsigned int days = seconds / 86400u;
-  QString out = "P";
+  gb::string out = "P";
   if (days != 0) {
-    out.append(QStringLiteral("D%1").arg(days));
+    out += std::format("D{}", days);
     seconds -= 86400u * days;
   }
-  out.append(QString("T"));
+  out += 'T';
   unsigned int hours = seconds / 3600u;
   if (hours != 0) {
-    out.append(QStringLiteral("%1H").arg(hours));
+    out += std::format("{}H", hours);
     seconds -= 3600u * hours;
   }
   unsigned int minutes = seconds / 60u;
   if (minutes != 0) {
-    out.append(QStringLiteral("%1M").arg(minutes));
+    out += std::format("{}M", minutes);
     seconds -= 60u * minutes;
   }
   if (seconds != 0) {
-    out.append(QStringLiteral("%1S").arg(seconds));
+    out += std::format("{}S", seconds);
   }
   return out;
 }
@@ -572,7 +573,7 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
     res->description = FREAD_CSTR_AS_QSTR;	/* instruction */
     if (wpt_class == gt_waypt_class_map_intersection || wpt_class == gt_waypt_class_map_line) {
       gmsd->duration = duration;
-      res->notes = QStringLiteral("[%1]").arg(gdb_to_ISO8601_duration(duration));
+      res->notes = std::format("[{}]", gdb_to_ISO8601_duration(duration));
       if constexpr(GDB_DEBUG) {
         DBG(GDB_DBG_WPTe, true)
         gbDebug("wpt \"%s\" (%d): duration = %u\n",
@@ -1140,7 +1141,7 @@ GdbFormat::write_header()
    * The date/time used to be from CVS, and may be from git in the future.
    */
   static const QDateTime gdb_release_dt = QDateTime(QDate(2011, 4, 14), QTime(1, 30, 1), QtUTC);
-  gdb_write_cstr(QStringLiteral("GPSBabel-%1").arg(gpsbabel_version));
+  gdb_write_cstr(std::format("GPSBabel-{}", static_cast<const char*>(gpsbabel_version)));
   gdb_write_cstr(gdb_release_dt.toString(u"MMM dd yyyy"));
   gdb_write_cstr(gdb_release_dt.toString(u"HH:mm:ss"));
 

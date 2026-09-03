@@ -30,6 +30,7 @@
 #include <cstdio>               // for sscanf, printf, snprintf, size_t
 #include <cstdlib>              // for labs, ldiv, ldiv_t, abs
 #include <cstring>              // for strcmp, strlen, strtok, strcat, strchr, strcpy, strncat
+#include <format>
 #include <iterator>             // for reverse_iterator, operator==, prev, next
 #include <optional>             // for optional
 #include <tuple>                // for std::make_tuple
@@ -167,7 +168,7 @@ void IgcFormat::TaskRecordReader::igc_task_rec(const char* rec)
     // Create a route to store the task data in.
     rte_head = new route_head;
     rte_head->rte_name = task_num;
-    rte_head->rte_desc = QStringLiteral(DATEMAGIC) + flight_date + QStringLiteral(": ") + task_desc;
+    rte_head->rte_desc = std::format("{}{}: {}", DATEMAGIC, static_cast<const char*>(flight_date), static_cast<const char*>(task_desc));
     route_add_head(rte_head);
     state = state_t::takeoff;
     return;
@@ -207,7 +208,7 @@ void IgcFormat::TaskRecordReader::igc_task_rec(const char* rec)
     if (++tp_ct == num_tp) {
       state = state_t::finish;
     }
-    wpt->shortname = QStringLiteral("TURN%1").arg(tp_ct, 2, 10, QLatin1Char('0'));
+    wpt->shortname = std::format("TURN{:02d}", tp_ct);
     break;
 
   case state_t::finish:

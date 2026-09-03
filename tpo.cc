@@ -76,6 +76,7 @@
 #include <cstdio>               // for printf, SEEK_CUR, SEEK_SET
 #include <cmath>                // for abs
 #include <cstring>              // for strlen, strncmp
+#include <format>
 #include <string>               // for to_string
 #include <vector>               // for vector
 
@@ -219,7 +220,7 @@ void TpoFormatBase::tpo_read_2_x()
     track_add_head(track_temp);
 
     /* generate a generic track name */
-    track_temp->rte_name = QStringLiteral("Track %1").arg(i+1);
+    track_temp->rte_name = std::format("Track {}", i + 1);
 
     /* zoom level 1-5 visibility flags */
     gbfread(&buff[0], 1, 10, tpo_file_in);

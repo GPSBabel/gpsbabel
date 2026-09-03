@@ -20,6 +20,7 @@
 #include <algorithm>            // for find, as_const, swap
 #include <cassert>              // for assert
 #include <cstddef>              // for nullptr_t
+#include <format>
 #include <iterator>             // for next
 #include <optional>             // for optional, operator>, operator<
 #include <utility>              // for as_const
@@ -362,8 +363,8 @@ computed_trkdata track_recompute(const route_head* trk)
       }
     }
 
-    if (thisw->shortname.isEmpty()) {
-      thisw->shortname = QStringLiteral("%1-%2").arg(trk->rte_name).arg(tkpt);
+    if (thisw->shortname.empty()) {
+      thisw->shortname = std::format("{}-{}", trk->rte_name, tkpt);
     }
     tkpt++;
     prev = thisw;

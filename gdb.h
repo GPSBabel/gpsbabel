@@ -141,7 +141,7 @@ private:
   static Waypoint* gdb_find_wayptq(const WptNamePosnHash& Q, const Waypoint* wpt);
   Waypoint* gdb_reader_find_waypt(const Waypoint* wpt, bool exact) const;
   Waypoint* gdb_add_route_waypt(route_head* rte, Waypoint* ref, int wpt_class) const;
-  static QString gdb_to_ISO8601_duration(unsigned int seconds);
+  static gb::string gdb_to_ISO8601_duration(unsigned int seconds);
   void gdb_write_cstr(QStringView a = QStringView()) const;
   void gdb_write_cstr(std::string_view a) const;
   void gdb_write_cstr_list(QStringView str = QStringView()) const;

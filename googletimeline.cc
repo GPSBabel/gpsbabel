@@ -317,7 +317,7 @@ bool GoogleTimelineFormat::add_parking(const QJsonObject& activity)
     return false;
   }
   waypt_add(make_waypoint(
-    lat, lon, QStringLiteral("Parking"), nullString, parking[START_TIME].toString()));
+    lat, lon, "Parking", nullString, parking[START_TIME].toString()));
   return true;
 }
 
@@ -330,7 +330,7 @@ int GoogleTimelineFormat::add_timeline_path(
 {
   int n_points = 0;
   auto* route = new route_head;
-  route->rte_name = track_name.isEmpty() ? QStringLiteral("Timeline Path") : track_name;
+  route->rte_name = track_name.isEmpty() ? "Timeline Path" : track_name;
   track_add_head(route);
   for (const auto&& pointRef : path) {
     const QJsonObject point = pointRef.toObject();

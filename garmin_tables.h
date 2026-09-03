@@ -31,7 +31,7 @@
 
 enum garmin_formats_e {MAPSOURCE, PCX, GARMIN_SERIAL, GDB};
 
-QString gt_find_desc_from_icon_number(int icon, garmin_formats_e garmin_format);
+gb::string gt_find_desc_from_icon_number(int icon, garmin_formats_e garmin_format);
 int gt_find_icon_number_from_desc(const QString& desc, garmin_formats_e garmin_format);
 inline int gt_find_icon_number_from_desc(std::string_view desc, garmin_formats_e garmin_format)
 {

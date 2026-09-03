@@ -23,6 +23,7 @@
 #include <QByteArray>                  // for QByteArray
 #include <QIODevice>                   // for operator|, QIODevice, QIODevice::Text, QIODevice::WriteOnly
 #include <QLatin1String>               // for QLatin1String
+#include <format>
 #include <utility>                     // for std::pair
 #include <QString>                     // for QString, operator==, operator+
 #include <QXmlStreamAttributes>        // for QXmlStreamAttributes
@@ -395,7 +396,7 @@ OsmFormat::osm_feature_symbol(const int ikey, const QString& value) const
   if (it != values.end()) {
     result = it->second->icon;
   } else {
-    result = QStringLiteral("%1:%2").arg(osm_features[ikey], value);
+    result = QString::fromStdString(std::format("{}:{}", osm_features[ikey].toStdString(), value.toStdString()));
   }
   return result;
 }
@@ -645,22 +646,12 @@ OsmFormat::osm_init_icons()
 }
 
 void
-OsmFormat::osm_write_tag(const QString& key, const QString& value) const
-{
-  if (!value.isEmpty()) {
-    fout->writeEmptyElement(QStringLiteral("tag"));
-    fout->writeAttribute(QStringLiteral("k"), key);
-    fout->writeAttribute(QStringLiteral("v"), value);
-  }
-}
-
-void
-OsmFormat::osm_write_tag(const QString& key, std::string_view value) const
+OsmFormat::osm_write_tag(std::string_view key, std::string_view value) const
 {
   if (!value.empty()) {
-    fout->writeEmptyElement(QStringLiteral("tag"));
-    fout->writeAttribute(QStringLiteral("k"), key);
-    fout->writeAttribute(QStringLiteral("v"), value);
+    fout->writeEmptyElement("tag");
+    fout->writeAttribute("k", key);
+    fout->writeAttribute("v", value);
   }
 }
 
@@ -670,7 +661,7 @@ OsmFormat::osm_disp_feature(const Waypoint* waypoint) const
   auto it = icons.find(QString::fromStdString(waypoint->icon_descr));
   if (it != icons.end()) {
     const osm_icon_mapping_t* map = it->second;
-    osm_write_tag(osm_features[map->key], map->value);
+    osm_write_tag(osm_features[map->key].toStdString(), map->value.toStdString());
   }
 }
 
@@ -682,7 +673,7 @@ OsmFormat::osm_write_opt_tag(std::string_view atag)
   for (const auto& tag : tags) {
     auto idx = tag.find(':');
     if (idx != gb::string::npos) {
-      osm_write_tag(QString::fromStdString(tag.substr(0, idx)), tag.substr(idx + 1));
+      osm_write_tag(tag.substr(0, idx), tag.substr(idx + 1));
     }
   }
 }
@@ -721,44 +712,44 @@ OsmFormat::osm_waypt_disp(const Waypoint* waypoint)
   *id = --node_id;
   const_cast<Waypoint*>(waypoint)->extra_data = id;
 
-  fout->writeStartElement(QStringLiteral("node"));
-  fout->writeAttribute(QStringLiteral("id"), QString::number(*id));
-  fout->writeAttribute(QStringLiteral("visible"), QStringLiteral("true"));
-  fout->writeAttribute(QStringLiteral("lat"), QString::number(waypoint->latitude, 'f', 7));
-  fout->writeAttribute(QStringLiteral("lon"), QString::number(waypoint->longitude, 'f', 7));
+  fout->writeStartElement("node");
+  fout->writeAttribute("id", QString::number(*id));
+  fout->writeAttribute("visible", "true");
+  fout->writeAttribute("lat", QString::number(waypoint->latitude, 'f', 7));
+  fout->writeAttribute("lon", QString::number(waypoint->longitude, 'f', 7));
   if (waypoint->creation_time.isValid()) {
     // osm readers don't uniformly support fractional seconds, and may only accept time zone designation Z.
-    fout->writeAttribute(QStringLiteral("timestamp"), QString::fromStdString(waypoint->creation_time.toUTC().toString()));
+    fout->writeAttribute("timestamp", QString::fromStdString(waypoint->creation_time.toUTC().toString()));
   }
 
   if (waypoint->hdop) {
-    osm_write_tag(QStringLiteral("gps:hdop"), QString::number(waypoint->hdop, 'f'));
+    osm_write_tag("gps:hdop", std::format("{:f}", waypoint->hdop));
   }
   if (waypoint->vdop) {
-    osm_write_tag(QStringLiteral("gps:vdop"), QString::number(waypoint->vdop, 'f'));
+    osm_write_tag("gps:vdop", std::format("{:f}", waypoint->vdop));
   }
   if (waypoint->pdop) {
-    osm_write_tag(QStringLiteral("gps:pdop"), QString::number(waypoint->pdop, 'f'));
+    osm_write_tag("gps:pdop", std::format("{:f}", waypoint->pdop));
   }
   if (waypoint->sat > 0) {
-    osm_write_tag(QStringLiteral("gps:sat"), QString::number(waypoint->sat));
+    osm_write_tag("gps:sat", std::to_string(waypoint->sat));
   }
 
   switch (waypoint->fix) {
   case fix_2d:
-    osm_write_tag(QStringLiteral("gps:fix"), QStringLiteral("2d"));
+    osm_write_tag("gps:fix", "2d");
     break;
   case fix_3d:
-    osm_write_tag(QStringLiteral("gps:fix"), QStringLiteral("3d"));
+    osm_write_tag("gps:fix", "3d");
     break;
   case fix_dgps:
-    osm_write_tag(QStringLiteral("gps:fix"), QStringLiteral("dgps"));
+    osm_write_tag("gps:fix", "dgps");
     break;
   case fix_pps:
-    osm_write_tag(QStringLiteral("gps:fix"), QStringLiteral("pps"));
+    osm_write_tag("gps:fix", "pps");
     break;
   case fix_none:
-    osm_write_tag(QStringLiteral("gps:fix"), QStringLiteral("none"));
+    osm_write_tag("gps:fix", "none");
     break;
   case fix_unknown:
   default:
@@ -772,7 +763,7 @@ OsmFormat::osm_waypt_disp(const Waypoint* waypoint)
         creator += gpsbabel_version;
       }
     }
-    osm_write_tag(QStringLiteral("created_by"), creator);
+    osm_write_tag("created_by", creator);
   }
 
   osm_write_tag("name", waypoint->shortname);
@@ -795,9 +786,9 @@ OsmFormat::osm_rte_disp_head(const route_head* route)
     return;
   }
 
-  fout->writeStartElement(QStringLiteral("way"));
-  fout->writeAttribute(QStringLiteral("id"), QString::number(--node_id));
-  fout->writeAttribute(QStringLiteral("visible"), QStringLiteral("true"));
+  fout->writeStartElement("way");
+  fout->writeAttribute("id", QString::number(--node_id));
+  fout->writeAttribute("visible", "true");
 }
 
 void
@@ -813,8 +804,8 @@ OsmFormat::osm_rtept_disp(const Waypoint* wpt_ref) const
   if (it != waypoints.end()) {
     const Waypoint* waypoint = it->second;
     auto* id = static_cast<int*>(waypoint->extra_data);
-    fout->writeEmptyElement(QStringLiteral("nd"));
-    fout->writeAttribute(QStringLiteral("ref"), QString::number(*id));
+    fout->writeEmptyElement("nd");
+    fout->writeAttribute("ref", QString::number(*id));
   }
 }
 
@@ -832,7 +823,7 @@ OsmFormat::osm_rte_disp_trail(const route_head* route)
         creator += gpsbabel_version;
       }
     }
-    osm_write_tag(QStringLiteral("created_by"), creator);
+    osm_write_tag("created_by", creator);
   }
 
   osm_write_tag("name", route->rte_name);
@@ -864,14 +855,14 @@ void
 OsmFormat::write()
 {
   fout->writeStartDocument();
-  fout->writeStartElement(QStringLiteral("osm"));
-  fout->writeAttribute(QStringLiteral("version"), QStringLiteral("0.6"));
-  QString value(QStringLiteral("GPSBabel"));
+  fout->writeStartElement("osm");
+  fout->writeAttribute("version", "0.6");
+  QString value("GPSBabel");
   if (!gpsbabel_testmode()) {
     value += '-';
     value += gpsbabel_version;
   }
-  fout->writeAttribute(QStringLiteral("generator"), value);
+  fout->writeAttribute("generator", value);
 
   auto osm_waypt_disp_lambda = [this](const Waypoint* waypointp)->void {
     osm_waypt_disp(waypointp);

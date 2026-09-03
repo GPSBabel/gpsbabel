@@ -35,6 +35,7 @@
 #include <cstdio>                  // for SEEK_CUR, SEEK_SET
 #include <cstring>                 // for strlen, strncmp
 #include <ctime>                   // for time, time_t
+#include <format>
 #include <memory>                  // for unique_ptr
 
 #include "defs.h"
@@ -387,8 +388,8 @@ GarminGPIFormat::read_tag(const char* caller, const int tag, Waypoint* wpt)
         } else {
           speed = MPS_TO_KPH(speed);
         }
-        QString base = wpt->shortname.empty() ? "WPT" : QString::fromStdString(wpt->shortname);
-        wpt->shortname = (base + QStringLiteral("@%1").arg(speed, 0, 'f', 0)).toStdString();
+        std::string_view base = wpt->shortname.empty() ? "WPT" : wpt->shortname;
+        wpt->shortname = std::format("{}@{:.0f}", base, speed);
       }
     }
 

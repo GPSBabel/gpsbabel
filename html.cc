@@ -21,14 +21,9 @@
 
 #include "html.h"
 
-#include <QChar>                   // for QChar
-#include <QIODevice>               // for QIODevice, QIODevice::WriteOnly
-#include <regex>
-#include <QString>                 // for QString, operator!=
-#include <QTextStream>             // for QTextStream
-#include <Qt>                      // for CaseInsensitive
-
 #include <cstdint>                 // for int32_t
+#include <format>
+#include <regex>
 
 #include "defs.h"
 #include "formspec.h"              // for FormatSpecificDataList, kFsGpx
@@ -73,11 +68,11 @@ HtmlFormat::wr_deinit()
   mkshort_handle = nullptr;
 }
 
-QString HtmlFormat::create_id(int sequence_number)
+gb::string HtmlFormat::create_id(int sequence_number)
 {
   // It's easier to create a legal fragment and identifer from scratch than
   // from user supplied text.
-  return QStringLiteral("WPT%1").arg(sequence_number, 3, 10, QChar('0'));
+  return std::format("WPT{:03d}", sequence_number);
 }
 
 void
@@ -94,30 +89,26 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
 
   *file_out << "  <div id=\"" << create_id(waypoint_number) << "\"><hr>\n";
   *file_out << "    <table style=\"width:100%\">\n";
-  QString sn = global_opts.synthesize_shortnames ? mkshort_handle->mkshort_from_wpt(wpt) : QString::fromStdString(wpt->shortname);
+  gb::string sn = global_opts.synthesize_shortnames ? mkshort_handle->mkshort_from_wpt(wpt) : wpt->shortname;
   *file_out << "      <tr>\n";
   *file_out << "        <td>\n";
   *file_out << "          <p class=\"gpsbabelwaypoint\">" << sn << " - ";
-  *file_out << QStringLiteral("%1 (%2%3 %4 %5)")
-            .arg(pretty_deg_format(wpt->latitude, wpt->longitude, degformat, " ", true).c_str())
-            .arg(utmz)
-            .arg(utmzc)
-            .arg(utme, 6, 'f', 0)
-            .arg(utmn, 7, 'f', 0);
+  *file_out << std::format("{} ({}{} {:.0f} {:.0f})",
+                           pretty_deg_format(wpt->latitude, wpt->longitude, degformat, " ", true),
+                           utmz, utmzc, utme, utmn);
   if (wpt->altitude != unknown_alt) {
-    *file_out << QStringLiteral(" alt:%1")
-              .arg((int)((altunits == 'f') ? METERS_TO_FEET(wpt->altitude) : wpt->altitude));
+    *file_out << std::format(" alt:{}", static_cast<int>((altunits == 'f') ? METERS_TO_FEET(wpt->altitude) : wpt->altitude));
   }
   *file_out << "<br>\n";
   if (wpt->description != wpt->shortname) {
     if (wpt->HasUrlLink()) {
-      *file_out << "<a href=\"" << wpt->GetUrlLink().url_.c_str() << "\">"
-                << wpt->description.toHtmlEscaped().c_str() << "</a>";
+      *file_out << "<a href=\"" << wpt->GetUrlLink().url_ << "\">"
+                << wpt->description.toHtmlEscaped() << "</a>";
     } else {
-      *file_out << wpt->description.toHtmlEscaped().c_str();
+      *file_out << wpt->description.toHtmlEscaped();
     }
     if (!wpt->gc_data->placer.empty()) {
-      *file_out << " by " << wpt->gc_data->placer.c_str();
+      *file_out << " by " << wpt->gc_data->placer;
     }
   }
   *file_out << "</p>\n";
@@ -125,13 +116,15 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
 
   *file_out << "        <td style=\"text-align:right\">\n";
   if (wpt->gc_data->terr) {
-    *file_out << QStringLiteral("          <p class=\"gpsbabelcacheinfo\">%1%2 / %3%4<br>\n")
-              .arg((int)(wpt->gc_data->diff / 10))
-              .arg((wpt->gc_data->diff%10) ? "&frac12;" : "")
-              .arg((int)(wpt->gc_data->terr / 10))
-              .arg((wpt->gc_data->terr%10) ? "&frac12;" : "");
-    *file_out << wpt->gc_data->get_type().c_str() << " / "
-              << wpt->gc_data->get_container().c_str() << "</p>\n";
+    *file_out << std::format("          <p class=\"gpsbabelcacheinfo\">{}{}{} / {}{}{}<br>\n",
+                             static_cast<int>(wpt->gc_data->diff / 10),
+                             (wpt->gc_data->diff % 10) ? "&frac12;" : "",
+                             "",
+                             static_cast<int>(wpt->gc_data->terr / 10),
+                             (wpt->gc_data->terr % 10) ? "&frac12;" : "",
+                             "");
+    *file_out << wpt->gc_data->get_type() << " / "
+              << wpt->gc_data->get_container() << "</p>\n";
   }
   *file_out << "        </td>\n";
   *file_out << "      </tr>\n";

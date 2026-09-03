@@ -30,14 +30,10 @@
 #include <tuple>                       // for tuple, make_tuple
 #include <vector>                     // for std::vector
 
-#include <QChar>                       // for QChar
 #include <QFile>                       // for QFile
 #include <QIODevice>                   // for operator|, QIODevice, QIODevice::Text, QIODevice::WriteOnly
 #include <QString>                     // for QString, QStringLiteral, operator+, operator!=
 #include <QStringList>                 // for QStringList
-#include <QStringLiteral>              // for qMakeStringPrivate, QStringLit...
-#include <QXmlStreamAttributes>        // for QXmlStreamAttributes
-#include <Qt>                          // for ISODate
 #include <QtGlobal>                    // for qint64, qRound, qPrintable
 
 #include "defs.h"
