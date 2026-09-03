@@ -44,7 +44,6 @@
 #include <QString>              // for QString
 #include <QTime>                // for QTime
 #include <QTimeZone>            // for QTimeZone
-#include <QtGlobal>             // for qPrintable
 
 #include "defs.h"
 #include "globalsat_sport.h"

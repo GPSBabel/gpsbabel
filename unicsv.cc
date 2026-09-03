@@ -32,7 +32,6 @@
 #include <QString>                     // for QString
 #include <QTextStream>                 // for QTextStream, operator<<, qSetRealNumberPrecision, qSetFieldWidth, QTextStream::FixedNotation
 #include <vector>                     // for std::vector
-#include <QtGlobal>                    // for qPrintable
 
 #include "csv_util.h"                  // for csv_linesplit, csv_enquote, human_to_dec
 #include "defs.h"

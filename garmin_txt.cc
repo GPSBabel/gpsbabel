@@ -41,7 +41,6 @@
 #include <QIODevice>               // for QIODevice, QIODeviceBase::ReadOnly, QIODeviceBase::WriteOnly
 #include <QString>                 // for QString, operator!=
 #include <QTextStream>             // for QTextStream
-#include <QtGlobal>                // for qRound, qPrintable
 
 #include "csv_util.h"              // for csv_linesplit
 #include "defs.h"
@@ -274,7 +273,7 @@ void
 GarminTxtFormat::print_course(const Waypoint* A, const Waypoint* B)		/* seems to be okay */
 {
   if ((A != nullptr) && (B != nullptr) && (A != B)) {
-    int course = qRound(waypt_course(A, B));
+    int course = std::lround(waypt_course(A, B));
     *fout << QString::asprintf("%d° true", course);
   }
 }
@@ -294,7 +293,7 @@ GarminTxtFormat::print_distance(const double distance, const bool no_scale, cons
       if (dist < 100.0) {
         *fout << QString::asprintf("%.1f mi", dist);
       } else {
-        *fout << QString::asprintf("%d mi", qRound(dist));
+        *fout << QString::asprintf("%d mi", std::lround(dist));
       }
     }
   } else {
@@ -305,7 +304,7 @@ GarminTxtFormat::print_distance(const double distance, const bool no_scale, cons
       if (dist < 100.0) {
         *fout << QString::asprintf("%.1f km", dist);
       } else {
-        *fout << QString::asprintf("%d km", qRound(dist));
+        *fout << QString::asprintf("%d km", std::lround(dist));
       }
     }
   }
@@ -326,11 +325,11 @@ GarminTxtFormat::print_speed(const double distance, const time_t time)
   } else {
     unit = "kph";
   }
-  int idist = qRound(dist);
+  int idist = std::lround(dist);
 
   if ((time != 0) && (idist > 0)) {
     double speed = MPS_TO_KPH(dist / (double)time);
-    int ispeed = qRound(speed);
+    int ispeed = std::lround(speed);
 
     if (speed < 0.01) {
       *fout << QString::asprintf("0 %s", unit);

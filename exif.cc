@@ -54,7 +54,6 @@
 
 #include <QString>              // for QString
 #include <QTextCodec>           // for QTextCodec
-#include <QtGlobal>             // for qPrintable, qint64
 
 #include "defs.h"               // for Waypoint, gbFatal, gbWarning, global_options, global_opts, unknown_alt, xfree, route_disp_all, track_disp_all, waypt_disp_all, wp_flags, KNOTS_TO_MPS, KPH_TO_MPS, MPH_TO_MPS, MPS_TO_KPH, WAYPT_HAS, waypt_add, fix_2d
 #include "garmin_tables.h"      // for gt_lookup_datum_index
@@ -947,7 +946,7 @@ ExifFormat::exif_waypt_from_exif_app(ExifApp* app)
 
   if (opt_filename) {
     // No directory, no extension.
-    wpt->shortname = QString::fromStdString(std::filesystem::path(fin_->name.toStdString()).stem().string());
+    wpt->shortname = std::filesystem::path(fin_->name.c_str()).stem();
   }
 
   return wpt;
@@ -1543,7 +1542,7 @@ ExifFormat::write()
     route_disp_all(nullptr, nullptr, exif_find_wpt_by_time_lambda);
     waypt_disp_all(exif_find_wpt_by_time_lambda);
 
-    qint64 frame = opt_frame.get_result();
+    int64_t frame = opt_frame.get_result();
 
     if (exif_wpt_ref == nullptr) {
       gbWarning("No point with a valid timestamp found.\n");

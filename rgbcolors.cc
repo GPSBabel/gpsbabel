@@ -26,7 +26,6 @@
 
 #include <QByteArray>          // for QByteArray
 #include <QString>             // for QString
-#include <QtGlobal>            // for qPrintable
 
 #include "defs.h"              // for gbFatal, color_to_bbggrr
 #include "src/core/gbtypes.h"   // for gb::string

@@ -29,7 +29,6 @@
 #include <QLatin1Char>           // for QLatin1Char
 #include <QStringView>           // for QStringView
 #include <QTextCodec>            // for QTextCodec
-#include <QtGlobal>              // for qPrintable
 
 #include "defs.h"                // for gbFatal
 #include "src/core/file.h"       // for File

@@ -25,7 +25,6 @@
 #include <QFileInfo>           // for QFileInfo
 #include <QFileInfoList>       // for QFileInfoList
 #include <QString>             // for QString
-#include <QtGlobal>            // for QStringLiteral
 
 #include <algorithm>           // for sort
 #include <cassert>             // for assert

@@ -33,7 +33,6 @@
 #include <QChar>                 // for QChar
 #include <QString>               // for QString
 #include <QTextCodec>            // for QTextCodec
-#include <QtGlobal>              // for qPrintable, qRound64, Q_INT64_C, qint64
 
 #include "defs.h"
 #include "formspec.h"            // for FormatSpecificDataList
@@ -599,10 +598,10 @@ GarminFormat::pvt2wpt(GPS_PPvt_Data pvt, Waypoint* wpt)
    */
   double tow_integral_part;
   double tow_fractional_part = modf(pvt->tow, &tow_integral_part);
-  qint64 seconds = Q_INT64_C(631065600) + pvt->wn_days * Q_INT64_C(86400)  +
-                   qRound64(tow_integral_part)
+  int64_t seconds = 631065600LL + static_cast<int64_t>(pvt->wn_days) * 86400LL +
+                   std::llround(tow_integral_part)
                    - pvt->leap_scnds;
-  qint64 milliseconds = qRound64(1000.0 * tow_fractional_part);
+  int64_t milliseconds = std::llround(1000.0 * tow_fractional_part);
   wpt->SetCreationTime(seconds, milliseconds);
 
   /*

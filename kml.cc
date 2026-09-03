@@ -30,9 +30,7 @@
 #include <tuple>                       // for tuple, make_tuple
 #include <vector>                     // for std::vector
 
-#include <QFile>                       // for QFile
-#include <QIODevice>                   // for operator|, QIODevice, QIODevice::Text, QIODevice::WriteOnly
-#include <QtGlobal>                    // for qRound, qPrintable
+#include <cmath>                       // for lround
 
 #include "defs.h"
 #include "igc.h"                       // For igc_fsdata
@@ -874,7 +872,7 @@ void KmlFormat::kml_output_point(const Waypoint* waypointp,
           value = std::format("{}-none", style);
         } else {
           value = std::format("{}-{}", style,
-                  qRound(waypointp->course_value() / 22.5) % 16);
+                  std::lround(waypointp->course_value() / 22.5) % 16);
         }
         writer->writeTextElement("styleUrl", value);
       } else {

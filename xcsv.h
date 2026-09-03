@@ -33,7 +33,6 @@
 #include <QDateTime>
 #include <QString>
 #include <QTime>
-#include <QtGlobal>
 
 #include "defs.h"
 #include "format.h"

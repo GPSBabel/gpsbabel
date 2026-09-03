@@ -25,8 +25,7 @@
 
 #include "xcsv.h"
 
-#include <cctype>                  // for isdigit, tolower
-#include <cmath>                   // for fabs, pow
+#include <cmath>                   // for fabs, pow, lround
 #include <cstdio>                  // for snprintf, sscanf
 #include <cstdint>                 // for uint32_t
 #include <cstdlib>                 // for strtod
@@ -38,7 +37,6 @@
 #include <QDebug>                  // for QDebug
 #include <QIODevice>               // for QIODevice, operator|, QIODevice::ReadOnly, QIODevice::Text, QIODevice::WriteOnly
 #include <QString>                 // for QString, operator+, operator==
-#include <QtGlobal>                // for qRound, qPrintable
 
 #include "defs.h"
 #include "csv_util.h"              // for csv_stringtrim, dec_to_human, csv_stringclean, human_to_dec, ddmmdir_to_degrees, dec_to_intdeg, decdir_to_dec, intdeg_to_dec, csv_linesplit
@@ -1192,7 +1190,7 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       if (! GPS_Math_WGS84_To_UKOSMap_H(wpt->latitude, wpt->longitude, &east, &north, map))
         gbFatal("Position (%.5f/%.5f) outside of BNG.\n",
               wpt->latitude, wpt->longitude);
-      buff = gb::string::asprintf(fmp.printfc.c_str(), map, qRound(east), qRound(north));
+      buff = gb::string::asprintf(fmp.printfc.c_str(), map, std::lround(east), std::lround(north));
     }
     break;
     case XcsvStyle::XT_UTM: {

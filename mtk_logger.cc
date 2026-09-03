@@ -75,7 +75,6 @@
 #include <QMessageLogContext>  // for QtMsgType
 #include <QStringLiteral>      // for qMakeStringPrivate, QStringLiteral
 #include <QThread>             // for QThread
-#include <QtGlobal>            // for qPrintable
 
 #include "defs.h"
 #include "gbfile.h"            // for gbfprintf, gbfputc, gbfputs, gbfclose, gbfopen, gbfile

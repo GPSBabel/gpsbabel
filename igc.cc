@@ -42,7 +42,6 @@
 #include <QDateTime>            // for QDateTime
 #include <QString>              // for QString, operator+, QStringLiteral
 #include <QTime>                // for operator<, operator==, QTime
-#include <QtGlobal>             // for qPrintable
 
 #include "defs.h"
 #include "gbfile.h"             // for gbfprintf, gbfclose, gbfopen, gbfputs, gbfgetstr, gbfile

@@ -29,9 +29,7 @@
 #include <QChar>                 // for QChar
 #include <QDateTime>             // for operator>, QDateTime
 #include <QDebug>                // for QDebug
-#include <QIODevice>             // for QIODevice, operator|
-#include <QtGlobal>              // for qRound
-
+#include <cmath>                 // for lround
 #include <optional>              // for optional
 
 #include "defs.h"                // for Waypoint, route_head, computed_trkdata, waypt_add, route_disp, track_disp_all, gbFatal, track_add_head, track_add_wpt, track_recompute, xml_parse_time, unknown_alt, wp_flags
@@ -268,7 +266,7 @@ GtrnctrFormat::gtc_fake_hdr(const computed_trkdata& tdata)
     fout->writeStartElement("AverageHeartRateBpm");
     // mimic gpsbabel <= 1.10.0 writing of xsi:type attribute.
     fout->writeAttribute("xsi:type", "HeartRateInBeatsPerMinute_t");
-    fout->writeTextElement("Value", QString::number(qRound(*tdata.avg_hrt)));
+    fout->writeTextElement("Value", QString::number(std::lround(*tdata.avg_hrt)));
     fout->writeEndElement(); // AverageHeartRateBpm
   }
   if (tdata.max_hrt) {
@@ -280,7 +278,7 @@ GtrnctrFormat::gtc_fake_hdr(const computed_trkdata& tdata)
   }
   fout->writeTextElement("Intensity", "Active");
   if (tdata.avg_cad) {
-    fout->writeTextElement("Cadence", QString::number(qRound(*tdata.avg_cad)));
+    fout->writeTextElement("Cadence", QString::number(std::lround(*tdata.avg_cad)));
   }
 
   if (!gtc_course_flag) { /* activity (history) format */

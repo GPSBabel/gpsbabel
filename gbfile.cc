@@ -24,7 +24,6 @@
 #include <QChar>               // for QChar, operator==, operator!=
 #include <QDebug>              // for QDebug
 #include <QString>             // for QString
-#include <QtGlobal>            // for qPrintable
 
 #include <cassert>             // for assert
 #include <cctype>              // for tolower
@@ -96,7 +95,7 @@ gzapi_open(gbfile* self, const char* mode)
     self->handle.gz = gzopen_w((const wchar_t*) self->name.utf16(), openmode);
 #else
     // On other platforms, convert to native locale (UTF-8 or other 8-bit).
-    self->handle.gz = gzopen(qPrintable(self->name), openmode);
+    self->handle.gz = gzopen(self->name.c_str(), openmode);
 #endif
   }
 

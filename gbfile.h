@@ -59,7 +59,7 @@ struct gbfile {
     gzFile gz;
 #endif
   } handle{nullptr};
-  QString   name;
+  gb::string   name;
   char*   buff{nullptr};	/* static growing buffer, primary used by gbprintf */
   int    buffsz{0};
   char   mode{0};
