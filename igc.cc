@@ -35,9 +35,6 @@
 #include <optional>             // for optional
 #include <tuple>                // for std::make_tuple
 
-#include <QByteArray>           // for QByteArray
-#include <QChar>                // for QChar
-#include <QLatin1Char>          // for QLatin1Char
 #include <QDate>                // for QDate
 #include <QDateTime>            // for QDateTime
 #include <QString>              // for QString, operator+, QStringLiteral
@@ -617,7 +614,7 @@ void IgcFormat::get_tracks(const route_head** pres_track, const route_head** gns
  * IGC string formatting functions
  */
 
-QByteArray IgcFormat::latlon2str(const Waypoint* wpt)
+gb::string IgcFormat::latlon2str(const Waypoint* wpt)
 {
   // We use lround here because it:
   // "Returns the integral value that is nearest to x, with halfway cases rounded away from zero."
@@ -640,22 +637,20 @@ QByteArray IgcFormat::latlon2str(const Waypoint* wpt)
   return str;
 }
 
-QByteArray IgcFormat::date2str(const gb::DateTime& dt)
+gb::string IgcFormat::date2str(const gb::DateTime& dt)
 {
-  gb::string s = dt.toUTC().toString("%d%m%y");
-  QByteArray str(s.c_str());
+  gb::string str = dt.toUTC().toString("%d%m%y");
   if (str.size() != 6) {
-    gbFatal("Bad date format '%s'\n", str.constData());
+    gbFatal("Bad date format '%s'\n", str.c_str());
   }
   return str;
 }
 
-QByteArray IgcFormat::tod2str(const gb::DateTime& tod)
+gb::string IgcFormat::tod2str(const gb::DateTime& tod)
 {
-  gb::string s = tod.toUTC().toString("%H%M%S");
-  QByteArray str(s.c_str());
+  gb::string str = tod.toUTC().toString("%H%M%S");
   if (str.size() != 6) {
-    gbFatal("Bad time of day format '%s'\n", str.constData());
+    gbFatal("Bad time of day format '%s'\n", str.c_str());
   }
   return str;
 }
@@ -689,7 +684,7 @@ void IgcFormat::wr_header()
     assert(date.isValid() || gpsbabel_testmode());
   }
 
-  gbfprintf(file_out, "HFDTE%s\r\n", date2str(date).constData());
+  gbfprintf(file_out, "HFDTE%s\r\n", date2str(date).c_str());
 
   // Other header data may have been stored in track description
   if (track && track->rte_desc.startsWith(HDRMAGIC)) {
@@ -726,7 +721,7 @@ void IgcFormat::wr_header()
 
 void IgcFormat::wr_task_wpt_name(const Waypoint* wpt, const char* alt_name)
 {
-  gbfprintf(file_out, "C%s%s\r\n", latlon2str(wpt).constData(),
+  gbfprintf(file_out, "C%s%s\r\n", latlon2str(wpt).c_str(),
             !wpt->description.empty() ? wpt->description.c_str() : !wpt->shortname.empty() ? wpt->shortname.c_str() : alt_name);
 }
 
@@ -767,8 +762,8 @@ void IgcFormat::wr_task_hdr(const route_head* rte, unsigned int task_num)
     sscanf(rte->rte_desc.c_str(), DATEMAGIC "%6[0-9]: %s", flight_date, task_desc);
   }
 
-  gbfprintf(file_out, "C%s%s%s%04u%02u%s\r\n", date2str(rte_time).constData(),
-            tod2str(rte_time).constData(), flight_date, task_num, num_tps, task_desc);
+  gbfprintf(file_out, "C%s%s%s%04u%02u%s\r\n", date2str(rte_time).c_str(),
+            tod2str(rte_time).c_str(), flight_date, task_num, num_tps, task_desc);
 
   if (!have_takeoff) {
     // Generate the takeoff waypoint
@@ -823,8 +818,8 @@ void IgcFormat::wr_fix_record(const Waypoint* wpt, int pres_alt, int gnss_alt)
   if (unknown_alt == gnss_alt) {
     gnss_alt = 0;
   }
-  gbfprintf(file_out, "B%s%sA%05d%05d\r\n", tod2str(tt).constData(),
-            latlon2str(wpt).constData(), pres_alt, gnss_alt);
+  gbfprintf(file_out, "B%s%sA%05d%05d\r\n", tod2str(tt).c_str(),
+            latlon2str(wpt).c_str(), pres_alt, gnss_alt);
 }
 
 /**

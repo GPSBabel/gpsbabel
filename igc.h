@@ -32,7 +32,6 @@
 #include <string_view>
 #include <unordered_map>
 
-#include <QByteArray>           // for QByteArray
 #include <QDateTime>            // for QDateTime
 #include <QString>              // for QString, operator+, QStringLiteral
 #include <vector>              // for std::vector
@@ -274,9 +273,9 @@ private:
   void detect_gnss_track(const route_head* rh);
   void detect_other_track(const route_head* rh, int& max_waypt_ct);
   void get_tracks(const route_head** pres_track, const route_head** gnss_track);
-  static QByteArray latlon2str(const Waypoint* wpt);
-  static QByteArray date2str(const gb::DateTime& dt);
-  static QByteArray tod2str(const gb::DateTime& tod);
+  static gb::string latlon2str(const Waypoint* wpt);
+  static gb::string date2str(const gb::DateTime& dt);
+  static gb::string tod2str(const gb::DateTime& tod);
   void wr_header();
   void wr_task_wpt_name(const Waypoint* wpt, const char* alt_name);
   void wr_task_hdr(const route_head* rte, unsigned int task_num);
