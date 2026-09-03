@@ -82,11 +82,11 @@ private:
       return new gpx_wpt_fsdata(*this);
     }
 
-    QString magvar;
-    QString src;
-    QString type;
-    QString ageofdgpsdata;
-    QString dgpsid;
+    gb::string magvar;
+    gb::string src;
+    gb::string type;
+    gb::string ageofdgpsdata;
+    gb::string dgpsid;
   };
 
   enum gpx_point_type {
@@ -211,24 +211,24 @@ private:
   };
 
 
-  static void gpx_add_to_global(std::vector<std::string>& ge, const QString& s);
+  static void gpx_add_to_global(std::vector<std::string>& ge, std::string_view s);
   static inline QString toString(double d);
   static inline QString toString(float f);
   void gpx_reset_short_handle();
   void gpx_write_gdata(const std::vector<std::string>& ge, const std::string& tag) const;
-  tag_mapping get_tag(const QString& t) const;
+  tag_mapping get_tag(std::string_view t) const;
   void tag_gpx(const gpsbabel::XmlStreamAttributes& attr);
   void tag_wpt(const gpsbabel::XmlStreamAttributes& attr);
   void tag_cache_desc(const gpsbabel::XmlStreamAttributes& attr);
   void tag_gs_cache(const gpsbabel::XmlStreamAttributes& attr) const;
-  static void tag_garmin_fs(tag_type tag, const QString& text, Waypoint* waypt);
+  static void tag_garmin_fs(tag_type tag, std::string_view text, Waypoint* waypt);
   void start_something_else(std::string_view el, const gpsbabel::XmlStreamAttributes& attr);
   void end_something_else();
   void tag_log_wpt(const gpsbabel::XmlStreamAttributes& attr) const;
   void gpx_start(std::string_view el, const gpsbabel::XmlStreamAttributes& attr);
   void gpx_end(std::string_view unused);
   void gpx_cdata(std::string_view s);
-  QString qualifiedName() const;
+  gb::string qualifiedName() const;
   void write_attributes(const std::vector<std::pair<gb::string, gb::string>>& attributes) const;
   void fprint_xml_chain(const XmlTag* tag) const;
   void write_gpx_url(const UrlList& urls) const;
@@ -253,7 +253,7 @@ private:
 
   gpsbabel::XmlStreamReader* reader{};
   XmlTag* cur_tag{};
-  QString cdatastr;
+  gb::string cdatastr;
   OptionBool opt_logpoint;
   OptionBool opt_humminbirdext;
   OptionBool opt_garminext;
@@ -269,7 +269,7 @@ private:
   QVersionNumber gpx_write_version;
   std::vector<std::pair<gb::string, gb::string>> gpx_namespace_attribute;
 
-  QString current_tag;
+  gb::string current_tag;
 
   Waypoint* wpt_tmp{};
   UrlLink* link_{};
@@ -279,9 +279,9 @@ private:
   gpsbabel::File* oqfile{};
   gpsbabel::XmlStreamWriter* writer{};
   MakeShort* mkshort_handle{};
-  QString link_url;
-  QString link_text;
-  QString link_type;
+  gb::string link_url;
+  gb::string link_text;
+  gb::string link_type;
 
 
   OptionInt snlen;

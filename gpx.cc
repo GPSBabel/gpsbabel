@@ -56,9 +56,9 @@
 #endif
 
 void
-GpxFormat::gpx_add_to_global(std::vector<std::string>& ge, const QString& s)
+GpxFormat::gpx_add_to_global(std::vector<std::string>& ge, std::string_view s)
 {
-  std::string val = s.toStdString();
+  std::string val(s);
   if (std::find(ge.begin(), ge.end(), val) == ge.end()) {
     ge.push_back(val);
   }
@@ -119,10 +119,10 @@ GpxFormat::gpx_write_gdata(const std::vector<std::string>& ge, const std::string
 }
 
 GpxFormat::tag_mapping
-GpxFormat::get_tag(const QString& t) const
+GpxFormat::get_tag(std::string_view t) const
 {
   // returns default constructed value if key not found.
-  auto it = hash.find(t.toStdString());
+  auto it = hash.find(std::string(t));
   return (it != hash.end()) ? it->second : tag_mapping{};
 }
 
@@ -213,7 +213,7 @@ GpxFormat::tag_gs_cache(const gpsbabel::XmlStreamAttributes& attr) const
 }
 
 void
-GpxFormat::tag_garmin_fs(tag_type tag, const QString& text, Waypoint* waypt)
+GpxFormat::tag_garmin_fs(tag_type tag, std::string_view text, Waypoint* waypt)
 {
   garmin_fs_t* gmsd = garmin_fs_t::find(waypt);
   if (gmsd == nullptr) {
@@ -221,21 +221,22 @@ GpxFormat::tag_garmin_fs(tag_type tag, const QString& text, Waypoint* waypt)
     waypt->fs.FsChainAdd(gmsd);
   }
 
+  gb::string text_str(text);
   switch (tag) {
   case tag_type::garmin_wpt_proximity:
-    waypt->set_proximity(text.toDouble());
+    waypt->set_proximity(text_str.toDouble());
     break;
   case tag_type::garmin_wpt_temperature:
-    waypt->set_temperature(text.toFloat());
+    waypt->set_temperature(text_str.toFloat());
     break;
   case tag_type::garmin_wpt_depth:
-    waypt->set_depth(text.toDouble());
+    waypt->set_depth(text_str.toDouble());
     break;
   case tag_type::garmin_wpt_display_mode:
     // element DispalyMode value is case sensitive.
-    if (text == u"SymbolOnly") {
+    if (text == "SymbolOnly") {
       gmsd->display = gt_display_mode_symbol;
-    } else if (text == u"SymbolAndDescription") {
+    } else if (text == "SymbolAndDescription") {
       gmsd->display = gt_display_mode_symbol_and_comment;
     } else {
       gmsd->display = gt_display_mode_symbol_and_name;
@@ -377,7 +378,7 @@ GpxFormat::gpx_start(std::string_view el, const gpsbabel::XmlStreamAttributes& a
   /*
    * Reset end-of-string without actually emptying/reallocing cdatastr.
    */
-  cdatastr = QString();
+  cdatastr.clear();
 
   tag_mapping tag = get_tag(current_tag);
   switch (tag.type) {
@@ -386,7 +387,7 @@ GpxFormat::gpx_start(std::string_view el, const gpsbabel::XmlStreamAttributes& a
     break;
   case tag_type::link:
     if (attr.hasAttribute("href")) {
-      link_url = attr.value("href").toString();
+      link_url = attr.value("href").view();
     }
     break;
   case tag_type::wpt:
@@ -394,7 +395,7 @@ GpxFormat::gpx_start(std::string_view el, const gpsbabel::XmlStreamAttributes& a
     break;
   case tag_type::wpttype_link:
     if (attr.hasAttribute("href")) {
-      link_url = attr.value("href").toString();
+      link_url = attr.value("href").view();
     }
     break;
   case tag_type::rte:
@@ -422,7 +423,7 @@ GpxFormat::gpx_start(std::string_view el, const gpsbabel::XmlStreamAttributes& a
   case tag_type::rte_link:
   case tag_type::trk_link:
     if (attr.hasAttribute("href")) {
-      link_url = attr.value("href").toString();
+      link_url = attr.value("href").view();
     }
     break;
   case tag_type::unknown:
@@ -532,10 +533,10 @@ GpxFormat::gpx_end(std::string_view /*unused*/)
     wpt_tmp->notes = cdatastr;
     break;
   case tag_type::cache_container:
-    wpt_tmp->AllocGCData()->set_container(cdatastr.toStdString());
+    wpt_tmp->AllocGCData()->set_container(cdatastr);
     break;
   case tag_type::cache_type:
-    wpt_tmp->AllocGCData()->set_type(cdatastr.toStdString());
+    wpt_tmp->AllocGCData()->set_type(cdatastr);
     break;
   case tag_type::cache_difficulty:
     wpt_tmp->AllocGCData()->diff = cdatastr.toFloat() * 10;
@@ -562,7 +563,7 @@ GpxFormat::gpx_end(std::string_view /*unused*/)
     wpt_tmp->AllocGCData()->placer = cdatastr;
     break;
   case tag_type::cache_log_date:
-    gc_log_date = xml_parse_time(cdatastr.toStdString());
+    gc_log_date = xml_parse_time(cdatastr);
     break;
   /*
    * "Found it" logs follow the date according to the schema,
@@ -570,7 +571,7 @@ GpxFormat::gpx_end(std::string_view /*unused*/)
    * last date we saw in this log.
    */
   case tag_type::cache_log_type:
-    if ((cdatastr.compare(u"Found it") == 0) &&
+    if ((cdatastr == "Found it") &&
         (!wpt_tmp->gc_data->last_found.isValid())) {
       wpt_tmp->AllocGCData()->last_found = gc_log_date;
     }
@@ -643,7 +644,7 @@ GpxFormat::gpx_end(std::string_view /*unused*/)
     rte_head->rte_desc = cdatastr;
     break;
   case tag_type::garmin_rte_display_color:
-    rte_head->line_color.bbggrr = gt_color_value_by_name(cdatastr.toStdString());
+    rte_head->line_color.bbggrr = gt_color_value_by_name(cdatastr);
     break;
   case tag_type::rte_link:
     rte_head->rte_urls.AddUrlLink(UrlLink(link_url, link_text, link_type));
@@ -694,7 +695,7 @@ GpxFormat::gpx_end(std::string_view /*unused*/)
     trk_head->rte_desc = cdatastr;
     break;
   case tag_type::garmin_trk_display_color:
-    trk_head->line_color.bbggrr = gt_color_value_by_name(cdatastr.toStdString());
+    trk_head->line_color.bbggrr = gt_color_value_by_name(cdatastr);
     break;
   case tag_type::trk_link:
     trk_head->rte_urls.AddUrlLink(UrlLink(link_url, link_text, link_type));
@@ -723,11 +724,11 @@ GpxFormat::gpx_end(std::string_view /*unused*/)
    */
   case tag_type::rte_url:
   case tag_type::trk_url:
-    rh_link_->url_ = cdatastr.toStdString();
+    rh_link_->url_ = cdatastr;
     break;
   case tag_type::rte_urlname:
   case tag_type::trk_urlname:
-    rh_link_->url_link_text_ = cdatastr.toStdString();
+    rh_link_->url_link_text_ = cdatastr;
     break;
   case tag_type::rte_link_text:
   case tag_type::trk_link_text:
@@ -748,7 +749,7 @@ GpxFormat::gpx_end(std::string_view /*unused*/)
     wpt_tmp->icon_descr = cdatastr;
     break;
   case tag_type::wpttype_time:
-    wpt_tmp->SetCreationTime(xml_parse_time(cdatastr.toStdString()));
+    wpt_tmp->SetCreationTime(xml_parse_time(cdatastr));
     break;
   case tag_type::wpttype_magvar:
     if (wpt_fsdata == nullptr) {
@@ -817,10 +818,10 @@ GpxFormat::gpx_end(std::string_view /*unused*/)
     }
     break;
   case tag_type::wpttype_url:
-    link_->url_ = cdatastr.toStdString();
+    link_->url_ = cdatastr;
     break;
   case tag_type::wpttype_urlname:
-    link_->url_link_text_ = cdatastr.toStdString();
+    link_->url_link_text_ = cdatastr;
     break;
   case tag_type::wpttype_link:
     waypt_add_url(wpt_tmp, link_url, link_text, link_type);
@@ -852,7 +853,7 @@ void
 GpxFormat::gpx_cdata(std::string_view s)
 {
   gb::string* cdata;
-  cdatastr += QString::fromUtf8(s.data(), s.size());
+  cdatastr += s;
 
   if (!cur_tag) {
     return;
@@ -867,7 +868,7 @@ GpxFormat::gpx_cdata(std::string_view s)
   } else {
     cdata = &(cur_tag->cdata);
   }
-  *cdata = cdatastr.trimmed().toStdString();
+  *cdata = cdatastr.trimmed();
 }
 
 void
@@ -879,7 +880,7 @@ GpxFormat::rd_init(std::string_view fname)
 
   current_tag.clear();
 
-  cdatastr = QString();
+  cdatastr.clear();
 
   if (nullptr == gpx_global) {
     gpx_global = new GpxGlobal;
@@ -935,25 +936,25 @@ GpxFormat::wr_init(std::string_view fname)
   }
 
   writer->setAutoFormatting(true);
-  writer->writeStartElement(QStringLiteral("gpx"));
-  writer->writeAttribute(QStringLiteral("version"),
-                         QStringLiteral("%1.%2")
-                         .arg(gpx_write_version.majorVersion())
-                         .arg(gpx_write_version.minorVersion()));
-  writer->writeAttribute(QStringLiteral("creator"), CREATOR_NAME_URL);
-  writer->writeAttribute(QStringLiteral("xmlns"),
-                         QStringLiteral("http://www.topografix.com/GPX/%1/%2")
-                         .arg(gpx_write_version.majorVersion())
-                         .arg(gpx_write_version.minorVersion()));
+  writer->writeStartElement("gpx");
+  writer->writeAttribute("version",
+                         std::format("{}.{}",
+                                     gpx_write_version.majorVersion(),
+                                     gpx_write_version.minorVersion()));
+  writer->writeAttribute("creator", CREATOR_NAME_URL);
+  writer->writeAttribute("xmlns",
+                         std::format("http://www.topografix.com/GPX/{}/{}",
+                                     gpx_write_version.majorVersion(),
+                                     gpx_write_version.minorVersion()));
   if (opt_humminbirdext || opt_garminext) {
     if (opt_humminbirdext) {
-      writer->writeAttribute(QStringLiteral("xmlns:h"), QStringLiteral("http://humminbird.com"));
+      writer->writeAttribute("xmlns:h", "http://humminbird.com");
     }
     if (opt_garminext) {
-      writer->writeAttribute(QStringLiteral("xmlns:gpxx"),
-                             QStringLiteral("http://www.garmin.com/xmlschemas/GpxExtensions/v3"));
-      writer->writeAttribute(QStringLiteral("xmlns:gpxtpx"),
-                             QStringLiteral("http://www.garmin.com/xmlschemas/TrackPointExtension/v1"));
+      writer->writeAttribute("xmlns:gpxx",
+                             "http://www.garmin.com/xmlschemas/GpxExtensions/v3");
+      writer->writeAttribute("xmlns:gpxtpx",
+                             "http://www.garmin.com/xmlschemas/TrackPointExtension/v1");
     }
   } else {
     for (const auto& [name, value] : gpx_namespace_attribute) {
@@ -962,7 +963,7 @@ GpxFormat::wr_init(std::string_view fname)
   }
 
   if (gpx_write_version > gpx_1_0) {
-    writer->writeStartElement(QStringLiteral("metadata"));
+    writer->writeStartElement("metadata");
   }
   if (gpx_global) {
     gpx_write_gdata(gpx_global->name, "name");
@@ -989,17 +990,17 @@ GpxFormat::wr_init(std::string_view fname)
     if (gpx_global) {
       // TODO: gpx 1.1 copyright goes here
       for (const auto& l : std::as_const(gpx_global->link)) {
-        writer->writeStartElement(QStringLiteral("link"));
-        writer->writeAttribute(QStringLiteral("href"), QString::fromStdString(l.url_));
-        writer->writeOptionalTextElement(QStringLiteral("text"), QString::fromStdString(l.url_link_text_));
-        writer->writeOptionalTextElement(QStringLiteral("type"), QString::fromStdString(l.url_link_type_));
+        writer->writeStartElement("link");
+        writer->writeAttribute("href", QString::fromStdString(l.url_));
+        writer->writeOptionalTextElement("text", QString::fromStdString(l.url_link_text_));
+        writer->writeOptionalTextElement("type", QString::fromStdString(l.url_link_type_));
         writer->writeEndElement();
       }
     }
   }
 
   gb::DateTime now = current_time();
-  writer->writeTextElement(QStringLiteral("time"), now.toPrettyString());
+  writer->writeTextElement("time", now.toPrettyString());
 
   if (gpx_global) {
     gpx_write_gdata(gpx_global->keywords, "keywords");
@@ -1029,7 +1030,7 @@ GpxFormat::wr_deinit()
   mkshort_handle = nullptr;
 }
 
-QString
+gb::string
 GpxFormat::qualifiedName() const
 {
   /* The prefixes used in our hash table may not match those used in the input
@@ -1046,9 +1047,9 @@ GpxFormat::qualifiedName() const
 
   auto it = tag_ns_prefixes.find(std::string(reader->namespaceUri_view()));
   if (it != tag_ns_prefixes.end()) {
-    return QStringLiteral("%1:%2").arg(it->second.c_str()).arg(reader->name());
+    return std::format("{}:{}", it->second, reader->name_view());
   } else {
-    return reader->qualifiedName();
+    return gb::string(reader->qualifiedName_view());
   }
 }
 
@@ -1060,7 +1061,7 @@ GpxFormat::read()
     // do processing
     switch (reader->tokenType()) {
     case gpsbabel::XmlStreamReader::StartElement:
-      current_tag.append('/');
+      current_tag.push_back('/');
       current_tag.append(qualifiedName());
       gpx_start(reader->qualifiedName_view(), reader->attributes());
       break;
@@ -1140,10 +1141,10 @@ GpxFormat::write_gpx_url(const UrlList& urls) const
   if (gpx_write_version > gpx_1_0) {
     for (const auto& l : urls) {
       if (!l.url_.empty()) {
-        writer->writeStartElement(QStringLiteral("link"));
-        writer->writeAttribute(QStringLiteral("href"), QString::fromStdString(l.url_));
-        writer->writeOptionalTextElement(QStringLiteral("text"), QString::fromStdString(l.url_link_text_));
-        writer->writeOptionalTextElement(QStringLiteral("type"), QString::fromStdString(l.url_link_type_));
+        writer->writeStartElement("link");
+        writer->writeAttribute("href", QString::fromStdString(l.url_));
+        writer->writeOptionalTextElement("text", QString::fromStdString(l.url_link_text_));
+        writer->writeOptionalTextElement("type", QString::fromStdString(l.url_link_type_));
         writer->writeEndElement();
       }
     }
@@ -1205,23 +1206,23 @@ GpxFormat::gpx_write_common_acc(const Waypoint* waypointp, const gpx_wpt_fsdata*
   }
 
   if (fix) {
-    writer->writeTextElement(QStringLiteral("fix"), fix);
+    writer->writeTextElement("fix", fix);
   }
   if (waypointp->sat > 0) {
-    writer->writeTextElement(QStringLiteral("sat"), QString::number(waypointp->sat));
+    writer->writeTextElement("sat", QString::number(waypointp->sat));
   }
   if (waypointp->hdop) {
-    writer->writeTextElement(QStringLiteral("hdop"), toString(waypointp->hdop));
+    writer->writeTextElement("hdop", toString(waypointp->hdop));
   }
   if (waypointp->vdop) {
-    writer->writeTextElement(QStringLiteral("vdop"), toString(waypointp->vdop));
+    writer->writeTextElement("vdop", toString(waypointp->vdop));
   }
   if (waypointp->pdop) {
-    writer->writeTextElement(QStringLiteral("pdop"), toString(waypointp->pdop));
+    writer->writeTextElement("pdop", toString(waypointp->pdop));
   }
   if (fs_gpxwpt) {
-    writer->writeOptionalTextElement(QStringLiteral("ageofdgpsdata"), fs_gpxwpt->ageofdgpsdata);
-    writer->writeOptionalTextElement(QStringLiteral("dgpsid"), fs_gpxwpt->dgpsid);
+    writer->writeOptionalTextElement("ageofdgpsdata", fs_gpxwpt->ageofdgpsdata);
+    writer->writeOptionalTextElement("dgpsid", fs_gpxwpt->dgpsid);
   }
 }
 
@@ -1230,23 +1231,23 @@ void
 GpxFormat::gpx_write_common_position(const Waypoint* waypointp, const gpx_point_type point_type, const gpx_wpt_fsdata* fs_gpxwpt) const
 {
   if (waypointp->altitude != unknown_alt) {
-    writer->writeTextElement(QStringLiteral("ele"), QString::number(waypointp->altitude, 'f', elevation_precision));
+    writer->writeTextElement("ele", QString::number(waypointp->altitude, 'f', elevation_precision));
   }
-  writer->writeOptionalTextElement(QStringLiteral("time"), waypointp->CreationTimeXML());
+  writer->writeOptionalTextElement("time", waypointp->CreationTimeXML());
   if (gpxpt_track==point_type && gpx_1_0 == gpx_write_version) {
     /* These were accidentally removed from 1.1, and were only a part of trkpts in 1.0 */
     if (waypointp->course_has_value()) {
-      writer->writeTextElement(QStringLiteral("course"), toString(waypointp->course_value()));
+      writer->writeTextElement("course", toString(waypointp->course_value()));
     }
     if (waypointp->speed_has_value()) {
-      writer->writeTextElement(QStringLiteral("speed"), toString(waypointp->speed_value()));
+      writer->writeTextElement("speed", toString(waypointp->speed_value()));
     }
   }
   if (fs_gpxwpt) {
-    writer->writeOptionalTextElement(QStringLiteral("magvar"), fs_gpxwpt->magvar);
+    writer->writeOptionalTextElement("magvar", fs_gpxwpt->magvar);
   }
   if (waypointp->geoidheight_has_value()) {
-    writer->writeOptionalTextElement(QStringLiteral("geoidheight"),QString::number(waypointp->geoidheight_value(), 'f', 1));
+    writer->writeOptionalTextElement("geoidheight",QString::number(waypointp->geoidheight_value(), 'f', 1));
   }
 }
 
@@ -1255,14 +1256,14 @@ GpxFormat::gpx_write_common_extensions(const Waypoint* waypointp, const gpx_poin
 {
   assert(gpx_write_version >= gpx_1_1);
 
-  writer->stackOptionalStartElement(QStringLiteral("extensions"));
+  writer->stackOptionalStartElement("extensions");
 
   if (opt_humminbirdext) {
     if (waypointp->depth_has_value()) {
-      writer->stackTextElement(QStringLiteral("h:depth"), toString(waypointp->depth_value() * 100.0));
+      writer->stackTextElement("h:depth", toString(waypointp->depth_value() * 100.0));
     }
     if (waypointp->temperature_has_value()) {
-      writer->stackTextElement(QStringLiteral("h:temperature"), toString(waypointp->temperature_value()));
+      writer->stackTextElement("h:temperature", toString(waypointp->temperature_value()));
     }
   }
 
@@ -1347,18 +1348,18 @@ GpxFormat::gpx_write_common_extensions(const Waypoint* waypointp, const gpx_poin
       break;
     case gpxpt_track:
       // gpxtpx:TrackPointExtension is a replacement for gpxx:TrackPointExtension.
-      writer->stackOptionalStartElement(QStringLiteral("gpxtpx:TrackPointExtension"));
+      writer->stackOptionalStartElement("gpxtpx:TrackPointExtension");
       if (waypointp->temperature_has_value()) {
-        writer->stackTextElement(QStringLiteral("gpxtpx:atemp"), toString(waypointp->temperature_value()));
+        writer->stackTextElement("gpxtpx:atemp", toString(waypointp->temperature_value()));
       }
       if (waypointp->depth_has_value()) {
-        writer->stackTextElement(QStringLiteral("gpxtpx:depth"), toString(waypointp->depth_value()));
+        writer->stackTextElement("gpxtpx:depth", toString(waypointp->depth_value()));
       }
       if (waypointp->heartrate != 0) {
-        writer->stackTextElement(QStringLiteral("gpxtpx:hr"), QString::number(waypointp->heartrate));
+        writer->stackTextElement("gpxtpx:hr", QString::number(waypointp->heartrate));
       }
       if (waypointp->cadence != 0) {
-        writer->stackTextElement(QStringLiteral("gpxtpx:cad"), QString::number(waypointp->cadence));
+        writer->stackTextElement("gpxtpx:cad", QString::number(waypointp->cadence));
       }
       writer->stackEndElement(); // gpxtpx:TrackPointExtension
       break;
@@ -1376,21 +1377,21 @@ GpxFormat::gpx_write_common_description(const Waypoint* waypointp, const gpx_poi
     oname = global_opts.synthesize_shortnames ?
             gb::string(mkshort_handle->mkshort_from_wpt(waypointp).toStdString()) : waypointp->shortname;
   }
-  writer->writeOptionalTextElement(QStringLiteral("name"), oname);
+  writer->writeOptionalTextElement("name", oname);
 
-  writer->writeOptionalTextElement(QStringLiteral("cmt"), waypointp->description);
+  writer->writeOptionalTextElement("cmt", waypointp->description);
   if (!waypointp->notes.empty()) {
-    writer->writeTextElement(QStringLiteral("desc"), waypointp->notes);
+    writer->writeTextElement("desc", waypointp->notes);
   } else {
-    writer->writeOptionalTextElement(QStringLiteral("desc"), waypointp->description);
+    writer->writeOptionalTextElement("desc", waypointp->description);
   }
   if (fs_gpxwpt) {
-    writer->writeOptionalTextElement(QStringLiteral("src"), fs_gpxwpt->src);
+    writer->writeOptionalTextElement("src", fs_gpxwpt->src);
   }
   write_gpx_url(waypointp);
-  writer->writeOptionalTextElement(QStringLiteral("sym"), waypointp->icon_descr);
+  writer->writeOptionalTextElement("sym", waypointp->icon_descr);
   if (fs_gpxwpt) {
-    writer->writeOptionalTextElement(QStringLiteral("type"), fs_gpxwpt->type);
+    writer->writeOptionalTextElement("type", fs_gpxwpt->type);
   }
 }
 
@@ -1407,9 +1408,9 @@ void GpxFormat::gpx_write_common_core(const Waypoint* waypointp,
 void
 GpxFormat::gpx_waypt_pr(const Waypoint* waypointp) const
 {
-  writer->writeStartElement(QStringLiteral("wpt"));
-  writer->writeAttribute(QStringLiteral("lat"), toString(waypointp->latitude));
-  writer->writeAttribute(QStringLiteral("lon"), toString(waypointp->longitude));
+  writer->writeStartElement("wpt");
+  writer->writeAttribute("lat", toString(waypointp->latitude));
+  writer->writeAttribute("lon", toString(waypointp->longitude));
 
   gpx_write_common_core(waypointp, gpxpt_waypoint);
 
@@ -1429,13 +1430,13 @@ GpxFormat::gpx_track_hdr(const route_head* rte)
 {
   current_trk_head = rte;
 
-  writer->writeStartElement(QStringLiteral("trk"));
-  writer->writeOptionalTextElement(QStringLiteral("name"), rte->rte_name);
-  writer->writeOptionalTextElement(QStringLiteral("desc"), rte->rte_desc);
+  writer->writeStartElement("trk");
+  writer->writeOptionalTextElement("name", rte->rte_name);
+  writer->writeOptionalTextElement("desc", rte->rte_desc);
   write_gpx_url(rte);
 
   if (rte->rte_num) {
-    writer->writeTextElement(QStringLiteral("number"), QString::number(rte->rte_num));
+    writer->writeTextElement("number", QString::number(rte->rte_num));
   }
 
   if (!(opt_humminbirdext || opt_garminext)) {
@@ -1447,9 +1448,9 @@ GpxFormat::gpx_track_hdr(const route_head* rte)
     if (rte->line_color.bbggrr > unknown_color) {
       int ci = gt_color_index_by_rgb(rte->line_color.bbggrr);
       if (ci > 0) {
-        writer->writeStartElement(QStringLiteral("extensions"));
-        writer->writeStartElement(QStringLiteral("gpxx:TrackExtension"));
-        writer->writeTextElement(QStringLiteral("gpxx:DisplayColor"), gt_color_name(ci));
+        writer->writeStartElement("extensions");
+        writer->writeStartElement("gpxx:TrackExtension");
+        writer->writeTextElement("gpxx:DisplayColor", gt_color_name(ci));
         writer->writeEndElement(); // Close gpxx:TrackExtension tag
         writer->writeEndElement(); // Close extensions tag
       }
@@ -1466,12 +1467,12 @@ GpxFormat::gpx_track_disp(const Waypoint* waypointp) const
     if (!first_in_trk) {
       writer->writeEndElement();
     }
-    writer->writeStartElement(QStringLiteral("trkseg"));
+    writer->writeStartElement("trkseg");
   }
 
-  writer->writeStartElement(QStringLiteral("trkpt"));
-  writer->writeAttribute(QStringLiteral("lat"), toString(waypointp->latitude));
-  writer->writeAttribute(QStringLiteral("lon"), toString(waypointp->longitude));
+  writer->writeStartElement("trkpt");
+  writer->writeAttribute("lat", toString(waypointp->latitude));
+  writer->writeAttribute("lon", toString(waypointp->longitude));
 
   gpx_write_common_core(waypointp, gpxpt_track);
 
@@ -1516,13 +1517,13 @@ GpxFormat::gpx_track_pr()
 void
 GpxFormat::gpx_route_hdr(const route_head* rte) const
 {
-  writer->writeStartElement(QStringLiteral("rte"));
-  writer->writeOptionalTextElement(QStringLiteral("name"), rte->rte_name);
-  writer->writeOptionalTextElement(QStringLiteral("desc"), rte->rte_desc);
+  writer->writeStartElement("rte");
+  writer->writeOptionalTextElement("name", rte->rte_name);
+  writer->writeOptionalTextElement("desc", rte->rte_desc);
   write_gpx_url(rte);
 
   if (rte->rte_num) {
-    writer->writeTextElement(QStringLiteral("number"), QString::number(rte->rte_num));
+    writer->writeTextElement("number", QString::number(rte->rte_num));
   }
 
   if (!(opt_humminbirdext || opt_garminext)) {
@@ -1534,11 +1535,11 @@ GpxFormat::gpx_route_hdr(const route_head* rte) const
     if (rte->line_color.bbggrr > unknown_color) {
       int ci = gt_color_index_by_rgb(rte->line_color.bbggrr);
       if (ci > 0) {
-        writer->writeStartElement(QStringLiteral("extensions"));
-        writer->writeStartElement(QStringLiteral("gpxx:RouteExtension"));
+        writer->writeStartElement("extensions");
+        writer->writeStartElement("gpxx:RouteExtension");
         // FIXME: the value to use for IsAutoNamed is questionable.
-        writer->writeTextElement(QStringLiteral("gpxx:IsAutoNamed"), rte->rte_name.empty()? QStringLiteral("true") : QStringLiteral("false")); // Required element
-        writer->writeTextElement(QStringLiteral("gpxx:DisplayColor"), gt_color_name(ci));
+        writer->writeTextElement("gpxx:IsAutoNamed", rte->rte_name.empty()? "true" : "false"); // Required element
+        writer->writeTextElement("gpxx:DisplayColor", gt_color_name(ci));
         writer->writeEndElement(); // Close gpxx:RouteExtension tag
         writer->writeEndElement(); // Close extensions tag
       }
@@ -1549,9 +1550,9 @@ GpxFormat::gpx_route_hdr(const route_head* rte) const
 void
 GpxFormat::gpx_route_disp(const Waypoint* waypointp) const
 {
-  writer->writeStartElement(QStringLiteral("rtept"));
-  writer->writeAttribute(QStringLiteral("lat"), toString(waypointp->latitude));
-  writer->writeAttribute(QStringLiteral("lon"), toString(waypointp->longitude));
+  writer->writeStartElement("rtept");
+  writer->writeAttribute("lat", toString(waypointp->latitude));
+  writer->writeAttribute("lon", toString(waypointp->longitude));
 
   gpx_write_common_core(waypointp, gpxpt_route);
 
@@ -1607,11 +1608,11 @@ GpxFormat::gpx_write_bounds()
   track_disp_all(nullptr, nullptr, gpx_waypt_bound_calc_lambda);
 
   if (waypt_bounds_valid(&all_bounds)) {
-    writer->writeStartElement(QStringLiteral("bounds"));
-    writer->writeAttribute(QStringLiteral("minlat"), toString(all_bounds.min_lat));
-    writer->writeAttribute(QStringLiteral("minlon"), toString(all_bounds.min_lon));
-    writer->writeAttribute(QStringLiteral("maxlat"), toString(all_bounds.max_lat));
-    writer->writeAttribute(QStringLiteral("maxlon"), toString(all_bounds.max_lon));
+    writer->writeStartElement("bounds");
+    writer->writeAttribute("minlat", toString(all_bounds.min_lat));
+    writer->writeAttribute("minlon", toString(all_bounds.min_lon));
+    writer->writeAttribute("maxlat", toString(all_bounds.max_lat));
+    writer->writeAttribute("maxlon", toString(all_bounds.max_lon));
     writer->writeEndElement();
   }
 }

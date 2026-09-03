@@ -101,13 +101,25 @@ public:
     return (n >= size()) ? *this : string(substr(size() - n));
   }
 
+  void chop(size_t n) {
+    if (n >= size()) {
+      clear();
+    } else {
+      resize(size() - n);
+    }
+  }
+
+  static constexpr bool is_ascii_space(unsigned char c) {
+    return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\v' || c == '\f';
+  }
+
   string simplified() const {
     string res;
     bool in_space = false;
-    auto start = std::find_if_not(begin(), end(), [](unsigned char c) { return std::isspace(c); });
-    auto stop = std::find_if_not(rbegin(), rend(), [](unsigned char c) { return std::isspace(c); }).base();
+    auto start = std::find_if_not(begin(), end(), [](char c) { return is_ascii_space(static_cast<unsigned char>(c)); });
+    auto stop = std::find_if_not(rbegin(), rend(), [](char c) { return is_ascii_space(static_cast<unsigned char>(c)); }).base();
     for (auto it = start; it < stop; ++it) {
-      if (std::isspace(static_cast<unsigned char>(*it))) {
+      if (is_ascii_space(static_cast<unsigned char>(*it))) {
         if (!in_space) {
           res.push_back(' ');
           in_space = true;
@@ -121,8 +133,8 @@ public:
   }
 
   string trimmed() const {
-    auto start = std::find_if_not(begin(), end(), [](unsigned char c) { return std::isspace(c); });
-    auto stop = std::find_if_not(rbegin(), rend(), [](unsigned char c) { return std::isspace(c); }).base();
+    auto start = std::find_if_not(begin(), end(), [](char c) { return is_ascii_space(static_cast<unsigned char>(c)); });
+    auto stop = std::find_if_not(rbegin(), rend(), [](char c) { return is_ascii_space(static_cast<unsigned char>(c)); }).base();
     return (start < stop) ? string(std::string(start, stop)) : string();
   }
 
