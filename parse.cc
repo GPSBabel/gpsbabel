@@ -25,9 +25,6 @@
 #include <stdexcept>               // for invalid_argument, out_of_range
 #include <string>                  // for stod
 
-#include <QString>                 // for QString
-#include <QtGlobal>                // for qPrintable
-
 #include "parse.h"                 // for parse_double, parse_integer
 #include "defs.h"                  // for gbFatal, grid_type, KPH_TO_MPS, MPH_TO_MPS, gbWarning, FEET_TO_METERS, KNOTS_TO_MPS, kDatumWGS84, FATHOMS_TO_METERS, MILES_TO_METERS, NMILES_TO_METERS, parse_coordinates, CSTR, parse_distance, parse_speed
 #include "jeeps/gpsmath.h"         // for GPS_Math_Known_Datum_To_WGS84_M, GPS_Math_Swiss_EN_To_WGS84, GPS_Math_UKOSMap_To_WGS84_H, GPS_Math_UTM_EN_To_Known_Datum
@@ -107,18 +104,6 @@ int parse_integer(std::string_view str, std::string_view id, bool* ok, std::stri
   return result;
 }
 
-int parse_integer(const QString& str, const QString& id, bool* ok, QString* end, int base)
-{
-  std::string s_end;
-  std::string s_str = str.toStdString();
-  std::string s_id = id.toStdString();
-  int res = parse_integer(s_str, s_id, ok, end ? &s_end : nullptr, base);
-  if (end) {
-    *end = QString::fromStdString(s_end);
-  }
-  return res;
-}
-
 /*
  * parse_double
  *
@@ -193,17 +178,6 @@ double parse_double(std::string_view str, std::string_view id, bool* ok, std::st
   return result;
 }
 
-double parse_double(const QString& str, const QString& id, bool* ok, QString* end)
-{
-  std::string s_end;
-  std::string s_str = str.toStdString();
-  std::string s_id = id.toStdString();
-  double res = parse_double(s_str, s_id, ok, end ? &s_end : nullptr);
-  if (end) {
-    *end = QString::fromStdString(s_end);
-  }
-  return res;
-}
 /*
  * parse_distance:
  *

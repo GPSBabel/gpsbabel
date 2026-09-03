@@ -23,8 +23,6 @@
 #include <string>
 #include <string_view>
 
-#include <QString>
-
 /*
  * Text parsing functions for converting strings to numeric values.
  * These provide consistent error handling and validation across GPSBabel.
@@ -43,7 +41,6 @@
  *
  * Returns the parsed integer value, or 0 if conversion fails and ok != nullptr.
  */
-int parse_integer(const QString& str, const QString& id, bool* ok = nullptr, QString* end = nullptr, int base = 10);
 int parse_integer(std::string_view str, std::string_view id, bool* ok = nullptr, std::string* end = nullptr, int base = 10);
 
 /*
@@ -58,7 +55,6 @@ int parse_integer(std::string_view str, std::string_view id, bool* ok = nullptr,
  *
  * Returns the parsed double value, or 0.0 if conversion fails and ok != nullptr.
  */
-double parse_double(const QString& str, const QString& id, bool* ok = nullptr, QString* end = nullptr);
 double parse_double(std::string_view str, std::string_view id, bool* ok = nullptr, std::string* end = nullptr);
 
 #endif // PARSE_H_INCLUDED_

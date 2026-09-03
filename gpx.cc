@@ -29,7 +29,6 @@
 #include <optional>                         // for optional
 #include <utility>                          // for as_const
 
-#include <QByteArray>                       // for QByteArray
 #include <QIODevice>                        // for QIODevice, operator|, QIODevice::ReadOnly, QIODevice::Text, QIODevice::WriteOnly
 #include <QString>                          // for QString, operator+, operator==
 #include <vector>

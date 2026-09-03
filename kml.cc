@@ -32,8 +32,7 @@
 
 #include <QFile>                       // for QFile
 #include <QIODevice>                   // for operator|, QIODevice, QIODevice::Text, QIODevice::WriteOnly
-#include <QString>                     // for QString, QStringLiteral, operator+, operator!=
-#include <QtGlobal>                    // for qint64, qRound, qPrintable
+#include <QtGlobal>                    // for qRound, qPrintable
 
 #include "defs.h"
 #include "igc.h"                       // For igc_fsdata
@@ -263,11 +262,11 @@ void KmlFormat::trk_coord(const gb::string& args, [[maybe_unused]] const gpsbabe
 
     // If there are some Waypoints, then distribute the TimeSpan to all Waypoints
     if (!trk_head->rte_waypt_empty()) {
-      qint64 timespan_ms = wpt_timespan_begin.msecsTo(wpt_timespan_end);
+      auto timespan_ms = wpt_timespan_begin.msecsTo(wpt_timespan_end);
       if (trk_head->rte_waypt_ct() < 2) {
         gbFatal("attempt to interpolate TimeSpan with too few points.\n");
       }
-      qint64 ms_per_waypoint = timespan_ms / (trk_head->rte_waypt_ct() - 1);
+      auto ms_per_waypoint = timespan_ms / (trk_head->rte_waypt_ct() - 1);
       for (Waypoint* trackpoint : trk_head->waypoint_list) {
         trackpoint->SetCreationTime(wpt_timespan_begin);
         wpt_timespan_begin = wpt_timespan_begin.addMSecs(ms_per_waypoint);
