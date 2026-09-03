@@ -1138,7 +1138,7 @@ GarminTxtFormat::parse_route_waypoint(const std::vector<gb::string>& lineparts)
       if (str.empty()) {
         gbFatal("Route waypoint without name at line %d!\n", current_line);
       }
-      wpt = find_waypt_by_name(str.c_str());
+      wpt = find_waypt_by_name(str);
       if (wpt == nullptr) {
         gbFatal(FatalMsg() << "Route waypoint " << str << " not in waypoint list (line " << current_line<< ")!\n");
       }
