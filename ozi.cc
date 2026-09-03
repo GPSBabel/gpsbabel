@@ -43,11 +43,8 @@
 #include <filesystem>                  // for path
 #include <vector>                      // for vector
 
-#include <QByteArray>                  // for QByteArray
 #include <QFile>                       // for QFile
-#include <QFlags>                      // for QFlags
 #include <QIODevice>                   // for operator&, QIODevice
-#include <QString>                     // for QString
 #include <QTextStream>                 // for QTextStream, operator<<, qSetRealNumberPrecision, QTextStream::FixedNotation
 #include <QtGlobal>                    // for qPrintable
 
@@ -637,13 +634,12 @@ OziFormat::ozi_parse_routeheader(int field, const gb::string& str)
 void
 OziFormat::read()
 {
-  QString qbuff;
   char* trk_name = nullptr;
   int linecount = 0;
 
-  while (qbuff = stream->readLine(), !qbuff.isNull()) {
+  while (const auto qbuff = stream->readLine()) {
     linecount++;
-    gb::string buff = qbuff.toStdString();
+    const gb::string& buff = *qbuff;
 
     /*
      * this is particularly nasty.  use the first line of the file
@@ -760,7 +756,6 @@ OziFormat::read()
     } else {
       /* empty line */
     }
-
   }
 }
 

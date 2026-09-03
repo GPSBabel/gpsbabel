@@ -802,18 +802,14 @@ XcsvFormat::read()
   route_head* rte = nullptr;
   route_head* trk = nullptr;
 
-  while (true) {
-    auto buff = xcsv_file->stream.readLine();
-    if (buff.isNull()) {
-      break;
-    }
+  while (auto line = xcsv_file->stream.readLine()) {
+    gb::string& buff = *line;
     linecount++;
     /* Whack trailing space; leading space may matter if our field sep
      * is whitespace and we have leading whitespace.
      */
-    // This could be hoisted out as a generic rtrim() if we need such a thing.
-    while (!buff.isEmpty() && buff.at(buff.size() - 1).isSpace()) {
-      buff.chop(1);
+    while (!buff.empty() && gb::string::is_ascii_space(static_cast<unsigned char>(buff.back()))) {
+      buff.pop_back();
     }
 
     /* skip over x many lines on the top for the prologue... */
@@ -826,16 +822,16 @@ XcsvFormat::read()
      * we take this cheap shot at the data and cross our fingers.
      */
     for (const auto& ogp : std::as_const(xcsv_style->epilogue)) {
-      if (ogp.startsWith(buff.toStdString())) {
+      if (ogp.startsWith(buff)) {
         buff.clear();
         break;
       }
     }
-    if (!buff.isEmpty()) {
+    if (!buff.empty()) {
       auto* wpt_tmp = new Waypoint;
       // initialize parse data for accumulation of line results from all fields in this line.
       xcsv_parse_data parse_data;
-      const auto values = csv_linesplit(buff.toStdString(), xcsv_style->field_delimiter,
+      const auto values = csv_linesplit(buff, xcsv_style->field_delimiter,
                                         xcsv_style->field_encloser, linecount);
 
       if (xcsv_style->ifields.empty()) {
@@ -1834,9 +1830,8 @@ XcsvStyle::xcsv_read_style(const gb::string& fname)
 
   gpsbabel::TextStream stream;
   stream.open(fname, QIODevice::ReadOnly);
-  QString sbuff;
-  while (stream.readLineInto(&sbuff)) {
-    xcsv_parse_style_line(&style, sbuff.trimmed().toStdString());
+  while (const auto sbuff = stream.readLine()) {
+    xcsv_parse_style_line(&style, sbuff->trimmed());
   }
   stream.close();
 

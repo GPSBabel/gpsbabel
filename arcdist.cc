@@ -112,12 +112,8 @@ void ArcDistanceFilter::process()
     arcdist_arc_disp_hdr_cb(nullptr);
 
     arcpt2->latitude = arcpt2->longitude = BADVAL;
-    while (true) {
-      auto qline = stream.readLine();
-      if (qline.isNull()) {
-        break;
-      }
-      gb::string line = qline.toStdString();
+    while (auto qline = stream.readLine()) {
+      gb::string& line = *qline;
       fileline++;
 
       auto pound = line.find('#');

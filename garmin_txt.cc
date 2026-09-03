@@ -1245,12 +1245,10 @@ GarminTxtFormat::rd_deinit()
 void
 GarminTxtFormat::read()
 {
-  QString qbuff;
-
   current_line = 0;
-  while ((qbuff = fin->readLine(), !qbuff.isNull())) {
+  while (const auto qbuff = fin->readLine()) {
     ++current_line;
-    gb::string buff = gb::string(qbuff.toStdString()).trimmed();
+    gb::string buff = qbuff->trimmed();
 
     if (buff.empty()) {
       continue;

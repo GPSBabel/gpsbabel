@@ -20,6 +20,7 @@
 #define SRC_CORE_TEXTSTREAM_INCLUDED_H_
 
 
+#include <optional>
 #include <QIODevice>               // for QIODevice
 #include <QIODeviceBase>           // for QIODeviceBase::OpenMode
 #include <QString>                 // for QString
@@ -27,6 +28,7 @@
 
 #include "src/core/codecdevice.h"  // for CodecDevice
 #include "src/core/file.h"         // for File
+#include "src/core/gbtypes.h"      // for gb::string
 
 
 namespace gpsbabel
@@ -41,6 +43,28 @@ public:
     open(QString::fromUtf8(fname.data(), fname.size()), mode, codec);
   }
   void close();
+
+  std::optional<gb::string> readLine()
+  {
+    QString line = QTextStream::readLine();
+    if (line.isNull()) {
+      return std::nullopt;
+    }
+    return gb::string(line.toStdString());
+  }
+
+  bool readLineInto(gb::string* line)
+  {
+    QString qline;
+    if (!QTextStream::readLineInto(&qline)) {
+      return false;
+    }
+    if (line != nullptr) {
+      *line = qline.toStdString();
+    }
+    return true;
+  }
+  using QTextStream::readLineInto;
 
 private:
   gpsbabel::File* file_{nullptr};

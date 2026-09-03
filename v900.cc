@@ -83,7 +83,6 @@ for a little more info, see structures:
 #include <vector>
 
 #include <QIODevice>       // for QIODevice
-#include <QString>         // for QString in rd_init
 
 #include "defs.h"
 #include "parse.h"         // for parse_double
@@ -199,15 +198,14 @@ V900Format::read()
   is similar to Basic Mode but without VOX, without field padding, and with different length Lat/Lon fields.
   */
 
-  QString qline;
-  if (!stream->readLineInto(&qline)) {
+  auto first_line = stream->readLine();
+  if (!first_line) {
     gbFatal("error reading header (first) line from input file\n");
   }
   ++lc;
-  gb::string line = qline.toStdString();
 
   /* Build a list to get the field type from the column index. */
-  const std::vector<field_id_t> ids = parse_header(line);
+  const std::vector<field_id_t> ids = parse_header(*first_line);
 
   auto* track = new route_head;
   track->rte_name = ("Columbus tracklog " + fileName).c_str();
@@ -215,13 +213,12 @@ V900Format::read()
   track_add_head(track);
 
   V900Map prev;
-  while (stream->readLineInto(&qline)) {
+  while (const auto next_line = stream->readLine()) {
     ++lc;
-    line = qline.toStdString();
     // Remove null characters
     gb::string cleaned;
-    cleaned.reserve(line.size());
-    for (char c : line) {
+    cleaned.reserve(next_line->size());
+    for (char c : *next_line) {
       if (c != '\0') {
         cleaned.push_back(c);
       }

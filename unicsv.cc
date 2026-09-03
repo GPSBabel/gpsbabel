@@ -28,9 +28,7 @@
 #include <utility>                     // for as_const
 #include <vector>                      // for vector
 
-#include <QByteArray>                  // for QByteArray
 #include <QIODevice>                   // for QIODevice, QIODevice::ReadOnly, QIODevice::WriteOnly
-#include <QLatin1Char>                 // for QLatin1Char
 #include <QString>                     // for QString
 #include <QTextStream>                 // for QTextStream, operator<<, qSetRealNumberPrecision, qSetFieldWidth, QTextStream::FixedNotation
 #include <vector>                     // for std::vector
@@ -440,7 +438,7 @@ UnicsvFormat::unicsv_fondle_header(gb::string header)
 void
 UnicsvFormat::rd_init(std::string_view fname)
 {
-  QString buff;
+  gb::string buff;
   unicsv_altscale = 1.0;
   unicsv_depthscale = 1.0;
   unicsv_proximityscale = 1.0;
@@ -459,9 +457,9 @@ UnicsvFormat::rd_init(std::string_view fname)
     gb::string fields = opt_fields.get_string();
     std::replace(fields.begin(), fields.end(), '+', ',');
     unicsv_fondle_header(fields);
-  } else if (buff = fin->readLine(); !buff.isNull()) {
+  } else if (auto buff = fin->readLine()) {
     ++unicsv_lineno;
-    unicsv_fondle_header(buff.toStdString());
+    unicsv_fondle_header(*buff);
   } else {
     unicsv_fieldsep = nullptr;
   }
@@ -1060,19 +1058,17 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
 void
 UnicsvFormat::read()
 {
-  QString buff;
-
   if (unicsv_fieldsep == nullptr) {
     return;
   }
 
-  while ((buff = fin->readLine(), !buff.isNull())) {
+  while (const auto line = fin->readLine()) {
     ++unicsv_lineno;
-    buff = buff.trimmed();
-    if (buff.isEmpty() || buff.startsWith('#')) {
+    gb::string buff = line->trimmed();
+    if (buff.empty() || buff.startsWith("#")) {
       continue;
     }
-    unicsv_parse_one_line(buff.toStdString());
+    unicsv_parse_one_line(buff);
   }
 }
 

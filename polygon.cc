@@ -231,12 +231,8 @@ void PolygonFilter::process()
   double lon1 = BADVAL;
   double lat2 = BADVAL;
   double lon2 = BADVAL;
-  while (true) {
-    auto qline = stream.readLine();
-    if (qline.isNull()) {
-      break;
-    }
-    gb::string line = qline.toStdString();
+  while (auto qline = stream.readLine()) {
+    gb::string& line = *qline;
     fileline++;
 
     auto pound = line.find('#');

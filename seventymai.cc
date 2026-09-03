@@ -52,10 +52,9 @@ void SeventymaiFormat::read()
   int trk_num = 0;
   auto* trk = new route_head;
 
-  QString qbuff;
-  while (stream->readLineInto(&qbuff)) {
+  while (const auto qbuff = stream->readLine()) {
     line_no++;
-    gb::string buff = qbuff.toStdString();
+    const gb::string& buff = *qbuff;
 
     // new track indicator?
     std::string_view sv = buff;
