@@ -33,12 +33,8 @@
 #include <format>
 #include <iterator>             // for reverse_iterator, operator==, prev, next
 #include <optional>             // for optional
+#include <charconv>
 #include <tuple>                // for std::make_tuple
-
-#include <QDate>                // for QDate
-#include <QDateTime>            // for QDateTime
-#include <QString>              // for QString, operator+, QStringLiteral
-#include <QTime>                // for operator<, operator==, QTime
 
 #include "defs.h"
 #include "gbfile.h"             // for gbfprintf, gbfclose, gbfopen, gbfputs, gbfgetstr, gbfile
@@ -251,15 +247,15 @@ void IgcFormat::read()
   char gnss_valid = 0;
   Waypoint* pres_wpt = nullptr;
   Waypoint* gnss_wpt = nullptr;
-  QDate date;
-  QTime prev_tod;
-  QTime tod;
+  gb::Date date;
+  gb::Time prev_tod;
+  gb::Time tod;
   char tmp_str[20];
   char* hdr_data;
   char trk_desc[kMaxDescLen + 1];
   TaskRecordReader task_record_reader;
   int current_line = 1; // For error reporting. Line numbering is off by one for some reason.
-  QList<std::tuple<QString, igc_ext_type_t, int, int, double>> ext_types_list;
+  std::vector<std::tuple<gb::string, igc_ext_type_t, int, int, double>> ext_types_list;
 
   strcpy(trk_desc, HDRMAGIC HDRDELIM);
 
@@ -269,7 +265,7 @@ void IgcFormat::read()
     }
     igc_rec_type_t rec_type = get_record(&ibuf);
     current_line++;
-    QString ibuf_q = QString::fromUtf8(ibuf);
+    std::string_view ibuf_sv(ibuf ? ibuf : "");
     switch (rec_type) {
     case rec_manuf_id:
       // Manufacturer/ID record already found in rd_init().
@@ -302,7 +298,7 @@ void IgcFormat::read()
         } else {
           year += 1900;
         }
-        date = QDate(year, month, day);
+        date = gb::Date(year, month, day);
         if (!date.isValid()) {
           gbFatal("bad date\n%s\n", ibuf);
         }
@@ -352,7 +348,7 @@ void IgcFormat::read()
       pres_wpt->longitude = ('E' == lon_hemi[0] ? 1 : -1) *
                             (lon_deg + (lon_min * 1000 + lon_frac) / 1000.0 / 60);
 
-      tod = QTime(hours, mins, secs);
+      tod = gb::Time(hours, mins, secs);
       if (!tod.isValid()) {
         gbFatal("bad time\n%s\n", ibuf);
       }
@@ -368,16 +364,20 @@ void IgcFormat::read()
        * but possible in the case of homebrew flight recorders), then skip the
        * whole thing.
       */
-      if (!ext_types_list.isEmpty()) {
+      if (!ext_types_list.empty()) {
         auto* fsdata = new igc_fsdata;
         if (global_opts.debug_level >= 7) {
-          gbDebug("Record: %s\n",gbLogCStr(ibuf_q));
+          gbDebug("Record: %s\n", gbLogCStr(ibuf_sv));
         }
         if (global_opts.debug_level >= 6) {
           gbDebug("Adding extension data:");
         }
         for (const auto& [name, ext, start, len, factor] : ext_types_list) {
-          double ext_data = ibuf_q.mid(start,len).toInt() / factor;
+          int raw_val = 0;
+          if (start >= 0 && static_cast<size_t>(start + len) <= ibuf_sv.size()) {
+            std::from_chars(ibuf_sv.data() + start, ibuf_sv.data() + start + len, raw_val);
+          }
+          double ext_data = raw_val / factor;
 
           fsdata->set_value(ext, ext_data, pres_wpt);
           if (global_opts.debug_level >= 6) {
@@ -455,46 +455,50 @@ void IgcFormat::read()
        * producing debug output, but this case: is only done once per file.
        */
 
-      QList<QString> unsupported_extensions;  // For determining how often unspported extensions exist
-      QList<QString> supported_extensions;    // For debug output, determining how often supported extensions exist
-      QList<QString> present_extensions;      // List of all extensions present in IGC file
+      std::vector<gb::string> unsupported_extensions;  // For determining how often unspported extensions exist
+      std::vector<gb::string> supported_extensions;    // For debug output, determining how often supported extensions exist
+      std::vector<gb::string> present_extensions;      // List of all extensions present in IGC file
 
-      for (int i=3; i < ibuf_q.length(); i+=7) {
-        QString ext_type = ibuf_q.mid(i+4, 3);
-        QString extension_definition = ibuf_q.mid(i,7);
-        present_extensions.append(ext_type);
-        // -1 because IGC records are one-initialized and QStrings are zero-initialized
-        int begin = extension_definition.mid(0,2).toInt() - 1;
-        int end = extension_definition.mid(2,2).toInt() - 1;
+      for (size_t i = 3; i + 7 <= ibuf_sv.size(); i += 7) {
+        std::string_view extension_definition = ibuf_sv.substr(i, 7);
+        std::string_view ext_type = extension_definition.substr(4, 3);
+        present_extensions.emplace_back(ext_type);
+        // -1 because IGC records are one-initialized and 0-based indices are used
+        int begin = 0;
+        int end = 0;
+        std::from_chars(extension_definition.data(), extension_definition.data() + 2, begin);
+        std::from_chars(extension_definition.data() + 2, extension_definition.data() + 4, end);
+        begin -= 1;
+        end -= 1;
         int len = end - begin + 1;
-        QString name = extension_definition.mid(4,3);
+        gb::string name(ext_type);
         igc_ext_type_t ext = get_ext_type(ext_type);
         if (ext != igc_ext_type_t::ext_rec_unknown) {
-          supported_extensions.append(name);
+          supported_extensions.push_back(name);
           bool enabled = *ext_option_map.at(ext);
           if (enabled) {
             int factor = get_ext_factor(ext);
-            ext_types_list.append(std::make_tuple(name, ext, begin, len, factor));
+            ext_types_list.emplace_back(name, ext, begin, len, factor);
           }
         } else {
-          unsupported_extensions.append(name);
+          unsupported_extensions.push_back(name);
         }
       }
       if (global_opts.debug_level >= 1) {
-        gbDebug("I record: %s\n", gbLogCStr(ibuf_q));
-        gbDebug("Extensions present: %s\n", gbLogCStr(present_extensions.join(' ')));
+        gbDebug("I record: %s\n", gbLogCStr(ibuf_sv));
+        gbDebug("Extensions present: %s\n", gbLogCStr(gb::string::join(present_extensions, " ")));
       }
       if (global_opts.debug_level >= 2) {
         gbDebug("Non-excluded extensions defined in I record:\n");
-        gbDebug("(Note: IGC records are one-initialized. QStrings are zero-initialized.)\n");
+        gbDebug("(Note: IGC records are one-initialized. Offsets are zero-initialized.)\n");
         for (const auto& [name, ext, begin, len, factor] : ext_types_list) {
           gbDebug("   Extension %s (%i): Begin: %i; Length: %i\n", gbLogCStr(name), int(ext), begin, len);
         }
         if (global_opts.debug_level >= 3) {
           gbDebug("Unsupported extensions (I will not ingest these, they are unsupported):\t%s\n",
-                 gbLogCStr(unsupported_extensions.join(' ')));
+                 gbLogCStr(gb::string::join(unsupported_extensions, " ")));
           gbDebug("Supported extensions (These are present in the I record and supported):\t%s\n",
-                 gbLogCStr(supported_extensions.join(' ')));
+                 gbLogCStr(gb::string::join(supported_extensions, " ")));
         }
       }
     }

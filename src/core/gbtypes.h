@@ -244,6 +244,20 @@ public:
     }
     return result;
   }
+
+  template <typename Container>
+  static gb::string join(const Container& items, std::string_view sep) {
+    gb::string res;
+    bool first = true;
+    for (const auto& item : items) {
+      if (!first) {
+        res.append(sep);
+      }
+      res.append(item);
+      first = false;
+    }
+    return res;
+  }
 };
 
 } // namespace gb

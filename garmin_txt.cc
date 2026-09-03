@@ -293,7 +293,7 @@ GarminTxtFormat::print_distance(const double distance, const bool no_scale, cons
       if (dist < 100.0) {
         *fout << QString::asprintf("%.1f mi", dist);
       } else {
-        *fout << QString::asprintf("%d mi", std::lround(dist));
+        *fout << QString::asprintf("%ld mi", std::lround(dist));
       }
     }
   } else {
@@ -304,7 +304,7 @@ GarminTxtFormat::print_distance(const double distance, const bool no_scale, cons
       if (dist < 100.0) {
         *fout << QString::asprintf("%.1f km", dist);
       } else {
-        *fout << QString::asprintf("%d km", std::lround(dist));
+        *fout << QString::asprintf("%ld km", std::lround(dist));
       }
     }
   }
