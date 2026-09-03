@@ -58,7 +58,7 @@ enum gt_waypt_classes_e {
   gt_waypt_class_map_line
 };
 
-extern const QStringList gt_waypt_class_names;
+extern const std::vector<const char*> gt_waypt_class_names;
 
 const char* gt_get_icao_country(std::string_view cc);
 const char* gt_get_icao_cc(std::string_view country, std::string_view shortname);

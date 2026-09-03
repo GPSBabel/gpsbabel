@@ -35,15 +35,9 @@
 #include <optional>                // for optional
 #include <utility>                 // for as_const
 
-#include <QByteArray>              // for QByteArray
-#include <QChar>                   // for QChar
-#include <QDate>                   // for QDate
-#include <QDateTime>               // for QDateTime
 #include <QDebug>                  // for QDebug
 #include <QIODevice>               // for QIODevice, operator|, QIODevice::ReadOnly, QIODevice::Text, QIODevice::WriteOnly
 #include <QString>                 // for QString, operator+, operator==
-#include <QStringList>             // for QStringList
-#include <QTextStream>             // for QTextStream
 #include <QtGlobal>                // for qRound, qPrintable
 
 #include "defs.h"

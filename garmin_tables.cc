@@ -275,7 +275,7 @@ static const gt_country_code_t gt_country_codes[] = {
 };
 
 /* gt_waypt_classes: gdb internal order */
-const QStringList gt_waypt_class_names = {
+const std::vector<const char*> gt_waypt_class_names = {
   "User Waypoint",
   "Airport",
   "Intersection",

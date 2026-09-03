@@ -21,13 +21,7 @@
  */
 
 #include <cassert>               // for assert
-
-#include <QByteArray>            // for QByteArray
-#include <QLatin1String>         // for QLatin1String
-#include <QString>               // for QString, Qt::SkipEmptyParts
-#include <QStringList>           // for QStringList
 #include <vector>               // for std::vector
-#include <QtGlobal>              // for qPrintable
 
 #include "defs.h"
 #include "shape.h"

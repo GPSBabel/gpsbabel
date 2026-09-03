@@ -977,7 +977,7 @@ GarminTxtFormat::parse_waypoint(const std::vector<gb::string>& lineparts)
       break;
     case  3:
       for (i = 0; i < gt_waypt_class_names.size(); i++) {
-        if (gb::case_ignore_equal(str, gt_waypt_class_names[i].toStdString())) {
+        if (gb::case_ignore_equal(str, gt_waypt_class_names[i])) {
           gmsd->wpt_class = i;
           break;
         }
