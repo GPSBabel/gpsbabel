@@ -23,15 +23,12 @@
 #define SUBRIP_H_INCLUDED_
 
 #include <optional>   // for optional
-
-#include <QDateTime>  // for QDateTime, operator<<
-#include <QString>    // for QString
-#include <QTime>      // for QTime
-#include <vector>    // for std::vector
+#include <vector>     // for std::vector
 
 #include "defs.h"
 #include "format.h"   // for Format
 #include "option.h"   // for OptionString
+#include "src/core/gbtypes.h"     // for gb::DateTime, gb::Time
 #include "src/core/textstream.h"  // for TextStream
 
 
@@ -60,7 +57,7 @@ public:
 private:
   /* Member Functions */
 
-  QTime video_time(const gb::DateTime& dt) const;
+  gb::Time video_time(const gb::DateTime& dt) const;
   void subrip_prevwp_pr(const Waypoint* waypointp);
   void subrip_trkpt_pr(const Waypoint* waypointp);
 

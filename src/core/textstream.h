@@ -49,6 +49,11 @@ private:
 
 } // namespace gpsbabel
 
+inline QTextStream& operator<<(QTextStream& s, const std::string& str)
+{
+  return s << QString::fromUtf8(str.data(), str.size());
+}
+
 inline QTextStream& operator<<(QTextStream& s, const gb::string& str)
 {
   return s << QString::fromUtf8(str.data(), str.size());

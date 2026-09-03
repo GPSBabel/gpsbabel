@@ -351,6 +351,17 @@ public:
   int msec() const { return msec_; }
   int toSecsSinceStartOfDay() const { return hour_ * 3600 + min_ * 60 + sec_; }
   int toMSecsSinceStartOfDay() const { return toSecsSinceStartOfDay() * 1000 + msec_; }
+  static Time fromMSecsSinceStartOfDay(int64_t ms) {
+    const int64_t kDayMs = 86400000;
+    ms = (ms % kDayMs + kDayMs) % kDayMs;
+    int h = ms / 3600000;
+    ms %= 3600000;
+    int m = ms / 60000;
+    ms %= 60000;
+    int s = ms / 1000;
+    int rem_ms = ms % 1000;
+    return Time(h, m, s, rem_ms);
+  }
   auto operator<=>(const Time&) const = default;
 
   static Time fromString(std::string_view str, const char* format) {

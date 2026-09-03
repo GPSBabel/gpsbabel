@@ -20,21 +20,18 @@
    USA.
 
  */
-#include <QDate>     // for QDate
-#include <QDateTime> // for QDateTime, operator<<
-#include <QDebug>    // for QDebug
-#include <QString>   // for QString
-#include <QTime>     // for QTime
-#include <Qt>        // for UTC
+#include "subrip.h"
+
+#include <format>
+#include <string>
 
 #include "defs.h"
-#include "src/core/logging.h" // for Fatal
-#include "subrip.h"
+#include "src/core/logging.h"
 
 /* internal helper functions */
 
-QTime SubripFormat::video_time(const gb::DateTime &dt) const {
-  return QTime::fromMSecsSinceStartOfDay(video_datetime.msecsTo(dt));
+gb::Time SubripFormat::video_time(const gb::DateTime &dt) const {
+  return gb::Time::fromMSecsSinceStartOfDay(video_datetime.msecsTo(dt));
 }
 
 void SubripFormat::subrip_prevwp_pr(const Waypoint *waypointp) {
@@ -51,7 +48,7 @@ void SubripFormat::subrip_prevwp_pr(const Waypoint *waypointp) {
     return;
   }
 
-  *fout << QString::number(stnum++) << "\n";
+  *fout << stnum++ << "\n";
 
   /* Writes start and end time for subtitle display to file. */
   gb::DateTime end_datetime;
@@ -67,15 +64,9 @@ void SubripFormat::subrip_prevwp_pr(const Waypoint *waypointp) {
   }
   auto starttime = video_time(prevwpp->GetCreationTime());
   auto endtime = video_time(end_datetime);
-  *fout << QStringLiteral("%1:%2:%3,%4 --> %5:%6:%7,%8\n")
-               .arg(starttime.hour(), 2, 10, QChar('0'))
-               .arg(starttime.minute(), 2, 10, QChar('0'))
-               .arg(starttime.second(), 2, 10, QChar('0'))
-               .arg(starttime.msec(), 3, 10, QChar('0'))
-               .arg(endtime.hour(), 2, 10, QChar('0'))
-               .arg(endtime.minute(), 2, 10, QChar('0'))
-               .arg(endtime.second(), 2, 10, QChar('0'))
-               .arg(endtime.msec(), 3, 10, QChar('0'));
+  *fout << std::format("{:02d}:{:02d}:{:02d},{:03d} --> {:02d}:{:02d}:{:02d},{:03d}\n",
+                       starttime.hour(), starttime.minute(), starttime.second(), starttime.msec(),
+                       endtime.hour(), endtime.minute(), endtime.second(), endtime.msec());
 
   for (auto it = opt_format.get().cbegin(), end = opt_format.get().cend();
        it != end; ++it) {
@@ -89,56 +80,50 @@ void SubripFormat::subrip_prevwp_pr(const Waypoint *waypointp) {
       switch (*it) {
       case 's': // speed in km/h
         if (prevwpp->speed_has_value()) {
-          *fout << QStringLiteral("%1").arg(MPS_TO_KPH(prevwpp->speed_value()),
-                                            4, 'f', 1);
+          *fout << std::format("{:4.1f}", MPS_TO_KPH(prevwpp->speed_value()));
         } else {
           *fout << "--.-";
         }
         break;
       case 'e': // elevation in meters
         if (prevwpp->altitude != unknown_alt) {
-          *fout << QStringLiteral("%1").arg(prevwpp->altitude, 4, 'f', 0);
+          *fout << std::format("{:4.0f}", prevwpp->altitude);
         } else {
           *fout << "   -";
         }
         break;
       case 'v': // vertical speed in m/s
         if (vspeed.has_value()) {
-          *fout << QStringLiteral("%1").arg(*vspeed, 5, 'f', 2);
+          *fout << std::format("{:5.2f}", *vspeed);
         } else {
           *fout << "--.--";
         }
         break;
       case 'g': // road gradient
         if (gradient.has_value()) {
-          *fout << QStringLiteral("%1%").arg(*gradient, 4, 'f', 1);
+          *fout << std::format("{:4.1f}%", *gradient);
         } else {
           *fout << "--.-%";
         }
         break;
       case 't': { // timestamp
         gb::Time t = prevwpp->GetCreationTime().toUTC().time();
-        *fout << QStringLiteral("%1:%2:%3")
-                     .arg(t.hour(), 2, 10, QChar('0'))
-                     .arg(t.minute(), 2, 10, QChar('0'))
-                     .arg(t.second(), 2, 10, QChar('0'));
+        *fout << std::format("{:02d}:{:02d}:{:02d}", t.hour(), t.minute(), t.second());
         break;
       }
       case 'l': // coordinates
-        *fout << QStringLiteral("Lat=%1 Lon=%2")
-                     .arg(prevwpp->latitude, 0, 'f', 5)
-                     .arg(prevwpp->longitude, 0, 'f', 5);
+        *fout << std::format("Lat={:.5f} Lon={:.5f}", prevwpp->latitude, prevwpp->longitude);
         break;
       case 'c': // pedal cadence
         if (prevwpp->cadence != 0) {
-          *fout << QStringLiteral("%1").arg(prevwpp->cadence, 3);
+          *fout << std::format("{:3d}", prevwpp->cadence);
         } else {
           *fout << "  -";
         }
         break;
       case 'h': // heart rate
         if (prevwpp->heartrate != 0) {
-          *fout << QStringLiteral("%1").arg(prevwpp->heartrate, 3);
+          *fout << std::format("{:3d}", prevwpp->heartrate);
         } else {
           *fout << "  -";
         }
@@ -187,18 +172,14 @@ void SubripFormat::subrip_trkpt_pr(const Waypoint *waypointp) {
     }
     video_datetime = gps_datetime.addMSecs(-video_offset_ms).toUTC();
     if (global_opts.debug_level >= 2) {
-      qDebug().noquote()
-          << "GPS track start is           "
-          << QString::fromStdString(
-                 waypointp->GetCreationTime().toUTC().toPrettyString());
-      qDebug().noquote() << "Synchronizing"
-                         << video_time(gps_datetime).toString(u"HH:mm:ss,zzz")
-                         << "to"
-                         << QString::fromStdString(
-                                gps_datetime.toPrettyString());
-      qDebug().noquote() << "Video start   00:00:00,000 is"
-                         << QString::fromStdString(
-                                video_datetime.toPrettyString());
+      gbDebug("GPS track start is           %s\n",
+              waypointp->GetCreationTime().toUTC().toPrettyString().c_str());
+      gb::Time vt = video_time(gps_datetime);
+      gbDebug("Synchronizing %02d:%02d:%02d,%03d to %s\n",
+              vt.hour(), vt.minute(), vt.second(), vt.msec(),
+              gps_datetime.toPrettyString().c_str());
+      gbDebug("Video start   00:00:00,000 is %s\n",
+              video_datetime.toPrettyString().c_str());
     }
   }
 
@@ -224,25 +205,19 @@ void SubripFormat::wr_init(std::string_view fname) {
   }
   gps_datetime = gb::DateTime();
   if (opt_gpstime && opt_gpsdate) {
-    QDate gps_date = QDate::fromString(opt_gpsdate.c_str(), u"yyyyMMdd");
+    gb::Date gps_date = gb::Date::fromString(opt_gpsdate, "%Y%m%d");
     if (!gps_date.isValid()) {
       gbFatal(FatalMsg().nospace()
               << "option gps_date value (" << opt_gpsdate.get()
               << ") is invalid.  Expected yyyymmdd.");
     }
-    QTime gps_time = QTime::fromString(opt_gpstime.c_str(), u"HHmmss");
+    gb::Time gps_time = gb::Time::fromString(opt_gpstime, "%H%M%S");
     if (!gps_time.isValid()) {
-      gps_time = QTime::fromString(opt_gpstime.c_str(), u"HHmmss.z");
-      if (!gps_time.isValid()) {
-        gbFatal(FatalMsg().nospace()
-                << "option gps_time value (" << opt_gpstime.get()
-                << ") is invalid.  Expected hhmmss[.sss]");
-      }
+      gbFatal(FatalMsg().nospace()
+              << "option gps_time value (" << opt_gpstime.get()
+              << ") is invalid.  Expected hhmmss[.sss]");
     }
-    gps_datetime = gb::DateTime(
-        gb::Date(gps_date.year(), gps_date.month(), gps_date.day()),
-        gb::Time(gps_time.hour(), gps_time.minute(), gps_time.second(),
-                 gps_time.msec()));
+    gps_datetime = gb::DateTime(gps_date, gps_time);
   }
 
   video_offset_ms = 0;
