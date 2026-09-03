@@ -21,9 +21,6 @@
 
 #include <string>
 #include <string_view>
-
-#include <QString>     // for QString, operator!=
-
 #include "src/core/gbtypes.h"
 
 class Option /* Abstract Class */
@@ -44,11 +41,9 @@ public:
   [[nodiscard]] virtual const gb::string& get() const = 0;
   [[nodiscard]] virtual std::string_view get_view() const = 0;
   virtual void init(std::string_view id) {}
-  virtual void init(const QString& id) { init(std::string_view(id.toUtf8().constData(), id.toUtf8().size())); }
   virtual void reset() = 0;
   virtual void set(std::string_view s) = 0;
   virtual void set(const char* s) { set(std::string_view(s ? s : "")); }
-  virtual void set(const QString& s) { set(std::string_view(s.toUtf8().constData(), s.toUtf8().size())); }
   [[nodiscard]] virtual bool isDefaulted() const = 0;
   virtual void setDefaulted(bool defaulted) = 0;
 };
@@ -115,11 +110,9 @@ public:
   }
 
   void init(std::string_view id) override;
-  void init(const QString& id) override { init(std::string_view(id.toUtf8().constData(), id.toUtf8().size())); }
   void reset() override;
   void set(std::string_view s) override;
   void set(const char* s) override { set(std::string_view(s ? s : "")); }
-  void set(const QString& s) override;
 
   [[nodiscard]] bool isDefaulted() const override
   {
@@ -134,11 +127,9 @@ public:
 // We use overloads instead of default parameters to enable tool visibility into different usages.
   int toInt() const;
   int toInt(bool* ok) const;
-  int toInt(bool* ok, QString* end, int base) const;
   int toInt(bool* ok, std::string* end, int base) const;
   double toDouble() const;
   double toDouble(bool* ok) const;
-  double toDouble(bool* ok, QString* end) const;
   double toDouble(bool* ok, std::string* end) const;
 
 private:
@@ -209,16 +200,12 @@ public:
   }
 
   void init(std::string_view id) override;
-  void init(const QString& id) override { init(std::string_view(id.toUtf8().constData(), id.toUtf8().size())); }
   void reset() override;
   void set(std::string_view s) override;
   void set(const char* s) override { set(std::string_view(s ? s : "")); }
-  void set(const QString& s) override;
-  bool isValid(const QString& s) const;
   bool isValid(std::string_view s) const;
   bool isValid(const char* s) const { return isValid(std::string_view(s ? s : "")); }
-  int get_result(QString* end = nullptr) const;
-  int get_result(std::string* end) const;
+  int get_result(std::string* end = nullptr) const;
   bool trailing_data_allowed() const;
 
 private:
@@ -292,16 +279,12 @@ public:
   }
 
   void init(std::string_view id) override;
-  void init(const QString& id) override { init(std::string_view(id.toUtf8().constData(), id.toUtf8().size())); }
   void reset() override;
   void set(std::string_view s) override;
   void set(const char* s) override { set(std::string_view(s ? s : "")); }
-  void set(const QString& s) override;
-  bool isValid(const QString& s) const;
   bool isValid(std::string_view s) const;
   bool isValid(const char* s) const { return isValid(std::string_view(s ? s : "")); }
-  double get_result(QString* end = nullptr) const;
-  double get_result(std::string* end) const;
+  double get_result(std::string* end = nullptr) const;
   bool trailing_data_allowed() const;
 
 private:
@@ -371,11 +354,6 @@ public:
     value_ = s;
   }
   void set(const char* s) override { set(std::string_view(s ? s : "")); }
-  void set(const QString& s) override
-  {
-    is_null_ = s.isNull();
-    value_ = s.toStdString();
-  }
 
   [[nodiscard]] bool isDefaulted() const override
   {
