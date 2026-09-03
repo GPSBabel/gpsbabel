@@ -168,7 +168,7 @@ TextFormat::text_disp(const Waypoint* wpt)
         logpart = curlog->xml_findfirst("groundspeak:date");
         if (logpart) {
           gb::DateTime logtime = xml_parse_time(logpart->cdata).toUTC();
-          *file_out << logtime.toString("yyyy-MM-dd") << "\n";
+          *file_out << logtime.toString("%Y-%m-%d") << "\n";
         }
 
         logpart = curlog->xml_findfirst("groundspeak:log_wpt");

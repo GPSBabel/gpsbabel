@@ -364,7 +364,7 @@ gb::DateTime
 current_time()
 {
   if (gpsbabel_testmode()) {
-    return gb::DateTime::fromMSecsSinceEpoch(0);
+    return gb::DateTime(gb::Date(1970, 1, 1), gb::Time(0, 0, 0));
   }
 
   return gb::DateTime::current();

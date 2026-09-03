@@ -247,14 +247,11 @@ void SubripFormat::wr_init(std::string_view fname) {
 
   video_offset_ms = 0;
   if (opt_videotime) {
-    gb::Time video_time = gb::Time::fromString(opt_videotime, "HHmmss");
+    gb::Time video_time = gb::Time::fromString(opt_videotime, "%H%M%S");
     if (!video_time.isValid()) {
-      video_time = gb::Time::fromString(opt_videotime, "HHmmss.z");
-      if (!video_time.isValid()) {
-        gbFatal(FatalMsg().nospace()
-                << "option video_time value (" << opt_videotime.get()
-                << ") is invalid.  Expected hhmmss[.sss].");
-      }
+      gbFatal(FatalMsg().nospace()
+              << "option video_time value (" << opt_videotime.get()
+              << ") is invalid.  Expected hhmmss[.sss].");
     }
     video_offset_ms = video_time.toMSecsSinceStartOfDay();
   }

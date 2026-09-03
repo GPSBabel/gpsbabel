@@ -506,7 +506,7 @@ Waypoint::AddUrlLink(const UrlLink& l)
 gb::string
 Waypoint::CreationTimeXML() const
 {
-  if (!creation_time.isValid()) {
+  if (!creation_time.isValid() || creation_time.toSecsSinceEpoch() == 0) {
     return {};
   }
 

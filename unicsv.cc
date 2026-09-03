@@ -1148,7 +1148,8 @@ UnicsvFormat::unicsv_waypt_enum_cb(const Waypoint* wpt)
   }
   if (wpt->creation_time.isValid()) {
     unicsv_outp_flags[fld_time] = true;
-    if (wpt->creation_time.toSecsSinceEpoch() >= 2 * SECONDS_PER_DAY) {
+    if (wpt->creation_time.date().isValid() &&
+        wpt->creation_time.date() != gb::Date(1970, 1, 1)) {
       unicsv_outp_flags[fld_date] = true;
     }
   }
@@ -1502,7 +1503,8 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
     }
   }
   if (unicsv_outp_flags[fld_date]) {
-    if (wpt->creation_time.toSecsSinceEpoch() >= 2 * SECONDS_PER_DAY) {
+    if (wpt->creation_time.date().isValid() &&
+        wpt->creation_time.date() != gb::Date(1970, 1, 1)) {
       gb::DateTime dt = wpt->GetCreationTime();
       if (opt_utc) {
         dt = dt.addSecs(utc_offset);

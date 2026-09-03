@@ -292,8 +292,8 @@ computed_trkdata track_recompute(const route_head* trk)
       if (!thisw->speed_has_value() && (dist > 1)) {
         // Only recompute speed if the waypoint
         // didn't already have a speed
-        if (thisw->GetCreationTime().isValid() &&
-            prev->GetCreationTime().isValid() &&
+        if (thisw->GetCreationTime().isValid() && thisw->GetCreationTime().toSecsSinceEpoch() > 0 &&
+            prev->GetCreationTime().isValid() && prev->GetCreationTime().toSecsSinceEpoch() > 0 &&
             thisw->GetCreationTime() > prev->GetCreationTime()) {
           double timed =
             prev->GetCreationTime().msecsTo(thisw->GetCreationTime()) / 1000.0;
@@ -352,7 +352,7 @@ computed_trkdata track_recompute(const route_head* trk)
       tdata.max_pwr = thisw->power;
     }
 
-    if (thisw->GetCreationTime().isValid()) {
+    if (thisw->GetCreationTime().isValid() && thisw->GetCreationTime().toSecsSinceEpoch() > 0) {
       if (!tdata.start.isValid() || (thisw->GetCreationTime() < tdata.start)) {
         tdata.start = thisw->GetCreationTime();
       }

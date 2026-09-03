@@ -4,7 +4,9 @@
 #include <algorithm>
 #include <cctype>
 #include <charconv>
+#include <cmath>
 #include <cstdarg>
+#include <format>
 #include <string>
 #include <string_view>
 #include <time.h>
@@ -220,6 +222,17 @@ public:
   }
 };
 
+} // namespace gb
+
+template <>
+struct std::formatter<gb::string> : std::formatter<std::string_view> {
+  auto format(const gb::string& s, std::format_context& ctx) const {
+    return std::formatter<std::string_view>::format(std::string_view(s), ctx);
+  }
+};
+
+namespace gb {
+
 inline bool case_ignore_equal(std::string_view s1, std::string_view s2)
 {
   return std::ranges::equal(s1, s2, [](char a, char b) {
@@ -348,7 +361,16 @@ public:
     std::string s(str);
     const char* remaining = strptime(s.c_str(), format, &stm);
     if (remaining && stm.tm_hour != -1 && stm.tm_min != -1 && stm.tm_sec != -1) {
-      return Time(stm.tm_hour, stm.tm_min, stm.tm_sec);
+      if (*remaining == '.') {
+        char* endptr = nullptr;
+        double frac = strtod(remaining, &endptr);
+        if (endptr && *endptr == '\0') {
+          int msec = static_cast<int>(std::round(frac * 1000.0));
+          return Time(stm.tm_hour, stm.tm_min, stm.tm_sec, msec);
+        }
+      } else if (*remaining == '\0') {
+        return Time(stm.tm_hour, stm.tm_min, stm.tm_sec, 0);
+      }
     }
     return Time();
   }
@@ -393,26 +415,16 @@ public:
       valid_ = false;
       return;
     }
-    struct tm stm{};
-    stm.tm_year = d.year() - 1900;
-    stm.tm_mon = d.month() - 1;
-    stm.tm_mday = d.day();
-    stm.tm_hour = t.hour();
-    stm.tm_min = t.minute();
-    stm.tm_sec = t.second();
-    stm.tm_isdst = -1;
-#ifdef _WIN32
-    time_t tp = _mkgmtime(&stm);
-#else
-    time_t tp = timegm(&stm);
-#endif
-    if (tp != -1) {
-      tp_ = std::chrono::system_clock::time_point(std::chrono::milliseconds(tp * 1000 + t.msec()));
-      valid_ = true;
-      is_utc_ = true;
-    } else {
-      valid_ = false;
-    }
+    // Unix epoch 1970-01-01 is Julian Day 2440588
+    int64_t days_since_epoch = d.toJulianDay() - 2440588LL;
+    int64_t ms = days_since_epoch * 86400000LL
+               + t.hour() * 3600000LL
+               + t.minute() * 60000LL
+               + t.second() * 1000LL
+               + t.msec();
+    tp_ = std::chrono::system_clock::time_point(std::chrono::milliseconds(ms));
+    valid_ = true;
+    is_utc_ = true;
   }
 
   static DateTime make_datetime(const Date& date, const Time& time, bool is_localtime, bool force_utc, int utc_offset) {
@@ -422,45 +434,29 @@ public:
     Date d = date.isValid() ? date : Date(1970, 1, 1);
     Time t = time.isValid() ? time : Time(0, 0, 0, 0);
 
-    struct tm stm{};
-    stm.tm_year = d.year() - 1900;
-    stm.tm_mon = d.month() - 1;
-    stm.tm_mday = d.day();
-    stm.tm_hour = t.hour();
-    stm.tm_min = t.minute();
-    stm.tm_sec = t.second();
-    stm.tm_isdst = -1;
+    DateTime dt(d, t);
+    if (!dt.isValid()) return {};
 
-    time_t epoch_sec = -1;
     if (is_localtime) {
       if (force_utc) {
-#ifdef _WIN32
-        time_t utc_t = _mkgmtime(&stm);
-#else
-        time_t utc_t = timegm(&stm);
-#endif
-        if (utc_t != -1) {
-          epoch_sec = utc_t - utc_offset;
-        }
+        dt = dt.addSecs(-utc_offset);
       } else {
-        epoch_sec = mktime(&stm);
+        // convert local time to utc via system tz offset
+        struct tm stm{};
+        stm.tm_year = d.year() - 1900;
+        stm.tm_mon = d.month() - 1;
+        stm.tm_mday = d.day();
+        stm.tm_hour = t.hour();
+        stm.tm_min = t.minute();
+        stm.tm_sec = t.second();
+        stm.tm_isdst = -1;
+        time_t local_sec = mktime(&stm);
+        if (local_sec != -1) {
+          dt.tp_ = std::chrono::system_clock::time_point(std::chrono::milliseconds(local_sec * 1000LL + t.msec()));
+        }
       }
-    } else {
-#ifdef _WIN32
-      epoch_sec = _mkgmtime(&stm);
-#else
-      epoch_sec = timegm(&stm);
-#endif
     }
-
-    if (epoch_sec != -1) {
-      DateTime dt;
-      dt.tp_ = std::chrono::system_clock::time_point(std::chrono::milliseconds(epoch_sec * 1000LL + t.msec()));
-      dt.valid_ = true;
-      dt.is_utc_ = true;
-      return dt;
-    }
-    return {};
+    return dt;
   }
 
   void get_time_parts(time_t& secs, int& msec) const {
@@ -471,30 +467,23 @@ public:
 
   Date date() const {
     if (!valid_) return Date();
-    time_t secs;
-    int msec;
-    get_time_parts(secs, msec);
-    struct tm tm_buf;
-#ifdef _WIN32
-    if (is_utc_) gmtime_s(&tm_buf, &secs); else localtime_s(&tm_buf, &secs);
-#else
-    if (is_utc_) gmtime_r(&secs, &tm_buf); else localtime_r(&secs, &tm_buf);
-#endif
-    return Date(tm_buf.tm_year + 1900, tm_buf.tm_mon + 1, tm_buf.tm_mday);
+    int64_t ms = std::chrono::duration_cast<std::chrono::milliseconds>(tp_.time_since_epoch()).count();
+    int64_t days_since_epoch = ms >= 0 ? ms / 86400000LL : (ms - 86399999LL) / 86400000LL;
+    return Date::fromJulianDay(days_since_epoch + 2440588LL);
   }
 
   Time time() const {
     if (!valid_) return Time();
-    time_t secs;
-    int msec;
-    get_time_parts(secs, msec);
-    struct tm tm_buf;
-#ifdef _WIN32
-    if (is_utc_) gmtime_s(&tm_buf, &secs); else localtime_s(&tm_buf, &secs);
-#else
-    if (is_utc_) gmtime_r(&secs, &tm_buf); else localtime_r(&secs, &tm_buf);
-#endif
-    return Time(tm_buf.tm_hour, tm_buf.tm_min, tm_buf.tm_sec, msec);
+    int64_t ms = std::chrono::duration_cast<std::chrono::milliseconds>(tp_.time_since_epoch()).count();
+    int64_t day_ms = ms % 86400000LL;
+    if (day_ms < 0) day_ms += 86400000LL;
+    int hour = static_cast<int>(day_ms / 3600000LL);
+    day_ms %= 3600000LL;
+    int min = static_cast<int>(day_ms / 60000LL);
+    day_ms %= 60000LL;
+    int sec = static_cast<int>(day_ms / 1000LL);
+    int msec = static_cast<int>(day_ms % 1000LL);
+    return Time(hour, min, sec, msec);
   }
 
 

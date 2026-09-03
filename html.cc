@@ -184,7 +184,7 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
         if (logpart) {
           gb::DateTime logtime = xml_parse_time(logpart->cdata).toUTC();
           *file_out << "<span class=\"gpsbabellogdate\">"
-                    << logtime.toString("yyyy-MM-dd") << "</span><br>\n";
+                    << logtime.toString("%Y-%m-%d") << "</span><br>\n";
         }
 
         logpart = curlog->xml_findfirst("groundspeak:log_wpt");

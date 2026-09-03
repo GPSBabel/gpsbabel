@@ -46,7 +46,7 @@ extern RouteList* global_track_list;
 static QDebug operator<< (QDebug debug, const Waypoint& wpt)
 {
   QDebugStateSaver saver(debug);
-  debug << QString::fromStdString(wpt.GetCreationTime().toPrettyString()) << wpt.shortname
+  debug << QString::fromStdString(wpt.GetCreationTime().toUTC().toString("%a %b %-d %H:%M:%S %Y GMT")) << wpt.shortname
         << Qt::fixed << qSetRealNumberPrecision(7)
         << "lat:" << wpt.latitude << "lon:" << wpt.longitude;
   return debug;
