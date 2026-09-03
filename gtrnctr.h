@@ -27,7 +27,6 @@
 #define GTRNCTR_H_INCLUDED_
 
 #include <QString>                     // for QString
-#include <QStringList>                 // for QStringList
 #include <vector>                     // for std::vector
 #include <QXmlStreamAttributes>        // for QXmlStreamAttributes
 
@@ -72,7 +71,7 @@ private:
   /* Constants */
 
   static constexpr int kGtcMaxNameLen = 15;
-  static const QStringList gtc_sportlist;
+  static const std::vector<const char*> gtc_sportlist;
   static const QString activity_extension_ns_uri;
   static const QString xsi_ns_uri;
 
@@ -115,7 +114,7 @@ private:
 
   /* Data Members */
 
-  static const QStringList gtc_tags_to_ignore;
+  static const std::vector<const char*> gtc_tags_to_ignore;
   std::string gtc_fname;
   gpsbabel::File* ofile{nullptr};
   gpsbabel::XmlStreamWriter* fout{nullptr};

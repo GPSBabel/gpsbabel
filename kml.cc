@@ -33,7 +33,6 @@
 #include <QFile>                       // for QFile
 #include <QIODevice>                   // for operator|, QIODevice, QIODevice::Text, QIODevice::WriteOnly
 #include <QString>                     // for QString, QStringLiteral, operator+, operator!=
-#include <QStringList>                 // for QStringList
 #include <QtGlobal>                    // for qint64, qRound, qPrintable
 
 #include "defs.h"
@@ -59,13 +58,13 @@
 #define ICON_DIR ICON_BASE "track-directional/track-%1.png" // format string where next arg is rotational degrees.
 
 
-const QStringList KmlFormat::kml_tags_to_ignore = {
+const std::vector<const char*> KmlFormat::kml_tags_to_ignore = {
   "kml",
   "Document",
   "Folder"
 };
 
-const QStringList KmlFormat::kml_tags_to_skip = {
+const std::vector<const char*> KmlFormat::kml_tags_to_skip = {
   "Camera",
   "LookAt",
   "styleUrl",

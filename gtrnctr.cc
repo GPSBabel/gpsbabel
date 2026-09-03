@@ -30,8 +30,6 @@
 #include <QDateTime>             // for operator>, QDateTime
 #include <QDebug>                // for QDebug
 #include <QIODevice>             // for QIODevice, operator|
-#include <QStringLiteral>        // for qMakeStringPrivate, QStringLiteral
-#include <Qt>                    // for CaseSensitivity
 #include <QtGlobal>              // for qRound
 
 #include <optional>              // for optional
@@ -44,7 +42,7 @@
 const QString GtrnctrFormat::activity_extension_ns_uri = "http://www.garmin.com/xmlschemas/ActivityExtension/v2";
 const QString GtrnctrFormat::xsi_ns_uri = "http://www.w3.org/2001/XMLSchema-instance";
 
-const QStringList GtrnctrFormat::gtc_tags_to_ignore = {
+const std::vector<const char*> GtrnctrFormat::gtc_tags_to_ignore = {
   "TrainingCenterDatabase",
   "CourseFolder",
   "Running",
@@ -53,7 +51,7 @@ const QStringList GtrnctrFormat::gtc_tags_to_ignore = {
   "Multisport"
 };
 
-const QStringList GtrnctrFormat::gtc_sportlist = { "Biking", "Running", "Other" };
+const std::vector<const char*> GtrnctrFormat::gtc_sportlist = { "Biking", "Running", "Other" };
 
 void
 GtrnctrFormat::rd_init(std::string_view fname)
@@ -92,17 +90,16 @@ GtrnctrFormat::wr_init(std::string_view fname)
   if (opt_sport) {
     gtc_sport = -1;
     if (!opt_sport.isEmpty()) {
-      for (int i = 0; i < gtc_sportlist.size(); ++i) {
-        const auto& item = gtc_sportlist.at(i);
-        if (gb::case_ignore_starts_with(item.toStdString(), opt_sport.get_view())) {
-          gtc_sport = i;
+      for (size_t i = 0; i < gtc_sportlist.size(); ++i) {
+        if (gb::case_ignore_starts_with(gtc_sportlist[i], opt_sport.get_view())) {
+          gtc_sport = static_cast<int>(i);
           break;
         }
       }
     }
     if (gtc_sport < 0) {
       gbFatal(FatalMsg().nospace() << "Invalid sport: " << opt_sport.get_view() <<
-              ".  Valid sports are : " << gtc_sportlist.join(u", "));
+              ".  Valid sports are : Biking, Running, Other");
     }
   } else {
     gtc_sport = 0;

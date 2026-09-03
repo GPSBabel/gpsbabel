@@ -28,7 +28,6 @@
 #include <unordered_map>
 
 #include <QString>                     // for QString, QStringLiteral, operator+, operator!=
-#include <QStringList>                 // for QStringList
 #include <vector>                     // for std::vector
 #include <QXmlStreamAttributes>        // for QXmlStreamAttributes
 
@@ -186,8 +185,8 @@ private:
 
   /* Data Members */
 
-  static const QStringList kml_tags_to_ignore;
-  static const QStringList kml_tags_to_skip;
+  static const std::vector<const char*> kml_tags_to_ignore;
+  static const std::vector<const char*> kml_tags_to_skip;
   static const std::vector<mt_field_t> mt_fields_def;
   track_trait_t kml_track_traits;
   std::unordered_map<const route_head*, track_trait_t> kml_track_traits_hash;

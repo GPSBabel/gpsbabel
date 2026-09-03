@@ -26,10 +26,10 @@
 #include <memory>                // for make_shared, shared_ptr
 #include <regex>
 #include <unordered_map>
+#include <vector>
 
 #include <QByteArray>            // for QByteArray
 #include <QString>               // for QString
-#include <QStringList>           // for QStringList
 #include <QStringView>           // for QStringView
 #include <QTextCodec>            // for QTextCodec
 
@@ -89,8 +89,8 @@ public:
   template<class MyFormat>
   void xml_init(std::string_view fname, MyFormat* instance, const std::vector<xg_fmt_map_entry<MyFormat>>& tbl,
                 const char* encoding = nullptr,
-                const QStringList& ignorelist = QStringList(),
-                const QStringList& skiplist = QStringList())
+                const std::vector<const char*>& ignorelist = {},
+                const std::vector<const char*>& skiplist = {})
   {
     build_xg_tag_map(instance, tbl);
 
@@ -165,7 +165,8 @@ private:
 
   XgCallbackBase* xml_tbl_lookup(const QString& tag, xg_cb_type cb_type);
   void xml_common_init(std::string_view fname, const char* encoding,
-                       const QStringList& ignorelist, const QStringList& skiplist);
+                       const std::vector<const char*>& ignorelist,
+                       const std::vector<const char*>& skiplist);
   xg_shortcut xml_shortcut(QStringView name);
   void xml_run_parser(gpsbabel::XmlStreamReader& reader);
 

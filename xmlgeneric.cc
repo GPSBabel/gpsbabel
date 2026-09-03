@@ -61,20 +61,20 @@ XmlGenericReader::xml_tbl_lookup(const QString& tag, xg_cb_type cb_type)
 void
 XmlGenericReader::xml_common_init(std::string_view fname,
                                   const char* encoding,
-                                  const QStringList& ignorelist,
-                                  const QStringList& skiplist)
+                                  const std::vector<const char*>& ignorelist,
+                                  const std::vector<const char*>& skiplist)
 {
   rd_fname = fname;
   if (encoding) {
     codec = QTextCodec::codecForName(encoding);
   }
 
-  for (const auto& str : ignorelist) {
-    xg_shortcut_taglist[str.toStdString()] = xg_shortcut::sc_ignore;
+  for (const auto* str : ignorelist) {
+    xg_shortcut_taglist[str] = xg_shortcut::sc_ignore;
   }
 
-  for (const auto& str : skiplist) {
-    xg_shortcut_taglist[str.toStdString()] = xg_shortcut::sc_skip;
+  for (const auto* str : skiplist) {
+    xg_shortcut_taglist[str] = xg_shortcut::sc_skip;
   }
 }
 

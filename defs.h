@@ -29,8 +29,6 @@
 #include <utility>                   // for move
 
 #include <QByteArray>                // for QByteArray
-#include <QDate>                     // for QDate
-#include <QDateTime>                 // for QDateTime
 #include <QDebug>                    // for QDebug
 #include <QString>                   // for QString
 #include <QTextCodec>                // for QTextCodec
