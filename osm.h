@@ -90,7 +90,7 @@ private:
   void osm_features_init();
   int osm_feature_ikey(const QString& key) const;
   QString osm_feature_symbol(int ikey, const QString& value) const;
-  static QString osm_strip_html(const QString& str);
+  static gb::string osm_strip_html(const gb::string& str);
   void osm_node_end(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
   void osm_node(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
   void osm_node_tag(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);

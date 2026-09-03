@@ -154,6 +154,18 @@ public:
     return value;
   }
 
+  float toFloat(bool* ok = nullptr) const {
+    try {
+      size_t pos;
+      float value = std::stof(*this, &pos);
+      if (ok) *ok = (pos == size());
+      return value;
+    } catch (...) {
+      if (ok) *ok = false;
+      return 0.0f;
+    }
+  }
+
   double toDouble(bool* ok = nullptr) const {
     try {
       size_t pos;

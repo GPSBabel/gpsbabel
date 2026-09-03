@@ -562,7 +562,7 @@ GpxFormat::gpx_end(std::string_view /*unused*/)
     wpt_tmp->AllocGCData()->placer = cdatastr;
     break;
   case tag_type::cache_log_date:
-    gc_log_date = xml_parse_time(cdatastr);
+    gc_log_date = xml_parse_time(cdatastr.toStdString());
     break;
   /*
    * "Found it" logs follow the date according to the schema,
@@ -748,7 +748,7 @@ GpxFormat::gpx_end(std::string_view /*unused*/)
     wpt_tmp->icon_descr = cdatastr;
     break;
   case tag_type::wpttype_time:
-    wpt_tmp->SetCreationTime(xml_parse_time(cdatastr));
+    wpt_tmp->SetCreationTime(xml_parse_time(cdatastr.toStdString()));
     break;
   case tag_type::wpttype_magvar:
     if (wpt_fsdata == nullptr) {

@@ -263,7 +263,7 @@ gzapi_error(gbfile* self)
 static gbfile*
 stdapi_open(gbfile* self, const char* mode)
 {
-  self->handle.std = xfopen(self->name, mode);
+  self->handle.std = xfopen(self->name.toStdString(), mode);
   return self;
 }
 

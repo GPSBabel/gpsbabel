@@ -549,9 +549,6 @@ inline Waypoint* find_waypt_by_name(std::string_view name) {
 inline Waypoint* find_waypt_by_name(const char* name) {
   return find_waypt_by_name(gb::string(name ? name : ""));
 }
-inline Waypoint* find_waypt_by_name(const QString& name) {
-  return find_waypt_by_name(gb::string(name.toStdString()));
-}
 void waypt_flush_all();
 void waypt_deinit();
 void waypt_append(WaypointList* src);
@@ -966,15 +963,9 @@ void xfree(const void* mem);
 char* xstrdup(const char* s);
 
 FILE* xfopen(std::string_view fname, const char* type);
-inline FILE* xfopen(const QString& fname, const char* type) {
-  return xfopen(fname.toStdString(), type);
-}
 
 // Thin wrapper around fopen() that supports Unicode fname on all platforms.
 FILE* ufopen(std::string_view fname, const char* mode);
-inline FILE* ufopen(const QString& fname, const char* mode) {
-  return ufopen(fname.toStdString(), mode);
-}
 
 // FIXME: case_ignore_strcmp() and case_ignore_strncmp() should probably
 inline int
@@ -1000,32 +991,6 @@ case_ignore_strcmp(const char* s1, const char* s2)
 {
   return case_ignore_strcmp(std::string_view(s1 ? s1 : ""), std::string_view(s2 ? s2 : ""));
 }
-inline int
-case_ignore_strcmp(const QString& s1, const QString& s2)
-{
-  return QString::compare(s1, s2, Qt::CaseInsensitive);
-}
-inline int
-case_ignore_strcmp(std::string_view s1, const QString& s2)
-{
-  return case_ignore_strcmp(s1, std::string_view(s2.toUtf8().constData(), s2.toUtf8().size()));
-}
-inline int
-case_ignore_strcmp(const QString& s1, std::string_view s2)
-{
-  return case_ignore_strcmp(std::string_view(s1.toUtf8().constData(), s1.toUtf8().size()), s2);
-}
-inline int
-case_ignore_strcmp(const char* s1, const QString& s2)
-{
-  return case_ignore_strcmp(std::string_view(s1 ? s1 : ""), s2);
-}
-inline int
-case_ignore_strcmp(const QString& s1, const char* s2)
-{
-  return case_ignore_strcmp(s1, std::string_view(s2 ? s2 : ""));
-}
-
 inline int case_ignore_strncmp(std::string_view s1, std::string_view s2, size_t n)
 {
   return case_ignore_strcmp(s1.substr(0, std::min(n, s1.size())), s2.substr(0, std::min(n, s2.size())));
@@ -1034,43 +999,15 @@ inline int case_ignore_strncmp(const char* s1, const char* s2, size_t n)
 {
   return case_ignore_strncmp(std::string_view(s1 ? s1 : ""), std::string_view(s2 ? s2 : ""), n);
 }
-inline int case_ignore_strncmp(const QString& s1, const QString& s2, size_t n)
-{
-  return s1.left(n).compare(s2.left(n), Qt::CaseInsensitive);
-}
-inline int case_ignore_strncmp(std::string_view s1, const QString& s2, size_t n)
-{
-  return case_ignore_strncmp(s1, std::string_view(s2.toUtf8().constData(), s2.toUtf8().size()), n);
-}
-inline int case_ignore_strncmp(const QString& s1, std::string_view s2, size_t n)
-{
-  return case_ignore_strncmp(std::string_view(s1.toUtf8().constData(), s1.toUtf8().size()), s2, n);
-}
-inline int case_ignore_strncmp(const char* s1, const QString& s2, size_t n)
-{
-  return case_ignore_strncmp(std::string_view(s1 ? s1 : ""), s2, n);
-}
-inline int case_ignore_strncmp(const QString& s1, const char* s2, size_t n)
-{
-  return case_ignore_strncmp(s1, std::string_view(s2 ? s2 : ""), n);
-}
 
 bool gpsbabel_testmode();
 gb::DateTime current_time();
 gb::DateTime dotnet_time_to_qdatetime(long long dotnet);
 long long qdatetime_to_dotnet_time(const gb::DateTime& dt);
 gb::string strip_html(const gb::string& utfstring);
-inline QString strip_html(const QString& utfstring) { return QString::fromStdString(strip_html(utfstring.toStdString())); }
 gb::string strip_nastyhtml(const gb::string& in);
-inline QString strip_nastyhtml(const QString& in) { return QString::fromStdString(strip_nastyhtml(in.toStdString())); }
 gb::string convert_human_date_format(std::string_view human_datef);	/* "MM,YYYY,DD" -> "%m,%Y,%d" */
-inline QString convert_human_date_format(const QString& human_datef) {
-  return QString::fromStdString(convert_human_date_format(human_datef.toStdString()));
-}
 gb::string convert_human_time_format(std::string_view human_timef);	/* "HH+mm+ss"   -> "%H+%M+%S" */
-inline QString convert_human_time_format(const QString& human_timef) {
-  return QString::fromStdString(convert_human_time_format(human_timef.toStdString()));
-}
 gb::string pretty_deg_format(double lat, double lon, char fmt, const char* sep, bool html);    /* decimal ->  dd.dddd or dd mm.mmm or dd mm ss */
 
 /* this lives in gpx.c */
@@ -1078,12 +1015,8 @@ gb::DateTime xml_parse_time(std::string_view dateTimeString);
 inline gb::DateTime xml_parse_time(const char* dateTimeString) {
   return xml_parse_time(std::string_view(dateTimeString ? dateTimeString : ""));
 }
-inline gb::DateTime xml_parse_time(const QString& dateTimeString) {
-  return xml_parse_time(dateTimeString.toStdString());
-}
 
 gb::string rot13(std::string_view s);
-inline QString rot13(const QString& s) { return QString::fromStdString(rot13(s.toStdString())); }
 
 /*
  * Prototypes for Endianness helpers.
@@ -1152,25 +1085,15 @@ inline int parse_coordinates(std::string_view str, int datum, grid_type grid,
                              double* latitude, double* longitude) {
   return parse_coordinates(std::string(str).c_str(), datum, grid, latitude, longitude);
 }
-inline int parse_coordinates(const QString& str, int datum, grid_type grid,
-                             double* latitude, double* longitude) {
-  return parse_coordinates(str.toStdString(), datum, grid, latitude, longitude);
-}
 
 int parse_distance(std::string_view str, double* val, double scale);
 inline int parse_distance(const char* str, double* val, double scale) {
   return parse_distance(std::string_view(str ? str : ""), val, scale);
 }
-inline int parse_distance(const QString& str, double* val, double scale) {
-  return parse_distance(str.toStdString(), val, scale);
-}
 
 int parse_speed(std::string_view str, double* val, double scale);
 inline int parse_speed(const char* str, double* val, double scale) {
   return parse_speed(std::string_view(str ? str : ""), val, scale);
-}
-inline int parse_speed(const QString& str, double* val, double scale) {
-  return parse_speed(str.toStdString(), val, scale);
 }
 
 /*
@@ -1179,9 +1102,6 @@ inline int parse_speed(const QString& str, double* val, double scale) {
 int color_to_bbggrr(std::string_view cname);
 inline int color_to_bbggrr(const char* cname) {
   return color_to_bbggrr(std::string_view(cname ? cname : ""));
-}
-inline int color_to_bbggrr(const QString& cname) {
-  return color_to_bbggrr(cname.toStdString());
 }
 
 /*

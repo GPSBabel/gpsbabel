@@ -400,8 +400,8 @@ OsmFormat::osm_feature_symbol(const int ikey, const QString& value) const
   return result;
 }
 
-QString
-OsmFormat::osm_strip_html(const QString& str)
+gb::string
+OsmFormat::osm_strip_html(const gb::string& str)
 {
   return strip_html(str);	// util.cc
 }
@@ -445,8 +445,7 @@ OsmFormat::osm_node([[maybe_unused]] const gb::string& args, const gpsbabel::Xml
   }
 
   if (attrv.hasAttribute("timestamp")) {
-    QString ts = attrv.value("timestamp").toString();
-    wpt->creation_time = xml_parse_time(ts);
+    wpt->creation_time = xml_parse_time(attrv.value("timestamp").view());
   }
 }
 
@@ -463,7 +462,7 @@ OsmFormat::osm_node_tag([[maybe_unused]] const gb::string& args, const gpsbabel:
     value = attrv.value("v").toString();
   }
 
-  QString str = osm_strip_html(value);
+  gb::string str = osm_strip_html(value.toStdString());
 
   if (key == QLatin1String("name")) {
     if (wpt->shortname.isEmpty()) {
@@ -544,7 +543,7 @@ OsmFormat::osm_way_tag([[maybe_unused]] const gb::string& args, const gpsbabel::
     value = attrv.value("v").toString();
   }
 
-  QString str = osm_strip_html(value);
+  gb::string str = osm_strip_html(value.toStdString());
 
   if (key == QLatin1String("name")) {
     if (rte->rte_name.isEmpty()) {
