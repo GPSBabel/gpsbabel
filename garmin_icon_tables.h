@@ -23,7 +23,6 @@
 #ifndef GARMIN_ICON_TABLES_H
 #define GARMIN_ICON_TABLES_H
 
-#include <QString>
 #include <vector>
 
 #include "garmin_tables.h"
@@ -31,7 +30,7 @@
 struct icon_mapping_t {
   int mpssymnum;
   int pcxsymnum;
-  QString icon;
+  const char* icon;
 };
 
 /* MapSource 4.13 */

@@ -34,9 +34,6 @@
 #include <variant>              // for variant
 #include <vector>               // for vector
 
-#include <QString>              // for Format override
-#include <vector>              // for Format override
-
 #include "defs.h"
 #include "format.h"             // for Format
 #include "gbfile.h"             // for gbfile

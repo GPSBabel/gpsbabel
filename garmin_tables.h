@@ -23,9 +23,9 @@
 #ifndef GARMIN_TABLES_H
 #define GARMIN_TABLES_H
 
-#include <span>                 // for std::span
 #include <cstdint>              // for uint32_t
-#include <QString>              // for QString
+#include <span>                 // for std::span
+
 #include "defs.h"               // for grid_type
 
 
@@ -33,10 +33,6 @@ enum garmin_formats_e {MAPSOURCE, PCX, GARMIN_SERIAL, GDB};
 
 gb::string gt_find_desc_from_icon_number(int icon, garmin_formats_e garmin_format);
 int gt_find_icon_number_from_desc(std::string_view desc, garmin_formats_e garmin_format);
-inline int gt_find_icon_number_from_desc(const QString& desc, garmin_formats_e garmin_format)
-{
-  return gt_find_icon_number_from_desc(desc.toStdString(), garmin_format);
-}
 inline int gt_find_icon_number_from_desc(const char* desc, garmin_formats_e garmin_format)
 {
   return gt_find_icon_number_from_desc(std::string_view(desc ? desc : ""), garmin_format);

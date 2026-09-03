@@ -94,9 +94,6 @@
 #include <string_view>          // for string_view
 #include <vector>               // for vector
 
-#include <QString>              // for Format interface
-#include <vector>              // for Format interface
-
 #include "defs.h"
 #include "format.h"
 #include "formspec.h"           // for FsChainFind, FsChainAdd, kFsLowranceusr4, FormatSpecificData

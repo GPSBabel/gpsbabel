@@ -492,7 +492,7 @@ int gt_find_icon_number_from_desc(std::string_view desc, garmin_formats_e garmin
 
   if (global_opts.smart_icons) {
     for (const auto& icon_mapping : garmin_smart_icon_table) {
-      if (gb::case_ignore_equal(desc, icon_mapping.icon.toStdString())) {
+      if (gb::case_ignore_equal(desc, icon_mapping.icon)) {
         switch (garmin_format) {
         case MAPSOURCE:
         case GDB:
@@ -507,7 +507,7 @@ int gt_find_icon_number_from_desc(std::string_view desc, garmin_formats_e garmin
     }
   }
   for (const auto& icon_mapping : garmin_icon_table) {
-    if (gb::case_ignore_equal(desc, icon_mapping.icon.toStdString())) {
+    if (gb::case_ignore_equal(desc, icon_mapping.icon)) {
       switch (garmin_format) {
       case MAPSOURCE:
       case GDB:

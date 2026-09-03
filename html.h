@@ -21,7 +21,6 @@
 #ifndef HTML_H_INCLUDED_
 #define HTML_H_INCLUDED_
 
-#include <QString>                // for QString
 #include <vector>                // for std::vector
 
 #include "defs.h"

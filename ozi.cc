@@ -61,12 +61,12 @@
 #define DAYS_SINCE_1990	25569
 
 void
-OziFormat::ozi_open_io(std::string_view fname, QIODevice::OpenModeFlag mode)
+OziFormat::ozi_open_io(std::string_view fname, bool for_write)
 {
   stream = new gpsbabel::TextStream;
-  stream->open(fname, mode, opt_codec.c_str());
+  stream->open(fname, for_write ? QIODevice::WriteOnly : QIODevice::ReadOnly, opt_codec.c_str());
 
-  if (mode & QFile::WriteOnly) {
+  if (for_write) {
     stream->setRealNumberNotation(QTextStream::FixedNotation);
   }
 }
@@ -142,7 +142,7 @@ OziFormat::ozi_openfile(std::string_view fname)
 
   if (fname == "-") {
     if (stream == nullptr) {
-      ozi_open_io(fname, QFile::WriteOnly);
+      ozi_open_io(fname, true);
     }
     return;
   }
@@ -161,7 +161,7 @@ OziFormat::ozi_openfile(std::string_view fname)
     ozi_close_io();
   }
 
-  ozi_open_io(tmpname, QFile::WriteOnly);
+  ozi_open_io(tmpname, true);
 }
 
 void
@@ -342,7 +342,7 @@ OziFormat::ozi_init_units(const int direction)	/* 0 = in; 1 = out */
 void
 OziFormat::rd_init(std::string_view fname)
 {
-  ozi_open_io(fname, QFile::ReadOnly);
+  ozi_open_io(fname, false);
 
   ozi_init_units(0);
 }

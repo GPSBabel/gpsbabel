@@ -40,8 +40,6 @@
 
 #include <vector>                 // for std::vector
 
-#include <QIODevice>              // for QIODeviceBase, QIODeviceBase::OpenModeFlag
-
 #include "defs.h"
 #include "format.h"               // for Format
 #include "formspec.h"             // for FormatSpecificData, kFsOzi
@@ -93,7 +91,7 @@ private:
 
   /* Member Functions */
 
-  void ozi_open_io(std::string_view fname, QIODevice::OpenModeFlag mode);
+  void ozi_open_io(std::string_view fname, bool for_write);
   void ozi_close_io();
   ozi_fsdata* ozi_alloc_fsdata();
   static gb::string ozi_get_time_str(const Waypoint* waypointp);

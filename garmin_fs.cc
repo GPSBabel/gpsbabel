@@ -68,12 +68,6 @@ garmin_fs_t::convert_category(const char* category_name)
   return convert_category(std::string_view(category_name ? category_name : ""));
 }
 
-std::optional<uint16_t>
-garmin_fs_t::convert_category(const QString& category_name)
-{
-  return convert_category(category_name.toStdString());
-}
-
 std::vector<gb::string>
 garmin_fs_t::get_category_names(uint16_t categories)
 {

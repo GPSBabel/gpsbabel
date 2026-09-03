@@ -29,8 +29,6 @@
 #include <string_view>
 #include <vector>
 
-#include <QString>     // for QString
-
 #include "defs.h"
 #include "formspec.h"  // for FormatSpecificData, kFsGmsd, FormatSpecificDataList
 #include "src/core/gbtypes.h"
@@ -89,7 +87,6 @@ public:
 
   static std::optional<uint16_t> convert_category(std::string_view category_name);
   static std::optional<uint16_t> convert_category(const char* category_name);
-  static std::optional<uint16_t> convert_category(const QString& category_name);
   static std::vector<gb::string> get_category_names(uint16_t categories);
 
 private:
