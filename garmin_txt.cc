@@ -269,14 +269,6 @@ GarminTxtFormat::print_date_and_time(const time_t time, const bool time_only)
   *fout << "\t";
 }
 
-void
-GarminTxtFormat::print_categories(uint16_t categories)
-{
-  auto categoryList = garmin_fs_t::print_categories(categories);
-  if (!categoryList.isEmpty()) {
-    *fout << categoryList.join(',');
-  }
-}
 
 void
 GarminTxtFormat::print_course(const Waypoint* A, const Waypoint* B)		/* seems to be okay */
@@ -407,7 +399,7 @@ GarminTxtFormat::write_waypt(const Waypoint* wpt)
   const auto& dspl_mode = gt_display_mode_names[i];
 
   int wpt_class = gmsd ? gmsd->wpt_class.value_or(0) : 0;
-  if ((wpt_class >= 0) && (wpt_class < gt_waypt_class_names.size())) {
+  if ((wpt_class >= 0) && (static_cast<size_t>(wpt_class) < gt_waypt_class_names.size())) {
     wpt_type = gt_waypt_class_names[wpt_class];
   } else {
     wpt_type = gt_waypt_class_names[0];
@@ -474,7 +466,16 @@ GarminTxtFormat::write_waypt(const Waypoint* wpt)
   } else {
     print_string("%s\t", "");
   }
-  print_categories(gmsd ? gmsd->category.value_or(0) : 0);
+
+  if (gmsd && gmsd->category.value_or(0) != 0) {
+    const auto categories = garmin_fs_t::get_category_names(*gmsd->category);
+    for (size_t i = 0; i < categories.size(); ++i) {
+      if (i > 0) {
+        *fout << ',';
+      }
+      *fout << categories[i].c_str();
+    }
+  }
 
   *fout << "\r\n";
 }
@@ -976,9 +977,9 @@ GarminTxtFormat::parse_waypoint(const std::vector<gb::string>& lineparts)
       }
       break;
     case  3:
-      for (i = 0; i < gt_waypt_class_names.size(); i++) {
-        if (gb::case_ignore_equal(str, gt_waypt_class_names[i])) {
-          gmsd->wpt_class = i;
+      for (size_t cls_idx = 0; cls_idx < gt_waypt_class_names.size(); cls_idx++) {
+        if (gb::case_ignore_equal(str, gt_waypt_class_names[cls_idx])) {
+          gmsd->wpt_class = static_cast<int>(cls_idx);
           break;
         }
       }

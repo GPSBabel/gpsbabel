@@ -35,7 +35,7 @@
 #include "xmlgeneric.h"                // for xml_deinit, xml_init, xml_read
 
 
-const QStringList OsmFormat::osm_features = {
+const std::vector<const char*> OsmFormat::osm_features = {
   "- dummy -",	/*  0 */
   "aeroway",	/*  1 */
   "amenity",	/*  2 */
@@ -369,8 +369,8 @@ void
 OsmFormat::osm_features_init()
 {
   /* the first of osm_features is a place holder */
-  for (int i = 1; i < osm_features.size(); ++i) {
-    keys[osm_features[i]] = i;
+  for (size_t i = 1; i < osm_features.size(); ++i) {
+    keys[osm_features[i]] = static_cast<int>(i);
   }
 
   for (const auto& mapping : osm_icon_mappings) {
@@ -396,7 +396,7 @@ OsmFormat::osm_feature_symbol(const int ikey, const QString& value) const
   if (it != values.end()) {
     result = it->second->icon;
   } else {
-    result = QString::fromStdString(std::format("{}:{}", osm_features[ikey].toStdString(), value.toStdString()));
+    result = QString::fromStdString(std::format("{}:{}", osm_features[ikey], value.toStdString()));
   }
   return result;
 }
@@ -661,7 +661,7 @@ OsmFormat::osm_disp_feature(const Waypoint* waypoint) const
   auto it = icons.find(QString::fromStdString(waypoint->icon_descr));
   if (it != icons.end()) {
     const osm_icon_mapping_t* map = it->second;
-    osm_write_tag(osm_features[map->key].toStdString(), map->value.toStdString());
+    osm_write_tag(osm_features[map->key], map->value.toStdString());
   }
 }
 

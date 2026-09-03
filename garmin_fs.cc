@@ -75,7 +75,7 @@ garmin_fs_t::convert_category(const QString& category_name)
 }
 
 std::vector<gb::string>
-garmin_fs_t::print_categories_vec(uint16_t categories)
+garmin_fs_t::get_category_names(uint16_t categories)
 {
   std::vector<gb::string> categoryList;
 
@@ -101,16 +101,6 @@ garmin_fs_t::print_categories_vec(uint16_t categories)
       }
     }
     categories = categories >> 1;
-  }
-  return categoryList;
-}
-
-QStringList
-garmin_fs_t::print_categories(uint16_t categories)
-{
-  QStringList categoryList;
-  for (const auto& cat : print_categories_vec(categories)) {
-    categoryList << QString::fromStdString(cat);
   }
   return categoryList;
 }

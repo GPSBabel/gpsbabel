@@ -25,7 +25,6 @@
 #include <QFileInfo>           // for QFileInfo
 #include <QFileInfoList>       // for QFileInfoList
 #include <QString>             // for QString
-#include <QStringList>         // for QStringList
 #include <QtGlobal>            // for QStringLiteral
 
 #include <algorithm>           // for sort
@@ -781,7 +780,7 @@ std::vector<Vecs::style_vec_t> Vecs::create_style_vec()
     gbFatal(FatalMsg() << "style directory" << QFileInfo(styledir).absoluteFilePath() << "not readable.");
   }
 
-  dir.setNameFilters(QStringList("*.style"));
+  dir.setNameFilters({"*.style"});
   dir.setFilter(QDir::Files);
   dir.setSorting(QDir::Name);
   const QFileInfoList fileinfolist = dir.entryInfoList();

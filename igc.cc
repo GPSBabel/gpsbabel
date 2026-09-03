@@ -41,9 +41,7 @@
 #include <QDate>                // for QDate
 #include <QDateTime>            // for QDateTime
 #include <QString>              // for QString, operator+, QStringLiteral
-#include <QStringList>          // for QStringList
 #include <QTime>                // for operator<, operator==, QTime
-#include <Qt>                   // for UTC, SkipEmptyParts
 #include <QtGlobal>             // for qPrintable
 
 #include "defs.h"
@@ -696,10 +694,17 @@ void IgcFormat::wr_header()
 
   // Other header data may have been stored in track description
   if (track && track->rte_desc.startsWith(HDRMAGIC)) {
-    QString desc = QString::fromStdString(track->rte_desc.mid(strlen(HDRMAGIC)));
-    const QStringList fields = desc.split(HDRDELIM, Qt::SkipEmptyParts);
-    for (const auto& field : fields) {
-      gbfprintf(file_out, "%s\r\n", CSTR(field));
+    std::string_view desc = std::string_view(track->rte_desc).substr(strlen(HDRMAGIC));
+    size_t start = 0;
+    while (start < desc.size()) {
+      size_t end = desc.find(HDRDELIM, start);
+      if (end == std::string_view::npos) {
+        end = desc.size();
+      }
+      if (end > start) {
+        gbfprintf(file_out, "%.*s\r\n", static_cast<int>(end - start), desc.data() + start);
+      }
+      start = end + 1;
     }
   } else {
     // IGC header info not found so synthesise it.

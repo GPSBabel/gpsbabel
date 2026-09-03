@@ -27,7 +27,6 @@
 #include <vector>                      // for std::vector
 
 #include <QString>                     // for QString
-#include <QStringList>                 // for QStringList
 #include <QXmlStreamAttributes>        // for QXmlStreamAttributes
 #include <QtGlobal>                    // for qHashMulti
 
@@ -82,7 +81,7 @@ private:
 
   /* Constants */
 
-  static const QStringList osm_features;
+  static const std::vector<const char*> osm_features;
   static const std::vector<osm_icon_mapping_t> osm_icon_mappings;
 
   /* Member Functions */

@@ -114,7 +114,6 @@ private:
   void prework_wpt_cb(const Waypoint* wpt);
   void print_position(const Waypoint* wpt);
   void print_date_and_time(time_t time, bool time_only);
-  void print_categories(uint16_t categories);
   void print_course(const Waypoint* A, const Waypoint* B);
   void print_distance(double distance, bool no_scale, bool with_tab, int decis);
   void print_speed(double distance, time_t time);

@@ -28,7 +28,6 @@
 #include <QJsonObject>          // for QJsonObject
 #include <QJsonParseError>      // for QJsonParseError, QJsonParseError::NoError
 #include <QJsonValue>           // for QJsonValue
-#include <QStringList>          // for QStringList
 
 #include "src/core/file.h"      // for File
 #include "src/core/logging.h"   // for Debug, FatalMsg, Warning
@@ -52,14 +51,14 @@ bool GoogleTimelineFormat::parse_latlng(const QString& s, double& lat, double& l
 {
   QString cleaned = s;
   cleaned.remove(QChar(0x00B0)); // strip the degree signs
-  const QStringList parts = cleaned.split(',');
-  if (parts.size() != 2) {
+  int comma_idx = cleaned.indexOf(',');
+  if (comma_idx < 0 || cleaned.indexOf(',', comma_idx + 1) >= 0) {
     return false;
   }
   bool ok_lat = false;
   bool ok_lon = false;
-  const double parsed_lat = parts.at(0).trimmed().toDouble(&ok_lat);
-  const double parsed_lon = parts.at(1).trimmed().toDouble(&ok_lon);
+  const double parsed_lat = QStringView{cleaned}.left(comma_idx).trimmed().toDouble(&ok_lat);
+  const double parsed_lon = QStringView{cleaned}.mid(comma_idx + 1).trimmed().toDouble(&ok_lon);
   if (!ok_lat || !ok_lon) {
     return false;
   }
