@@ -91,7 +91,7 @@ public:
     Text = 4
   };
 
-  explicit File(const gb::string& s) : filename_(s) {}
+  explicit File(std::string_view s) : filename_(s) {}
   explicit File(const QString& s) : filename_(s.toUtf8().constData()) {}
   ~File() { close(); }
 
