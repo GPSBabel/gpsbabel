@@ -26,10 +26,6 @@
 #include <utility>              // for as_const
 #include <vector>               // for vector
 
-#include <QDateTime>            // for operator>, QDateTime, operator<
-#include <QString>              // for QString
-#include <QStringLiteral>       // for qMakeStringPrivate, QStringLiteral
-
 #include "defs.h"
 #include "formspec.h"           // for FormatSpecificDataList
 #include "grtcirc.h"            // for RAD, gcdist, heading_true_degrees, radtometers
