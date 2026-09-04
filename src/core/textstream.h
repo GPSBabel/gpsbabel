@@ -20,6 +20,7 @@
 #define SRC_CORE_TEXTSTREAM_INCLUDED_H_
 
 
+#include <concepts>
 #include <optional>
 #include <QIODevice>               // for QIODevice
 #include <QIODeviceBase>           // for QIODeviceBase::OpenMode
@@ -50,6 +51,16 @@ public:
   {
     open(fname, QIODevice::WriteOnly | QIODevice::Text, codec);
   }
+
+  // Poison pill: prevent bool from implicitly converting to open mode
+  template <typename T>
+    requires std::same_as<T, bool>
+  void open(std::string_view, T, const char* = nullptr) = delete;
+
+  template <typename T>
+    requires std::same_as<T, bool>
+  void open(const QString&, T, const char* = nullptr) = delete;
+
   void close();
 
   std::optional<gb::string> readLine()

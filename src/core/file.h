@@ -24,6 +24,7 @@
 #include <QFileInfo>
 #include <QStringBuilder>
 #include <QIODevice>
+#include <concepts>
 #include <cstdio>
 #include <fstream>
 #include <iostream>
@@ -70,6 +71,11 @@ public:
     return status;
   }
 
+  // Poison pill: prevent bool from implicitly converting to OpenMode
+  template <typename T>
+    requires std::same_as<T, bool>
+  bool open(T) = delete;
+
 };
 
 } // namespace gpsbabel
@@ -111,6 +117,11 @@ public:
     }
     return status_;
   }
+
+  // Poison pill: prevent bool from implicitly converting to int/open
+  template <typename T>
+    requires std::same_as<T, bool>
+  bool open(T) = delete;
 
   void close() {
     if (!is_stdio_ && fs_.is_open()) {
