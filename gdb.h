@@ -27,10 +27,10 @@
 #define GDB_H_INCLUDED_
 
 #include <unordered_map>
+#include <vector>          // for std::vector
 
 #include <QString>          // for QString
 #include <QStringView>      // for QStringView
-#include <vector>          // for std::vector
 #include <QtGlobal>         // for qHash, qHashMulti
 
 #include "defs.h"           // for arglist_t, Waypoint, route_head, ARGTYPE_BOOL, ARGTYPE_INT, ARG_NOMINMAX, bounds, FF_CAP_RW_ALL, ff_cap, ff_type, ff_type_file

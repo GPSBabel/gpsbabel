@@ -25,12 +25,11 @@
 #include <cassert>               // for assert
 #include <memory>                // for make_shared, shared_ptr
 #include <regex>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
 #include <QByteArray>            // for QByteArray
-#include <QString>               // for QString
-#include <QStringView>           // for QStringView
 #include <QTextCodec>            // for QTextCodec
 
 #include "src/core/gbtypes.h"     // for gb::string
@@ -100,7 +99,7 @@ public:
   void xml_read();
   void xml_readstring(const char* str);
   void xml_readprefixstring(const char* str);
-  void xml_readunicode(const QString& str);
+  void xml_readunicode(std::string_view str);
 
 private:
   /* Types */
@@ -163,11 +162,11 @@ private:
 
   /* Member Functions */
 
-  XgCallbackBase* xml_tbl_lookup(const QString& tag, xg_cb_type cb_type);
+  XgCallbackBase* xml_tbl_lookup(std::string_view tag, xg_cb_type cb_type);
   void xml_common_init(std::string_view fname, const char* encoding,
                        const std::vector<const char*>& ignorelist,
                        const std::vector<const char*>& skiplist);
-  xg_shortcut xml_shortcut(QStringView name);
+  xg_shortcut xml_shortcut(std::string_view name);
   void xml_run_parser(gpsbabel::XmlStreamReader& reader);
 
   // translate xg_fmt_map_entries to xg_tag_map_entries.

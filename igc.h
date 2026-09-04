@@ -32,8 +32,6 @@
 #include <string_view>
 #include <unordered_map>
 
-#include <QDateTime>            // for QDateTime
-#include <QString>              // for QString, operator+, QStringLiteral
 #include <vector>              // for std::vector
 
 #include "defs.h"
@@ -180,10 +178,6 @@ private:
   {
     auto it = igc_extension_map.find(type);
     return (it != igc_extension_map.end()) ? it->second : default_value;
-  }
-  igc_ext_type_t get_ext_type(const QString& type, const igc_ext_type_t& default_value = igc_ext_type_t::ext_rec_unknown) const
-  {
-    return get_ext_type(type.toStdString(), default_value);
   }
 
   /*

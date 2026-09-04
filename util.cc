@@ -281,70 +281,7 @@ le_write32(void* ptr, const unsigned value)
   p[3] = value >> 24;
 }
 
-QDateTime
-make_datetime(QDate date, QTime time, bool is_localtime, bool force_utc, int utc_offset)
-{
-  QDateTime result;
-#ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
-  QTimeZone timezone;
 
-  if (is_localtime) {
-    if (force_utc) { // override with passed option value
-      timezone = QTimeZone::fromSecondsAheadOfUtc(utc_offset);
-    } else {
-      timezone = QTimeZone::LocalTime;
-    }
-  } else {
-    timezone = QTimeZone::UTC;
-  }
-
-  if (date.isValid() && time.isValid()) {
-    result = QDateTime(date, time, timezone);
-  } else if (time.isValid()) {
-    // TODO: Wouldn't it be better to return an invalid QDateTime
-    // that contained an invalid QDate, a valid QTime and a valid
-    // Qt::TimeSpec?
-    result = QDateTime(QDate(1970, 1, 1), time, timezone);
-  } else if (date.isValid()) {
-    //  no time, use start of day in the given Qt::TimeSpec.
-    result = date.startOfDay(timezone);
-  }
-#else
-  Qt::TimeSpec timespec;
-  int offset = 0;
-
-  if (is_localtime) {
-    if (force_utc) { // override with passed option value
-      if (utc_offset == 0) {
-        // Qt 6.5.0 QDate::startOfDay(Qt::OffsetFromUTC, 0) returns an invalid QDateTime.
-        timespec = Qt::UTC;
-      } else {
-        timespec = Qt::OffsetFromUTC;
-        // Avoid Qt 6.5.0 warnings with non-zero offsets when not using Qt::OffsetFromUTC.
-        offset = utc_offset;
-      }
-    } else {
-      timespec = Qt::LocalTime;
-    }
-  } else {
-    timespec = Qt::UTC;
-  }
-
-  if (date.isValid() && time.isValid()) {
-    result = QDateTime(date, time, timespec, offset);
-  } else if (time.isValid()) {
-    // TODO: Wouldn't it be better to return an invalid QDateTime
-    // that contained an invalid QDate, a valid QTime and a valid
-    // Qt::TimeSpec?
-    result = QDateTime(QDate(1970, 1, 1), time, timespec, offset);
-  } else if (date.isValid()) {
-    //  no time, use start of day in the given Qt::TimeSpec.
-    result = date.startOfDay(timespec, offset);
-  }
-
-#endif
-  return result;
-}
 
 bool
 gpsbabel_testmode()

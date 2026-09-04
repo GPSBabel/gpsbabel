@@ -26,9 +26,8 @@
 #ifndef GTRNCTR_H_INCLUDED_
 #define GTRNCTR_H_INCLUDED_
 
-#include <QString>                     // for QString
 #include <vector>                     // for std::vector
-#include <QXmlStreamAttributes>        // for QXmlStreamAttributes
+#include <string>                     // for std::string
 
 #include "defs.h"                      // for arglist_t, ff_cap, route_head, Waypoint, ARG_NOMINMAX, computed_trkdata, ff_type, ARGTYPE_BOOL, ARGTYPE_STRING
 #include "format.h"                    // for Format
@@ -72,8 +71,8 @@ private:
 
   static constexpr int kGtcMaxNameLen = 15;
   static const std::vector<const char*> gtc_sportlist;
-  static const QString activity_extension_ns_uri;
-  static const QString xsi_ns_uri;
+  static const std::string activity_extension_ns_uri;
+  static const std::string xsi_ns_uri;
 
   /* Member Functions */
 

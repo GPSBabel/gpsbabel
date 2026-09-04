@@ -30,9 +30,7 @@
 #include <QChar>                // for QChar
 #include <QDateTime>            // for QDateTime
 #include <QDebug>               // for QDebug
-#include <QLatin1Char>          // for QLatin1Char
 #include <QString>              // for QString, operator==
-#include <QTime>                // for QTime
 #include <QtGlobal>             // for qint64
 
 #include "defs.h"

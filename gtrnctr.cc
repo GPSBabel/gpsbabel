@@ -31,14 +31,15 @@
 #include <QDebug>                // for QDebug
 #include <cmath>                 // for lround
 #include <optional>              // for optional
+#include <string>                // for string
 
 #include "defs.h"                // for Waypoint, route_head, computed_trkdata, waypt_add, route_disp, track_disp_all, gbFatal, track_add_head, track_add_wpt, track_recompute, xml_parse_time, unknown_alt, wp_flags
 #include "src/core/logging.h"    // for Warning, FatalMsg
 #include "xmlgeneric.h"          // for XmlGenericReader
 
 
-const QString GtrnctrFormat::activity_extension_ns_uri = "http://www.garmin.com/xmlschemas/ActivityExtension/v2";
-const QString GtrnctrFormat::xsi_ns_uri = "http://www.w3.org/2001/XMLSchema-instance";
+const std::string GtrnctrFormat::activity_extension_ns_uri = "http://www.garmin.com/xmlschemas/ActivityExtension/v2";
+const std::string GtrnctrFormat::xsi_ns_uri = "http://www.w3.org/2001/XMLSchema-instance";
 
 const std::vector<const char*> GtrnctrFormat::gtc_tags_to_ignore = {
   "TrainingCenterDatabase",

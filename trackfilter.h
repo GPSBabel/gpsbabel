@@ -22,12 +22,8 @@
 #ifndef TRACKFILTER_H_INCLUDED_
 #define TRACKFILTER_H_INCLUDED_
 
+#include <cstdint>
 #include <vector>
-
-#include <QDateTime>            // for QDateTime
-#include <QString>              // for QString
-#include <vector>              // for std::vector
-#include <QtGlobal>             // for qint64
 
 #include "defs.h"               // for ARG_NOMINMAX, route_head (ptr only), ARG...
 #include "filter.h"             // for Filter
@@ -63,7 +59,7 @@ private:
   /* Member Functions */
 
   int trackfilter_opt_count();
-  static qint64 trackfilter_parse_time_opt(std::string_view arg);
+  static int64_t trackfilter_parse_time_opt(std::string_view arg);
   static bool trackfilter_init_sort_cb(const route_head* ha, const route_head* hb);
   static bool trackfilter_merge_sort_cb(const Waypoint* wa, const Waypoint* wb);
   fix_type trackfilter_parse_fix(int* nsats);

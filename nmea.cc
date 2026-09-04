@@ -37,7 +37,6 @@
 
 #include <QDebug>                      // for QDebug
 #include <QString>                     // for QString
-#include <QTimeZone>                   // for QTimeZone
 
 #include "defs.h"
 #include "gbfile.h"                    // for gbfprintf, gbfflush, gbfclose, gbfopen, gbfgetstr, gbfile

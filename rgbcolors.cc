@@ -24,9 +24,6 @@
 #include <string>
 #include <unordered_map>
 
-#include <QByteArray>          // for QByteArray
-#include <QString>             // for QString
-
 #include "defs.h"              // for gbFatal, color_to_bbggrr
 #include "src/core/gbtypes.h"   // for gb::string
 

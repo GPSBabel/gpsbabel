@@ -20,14 +20,10 @@
 
 */
 
-#include <QByteArray>                  // for QByteArray
 #include <QIODevice>                   // for operator|, QIODevice, QIODevice::Text, QIODevice::WriteOnly
-#include <QLatin1String>               // for QLatin1String
 #include <format>
 #include <utility>                     // for std::pair
 #include <QString>                     // for QString, operator==, operator+
-#include <QXmlStreamAttributes>        // for QXmlStreamAttributes
-#include <QtGlobal>                    // for qMax, qPrintable
 
 #include "defs.h"
 #include "osm.h"
@@ -465,39 +461,39 @@ OsmFormat::osm_node_tag([[maybe_unused]] const gb::string& args, const gpsbabel:
 
   gb::string str = osm_strip_html(value.toStdString());
 
-  if (key == QLatin1String("name")) {
+  if (key == "name") {
     if (wpt->shortname.isEmpty()) {
       wpt->shortname = str;
     }
-  } else if (key == QLatin1String("name:en")) {
+  } else if (key == "name:en") {
     wpt->shortname = str;
   } else if (int ikey = osm_feature_ikey(key); ikey >= 0) {
     wpt->icon_descr = osm_feature_symbol(ikey, value);
-  } else if (key == QLatin1String("note")) {
+  } else if (key == "note") {
     if (wpt->notes.isEmpty()) {
       wpt->notes = str;
     } else {
       wpt->notes += "; ";
       wpt->notes += str;
     }
-  } else if (key == QLatin1String("gps:hdop")) {
+  } else if (key == "gps:hdop") {
     wpt->hdop = str.toFloat();
-  } else if (key == QLatin1String("gps:vdop")) {
+  } else if (key == "gps:vdop") {
     wpt->vdop = str.toFloat();
-  } else if (key == QLatin1String("gps:pdop")) {
+  } else if (key == "gps:pdop") {
     wpt->pdop = str.toFloat();
-  } else if (key == QLatin1String("gps:sat")) {
+  } else if (key == "gps:sat") {
     wpt->sat = str.toInt();
-  } else if (key == QLatin1String("gps:fix")) {
-    if (str == QLatin1String("2d")) {
+  } else if (key == "gps:fix") {
+    if (str == "2d") {
       wpt->fix = fix_2d;
-    } else if (str == QLatin1String("3d")) {
+    } else if (str == "3d") {
       wpt->fix = fix_3d;
-    } else if (str == QLatin1String("dgps")) {
+    } else if (str == "dgps") {
       wpt->fix = fix_dgps;
-    } else if (str == QLatin1String("pps")) {
+    } else if (str == "pps") {
       wpt->fix = fix_pps;
-    } else if (str == QLatin1String("none")) {
+    } else if (str == "none") {
       wpt->fix = fix_none;
     }
   }
@@ -546,12 +542,12 @@ OsmFormat::osm_way_tag([[maybe_unused]] const gb::string& args, const gpsbabel::
 
   gb::string str = osm_strip_html(value.toStdString());
 
-  if (key == QLatin1String("name")) {
+  if (key == "name") {
     if (rte->rte_name.isEmpty()) {
       rte->rte_name = str;
       wpt->shortname = str;
     }
-  } else if (key == QLatin1String("name:en")) {
+  } else if (key == "name:en") {
     rte->rte_name = str;
 
     wpt->shortname = str;
@@ -661,7 +657,7 @@ OsmFormat::osm_disp_feature(const Waypoint* waypoint) const
   auto it = icons.find(QString::fromStdString(waypoint->icon_descr));
   if (it != icons.end()) {
     const osm_icon_mapping_t* map = it->second;
-    osm_write_tag(osm_features[map->key], map->value.toStdString());
+    osm_write_tag(osm_features[map->key], map->value);
   }
 }
 

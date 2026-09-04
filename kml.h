@@ -27,9 +27,7 @@
 #include <tuple>                       // for tuple, make_tuple, tie
 #include <unordered_map>
 
-#include <QString>                     // for QString, QStringLiteral, operator+, operator!=
 #include <vector>                     // for std::vector
-#include <QXmlStreamAttributes>        // for QXmlStreamAttributes
 
 #include "defs.h"
 #include "format.h"

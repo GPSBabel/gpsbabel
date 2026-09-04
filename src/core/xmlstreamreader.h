@@ -248,11 +248,11 @@ public:
   std::string_view namespaceUri_view() const;
   std::string_view text_view() const;
 
-  QString name() const;
-  QString qualifiedName() const;
-  QString prefix() const;
-  QString namespaceUri() const;
-  QString text() const;
+  std::string_view name() const;
+  std::string_view qualifiedName() const;
+  std::string_view prefix() const;
+  std::string_view namespaceUri() const;
+  std::string_view text() const;
 
   QString documentEncoding() const { return QString::fromStdString(document_encoding_); }
 

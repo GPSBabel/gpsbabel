@@ -27,7 +27,6 @@
 #include <vector>                      // for std::vector
 
 #include <QString>                     // for QString
-#include <QXmlStreamAttributes>        // for QXmlStreamAttributes
 #include <QtGlobal>                    // for qHashMulti
 
 #include "defs.h"
@@ -75,8 +74,8 @@ private:
 
   struct osm_icon_mapping_t {
     int key;
-    QString value;
-    QString icon;
+    const char* value;
+    const char* icon;
   };
 
   /* Constants */

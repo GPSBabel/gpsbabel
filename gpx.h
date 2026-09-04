@@ -24,7 +24,6 @@
 #include <unordered_map>
 
 #include <QString>                     // for QString
-#include <QStringView>                 // for QStringView
 #include <vector>                     // for std::vector
 #include <QVersionNumber>              // for QVersionNumber
 

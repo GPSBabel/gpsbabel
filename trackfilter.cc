@@ -33,17 +33,7 @@ static constexpr bool TRACKF_DBG = false;
 #include <utility>                         // for as_const
 #include <vector>                          // for vector
 
-#include <QByteArray>                      // for QByteArray
-#include <QChar>                           // for QChar
-#include <QDate>                           // for QDate
-#include <QDateTime>                       // for QDateTime
-#include <QDebug>
-#include <QString>                         // for QString
-#ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
-#include <QTimeZone>                       // for QTimeZone
-#endif
-#include <Qt>                              // for UTC, CaseInsensitive
-#include <QtGlobal>                        // for qPrintable, QAddConst<>::Type, qint64
+#include <cstdint>
 
 #include "defs.h"
 #include "trackfilter.h"
@@ -70,9 +60,9 @@ int TrackFilter::trackfilter_opt_count()
   return res;
 }
 
-qint64 TrackFilter::trackfilter_parse_time_opt(std::string_view arg)
+int64_t TrackFilter::trackfilter_parse_time_opt(std::string_view arg)
 {
-  qint64 result = 0;
+  int64_t result = 0;
 
   static const std::regex re(R"(^([+-]?\d+)([wdhmsz])(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?$)", std::regex::icase);
   std::smatch match;
@@ -84,7 +74,7 @@ qint64 TrackFilter::trackfilter_parse_time_opt(std::string_view arg)
     }
     for (int idx = 1; idx < lastindex; idx += 2) {
       bool ok = true;
-      qint64 partial = 0;
+      int64_t partial = 0;
       try { partial = std::stoll(match[idx].str()); } catch(...) { ok = false; }
       if (!ok) gbFatal("time: invalid quantity in move option \"%s\"!\n", gbLogCStr(match[idx].str()));
 
@@ -280,7 +270,7 @@ void TrackFilter::trackfilter_pack_init_rte_name(route_head* track, const gb::Da
       const auto* wpt = track->waypoint_list.front();
       dt = wpt->GetCreationTime();
     }
-    track->rte_name = QString::fromStdString(dt.toUTC().toString(opt_title.get().toStdString().c_str()));
+    track->rte_name = dt.toUTC().toString(opt_title.get().toStdString().c_str());
   } else {
     track->rte_name = opt_title;
   }
@@ -579,7 +569,7 @@ void TrackFilter::trackfilter_split()
 
 void TrackFilter::trackfilter_move()
 {
-  qint64 delta = trackfilter_parse_time_opt(opt_move);
+  int64_t delta = trackfilter_parse_time_opt(opt_move);
   if (delta == 0) {
     return;
   }
@@ -683,15 +673,14 @@ gb::DateTime TrackFilter::trackfilter_range_check(std::string_view timestr)
   static const std::regex re(R"(^\d{14}\.\d{3}$)");
   std::smatch match;
   if (std::regex_match(fmtstart, match, re)) {
-    // QTime::fromString zzz expects exactly 3 digits representing milliseconds.
-    QDateTime qdt = QDateTime::fromString(QString::fromStdString(match[0].str()), u"yyyyMMddHHmmss.zzz");
-#ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
-    qdt.setTimeZone(QTimeZone::UTC);
-#else
-    qdt.setTimeSpec(Qt::UTC);
-#endif
-    if (qdt.isValid()) {
-      result = gb::DateTime::fromMSecsSinceEpoch(qdt.toMSecsSinceEpoch());
+    int year = 0, mon = 0, mday = 0, hour = 0, min = 0, sec = 0, msec = 0;
+    if (sscanf(match[0].str().c_str(), "%4d%2d%2d%2d%2d%2d.%3d",
+               &year, &mon, &mday, &hour, &min, &sec, &msec) == 7) {
+      gb::Date date(year, mon, mday);
+      gb::Time time(hour, min, sec, msec);
+      if (date.isValid() && time.isValid()) {
+        result = gb::DateTime(date, time);
+      }
     }
     if (!result.isValid()) {
       gbFatal("range-check: Invalid timestamp \"%s\"!\n", gbLogCStr(timestr));
@@ -843,17 +832,17 @@ TrackFilter::faketime_t TrackFilter::trackfilter_faketime_check(std::string_view
   if (std::regex_match(s_time, match, re)) {
     result.force = match[1].length() > 0;
 
-    QString start = QString::fromStdString(match[2].str());
-    QString fmtstart("00000101000000");
+    std::string start = match[2].str();
+    std::string fmtstart("00000101000000");
     fmtstart.replace(0, start.size(), start);
-    QDateTime qdt = QDateTime::fromString(fmtstart, u"yyyyMMddHHmmss");
-#ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
-    qdt.setTimeZone(QTimeZone::UTC);
-#else
-    qdt.setTimeSpec(Qt::UTC);
-#endif
-    if (qdt.isValid()) {
-      result.start = gb::DateTime::fromMSecsSinceEpoch(qdt.toMSecsSinceEpoch());
+    int year = 0, mon = 0, mday = 0, hour = 0, min = 0, sec = 0;
+    if (sscanf(fmtstart.c_str(), "%4d%2d%2d%2d%2d%2d",
+               &year, &mon, &mday, &hour, &min, &sec) == 6) {
+      gb::Date date(year, mon, mday);
+      gb::Time time(hour, min, sec);
+      if (date.isValid() && time.isValid()) {
+        result.start = gb::DateTime(date, time);
+      }
     }
     if (!result.start.isValid()) {
       gbFatal("faketime-check: Invalid timestamp \"%s\"!\n", gbLogCStr(start));
@@ -863,14 +852,15 @@ TrackFilter::faketime_t TrackFilter::trackfilter_faketime_check(std::string_view
       bool ok = true;
       try { result.step = llround(1000.0 * std::stod(match[3].str())); } catch (...) { ok = false; }
       if (!ok) {
-        gbFatal("faketime-check: Invalid step \"%s\"!\n", gbLogCStr(QString::fromStdString(match[3].str())));
+        gbFatal("faketime-check: Invalid step \"%s\"!\n", gbLogCStr(match[3].str()));
       }
     } else {
       result.step = 0;
     }
 
     if constexpr(TRACKF_DBG) {
-      qDebug() << "faketime option: force =" << result.force << ", timestamp =" << QString::fromStdString(result.start.toPrettyString()) << ", step =" << result.step << "milliseconds";
+      gbDebug("faketime option: force = %d, timestamp = %s, step = %lld milliseconds\n",
+              result.force, gbLogCStr(result.start.toPrettyString()), result.step);
     }
   } else {
     gbFatal("faketime-check: Invalid value for faketime option \"%s\"!\n", gbLogCStr(timestr));

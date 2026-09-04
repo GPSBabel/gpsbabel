@@ -320,11 +320,11 @@ std::string_view XmlStreamReader::prefix_view() const { return current_prefix_; 
 std::string_view XmlStreamReader::namespaceUri_view() const { return current_uri_; }
 std::string_view XmlStreamReader::text_view() const { return current_text_; }
 
-QString XmlStreamReader::name() const { return QString::fromUtf8(current_name_.data(), current_name_.size()); }
-QString XmlStreamReader::qualifiedName() const { return QString::fromUtf8(current_qname_.data(), current_qname_.size()); }
-QString XmlStreamReader::prefix() const { return QString::fromUtf8(current_prefix_.data(), current_prefix_.size()); }
-QString XmlStreamReader::namespaceUri() const { return QString::fromUtf8(current_uri_.data(), current_uri_.size()); }
-QString XmlStreamReader::text() const { return QString::fromUtf8(current_text_.data(), current_text_.size()); }
+std::string_view XmlStreamReader::name() const { return current_name_; }
+std::string_view XmlStreamReader::qualifiedName() const { return current_qname_; }
+std::string_view XmlStreamReader::prefix() const { return current_prefix_; }
+std::string_view XmlStreamReader::namespaceUri() const { return current_uri_; }
+std::string_view XmlStreamReader::text() const { return current_text_; }
 
 QString XmlStreamReader::readElementText(ReadElementTextBehaviour behaviour)
 {

@@ -22,12 +22,11 @@
 #include "xmlgeneric.h"
 
 #include <algorithm>             // for for_each
+#include <string_view>           // for string_view
 #include <utility>               // for as_const
 
 #include <QByteArray>            // for QByteArray
 #include <QIODevice>             // for QIODevice
-#include <QLatin1Char>           // for QLatin1Char
-#include <QStringView>           // for QStringView
 #include <QTextCodec>            // for QTextCodec
 
 #include "defs.h"                // for gbFatal
@@ -45,11 +44,11 @@
  */
 
 XmlGenericReader::XgCallbackBase*
-XmlGenericReader::xml_tbl_lookup(const QString& tag, xg_cb_type cb_type)
+XmlGenericReader::xml_tbl_lookup(std::string_view tag, xg_cb_type cb_type)
 {
   for (const auto& tm : std::as_const(xg_tag_tbl)) {
     if (cb_type == tm.cb_type) {
-      if (std::regex_match(tag.toStdString(), tm.tag_re)) {
+      if (std::regex_match(tag.begin(), tag.end(), tm.tag_re)) {
         return tm.tag_cb.get();
       }
     }
@@ -78,9 +77,9 @@ XmlGenericReader::xml_common_init(std::string_view fname,
 }
 
 XmlGenericReader::xg_shortcut
-XmlGenericReader::xml_shortcut(QStringView name)
+XmlGenericReader::xml_shortcut(std::string_view name)
 {
-  auto it = xg_shortcut_taglist.find(name.toString().toStdString());
+  auto it = xg_shortcut_taglist.find(name);
   if (it != xg_shortcut_taglist.end()) {
     return it->second;
   }
@@ -91,7 +90,7 @@ void
 XmlGenericReader::xml_run_parser(gpsbabel::XmlStreamReader& reader)
 {
   XgCallbackBase* cb;
-  QString current_tag;
+  gb::string current_tag;
 
   while (!reader.atEnd()) {
     switch (reader.tokenType()) {
@@ -118,7 +117,7 @@ XmlGenericReader::xml_run_parser(gpsbabel::XmlStreamReader& reader)
         break;
       }
 
-      current_tag.append(QLatin1Char('/'));
+      current_tag.append("/");
       current_tag.append(reader.qualifiedName());
 
       cb = xml_tbl_lookup(current_tag, xg_cb_type::cb_start);
@@ -129,7 +128,7 @@ XmlGenericReader::xml_run_parser(gpsbabel::XmlStreamReader& reader)
 
       cb = xml_tbl_lookup(current_tag, xg_cb_type::cb_cdata);
       if (cb) {
-        QString c = reader.readElementText(gpsbabel::XmlStreamReader::IncludeChildElements);
+        auto c = reader.readElementText(gpsbabel::XmlStreamReader::IncludeChildElements);
         const auto& attrs = reader.attributes();
         (*cb)(c.toStdString(), attrs);
         current_tag.chop(reader.qualifiedName().length() + 1);
@@ -144,7 +143,7 @@ XmlGenericReader::xml_run_parser(gpsbabel::XmlStreamReader& reader)
       cb = xml_tbl_lookup(current_tag, xg_cb_type::cb_end);
       if (cb) {
         const auto& attrs = reader.attributes();
-        (*cb)(reader.name().toStdString(), attrs);
+        (*cb)(reader.name(), attrs);
       }
       current_tag.chop(reader.qualifiedName().length() + 1);
       break;
@@ -206,7 +205,7 @@ void XmlGenericReader::xml_readstring(const char* str)
 
 // This is quite different from xml_readstring(). It doesn't have to interpret
 // encoding because the source is already Qt's internal UTF-16.
-void XmlGenericReader::xml_readunicode(const QString& str)
+void XmlGenericReader::xml_readunicode(std::string_view str)
 {
   gpsbabel::XmlStreamReader reader(str);
 
