@@ -42,6 +42,10 @@ public:
   {
     open(QString::fromUtf8(fname.data(), fname.size()), mode, codec);
   }
+  void open(std::string_view fname, bool for_write = false, const char* codec = "UTF-8")
+  {
+    open(fname, for_write ? (QIODevice::WriteOnly | QIODevice::Text) : QIODevice::ReadOnly, codec);
+  }
   void close();
 
   std::optional<gb::string> readLine()

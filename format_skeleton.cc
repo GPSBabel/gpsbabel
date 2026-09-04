@@ -71,8 +71,6 @@
 
 #include "format_skeleton.h"
 
-#include <QString>
-
 #include "defs.h"
 
 

@@ -43,8 +43,6 @@
 #include <filesystem>                  // for path
 #include <vector>                      // for vector
 
-#include <QFile>                       // for QFile
-#include <QIODevice>                   // for operator&, QIODevice
 #include <QTextStream>                 // for QTextStream, operator<<, qSetRealNumberPrecision, QTextStream::FixedNotation
 
 #include "csv_util.h"                  // for csv_stringclean
@@ -64,7 +62,7 @@ void
 OziFormat::ozi_open_io(std::string_view fname, bool for_write)
 {
   stream = new gpsbabel::TextStream;
-  stream->open(fname, for_write ? QIODevice::WriteOnly : QIODevice::ReadOnly, opt_codec.c_str());
+  stream->open(fname, for_write, opt_codec.c_str());
 
   if (for_write) {
     stream->setRealNumberNotation(QTextStream::FixedNotation);

@@ -71,7 +71,6 @@
 
 #include <QByteArray>          // for QByteArray
 #include <QDateTime>           // for QDateTime
-#include <QFile>               // for QFile
 #include <QMessageLogContext>  // for QtMsgType
 #include <QStringLiteral>      // for qMakeStringPrivate, QStringLiteral
 #include <QThread>             // for QThread

@@ -27,8 +27,6 @@
 #include <string_view>             // for string_view
 #include <vector>                  // for vector
 
-#include <QIODevice>               // for QIODevice
-
 #include "defs.h"                  // for gbWarning, Waypoint, route_head, track_add_head, track_add_wpt
 #include "src/core/file.h"         // for File
 #include "src/core/textstream.h"   // for TextStream
@@ -209,7 +207,7 @@ void SeventymaiFormat::read()
 void SeventymaiFormat::rd_init(std::string_view fname)
 {
   stream = new gpsbabel::TextStream;
-  stream->open(fname, QIODevice::ReadOnly);
+  stream->open(fname);
 }
 
 void SeventymaiFormat::rd_deinit()

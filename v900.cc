@@ -82,8 +82,6 @@ for a little more info, see structures:
 #include <utility>         // for pair
 #include <vector>
 
-#include <QIODevice>       // for QIODevice
-
 #include "defs.h"
 #include "parse.h"         // for parse_double
 #include "src/core/gbtypes.h"
@@ -94,7 +92,7 @@ void
 V900Format::rd_init(std::string_view fname)
 {
   stream = new gpsbabel::TextStream;
-  stream->open(fname, QIODevice::ReadOnly);
+  stream->open(fname);
 
   utc_offset = opt_utc ? opt_utc.get_result() * SECONDS_PER_HOUR : 0;
   fileName = std::filesystem::path(fname).filename().string();
