@@ -35,9 +35,6 @@
 #include <thread>                      // for sleep_for
 #include <vector>                      // for vector
 
-#include <QDebug>                      // for QDebug
-#include <QString>                     // for QString
-
 #include "defs.h"
 #include "gbfile.h"                    // for gbfprintf, gbfflush, gbfclose, gbfopen, gbfgetstr, gbfile
 #include "gbser.h"                     // for gbser_set_speed, gbser_flush, gbser_read_line, gbser_deinit, gbser_init, gbser_write
@@ -1099,7 +1096,7 @@ NmeaFormat::safe_print(const gb::string& b)
   static const std::regex re("[^[:print:]]");
   std::string s = b;
   s = std::regex_replace(s, re, ".");
-  qDebug().noquote() << QString::fromStdString(s);
+  gbDebug("%s\n", s.c_str());
 }
 
 int NmeaFormat::hunt_sirf()
