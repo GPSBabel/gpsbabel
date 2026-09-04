@@ -207,7 +207,7 @@ void SeventymaiFormat::read()
 void SeventymaiFormat::rd_init(std::string_view fname)
 {
   stream = new gpsbabel::TextStream;
-  stream->open(fname);
+  stream->open_for_read(fname);
 }
 
 void SeventymaiFormat::rd_deinit()

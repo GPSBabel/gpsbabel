@@ -62,10 +62,11 @@ void
 OziFormat::ozi_open_io(std::string_view fname, bool for_write)
 {
   stream = new gpsbabel::TextStream;
-  stream->open(fname, for_write, opt_codec.c_str());
-
   if (for_write) {
+    stream->open_for_write(fname, opt_codec.c_str());
     stream->setRealNumberNotation(QTextStream::FixedNotation);
+  } else {
+    stream->open_for_read(fname, opt_codec.c_str());
   }
 }
 

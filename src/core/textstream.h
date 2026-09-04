@@ -42,9 +42,13 @@ public:
   {
     open(QString::fromUtf8(fname.data(), fname.size()), mode, codec);
   }
-  void open(std::string_view fname, bool for_write = false, const char* codec = "UTF-8")
+  void open_for_read(std::string_view fname, const char* codec = "UTF-8")
   {
-    open(fname, for_write ? (QIODevice::WriteOnly | QIODevice::Text) : QIODevice::ReadOnly, codec);
+    open(fname, QIODevice::ReadOnly, codec);
+  }
+  void open_for_write(std::string_view fname, const char* codec = "UTF-8")
+  {
+    open(fname, QIODevice::WriteOnly | QIODevice::Text, codec);
   }
   void close();
 
