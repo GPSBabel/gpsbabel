@@ -44,8 +44,8 @@
 #include "argv-fuzz-inl.h"
 #endif
 
+#include "csv_util.h"                 // for csv_linesplit
 #include "defs.h"
-#include "csv_shim.h"                 // for shim_csv_linesplit
 #include "filter.h"                   // for Filter
 #include "filter_vecs.h"              // for FilterVecs
 #include "format.h"                   // for Format
@@ -106,8 +106,10 @@ load_args(const QString& filename, const QString& arg0)
   }
   file.close();
 
-  const QStringList values = shim_csv_linesplit(line, " ", "\"", 0);
-  qargs.append(values);
+  const auto values = csv_linesplit(line.toStdString(), " ", "\"", 0);
+  for (const auto& val : values) {
+    qargs.append(QString::fromStdString(val));
+  }
 
   return (qargs);
 }
