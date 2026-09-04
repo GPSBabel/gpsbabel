@@ -22,12 +22,11 @@
 #ifndef OSM_H_INCLUDED_
 #define OSM_H_INCLUDED_
 
+#include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>                     // for std::pair
 #include <vector>                      // for std::vector
-
-#include <QString>                     // for QString
-#include <QtGlobal>                    // for qHashMulti
 
 #include "defs.h"
 #include "format.h"                    // for Format
@@ -86,8 +85,8 @@ private:
   /* Member Functions */
 
   void osm_features_init();
-  int osm_feature_ikey(const QString& key) const;
-  QString osm_feature_symbol(int ikey, const QString& value) const;
+  int osm_feature_ikey(std::string_view key) const;
+  gb::string osm_feature_symbol(int ikey, std::string_view value) const;
   static gb::string osm_strip_html(const gb::string& str);
   void osm_node_end(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
   void osm_node(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
@@ -102,7 +101,7 @@ private:
   void osm_disp_feature(const Waypoint* waypoint) const;
   void osm_write_opt_tag(std::string_view atag);
   static void osm_release_ids(const Waypoint* waypoint);
-  static QString osm_name_from_wpt(const Waypoint* waypoint);
+  static gb::string osm_name_from_wpt(const Waypoint* waypoint);
   void osm_waypt_disp(const Waypoint* waypoint);
   void osm_rte_disp_head(const route_head* route);
   void osm_rtept_disp(const Waypoint* wpt_ref) const;
@@ -120,17 +119,19 @@ private:
     { "created_by", &created_by, "Use this value as custom created_by value","GPSBabel", ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
   };
 
-  struct PairIntQStringHash {
-    size_t operator()(const std::pair<int, QString>& p) const noexcept {
-      return qHashMulti(0, p.first, p.second);
+  struct PairIntStringHash {
+    size_t operator()(const std::pair<int, gb::string>& p) const noexcept {
+      size_t h1 = std::hash<int>{}(p.first);
+      size_t h2 = std::hash<std::string>{}(p.second);
+      return h1 ^ (h2 << 1);
     }
   };
 
-  std::unordered_map<QString, const Waypoint*> waypoints;
+  std::unordered_map<gb::string, const Waypoint*> waypoints;
 
-  std::unordered_map<QString, int> keys;
-  std::unordered_map<std::pair<int, QString>, const osm_icon_mapping_t*, PairIntQStringHash> values;
-  std::unordered_map<QString, const osm_icon_mapping_t*> icons;
+  std::unordered_map<gb::string, int> keys;
+  std::unordered_map<std::pair<int, gb::string>, const osm_icon_mapping_t*, PairIntStringHash> values;
+  std::unordered_map<gb::string, const osm_icon_mapping_t*> icons;
 
   gpsbabel::File* ofile{nullptr};
   gpsbabel::XmlStreamWriter* fout{nullptr};

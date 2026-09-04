@@ -57,6 +57,7 @@ public:
   }
 
   using std::string::operator+=;
+  using std::string::append;
 
   template <typename T>
   requires (!std::is_same_v<std::decay_t<T>, string> &&
@@ -257,6 +258,98 @@ public:
       first = false;
     }
     return res;
+  }
+
+  static gb::string fromLatin1(std::string_view latin1) {
+    gb::string utf8;
+    utf8.reserve(latin1.size());
+    for (unsigned char c : latin1) {
+      if (c < 0x80) {
+        utf8.push_back(static_cast<char>(c));
+      } else {
+        utf8.push_back(static_cast<char>(0xC0 | (c >> 6)));
+        utf8.push_back(static_cast<char>(0x80 | (c & 0x3F)));
+      }
+    }
+    return utf8;
+  }
+
+  static gb::string fromLatin1(const char* s) {
+    return s ? fromLatin1(std::string_view(s)) : gb::string();
+  }
+
+  std::string toLatin1(char replacement = '?') const {
+    std::string latin1;
+    latin1.reserve(size());
+    for (size_t i = 0; i < size(); ) {
+      unsigned char c = static_cast<unsigned char>((*this)[i]);
+      if (c < 0x80) {
+        latin1.push_back(static_cast<char>(c));
+        ++i;
+      } else if ((c & 0xE0) == 0xC0 && (i + 1 < size())) {
+        unsigned char c2 = static_cast<unsigned char>((*this)[i + 1]);
+        if ((c2 & 0xC0) == 0x80) {
+          uint32_t codepoint = ((c & 0x1F) << 6) | (c2 & 0x3F);
+          if (codepoint <= 0xFF) {
+            latin1.push_back(static_cast<char>(codepoint));
+          } else {
+            latin1.push_back(replacement);
+          }
+          i += 2;
+        } else {
+          latin1.push_back(replacement);
+          ++i;
+        }
+      } else if ((c & 0xF0) == 0xE0 && (i + 2 < size())) {
+        latin1.push_back(replacement);
+        i += 3;
+      } else if ((c & 0xF8) == 0xF0 && (i + 3 < size())) {
+        latin1.push_back(replacement);
+        i += 4;
+      } else {
+        latin1.push_back(replacement);
+        ++i;
+      }
+    }
+    return latin1;
+  }
+
+  static gb::string fromUtf16(const void* data, size_t size_bytes, bool big_endian) {
+    gb::string utf8;
+    const unsigned char* p = static_cast<const unsigned char*>(data);
+    size_t num_units = size_bytes / 2;
+    utf8.reserve(num_units);
+    size_t i = 0;
+    while (i < num_units) {
+      uint16_t u = big_endian ? ((p[2 * i] << 8) | p[2 * i + 1])
+                              : (p[2 * i] | (p[2 * i + 1] << 8));
+      ++i;
+      uint32_t cp = u;
+      if (u >= 0xD800 && u <= 0xDBFF && i < num_units) {
+        uint16_t low = big_endian ? ((p[2 * i] << 8) | p[2 * i + 1])
+                                  : (p[2 * i] | (p[2 * i + 1] << 8));
+        if (low >= 0xDC00 && low <= 0xDFFF) {
+          cp = 0x10000 + (((u - 0xD800) << 10) | (low - 0xDC00));
+          ++i;
+        }
+      }
+      if (cp < 0x80) {
+        utf8.push_back(static_cast<char>(cp));
+      } else if (cp < 0x800) {
+        utf8.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+        utf8.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+      } else if (cp < 0x10000) {
+        utf8.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+        utf8.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+        utf8.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+      } else {
+        utf8.push_back(static_cast<char>(0xF0 | (cp >> 18)));
+        utf8.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
+        utf8.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+        utf8.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+      }
+    }
+    return utf8;
   }
 };
 
@@ -641,6 +734,18 @@ public:
 #else
     if (is_utc_) gmtime_r(&secs, &tm_buf); else localtime_r(&secs, &tm_buf);
 #endif
+    // If fmt contains milliseconds placeholder (.zzz or %f), format and substitute
+    std::string_view fmt_sv(fmt);
+    if (fmt_sv.find(".zzz") != std::string_view::npos || fmt_sv.find("%f") != std::string_view::npos) {
+      char ms_buf[16];
+      snprintf(ms_buf, sizeof(ms_buf), "%03d", msec);
+      gb::string fmt_str(fmt);
+      fmt_str = fmt_str.replace(".zzz", std::string(".") + ms_buf);
+      fmt_str = fmt_str.replace("%f", ms_buf);
+      char buf[128];
+      strftime(buf, sizeof(buf), fmt_str.c_str(), &tm_buf);
+      return gb::string(buf);
+    }
     char buf[64];
     strftime(buf, sizeof(buf), fmt, &tm_buf);
     return gb::string(buf);

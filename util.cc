@@ -313,14 +313,14 @@ current_time()
  * internals and since we're in the GPS biz, timestamps before 1/1/1970 aren't
  * that interesting to us anyway.
  */
-gb::DateTime dotnet_time_to_qdatetime(long long dotnet)
+gb::DateTime dotnet_time_to_datetime(long long dotnet)
 {
   gb::DateTime epoch(gb::Date(1, 1, 1), gb::Time(0, 0, 0));
   int64_t millisecs = (dotnet + 5000)/ 10000;
   return epoch.addMSecs(millisecs);
 }
 
-long long qdatetime_to_dotnet_time(const gb::DateTime& dt)
+long long datetime_to_dotnet_time(const gb::DateTime& dt)
 {
   gb::DateTime epoch(gb::Date(1, 1, 1), gb::Time(0, 0, 0));
   int64_t millisecs = epoch.msecsTo(dt);

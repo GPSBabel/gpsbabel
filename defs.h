@@ -32,7 +32,6 @@
 #include <QDebug>                    // for QDebug
 #include <QString>                   // for QString
 #include <QTextCodec>                // for QTextCodec
-#include <QTime>                     // for QTime
 #ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
 #include <QTimeZone>                 // for QTimeZone
 #endif
@@ -999,8 +998,8 @@ inline int case_ignore_strncmp(const char* s1, const char* s2, size_t n)
 
 bool gpsbabel_testmode();
 gb::DateTime current_time();
-gb::DateTime dotnet_time_to_qdatetime(long long dotnet);
-long long qdatetime_to_dotnet_time(const gb::DateTime& dt);
+gb::DateTime dotnet_time_to_datetime(long long dotnet);
+long long datetime_to_dotnet_time(const gb::DateTime& dt);
 gb::string strip_html(const gb::string& utfstring);
 gb::string strip_nastyhtml(const gb::string& in);
 gb::string convert_human_date_format(std::string_view human_datef);	/* "MM,YYYY,DD" -> "%m,%Y,%d" */

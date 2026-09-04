@@ -651,10 +651,10 @@ HumminbirdFormat::humminbird_write_waypoint(const Waypoint* wpt)
   double north = inverse_gudermannian_i1924(lat);
   be_write32(&hum.north, lround(north));
 
-  QString name = (global_opts.synthesize_shortnames)
+  gb::string name = (global_opts.synthesize_shortnames)
                  ? wptname_sh->mkshort_from_wpt(wpt)
                  : wptname_sh->mkshort(wpt->shortname);
-  strncpy(hum.name, CSTR(name), sizeof(hum.name)-1);
+  strncpy(hum.name, name.c_str(), sizeof(hum.name)-1);
 
   gbfputuint32(WPT_MAGIC, fout_);
   gbfwrite(&hum, sizeof(hum), 1, fout_);
@@ -670,8 +670,8 @@ HumminbirdHTFormat::humminbird_track_head(const route_head* trk)
   if (!trk->rte_waypt_empty()) {
     trk_head = new humminbird_trk_header_t();
     trk_points = new humminbird_trk_point_t[max_points]();
-    QString name = trkname_sh->mkshort(trk->rte_name);
-    strncpy(trk_head->name, CSTR(name), sizeof(trk_head->name)-1);
+    gb::string name = trkname_sh->mkshort(trk->rte_name);
+    strncpy(trk_head->name, name.c_str(), sizeof(trk_head->name)-1);
     be_write16(&trk_head->trk_num, trk->rte_num);
   }
 }
@@ -819,8 +819,8 @@ HumminbirdFormat::humminbird_rte_tail(const route_head* rte)
     be_write16(&humrte->num, humrte->num);
     be_write32(&humrte->time, humrte->time);
 
-    QString name = rtename_sh->mkshort(rte->rte_name);
-    strncpy(humrte->name, CSTR(name), sizeof(humrte->name)-1);
+    gb::string name = rtename_sh->mkshort(rte->rte_name);
+    strncpy(humrte->name, name.c_str(), sizeof(humrte->name)-1);
 
     gbfputuint32(RTE_MAGIC, fout_);
     gbfwrite(humrte, sizeof(*humrte), 1, fout_);

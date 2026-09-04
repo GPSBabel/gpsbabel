@@ -23,7 +23,6 @@
 
 #include <QByteArray>  // for QByteArray
 #include <QChar>       // for QChar
-#include <QFlags>      // for QFlags
 
 #include "defs.h"      // for list_codecs, warning
 #include "codecdevice.h"

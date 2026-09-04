@@ -22,7 +22,6 @@
 
 #include <QByteArrayView>    // for QByteArrayView
 #include <QFile>             // for QFile
-#include <QFlags>            // for QFlags
 #include <QIODevice>         // for QIODevice
 #include <QIODeviceBase>           // for QIODeviceBase::OpenMode
 #include <QStringConverter>  // for QStringConverter, QStringConverter::Utf8, QStringConverter::Encoding, QStringConverter::Utf16

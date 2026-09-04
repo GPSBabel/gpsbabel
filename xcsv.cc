@@ -34,9 +34,7 @@
 #include <optional>                // for optional
 #include <utility>                 // for as_const
 
-#include <QDebug>                  // for QDebug
 #include <QIODevice>               // for QIODevice, operator|, QIODevice::ReadOnly, QIODevice::Text, QIODevice::WriteOnly
-#include <QString>                 // for QString, operator+, operator==
 
 #include "defs.h"
 #include "csv_util.h"              // for csv_stringtrim, dec_to_human, csv_stringclean, human_to_dec, ddmmdir_to_degrees, dec_to_intdeg, decdir_to_dec, intdeg_to_dec, csv_linesplit
@@ -220,25 +218,23 @@ XcsvStyle::xcsv_ofield_add(XcsvStyle* style, std::string_view key, std::string_v
   style->ofields.push_back(std::move(fmp));
 }
 
-QDate
+gb::Date
 XcsvFormat::yyyymmdd_to_time(const gb::string& s)
 {
-  return QDate::fromString(QString::fromStdString(s), u"yyyyMMdd");
+  return gb::Date::fromString(s, "%Y%m%d");
 }
 
 gb::DateTime
-XcsvFormat::xcsv_adjust_time(const QDate date, const QTime time, bool is_localtime) const
+XcsvFormat::xcsv_adjust_time(const gb::Date date, const gb::Time time, bool is_localtime) const
 {
-  return gb::DateTime::make_datetime(gb::Date(date.year(), date.month(), date.day()),
-                                           gb::Time(time.hour(), time.minute(), time.second(), time.msec()),
-                                           is_localtime, opt_utc, utc_offset);
+  return gb::DateTime::make_datetime(date, time, is_localtime, opt_utc, utc_offset);
 }
 
 /*
  * sscanftime - Parse a date buffer using strftime format
  */
 void
-XcsvFormat::sscanftime(const char* s, const char* format, QDate& date, QTime& time)
+XcsvFormat::sscanftime(const char* s, const char* format, gb::Date& date, gb::Time& time)
 {
   std::tm stm{};
   stm.tm_sec = -1;
@@ -253,14 +249,14 @@ XcsvFormat::sscanftime(const char* s, const char* format, QDate& date, QTime& ti
 
   if (strptime(s, format, &stm)) {
 
-    std::optional<QTime> time_result;
+    std::optional<gb::Time> time_result;
     bool bad_time_parse = false;
     if (stm.tm_hour >= 0 && stm.tm_min >= 0 && stm.tm_sec >= 0) {
-      time_result = QTime(stm.tm_hour, stm.tm_min, stm.tm_sec);
+      time_result = gb::Time(stm.tm_hour, stm.tm_min, stm.tm_sec);
     } else if (stm.tm_hour >= 0 && stm.tm_min >= 0) {
-      time_result = QTime(stm.tm_hour, stm.tm_min, 0);
+      time_result = gb::Time(stm.tm_hour, stm.tm_min, 0);
     } else if (stm.tm_hour >= 0) {
-      time_result = QTime(stm.tm_hour, 0, 0);
+      time_result = gb::Time(stm.tm_hour, 0, 0);
     } else if (!(stm.tm_hour == -1 && stm.tm_min == -1 && stm.tm_sec == -1)) {
       bad_time_parse = true;
     }
@@ -272,15 +268,15 @@ XcsvFormat::sscanftime(const char* s, const char* format, QDate& date, QTime& ti
       time = *time_result;
     }
 
-    std::optional<QDate> date_result;
+    std::optional<gb::Date> date_result;
     bool bad_date_parse = false;
     int year_result = (stm.tm_year >= 70)? stm.tm_year + 1900 : stm.tm_year + 2000;
     if (stm.tm_year >= 0 && stm.tm_mon >= 0 && stm.tm_mday >= 0) {
-      date_result = QDate(year_result, stm.tm_mon + 1, stm.tm_mday);
+      date_result = gb::Date(year_result, stm.tm_mon + 1, stm.tm_mday);
     } else if (stm.tm_year >= 0 && stm.tm_mon >= 0) {
-      date_result = QDate(year_result, stm.tm_mon + 1, 1);
+      date_result = gb::Date(year_result, stm.tm_mon + 1, 1);
     } else if (stm.tm_year >= 0) {
-      date_result = QDate(year_result, 1, 1);
+      date_result = gb::Date(year_result, 1, 1);
     } else if (!(stm.tm_year == -1 && stm.tm_mon == -1 && stm.tm_mday == -1)) {
       bad_date_parse = true;
     }
@@ -300,7 +296,7 @@ XcsvFormat::sscanftime(const char* s, const char* format, QDate& date, QTime& ti
   }
 }
 
-QString
+gb::string
 XcsvFormat::writetime(const char* format, time_t t, bool gmt)
 {
   static const std::tm* stmp;
@@ -317,16 +313,16 @@ XcsvFormat::writetime(const char* format, time_t t, bool gmt)
 
   char tbuff[1024];
   strftime(tbuff, sizeof tbuff, format, stmp);
-  return QString(tbuff);
+  return gb::string(tbuff);
 }
 
-QString
+gb::string
 XcsvFormat::writetime(const char* format, const gb::DateTime& t, bool gmt)
 {
   if (!t.isValid()) {
-    return QString();
+    return "";
   }
-  return QString::fromStdString(gmt ? t.toUTC().toString(format) : t.toLocalTime().toString(format));
+  return gmt ? t.toUTC().toString(format) : t.toLocalTime().toString(format);
 }
 
 long
@@ -610,7 +606,7 @@ XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvSty
     bool ok;
     long long dnt = value.toLongLong(&ok);
     if (ok) {
-      wpt->SetCreationTime(dotnet_time_to_qdatetime(dnt));
+      wpt->SetCreationTime(dotnet_time_to_datetime(dnt));
       parse_data->need_datetime = false;
     } else if (!value.empty()) {
       gbWarning("parse of string '%s' on line number %d as NET_TIME failed.\n", s, line_no);
@@ -618,8 +614,8 @@ XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvSty
   }
   break;
   case XcsvStyle::XT_GEOCACHE_LAST_FOUND: {
-    QDate date = yyyymmdd_to_time(value);
-    wpt->AllocGCData()->last_found = gb::DateTime(gb::Date(date.year(), date.month(), date.day()), gb::Time(0, 0, 0));
+    gb::Date date = yyyymmdd_to_time(value);
+    wpt->AllocGCData()->last_found = gb::DateTime(date, gb::Time(0, 0, 0));
     break;
   }
 
@@ -1380,7 +1376,7 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       break;
     case XcsvStyle::XT_NET_TIME:
       if (wpt->GetCreationTime().isValid()) {
-        buff = QString::number(qdatetime_to_dotnet_time(wpt->GetCreationTime()));
+        buff = QString::number(datetime_to_dotnet_time(wpt->GetCreationTime()));
       }
       break;
     case XcsvStyle::XT_GEOCACHE_LAST_FOUND:
@@ -1553,13 +1549,23 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       }
       break;
     default:
-      Warning() << "Unknown style directive:" << fmp.key;
       break;
     }
-    gb::string obuff = csv_stringclean(buff, xcsv_style->badchars);
 
-    if (field_is_unknown && fmp.options & XcsvStyle::options_optional) {
-      continue;
+    if (fmp.options & XcsvStyle::options_optional) {
+      if (field_is_unknown) {
+        buff.clear();
+      }
+    }
+
+    //
+    // Remove "badchars" from the output string.
+    //
+    gb::string obuff;
+    for (char c : buff) {
+      if (!xcsv_style->badchars.contains(c)) {
+        obuff += c;
+      }
     }
 
     if (!xcsv_style->field_encloser.empty()) {
@@ -1589,26 +1595,26 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
 }
 
 // return |original| after performing token replacement.
-QString
-XcsvFormat::xcsv_replace_tokens(const QString& original) const
+gb::string
+XcsvFormat::xcsv_replace_tokens(const gb::string& original) const
 {
-  QString replacement = original;
+  gb::string replacement = original;
   // Don't do potentially expensive replacements if token prefix
   // isn't present;
   if (original.contains("__")) {
-    replacement.replace("__FILE__", xcsv_file->fname.c_str());
-    replacement.replace("__VERSION__", gpsbabel_testmode()? "" : gpsbabel_version);
+    replacement = replacement.replace("__FILE__", xcsv_file->fname);
+    replacement = replacement.replace("__VERSION__", gpsbabel_testmode() ? "" : gpsbabel_version);
 
     gb::DateTime dt = current_time().toUTC();
 
-    QString dts = QString::fromStdString(dt.toString("%a %b %d %H:%M:%S %Y"));
-    replacement.replace("__DATE_AND_TIME__", dts);
+    gb::string dts = dt.toString("%a %b %d %H:%M:%S %Y");
+    replacement = replacement.replace("__DATE_AND_TIME__", dts);
 
-    QString d = QString::fromStdString(dt.toString("%m/%d/%Y"));
-    replacement.replace("__DATE__", d);
+    gb::string d = dt.toString("%m/%d/%Y");
+    replacement = replacement.replace("__DATE__", d);
 
-    QString t = QString::fromStdString(dt.toString("%H:%M:%S"));
-    replacement.replace("__TIME__", t);
+    gb::string t = dt.toString("%H:%M:%S");
+    replacement = replacement.replace("__TIME__", t);
   }
   return replacement;
 }
@@ -1625,7 +1631,7 @@ XcsvFormat::write()
 
   /* output prologue lines, if any. */
   for (const auto& line : std::as_const(xcsv_style->prologue)) {
-    QString line_to_write = xcsv_replace_tokens(line.c_str());
+    gb::string line_to_write = xcsv_replace_tokens(line);
     xcsv_file->stream << line_to_write << xcsv_style->record_delimiter;
   }
 
@@ -1648,7 +1654,7 @@ XcsvFormat::write()
 
   /* output epilogue lines, if any. */
   for (const auto& line : std::as_const(xcsv_style->epilogue)) {
-    QString line_to_write = xcsv_replace_tokens(line.c_str());
+    gb::string line_to_write = xcsv_replace_tokens(line);
     xcsv_file->stream << line_to_write << xcsv_style->record_delimiter;
   }
 }

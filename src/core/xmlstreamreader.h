@@ -29,7 +29,6 @@
 #include <vector>
 
 #include <QString>
-#include <QStringView>
 
 #include "src/core/file.h"
 #include "src/core/gbtypes.h"

@@ -62,18 +62,14 @@
 #include <cstdlib>             // for strtoul
 #include <cstring>             // for memcmp, memset, strncmp, strlen, memmove, strchr, strcpy, strerror, strstr
 #include <filesystem>
+#include <chrono>
 #include <format>
 #if __WIN32__
 #include <io.h>                // for _chsize
 #else
 #include <unistd.h>            // for ftruncate
 #endif
-
-#include <QByteArray>          // for QByteArray
-#include <QDateTime>           // for QDateTime
-#include <QMessageLogContext>  // for QtMsgType
-#include <QStringLiteral>      // for qMakeStringPrivate, QStringLiteral
-#include <QThread>             // for QThread
+#include <thread>
 
 #include "defs.h"
 #include "gbfile.h"            // for gbfprintf, gbfputc, gbfputs, gbfclose, gbfopen, gbfile
@@ -325,11 +321,11 @@ int MtkLoggerBase::mtk_erase()
 
   dbg(1, "Start flash erase..\n");
   do_cmd(CMD_LOG_DISABLE, "PMTK001,182,5,3", nullptr, 1);
-  QThread::usleep(10 * 1000);
+  std::this_thread::sleep_for(std::chrono::milliseconds(10));
 
   // Erase log....
   do_cmd(CMD_LOG_ERASE, "PMTK001,182,6", nullptr, 30);
-  QThread::usleep(100 * 1000);
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
   if ((log_status & 2)) {  // auto-log were enabled before..re-enable log.
     int err = do_cmd(CMD_LOG_ENABLE, "PMTK001,182,4,3", nullptr, 2);
@@ -382,12 +378,12 @@ void MtkLoggerBase::mtk_read()
     fusage = nullptr;
   }
 
-  QThread::usleep(10 * 1000);
+  std::this_thread::sleep_for(std::chrono::milliseconds(10));
   if (true || log_enabled) {
     i = do_cmd(CMD_LOG_DISABLE, "PMTK001,182,5,3", nullptr, 2);
     dbg(3, " ---- LOG DISABLE ---- %s\n", i==0?"Success":"Fail");
   }
-  QThread::usleep(100 * 1000);
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
   unsigned int addr_max = 0;
   // get flash usage, current log address..cmd only works if log disabled.
@@ -515,7 +511,7 @@ mtk_retry:
           if (line[15] != '3') {
             // fixme - we should timeout here when no log data has been received...
             dbg(2, "\nLog req. failed (%c)\n", line[15]);
-            QThread::usleep(10 * 1000);
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
             retry_cnt++;
             goto mtk_retry;
           }
@@ -611,11 +607,11 @@ int MtkLoggerBase::add_trackpoint(int idx, unsigned long bmask, data_item* itm)
     trk_head = new route_head;
     trk_head->rte_name = std::format("track-{}", 1 + track_count());
 
-    QString spds;
+    gb::string spds;
     if (mtk_info.speed > 0) {
-      spds = QString::asprintf(" when moving above %.0f km/h", mtk_info.speed/10.);
+      spds = gb::string::asprintf(" when moving above %.0f km/h", mtk_info.speed/10.);
     }
-    trk_head->rte_desc = QString::asprintf("Log every %.0f sec, %.0f m",
+    trk_head->rte_desc = gb::string::asprintf("Log every %.0f sec, %.0f m",
                                            mtk_info.period/10.,
                                            mtk_info.distance/10.);
     trk_head->rte_desc += spds;
@@ -713,7 +709,7 @@ int MtkLoggerBase::add_trackpoint(int idx, unsigned long bmask, data_item* itm)
   // trackpoint unless we include/duplicate it.
 
   if (global_opts.masked_objective & TRKDATAMASK) {
-    trk->shortname = QString::asprintf("TP%06d", idx);
+    trk->shortname = gb::string::asprintf("TP%06d", idx);
 
     track_add_wpt(trk_head, trk);
   } else {
@@ -831,10 +827,10 @@ int MtkLoggerBase::csv_line(gbfile* csvFile, int idx, unsigned long bmask, data_
               , (itm->rcr&0x0004)?"D":"", (itm->rcr&0x0008)?"B":"");
 
   if (bmask & (1U<<UTC)) {
-    QDateTime dt = QDateTime::fromSecsSinceEpoch(itm->timestamp, QtUTC);
+    gb::DateTime dt = gb::DateTime::fromSecsSinceEpoch(itm->timestamp);
     dt = dt.addMSecs(itm->timestamp_ms);
 
-    QString timestamp = dt.toUTC().toString(u"yyyy/MM/dd,hh:mm:ss.zzz");
+    gb::string timestamp = dt.toUTC().toString("%Y/%m/%d,%H:%M:%S.zzz");
     gbfputs(timestamp, csvFile);
     gbfputc(',', csvFile);
   }
@@ -881,17 +877,17 @@ int MtkLoggerBase::csv_line(gbfile* csvFile, int idx, unsigned long bmask, data_
 
   if (bmask & (1U<<SID)) {
     for (int l = 0; l < itm->sat_count; l++) {
-      QString s = QString::asprintf("%s%.2d",
-                                    itm->sat_data[l].used ? "#" : "",
-                                    itm->sat_data[l].id);
+      gb::string s = gb::string::asprintf("%s%.2d",
+                                           itm->sat_data[l].used ? "#" : "",
+                                           itm->sat_data[l].id);
       if (bmask & (1U<<ELEVATION)) {
-        s += QString::asprintf("-%.2d", itm->sat_data[l].elevation);
+        s += gb::string::asprintf("-%.2d", itm->sat_data[l].elevation);
       }
       if (bmask & (1U<<AZIMUTH)) {
-        s += QString::asprintf("-%.2d", itm->sat_data[l].azimut);
+        s += gb::string::asprintf("-%.2d", itm->sat_data[l].azimut);
       }
       if (bmask & (1U<<SNR)) {
-        s += QString::asprintf("-%.2d", itm->sat_data[l].snr);
+        s += gb::string::asprintf("-%.2d", itm->sat_data[l].snr);
       }
 
       if (l) {

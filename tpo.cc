@@ -461,8 +461,7 @@ void TpoFormatBase::tpo_process_tracks()
 
     // clumsy way to skip two undefined bytes (compiler should unwind this)
     for (unsigned xx = 0; xx < 2; xx++) {
-      unsigned int skipped = (unsigned char) gbfgetc(tpo_file_in);
-      Q_UNUSED(skipped)
+      [[maybe_unused]] unsigned int skipped = (unsigned char) gbfgetc(tpo_file_in);
       if constexpr(debug > 1) {
         gbDebug("Skipping unknown byte 0x%x (? per-zoom-level visibility ?)\n", skipped);
       }
@@ -478,8 +477,7 @@ void TpoFormatBase::tpo_process_tracks()
       xx = (uint8_t)col;
     }
 
-    unsigned char tmp = gbfgetc(tpo_file_in);
-    Q_UNUSED(tmp)
+    [[maybe_unused]] unsigned char tmp = gbfgetc(tpo_file_in);
     if constexpr(debug > 2) {
       gbDebug("Skipping unknown byte 0x%x after color (? always zero ?)\n",tmp);
     }

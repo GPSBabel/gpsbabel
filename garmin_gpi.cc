@@ -26,7 +26,6 @@
 #include <QByteArray>              // for QByteArray, operator==
 #include <QDateTime>               // for QDateTime
 #include <QString>                 // for QString, operator+, operator<
-#include <QThread>                 // for QThread
 
 #include <algorithm>               // for stable_sort
 #include <cctype>                  // for tolower
@@ -36,6 +35,7 @@
 #include <ctime>                   // for time, time_t
 #include <format>
 #include <memory>                  // for unique_ptr
+#include <thread>                  // for thread::sleep_for
 
 #include "defs.h"
 #include "formspec.h"              // for FormatSpecificDataList
@@ -1356,7 +1356,7 @@ GarminGPIFormat::wr_deinit()
     }
     gpi_timestamp += sleep;
     while (gpi_timestamp > time(nullptr)) {
-      QThread::usleep(100);
+      std::this_thread::sleep_for(std::chrono::milliseconds(250));
     }
   }
 }

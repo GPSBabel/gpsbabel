@@ -806,7 +806,7 @@ GarminFormat::waypoint_prepare()
      * mkshort will do collision detection and namespace
      * cleaning
      */
-    QByteArray ident = mkshort_handle->mkshort(
+    gb::string ident = mkshort_handle->mkshort(
                          global_opts.synthesize_shortnames ?
                          str_from_unicode(src) :
                          str_from_unicode(wpt->shortname),
@@ -815,7 +815,7 @@ GarminFormat::waypoint_prepare()
      * but rather a garmin "fixed length" buffer that's padded
      * to the end with spaces.  So this is NOT (strlen+1).
      */
-    write_char_string(tx_waylist[i]->ident, ident.constData(), sizeof(tx_waylist[i]->ident));
+    write_char_string(tx_waylist[i]->ident, ident.data(), sizeof(tx_waylist[i]->ident));
 
     // If we were explicitly given a comment from GPX, use that.
     //  This logic really is horrible and needs to be untangled.

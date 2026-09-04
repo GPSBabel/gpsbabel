@@ -22,7 +22,6 @@
 
 #include <QFile>
 #include <QFileInfo>
-#include <QStringBuilder>
 #include <QIODevice>
 #include <concepts>
 #include <cstdio>

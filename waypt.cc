@@ -27,12 +27,6 @@
 #include <utility>              // for as_const
 #include <vector>               // for vector
 
-#include <QChar>                // for QChar
-#include <QDateTime>            // for QDateTime
-#include <QDebug>               // for QDebug
-#include <QString>              // for QString, operator==
-#include <QtGlobal>             // for qint64
-
 #include "defs.h"
 #include "formspec.h"           // for FormatSpecificDataList
 #include "garmin_fs.h"          // for garmin_ilink_t, garmin_fs_t
@@ -534,7 +528,7 @@ Waypoint::SetCreationTime(const gb::Time& t)
 }
 
 void
-Waypoint::SetCreationTime(qint64 t, qint64 ms)
+Waypoint::SetCreationTime(int64_t t, int64_t ms)
 {
   creation_time.setMSecsSinceEpoch((t * 1000) + ms);
 }

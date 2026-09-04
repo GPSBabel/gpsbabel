@@ -38,9 +38,7 @@
 #define GLOBALSATSPORT_H_INCLUDED_
 
 #include <cstdint>    // for uint32_t, uint8_t, uint16_t, int16_t
-
-#include <QTimeZone>  // for QTimeZone
-#include <vector>    // for std::vector
+#include <vector>
 
 #include "defs.h"
 #include "format.h"   // for Format
@@ -234,7 +232,6 @@ private:
   OptionString opt_timezone;
   gbfile* dumpfile{nullptr};             // used for creating bin/RAW datadump files, useful for testing
   gbfile* in_file{nullptr};              // used for reading from bin/RAW datadump files, useful for testing
-  QTimeZone* timezn{nullptr};
 
   std::vector<arglist_t> globalsat_args = {
     {"showlist", &showlist, "list tracks", nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr},

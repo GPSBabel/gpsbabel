@@ -1353,8 +1353,8 @@ void MinihomerFormat::miniHomer_get_poi()
       ECEF_to_LLA(ecef_x, ecef_y, ecef_z, &lat, &lng, &alt);
 
       auto* wpt = new Waypoint;
-      wpt->shortname      = QString::asprintf("POI_%s", poinames[poi]);
-      wpt->description    = QString::asprintf("miniHomer points to this coordinates if the %s symbol is on", poinames[poi]);
+      wpt->shortname      = gb::string::asprintf("POI_%s", poinames[poi]);
+      wpt->description    = gb::string::asprintf("miniHomer points to this coordinates if the %s symbol is on", poinames[poi]);
       wpt->latitude       = lat;
       wpt->longitude      = lng;
       wpt->altitude       = alt;

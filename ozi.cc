@@ -41,9 +41,8 @@
 #include <cmath>                       // for lround
 #include <cstdio>                      // for snprintf
 #include <filesystem>                  // for path
+#include <format>
 #include <vector>                      // for vector
-
-#include <QTextStream>                 // for QTextStream, operator<<, qSetRealNumberPrecision, QTextStream::FixedNotation
 
 #include "csv_util.h"                  // for csv_stringclean
 #include "defs.h"
@@ -64,7 +63,6 @@ OziFormat::ozi_open_io(std::string_view fname, bool for_write)
   stream = new gpsbabel::TextStream;
   if (for_write) {
     stream->open_for_write(fname, opt_codec.c_str());
-    stream->setRealNumberNotation(QTextStream::FixedNotation);
   } else {
     stream->open_for_read(fname, opt_codec.c_str());
   }
@@ -195,11 +193,12 @@ OziFormat::ozi_track_disp(const Waypoint* waypointp)
     alt = waypointp->altitude * alt_scale;
   }
 
-  *stream << qSetRealNumberPrecision(6) << waypointp->latitude << ','
-          << waypointp->longitude << ','
-          << new_track << ','
-          << qSetRealNumberPrecision(1) << alt << ','
-          << ozi_time.c_str() << ",,\r\n";
+  *stream << std::format("{:.6f},{:.6f},{},{:.1f},{},,\r\n",
+                         waypointp->latitude,
+                         waypointp->longitude,
+                         new_track,
+                         alt,
+                         ozi_time.c_str());
 
   new_track = 0;
 }
@@ -283,13 +282,14 @@ OziFormat::ozi_route_disp(const Waypoint* waypointp)
    * W,1,7,7,007,-25.581670,-48.316660,36564.54196,10,1,4,0,65535,TR ILHA GALHETA,0,0
    */
 
-  *stream << "W," << route_out_count << ",,"
-          << route_wpt_count << ','
-          << waypointp->shortname.c_str() << ','
-          << qSetRealNumberPrecision(6) << waypointp->latitude << ','
-          << waypointp->longitude << ','
-          << ozi_time.c_str() << ",0,1,3,0,65535,"
-          << waypointp->description.c_str() << ",0,0\r\n";
+  *stream << std::format("W,{},,{},{},{:.6f},{:.6f},{},0,1,3,0,65535,{},0,0\r\n",
+                         route_out_count,
+                         route_wpt_count,
+                         waypointp->shortname.c_str(),
+                         waypointp->latitude,
+                         waypointp->longitude,
+                         ozi_time.c_str(),
+                         waypointp->description.c_str());
 
 }
 
@@ -808,24 +808,25 @@ OziFormat::ozi_waypt_pr(const Waypoint* wpt, int index)
     icon = wpt->icon_descr.toInt();
   }
 
-  *stream << index << ','
-          << shortname.c_str() << ','
-          << qSetRealNumberPrecision(6) << wpt->latitude << ','
-          << wpt->longitude << ','
-          << ozi_time.c_str() << ','
-          << icon << ','
-          << "1,3,"
-          << fs->fgcolor << ','
-          << fs->bgcolor << ','
-          << description.c_str() << ",0,0,";
+  std::string prox_str = "0";
   if (wpt->proximity_has_value() && (wpt->proximity_value() > 0)) {
-    *stream << qSetRealNumberPrecision(1) << wpt->proximity_value() * prox_scale << ',';
+    prox_str = std::format("{:.1f}", wpt->proximity_value() * prox_scale);
   } else if (proximity > 0) {
-    *stream << qSetRealNumberPrecision(1) << proximity * prox_scale << ',';
-  } else {
-    *stream << "0,";
+    prox_str = std::format("{:.1f}", proximity * prox_scale);
   }
-  *stream << qSetRealNumberPrecision(0) << alt << ",6,0,17\r\n";
+
+  *stream << std::format("{},{},{:.6f},{:.6f},{},{},1,3,{},{},{},0,0,{},{:.0f},6,0,17\r\n",
+                         index,
+                         shortname.c_str(),
+                         wpt->latitude,
+                         wpt->longitude,
+                         ozi_time.c_str(),
+                         icon,
+                         fs->fgcolor,
+                         fs->bgcolor,
+                         description.c_str(),
+                         prox_str,
+                         alt);
 
   if (faked_fsdata) {
     delete fs;

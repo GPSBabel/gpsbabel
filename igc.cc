@@ -683,7 +683,7 @@ void IgcFormat::wr_header()
     // This is a bit silly, there aren't any tracks!
     assert(track_count() == 0);
     // During test, creation_time is 0 seconds since epoch
-    // which gb::DateTime considers invalid but QDateTime considers valid.
+    // which gb::DateTime considers invalid but DateTime considers valid.
     date = current_time();
     assert(date.isValid() || gpsbabel_testmode());
   }
@@ -758,7 +758,7 @@ void IgcFormat::wr_task_hdr(const route_head* rte, unsigned int task_num)
   // Gather data to write to the task identification (first) record
   gb::DateTime rte_time = wpt->GetCreationTime().isValid() ? wpt->GetCreationTime() : current_time();
   // Either rte_time is valid, or during test, it is 0 seconds since epoch
-  // which gb::DateTime considers invalid but QDateTime considers valid.
+  // which gb::DateTime considers invalid but DateTime considers valid.
   assert(rte_time.isValid() || gpsbabel_testmode());
 
   if (!rte->rte_desc.empty()) {

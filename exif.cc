@@ -52,9 +52,6 @@
 #include <variant>              // for get, holds_alternative
 #include <vector>
 
-#include <QString>              // for QString
-#include <QTextCodec>           // for QTextCodec
-
 #include "defs.h"               // for Waypoint, gbFatal, gbWarning, global_options, global_opts, unknown_alt, xfree, route_disp_all, track_disp_all, waypt_disp_all, wp_flags, KNOTS_TO_MPS, KPH_TO_MPS, MPH_TO_MPS, MPS_TO_KPH, WAYPT_HAS, waypt_add, fix_2d
 #include "garmin_tables.h"      // for gt_lookup_datum_index
 #include "gbfile.h"             // for gbfputuint32, gbfputuint16, gbfgetuint16, gbfgetuint32, gbfseek, gbftell, gbfile, gbfclose, gbfcopyfrom, gbfwrite, gbfopen_be, gbfread, gbfrewind, gbfgetflt, gbfgetint16, gbfopen, gbfputc, gbfputflt, gbsize_t, gbfeof, gbfgetdbl, gbfputdbl, gbfile::(anonymous)
@@ -931,15 +928,9 @@ ExifFormat::exif_waypt_from_exif_app(ExifApp* app)
     const std::string& bytes = tag->get_bytes();
     if (bytes.size() >= 8) {
       if (memcmp(bytes.data(), "ASCII\0\0\0", 8) == 0) {
-        wpt->notes = QString::fromLatin1(bytes.data() + 8, tag->size - 8);
+        wpt->notes = gb::string::fromLatin1(std::string_view(bytes.data() + 8, tag->size - 8));
       } else if (memcmp(bytes.data(), "UNICODE\0", 8) == 0) {
-        QTextCodec* utf16_codec;
-        if (app->fcache->big_endian) {
-          utf16_codec = QTextCodec::codecForName("UTF-16BE");
-        } else {
-          utf16_codec = QTextCodec::codecForName("UTF-16LE");
-        }
-        wpt->notes = utf16_codec->toUnicode(bytes.data() + 8, tag->size - 8);
+        wpt->notes = gb::string::fromUtf16(bytes.data() + 8, tag->size - 8, app->fcache->big_endian);
       }
     }
   }

@@ -29,11 +29,6 @@
 #include <utility>
 #include <vector>
 
-#include <QDate>
-#include <QDateTime>
-#include <QString>
-#include <QTime>
-
 #include "defs.h"
 #include "format.h"
 #include "garmin_fs.h"
@@ -171,7 +166,6 @@ public:
 
   static gb::string xcsv_get_char_from_constant_table(std::string_view key);
   static XcsvStyle xcsv_read_style(const gb::string& fname);
-  static XcsvStyle xcsv_read_style(const QString& fname) { return xcsv_read_style(fname.toStdString()); }
 
   /* Data Members */
 
@@ -286,7 +280,6 @@ public:
   void wr_position_deinit() override;
 
   void xcsv_setup_internal_style(const gb::string& style_filename);
-  void xcsv_setup_internal_style(const QString& style_filename) { xcsv_setup_internal_style(style_filename.toStdString()); }
 
 private:
   /* Types */
@@ -314,10 +307,10 @@ private:
     UrlLink* link_{nullptr};
     std::optional<bool> lat_dir_positive;
     std::optional<bool> lon_dir_positive;
-    QDate local_date;
-    QTime local_time;
-    QDate utc_date;
-    QTime utc_time;
+    gb::Date local_date;
+    gb::Time local_time;
+    gb::Date utc_date;
+    gb::Time utc_time;
     bool need_datetime{true};
   };
 
@@ -333,28 +326,28 @@ private:
   }
 
   /* convert excel time (days since 1900) to time_t and back again */
-  static constexpr qint64 excel_to_timetms(double a)
+  static constexpr int64_t excel_to_timetms(double a)
   {
-    return qRound64((a - 25569.0) * 86400000.0);
+    return static_cast<int64_t>(std::round((a - 25569.0) * 86400000.0));
   }
-  static constexpr double timetms_to_excel(qint64 a)
+  static constexpr double timetms_to_excel(int64_t a)
   {
     return (a / 86400000.0) + 25569.0;
   }
 
   /* Member Functions */
 
-  static QDate yyyymmdd_to_time(const gb::string& s);
-  gb::DateTime xcsv_adjust_time(QDate date, QTime time, bool is_localtime) const;
-  static void sscanftime(const char* s, const char* format, QDate& date, QTime& time);
-  static QString writetime(const char* format, time_t t, bool gmt);
-  static QString writetime(const char* format, const gb::DateTime& t, bool gmt);
+  static gb::Date yyyymmdd_to_time(const gb::string& s);
+  gb::DateTime xcsv_adjust_time(gb::Date date, gb::Time time, bool is_localtime) const;
+  static void sscanftime(const char* s, const char* format, gb::Date& date, gb::Time& time);
+  static gb::string writetime(const char* format, time_t t, bool gmt);
+  static gb::string writetime(const char* format, const gb::DateTime& t, bool gmt);
   static long int time_to_yyyymmdd(const gb::DateTime& t);
   static garmin_fs_t* gmsd_init(Waypoint* wpt);
   static void xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvStyle::field_map& fmp, xcsv_parse_data* parse_data, int line_no);
   void xcsv_resetpathlen(const route_head* head);
   void xcsv_waypt_pr(const Waypoint* wpt);
-  QString xcsv_replace_tokens(const QString& original) const;
+  gb::string xcsv_replace_tokens(const gb::string& original) const;
 
   /* Data Members */
 

@@ -29,10 +29,6 @@
 #include <unordered_map>
 #include <vector>          // for std::vector
 
-#include <QString>          // for QString
-#include <QStringView>      // for QStringView
-#include <QtGlobal>         // for qHash, qHashMulti
-
 #include "defs.h"           // for arglist_t, Waypoint, route_head, ARGTYPE_BOOL, ARGTYPE_INT, ARG_NOMINMAX, bounds, FF_CAP_RW_ALL, ff_cap, ff_type, ff_type_file
 #include "format.h"         // for Format
 #include "garmin_fs.h"      // for garmin_fs_t
@@ -88,7 +84,10 @@ public:
   struct WptNamePosnKeyHash {
     size_t operator()(const WptNamePosnKey& c) const noexcept
     {
-      return qHashMulti(0, QString::fromStdString(c.shortname.toUpper()), c.lat, c.lon);
+      size_t h1 = std::hash<gb::string>{}(c.shortname.toUpper());
+      size_t h2 = std::hash<double>{}(c.lat);
+      size_t h3 = std::hash<double>{}(c.lon);
+      return h1 ^ (h2 << 1) ^ (h3 << 2);
     }
   };
 
@@ -109,7 +108,7 @@ public:
   struct WptNameKeyHash {
     size_t operator()(const WptNameKey& c) const noexcept
     {
-      return qHash(QString::fromStdString(c.shortname.toUpper()), 0);
+      return std::hash<gb::string>{}(c.shortname.toUpper());
     }
   };
 
@@ -134,18 +133,17 @@ private:
 
   static void gdb_flush_waypt_queue(WptNamePosnHash& Q);
   void disp_summary(const gbfile* f) const;
-  QString fread_cstr() const;
+  gb::string fread_cstr() const;
   static char* gdb_fread_cstr(gbfile* file_in);
-  QString gdb_fread_strlist() const;
+  static std::string gdb_fread_native_str(gbfile* file_in);
+  std::string gdb_fread_strlist() const;
   static Waypoint* gdb_find_wayptq(const WptNameHash& Q, const Waypoint* wpt);
   static Waypoint* gdb_find_wayptq(const WptNamePosnHash& Q, const Waypoint* wpt);
   Waypoint* gdb_reader_find_waypt(const Waypoint* wpt, bool exact) const;
   Waypoint* gdb_add_route_waypt(route_head* rte, Waypoint* ref, int wpt_class) const;
   static gb::string gdb_to_ISO8601_duration(unsigned int seconds);
-  void gdb_write_cstr(QStringView a = QStringView()) const;
-  void gdb_write_cstr(std::string_view a) const;
-  void gdb_write_cstr_list(QStringView str = QStringView()) const;
-  void gdb_write_cstr_list(std::string_view str) const;
+  void gdb_write_cstr(std::string_view a = std::string_view()) const;
+  void gdb_write_cstr_list(std::string_view str = std::string_view()) const;
   void gdb_write_dbl(double value, double def) const;
   void gdb_write_time(int time) const;
   void read_file_header();
@@ -155,11 +153,11 @@ private:
   void reset_short_handle(const char* defname);
   void write_header();
   static void gdb_check_waypt(Waypoint* wpt);
-  void write_waypoint(const Waypoint* wpt, const QString& shortname, const garmin_fs_t* gmsd, int icon, int display);
+  void write_waypoint(const Waypoint* wpt, std::string_view shortname, const garmin_fs_t* gmsd, int icon, int display);
   static void route_compute_bounds(const route_head* rte, bounds* bounds);
   void route_write_bounds(bounds* bounds) const;
-  void write_route(const route_head* rte, const QString& rte_name);
-  void write_track(const route_head* trk, const QString& trk_name);
+  void write_route(const route_head* rte, std::string_view rte_name);
+  void write_track(const route_head* trk, std::string_view trk_name);
   void finalize_item(gbfile* origin, char identifier);
   void write_waypoint_cb(const Waypoint* refpt);
   void write_route_cb(const route_head* rte);

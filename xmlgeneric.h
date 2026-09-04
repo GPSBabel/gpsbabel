@@ -25,12 +25,10 @@
 #include <cassert>               // for assert
 #include <memory>                // for make_shared, shared_ptr
 #include <regex>
+#include <string>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
-
-#include <QByteArray>            // for QByteArray
-#include <QTextCodec>            // for QTextCodec
 
 #include "src/core/gbtypes.h"     // for gb::string
 #include "src/core/xmlstreamreader.h"
@@ -194,8 +192,7 @@ private:
   std::unordered_map<gb::string, xg_shortcut> xg_shortcut_taglist;
 
   std::string rd_fname;
-  QByteArray reader_data;
-  QTextCodec* codec{nullptr};  // Qt has no vanilla ASCII encoding =(
+  gb::string reader_data;
 
 };
 

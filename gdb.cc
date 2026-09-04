@@ -26,17 +26,12 @@
 
 #include "gdb.h"
 
-#include <QByteArray>               // for QByteArray, operator==
-#include <QDate>                    // for QDate
-#include <QDateTime>                // for QDateTime
-#include <QString>                  // for QString, operator!=, operator==
-#include <QTime>                    // for QTime
-
 #include <cmath>                    // for fabs
 #include <cstdio>                   // for SEEK_SET
 #include <cstring>                  // for memset, strstr, strcmp
 #include <format>
 #include <iterator>                 // for next
+#include <string>
 
 #include "defs.h"                   // for Waypoint, gbWarning, route_head, gbFatal, UrlLink, bounds, UrlList, unknown_alt, xfree, waypt_add_to_bounds, waypt_init_bounds, route_add_wpt, route_disp_all, waypt_bounds_valid, xmalloc, gb_color, WaypointList, find_wa...
 #include "formspec.h"               // for FormatSpecificDataList
@@ -70,10 +65,9 @@ void
 GdbFormat::gdb_flush_waypt_queue(WptNamePosnHash& Q)
 {
   for (auto& [key, wpt] : Q) {
-    if (wpt && wpt->extra_data) {
-      // wpt->extra_data may be holding a pointer to a QString, courtesy
-      // the grossness at the end of write_waypoint_cb().
-      delete static_cast<QString*>(wpt->extra_data);
+    if (wpt->extra_data) {
+      delete (gb::string*)wpt->extra_data;
+      wpt->extra_data = nullptr;
     }
     delete wpt;
   }
@@ -81,26 +75,24 @@ GdbFormat::gdb_flush_waypt_queue(WptNamePosnHash& Q)
 }
 
 void
-GdbFormat::disp_summary(const gbfile* f) const
+GdbFormat::disp_summary([[maybe_unused]] const gbfile* f) const
 {
   if constexpr(GDB_DEBUG) {
     int len = strlen(gbLogCStr(f->name));
 
-    gbWarning("%s\n", QByteArray(len + 21, '=').constData());
+    gbWarning("%s\n", std::string(len + 21, '=').c_str());
 
     gbWarning("%s summary for \"%s\"\n",
               (f->mode == 'r') ? "Reader" : "Writer", gbLogCStr(f->name));
 
-    gbWarning("%s\n", QByteArray(len + 21, '-').constData());
+    gbWarning("%s\n", std::string(len + 21, '-').c_str());
 
     gbWarning("%d waypoint(s)\n", waypt_ct - waypth_ct);
     gbWarning("%d hidden waypoint(s)\n", waypth_ct);
     gbWarning("%d route(s) with total %d point(s)\n", rte_ct, rtept_ct);
     gbWarning("%d track(s) with total %d point(s)\n", trk_ct, trkpt_ct);
 
-    gbWarning("%s\n", QByteArray(len + 21, '-').constData());
-  } else {
-    Q_UNUSED(f);
+    gbWarning("%s\n", std::string(len + 21, '-').c_str());
   }
 }
 
@@ -114,8 +106,7 @@ GdbFormat::disp_summary(const gbfile* f) const
 #define FREAD_i16 gbfgetint16(fin)
 #define FREAD_DBL gbfgetdbl(fin)
 #define FREAD_LATLON GPS_Math_Semi_To_Deg(gbfgetint32(fin))
-
-#define FREAD_STR() gbfgetnativecstr(fin)
+#define FREAD_STR() gdb_fread_native_str(fin)
 
 // This is all very messy.  Some versions of GDB store strings as
 // 8859-1 strings and others as UTF8.  This wrapper tries to hide
@@ -128,17 +119,29 @@ GdbFormat::disp_summary(const gbfile* f) const
 
 #define FREAD_CSTR_AS_QSTR gbfgetcstr(fin)
 
-QString GdbFormat::fread_cstr() const
+std::string GdbFormat::gdb_fread_native_str(gbfile* file_in)
 {
-  QString rv;
-  char* s = gdb_fread_cstr(fin);
-  if (gdb_ver >= kGDBVerUTF8) {
-    rv = QString::fromUtf8(s);
-  } else {
-    rv = QString::fromLatin1(s);
+  char* result = gbfgetcstr_old(file_in);
+  std::string rv;
+  if (result) {
+    rv = result;
+    xfree(result);
   }
+  return rv;
+}
 
-  xfree(s);
+gb::string GdbFormat::fread_cstr() const
+{
+  gb::string  rv;
+  char* s = gdb_fread_cstr(fin);
+  if (s) {
+    if (gdb_ver >= kGDBVerUTF8) {
+      rv = s;
+    } else {
+      rv = gb::string::fromLatin1(s);
+    }
+    xfree(s);
+  }
 
   return rv;
 }
@@ -156,22 +159,22 @@ GdbFormat::gdb_fread_cstr(gbfile* file_in)
   return result;
 }
 
-QString
+std::string
 GdbFormat::gdb_fread_strlist() const
 {
-  QString res;
+  gb::string res;
 
   int count = FREAD_i32;
 
   while (count > 0) {
-    QString str = fread_cstr();
+    gb::string str = fread_cstr();
     if (!str.isEmpty()) {
       res = str;
     }
     count--;
   }
 
-  QString qres = res;
+  gb::string qres = res;
   return qres;
 }
 
@@ -275,9 +278,10 @@ gb::string GdbFormat::gdb_to_ISO8601_duration(unsigned int seconds)
 /*******************************************************************************/
 /* TOOLS AND MACROS FOR THE WRITER */
 /*-----------------------------------------------------------------------------*/
-void GdbFormat::gdb_write_cstr(QStringView a) const
+#if 0
+void GdbFormat::gdb_write_cstr(std::string_view a) const
 {
-  if (a.isEmpty()) {
+  if (a.empty()) {
     gbfputc(0, fout);
     return;
   }
@@ -287,6 +291,7 @@ void GdbFormat::gdb_write_cstr(QStringView a) const
     gbfputcstr(a.toLatin1().constData(), fout);
   }
 }
+#endif
 
 void GdbFormat::gdb_write_cstr(std::string_view a) const
 {
@@ -297,7 +302,7 @@ void GdbFormat::gdb_write_cstr(std::string_view a) const
   if (gdb_ver >= kGDBVerUTF8) {
     gbfputcstr(a.data(), fout);
   } else {
-    gbfputcstr(QString::fromUtf8(a.data(), a.size()).toLatin1().constData(), fout);
+    gbfputcstr(gb::string(a).toLatin1().c_str(), fout);
   }
 }
 
@@ -308,9 +313,9 @@ void GdbFormat::gdb_write_cstr(std::string_view a) const
 #define FWRITE_DBL(a, b) gdb_write_dbl((a), (b))
 #define FWRITE_TIME(a) gdb_write_time((a))
 #define FWRITE_LATLON(a) gbfputint32(GPS_Math_Deg_To_Semi((a)), fout)
-
+#if 0
 void
-GdbFormat::gdb_write_cstr_list(QStringView str) const
+GdbFormat::gdb_write_cstr_list(std::string_view str) const
 {
   if (!str.isEmpty()) {
     gbfputint32(1, fout);
@@ -319,6 +324,7 @@ GdbFormat::gdb_write_cstr_list(QStringView str) const
     gbfputint32(0, fout);
   }
 }
+#endif
 
 void
 GdbFormat::gdb_write_cstr_list(std::string_view str) const
@@ -377,14 +383,13 @@ GdbFormat::read_file_header()
     gbFatal("Invalid file \"%s\"!\n", gbLogCStr(fin->name));
   }
 
-  int reclen = FREAD_i32;
-  Q_UNUSED(reclen);
-  QByteArray drec = FREAD_STR();
-  if (drec.at(0) != 'D') {
+  [[maybe_unused]] int reclen = FREAD_i32;
+  std::string drec = FREAD_STR();
+  if (drec.empty() || drec[0] != 'D') {
     gbFatal("Invalid file \"%s\"!\n", gbLogCStr(fin->name));
   }
 
-  gdb_ver = drec.at(1) - 'k' + 1;
+  gdb_ver = drec[1] - 'k' + 1;
   if ((gdb_ver < kGDBVerMin) || (gdb_ver > kGDBVerMax)) {
     gbFatal("Unknown or/and unsupported GDB version (%d.0)!\n", gdb_ver);
   }
@@ -408,7 +413,7 @@ GdbFormat::read_file_header()
     gbWarning("File created with \"%s\"\n", name);
   }
 
-  QByteArray applicationField = FREAD_STR();
+  std::string applicationField = FREAD_STR();
   if (!((applicationField == "MapSource") || (applicationField == "BaseCamp"))) {
     gbFatal("Not a recognized signature in header\n");
   }
@@ -543,7 +548,7 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
     }
 
     if constexpr(GDB_DEBUG) {
-      QString temp = FREAD_CSTR_AS_QSTR;				/* undocumented & unused string */
+      gb::string temp = FREAD_CSTR_AS_QSTR;				/* undocumented & unused string */
       DBG(GDB_DBG_WPTe, !temp.isEmpty())
       gbDebug("wpt \"%s\" (%d): Unknown string = %s\n",
               gbLogCStr(res->shortname), wpt_class, gbLogCStr(temp));
@@ -551,13 +556,13 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
       (void) FREAD_CSTR_AS_QSTR;				/* undocumented & unused string */
     }
 
-    QString linky = FREAD_CSTR_AS_QSTR;
+    gb::string linky = FREAD_CSTR_AS_QSTR;
     UrlLink l(linky);
     if (!linky.isEmpty()) {
       res->AddUrlLink(l);
     }
     if (wpt_class != 0) {
-      res->description = QString::fromStdString(l.url_);
+      res->description = l.url_;
     }
   } else { // if (gdb_ver >= kGDBVer3)
 
@@ -582,7 +587,7 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
     }
     int url_ct = FREAD_i32;
     for (int i = url_ct; (i); i--) {
-      QString str = FREAD_CSTR_AS_QSTR;
+      gb::string str = FREAD_CSTR_AS_QSTR;
       if (!str.isEmpty()) {
         waypt_add_url(res, str, nullptr);
         if constexpr(GDB_DEBUG) {
@@ -850,11 +855,11 @@ GdbFormat::read_route()
     int autoroute = FREAD_C;
     if (autoroute == 1) {
       FREAD(tbuf, 6); /* unknown bytes */
-      int route_style = FREAD_C;
-      int calc_type = FREAD_i32;
-      int vehicle_type = FREAD_C;
-      int road_selection = FREAD_i32;
-      double driving_speed[5];
+      [[maybe_unused]] int route_style = FREAD_C;
+      [[maybe_unused]] int calc_type = FREAD_i32;
+      [[maybe_unused]] int vehicle_type = FREAD_C;
+      [[maybe_unused]] int road_selection = FREAD_i32;
+      [[maybe_unused]] double driving_speed[5];
       driving_speed[0] = FREAD_DBL;
       driving_speed[1] = FREAD_DBL;
       driving_speed[2] = FREAD_DBL;
@@ -867,12 +872,6 @@ GdbFormat::read_route()
                 "                            driving speeds (kph) %.0f, %.0f, %.0f, %.0f, %.0f\n",
                 route_style, calc_type, vehicle_type, road_selection,
                 driving_speed[0], driving_speed[1], driving_speed[2], driving_speed[3], driving_speed[4]);
-      } else {
-        Q_UNUSED(route_style);
-        Q_UNUSED(calc_type);
-        Q_UNUSED(vehicle_type);
-        Q_UNUSED(road_selection);
-        Q_UNUSED(driving_speed);
       }
     }
 
@@ -1140,14 +1139,14 @@ GdbFormat::write_header()
    * This is our "Watermark" to show this file was created by GPSbabel.
    * The date/time used to be from CVS, and may be from git in the future.
    */
-  static const QDateTime gdb_release_dt = QDateTime(QDate(2011, 4, 14), QTime(1, 30, 1), QtUTC);
+  static const gb::DateTime gdb_release_dt = gb::DateTime(gb::Date(2011, 4, 14), gb::Time(1, 30, 1));
   gdb_write_cstr(std::format("GPSBabel-{}", static_cast<const char*>(gpsbabel_version)));
-  gdb_write_cstr(gdb_release_dt.toString(u"MMM dd yyyy"));
-  gdb_write_cstr(gdb_release_dt.toString(u"HH:mm:ss"));
+  gdb_write_cstr(gdb_release_dt.toString("%b %d %Y"));
+  gdb_write_cstr(gdb_release_dt.toString("%H:%M:%S"));
 
   finalize_item(fsave, 'A');
 
-  gdb_write_cstr(u"MapSource");		/* MapSource magic */
+  gdb_write_cstr("MapSource");		/* MapSource magic */
 }
 
 /*-----------------------------------------------------------------------------*/
@@ -1168,7 +1167,7 @@ GdbFormat::gdb_check_waypt(Waypoint* wpt)
 
 void
 GdbFormat::write_waypoint(
-  const Waypoint* wpt, const QString& shortname, const garmin_fs_t* gmsd,
+  const Waypoint* wpt, std::string_view shortname, const garmin_fs_t* gmsd,
   const int icon, const int display)
 {
   char zbuf[32];
@@ -1310,7 +1309,7 @@ GdbFormat::route_write_bounds(bounds* bounds) const
 }
 
 void
-GdbFormat::write_route(const route_head* rte, const QString& rte_name)
+GdbFormat::write_route(const route_head* rte, std::string_view rte_name)
 {
   bounds bounds;
   char zbuf[32];
@@ -1357,7 +1356,7 @@ GdbFormat::write_route(const route_head* rte, const QString& rte_name)
     const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
 
     /* extra_data may contain a modified shortname */
-    gdb_write_cstr((wpt->extra_data) ? *static_cast<QString*>(wpt->extra_data) : wpt->shortname);
+    gdb_write_cstr((wpt->extra_data) ? *static_cast<gb::string*>(wpt->extra_data) : wpt->shortname);
 
     int wpt_class = wpt->wpt_flags.fmt_use;			/* trick */
 
@@ -1431,7 +1430,7 @@ GdbFormat::write_route(const route_head* rte, const QString& rte_name)
 }
 
 void
-GdbFormat::write_track(const route_head* trk, const QString& trk_name)
+GdbFormat::write_track(const route_head* trk, std::string_view trk_name)
 {
   int points = trk->rte_waypt_ct();
 
@@ -1563,20 +1562,20 @@ GdbFormat::write_waypoint_cb(const Waypoint* refpt)
       break;
     }
 
-    QString name = QString::fromStdString(wpt->shortname);
+    gb::string name = wpt->shortname;
 
-    if (global_opts.synthesize_shortnames || name.isEmpty()) {
-      name = QString::fromStdString(wpt->notes);
-      if (name.isEmpty()) {
-        name = QString::fromStdString(wpt->description);
+    if (global_opts.synthesize_shortnames || name.empty()) {
+      name = wpt->notes;
+      if (name.empty()) {
+        name = wpt->description;
       }
-      if (name.isEmpty()) {
-        name = QString::fromStdString(wpt->shortname);
+      if (name.empty()) {
+        name = wpt->shortname;
       }
     }
 
     name = short_h->mkshort(name);
-    wpt->extra_data = new QString(name);
+    wpt->extra_data = new gb::string(name);
     write_waypoint(wpt, name, gmsd, icon, display);
 
     finalize_item(fsave, 'W');
@@ -1590,9 +1589,9 @@ GdbFormat::write_route_cb(const route_head* rte)
     return;
   }
 
-  QString name;
+  gb::string name;
   if (rte->rte_name.empty()) {
-    name = short_h->mkshort(QString::asprintf("Route%04d", rte->rte_num));
+    name = short_h->mkshort(gb::string::asprintf("Route%04d", rte->rte_num));
   } else {
     name = short_h->mkshort(rte->rte_name);
   }
@@ -1601,7 +1600,7 @@ GdbFormat::write_route_cb(const route_head* rte)
 
   gbfile* fsave = fout;
   fout = ftmp;
-  write_route(rte, name);
+  write_route(rte, name.c_str());
   finalize_item(fsave, 'R');
 }
 
@@ -1612,9 +1611,9 @@ GdbFormat::write_track_cb(const route_head* trk)
     return;
   }
 
-  QString name;
+  gb::string name;
   if (trk->rte_name.empty()) {
-    name = short_h->mkshort(QString::asprintf("Track%04d", trk->rte_num));
+    name = short_h->mkshort(gb::string::asprintf("Track%04d", trk->rte_num));
   } else {
     name = short_h->mkshort(trk->rte_name);
   }
@@ -1623,7 +1622,7 @@ GdbFormat::write_track_cb(const route_head* trk)
 
   gbfile* fsave = fout;
   fout = ftmp;
-  write_track(trk, name);
+  write_track(trk, name.c_str());
 
   finalize_item(fsave, 'T');
 }
@@ -1699,6 +1698,6 @@ GdbFormat::write()
   track_disp_all(write_track_cb_lambda, nullptr, nullptr);
 
   FWRITE_i32(2);			/* finalize gdb with empty map segment */
-  gdb_write_cstr(u"V");
+  gdb_write_cstr("V");
   FWRITE_C(1);
 }

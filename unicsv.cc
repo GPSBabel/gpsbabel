@@ -29,7 +29,6 @@
 #include <vector>                      // for vector
 
 #include <QIODevice>                   // for QIODevice, QIODevice::ReadOnly, QIODevice::WriteOnly
-#include <QString>                     // for QString
 #include <QTextStream>                 // for QTextStream, operator<<, qSetRealNumberPrecision, qSetFieldWidth, QTextStream::FixedNotation
 #include <vector>                     // for std::vector
 
@@ -288,7 +287,7 @@ UnicsvFormat::unicsv_parse_time(const char* str, gb::Date& date)
   }
   if (ct >= 4) {
     // Don't round up and ripple through seconds, minutes, hours.
-    // 23:59:59.9999999 -> 24:00:00.000 which is an invalid QTime.
+    // 23:59:59.9999999 -> 24:00:00.000 which is an invalid Time.
     msec = frac_sec * 1000.0;
   } else {
     msec = 0;

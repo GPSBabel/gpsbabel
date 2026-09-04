@@ -25,9 +25,7 @@
 #include <string_view>           // for string_view
 #include <utility>               // for as_const
 
-#include <QByteArray>            // for QByteArray
 #include <QIODevice>             // for QIODevice
-#include <QTextCodec>            // for QTextCodec
 
 #include "defs.h"                // for gbFatal
 #include "src/core/file.h"       // for File
@@ -63,9 +61,7 @@ XmlGenericReader::xml_common_init(std::string_view fname,
                                   const std::vector<const char*>& skiplist)
 {
   rd_fname = fname;
-  if (encoding) {
-    codec = QTextCodec::codecForName(encoding);
-  }
+  [[maybe_unused]] auto encoding_override = encoding;
 
   for (const auto* str : ignorelist) {
     xg_shortcut_taglist[str] = xg_shortcut::sc_ignore;
@@ -95,15 +91,6 @@ XmlGenericReader::xml_run_parser(gpsbabel::XmlStreamReader& reader)
   while (!reader.atEnd()) {
     switch (reader.tokenType()) {
     case gpsbabel::XmlStreamReader::StartDocument:
-      if (!reader.documentEncoding().isEmpty()) {
-        codec = QTextCodec::codecForName(reader.documentEncoding().toUtf8());
-      }
-      if (codec == nullptr) {
-        // According to http://www.opentag.com/xfaq_enc.htm#enc_default , we
-        // should assume UTF-8 in absence of other information. Users can
-        // EASILY override this with xml_init().
-        codec = QTextCodec::codecForName("UTF-8");
-      }
       break;
 
     case gpsbabel::XmlStreamReader::StartElement:

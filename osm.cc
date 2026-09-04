@@ -22,8 +22,9 @@
 
 #include <QIODevice>                   // for operator|, QIODevice, QIODevice::Text, QIODevice::WriteOnly
 #include <format>
+#include <string>
+#include <string_view>
 #include <utility>                     // for std::pair
-#include <QString>                     // for QString, operator==, operator+
 
 #include "defs.h"
 #include "osm.h"
@@ -370,29 +371,30 @@ OsmFormat::osm_features_init()
   }
 
   for (const auto& mapping : osm_icon_mappings) {
-    std::pair<int, QString> key(mapping.key, mapping.value);
+    if (mapping.value == nullptr) break;
+    std::pair<int, gb::string> key(mapping.key, mapping.value);
     values[key] = &mapping;
   }
 }
 
 int
-OsmFormat::osm_feature_ikey(const QString& key) const
+OsmFormat::osm_feature_ikey(std::string_view key) const
 {
-  auto it = keys.find(key);
+  auto it = keys.find(gb::string(key));
   return (it != keys.end()) ? it->second : -1;
 }
 
-QString
-OsmFormat::osm_feature_symbol(const int ikey, const QString& value) const
+gb::string
+OsmFormat::osm_feature_symbol(const int ikey, std::string_view value) const
 {
-  std::pair<int, QString> key(ikey, value);
+  std::pair<int, gb::string> key(ikey, value);
 
-  QString result;
+  gb::string result;
   auto it = values.find(key);
   if (it != values.end()) {
     result = it->second->icon;
   } else {
-    result = QString::fromStdString(std::format("{}:{}", osm_features[ikey], value.toStdString()));
+    result = std::format("{}:{}", osm_features[ikey], value);
   }
   return result;
 }
@@ -422,8 +424,8 @@ OsmFormat::osm_node([[maybe_unused]] const gb::string& args, const gpsbabel::Xml
   wpt = new Waypoint;
 
   if (attrv.hasAttribute("id")) {
-    QString atstr = attrv.value("id").toString();
-    wpt->description =  "osm-id " + atstr.toStdString();
+    gb::string atstr = attrv.value("id").view();
+    wpt->description =  "osm-id " + atstr;
     if (waypoints.find(atstr) != waypoints.end()) {
       gbWarning("Duplicate osm-id %s!\n", gbLogCStr(atstr));
     } else {
@@ -449,17 +451,17 @@ OsmFormat::osm_node([[maybe_unused]] const gb::string& args, const gpsbabel::Xml
 void
 OsmFormat::osm_node_tag([[maybe_unused]] const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv)
 {
-  QString key;
-  QString value;
+  std::string_view key;
+  std::string_view value;
 
   if (attrv.hasAttribute("k")) {
-    key = attrv.value("k").toString();
+    key = attrv.value("k").view();
   }
   if (attrv.hasAttribute("v")) {
-    value = attrv.value("v").toString();
+    value = attrv.value("v").view();
   }
 
-  gb::string str = osm_strip_html(value.toStdString());
+  gb::string str = osm_strip_html(gb::string(value));
 
   if (key == "name") {
     if (wpt->shortname.isEmpty()) {
@@ -506,7 +508,7 @@ OsmFormat::osm_way([[maybe_unused]] const gb::string& args, const gpsbabel::XmlS
   // create a wpt to represent the route center if it has a center tag
   wpt = new Waypoint;
   if (attrv.hasAttribute("id")) {
-    rte->rte_desc =  "osm-id " + attrv.value("id").toString();
+    rte->rte_desc =  "osm-id " + gb::string(attrv.value("id").view());
   }
 }
 
@@ -514,7 +516,7 @@ void
 OsmFormat::osm_way_nd([[maybe_unused]] const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv)
 {
   if (attrv.hasAttribute("ref")) {
-    QString atstr = attrv.value("ref").toString();
+    gb::string atstr = attrv.value("ref").view();
 
     auto it = waypoints.find(atstr);
     if (it != waypoints.end()) {
@@ -530,17 +532,17 @@ OsmFormat::osm_way_nd([[maybe_unused]] const gb::string& args, const gpsbabel::X
 void
 OsmFormat::osm_way_tag([[maybe_unused]] const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv)
 {
-  QString key;
-  QString value;
+  std::string_view key;
+  std::string_view value;
 
   if (attrv.hasAttribute("k")) {
-    key = attrv.value("k").toString();
+    key = attrv.value("k").view();
   }
   if (attrv.hasAttribute("v")) {
-    value = attrv.value("v").toString();
+    value = attrv.value("v").view();
   }
 
-  gb::string str = osm_strip_html(value.toStdString());
+  gb::string str = osm_strip_html(gb::string(value));
 
   if (key == "name") {
     if (rte->rte_name.isEmpty()) {
@@ -654,7 +656,7 @@ OsmFormat::osm_write_tag(std::string_view key, std::string_view value) const
 void
 OsmFormat::osm_disp_feature(const Waypoint* waypoint) const
 {
-  auto it = icons.find(QString::fromStdString(waypoint->icon_descr));
+  auto it = icons.find(waypoint->icon_descr);
   if (it != icons.end()) {
     const osm_icon_mapping_t* map = it->second;
     osm_write_tag(osm_features[map->key], map->value);
@@ -683,20 +685,19 @@ OsmFormat::osm_release_ids(const Waypoint* waypoint)
   }
 }
 
-QString
+gb::string
 OsmFormat::osm_name_from_wpt(const Waypoint* waypoint)
 {
-  QString name = QString("%1\01%2\01%3")
-                 .arg(waypoint->shortname)
-                 .arg(waypoint->latitude, 0, 'f', 6)
-                 .arg(waypoint->longitude, 0, 'f', 6);
-  return name;
+  return std::format("{}\01{:.6f}\01{:.6f}",
+                     waypoint->shortname,
+                     waypoint->latitude,
+                     waypoint->longitude);
 }
 
 void
 OsmFormat::osm_waypt_disp(const Waypoint* waypoint)
 {
-  QString name = osm_name_from_wpt(waypoint);
+  gb::string name = osm_name_from_wpt(waypoint);
 
   if (waypoints.find(name) != waypoints.end()) {
     return;
@@ -709,13 +710,13 @@ OsmFormat::osm_waypt_disp(const Waypoint* waypoint)
   const_cast<Waypoint*>(waypoint)->extra_data = id;
 
   fout->writeStartElement("node");
-  fout->writeAttribute("id", QString::number(*id));
+  fout->writeAttribute("id", std::to_string(*id));
   fout->writeAttribute("visible", "true");
-  fout->writeAttribute("lat", QString::number(waypoint->latitude, 'f', 7));
-  fout->writeAttribute("lon", QString::number(waypoint->longitude, 'f', 7));
+  fout->writeAttribute("lat", std::format("{:.7f}", waypoint->latitude));
+  fout->writeAttribute("lon", std::format("{:.7f}", waypoint->longitude));
   if (waypoint->creation_time.isValid()) {
     // osm readers don't uniformly support fractional seconds, and may only accept time zone designation Z.
-    fout->writeAttribute("timestamp", QString::fromStdString(waypoint->creation_time.toUTC().toString()));
+    fout->writeAttribute("timestamp", waypoint->creation_time.toUTC().toString());
   }
 
   if (waypoint->hdop) {
@@ -764,7 +765,7 @@ OsmFormat::osm_waypt_disp(const Waypoint* waypoint)
 
   osm_write_tag("name", waypoint->shortname);
   osm_write_tag("note", waypoint->notes.isEmpty() ? waypoint->description : waypoint->notes);
-  if (!waypoint->icon_descr.isNull()) {
+  if (!waypoint->icon_descr.empty()) {
     osm_disp_feature(waypoint);
   }
 
@@ -783,14 +784,14 @@ OsmFormat::osm_rte_disp_head(const route_head* route)
   }
 
   fout->writeStartElement("way");
-  fout->writeAttribute("id", QString::number(--node_id));
+  fout->writeAttribute("id", std::to_string(--node_id));
   fout->writeAttribute("visible", "true");
 }
 
 void
 OsmFormat::osm_rtept_disp(const Waypoint* wpt_ref) const
 {
-  QString name = osm_name_from_wpt(wpt_ref);
+  gb::string name = osm_name_from_wpt(wpt_ref);
 
   if (skip_rte) {
     return;
@@ -801,7 +802,7 @@ OsmFormat::osm_rtept_disp(const Waypoint* wpt_ref) const
     const Waypoint* waypoint = it->second;
     auto* id = static_cast<int*>(waypoint->extra_data);
     fout->writeEmptyElement("nd");
-    fout->writeAttribute("ref", QString::number(*id));
+    fout->writeAttribute("ref", std::to_string(*id));
   }
 }
 
@@ -853,7 +854,7 @@ OsmFormat::write()
   fout->writeStartDocument();
   fout->writeStartElement("osm");
   fout->writeAttribute("version", "0.6");
-  QString value("GPSBabel");
+  gb::string value("GPSBabel");
   if (!gpsbabel_testmode()) {
     value += '-';
     value += gpsbabel_version;

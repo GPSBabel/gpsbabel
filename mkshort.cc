@@ -23,18 +23,15 @@
 
 #include <cassert>     // for assert
 #include <cctype>      // for isspace, isdigit
+#include <string>
 #include <utility>     // for as_const
-
-#include <QByteArray>  // for QByteArray
-#include <QChar>       // for QChar, QChar::ReplacementCharacter
-#include <QString>     // for QString
 #include <vector>     // for std::vector
 
 #include "defs.h"
 #include "geocache.h"  // for Geocache
 
 
-const QByteArray MakeShort::vowels = "aeiouAEIOU";
+const gb::string MakeShort::vowels = "aeiouAEIOU";
 
 const std::vector<MakeShort::replacement_t> MakeShort::replacements = {
   {"zero", "0"},
@@ -49,23 +46,22 @@ const std::vector<MakeShort::replacement_t> MakeShort::replacements = {
   {"nine", "9"}
 };
 
-void MakeShort::mkshort_add_to_list(QByteArray& name, bool is_utf8)
+void MakeShort::mkshort_add_to_list(gb::string& name, bool is_utf8)
 {
   while (namelist_.contains(name)) {
     auto& conflictctr = namelist_[name];
 
-    QByteArray suffix(".");
-    suffix.append(QByteArray::number(++conflictctr));
+    gb::string suffix = "." + std::to_string(++conflictctr);
     int suffixcnt = suffix.size();
 
-    if (name.size() + suffixcnt <= target_len_) {
+    if (static_cast<int>(name.size()) + suffixcnt <= target_len_) {
       name.append(suffix);
     } else if (int keepcnt = target_len_ - suffixcnt; keepcnt >= 0) {
       if (is_utf8) {
-        gb::string result = grapheme_truncate(name.constData(), keepcnt);
-        name = QByteArray::fromStdString(result).append(suffix);
+        gb::string result = grapheme_truncate(name, keepcnt);
+        name = result + suffix;
       } else {
-        name.truncate(keepcnt);
+        name.resize(keepcnt);
         name.append(suffix);
       }
     } else {
@@ -80,7 +76,7 @@ void MakeShort::mkshort_add_to_list(QByteArray& name, bool is_utf8)
  * This is the stuff that makes me ashamed to be a C programmer...
  */
 
-bool MakeShort::delete_last_vowel(int start, QByteArray& iostring)
+bool MakeShort::delete_last_vowel(int start, gb::string& iostring)
 {
   /*
    * Basically implement strrchr.
@@ -93,7 +89,7 @@ bool MakeShort::delete_last_vowel(int start, QByteArray& iostring)
       if (iostring.at(l - 2) == ' ') {
         continue;
       }
-      iostring.remove(l - 1, 1);
+      iostring.erase(l - 1, 1);
       replaced = true;
       break;
     }
@@ -105,7 +101,7 @@ bool MakeShort::delete_last_vowel(int start, QByteArray& iostring)
  * Open the slippery slope of literal replacement.   Right now, replacements
  * are made only at the end of the string.
  */
-void MakeShort::replace_constants(QByteArray& s)
+void MakeShort::replace_constants(gb::string& s)
 {
   for (const auto& r : replacements) {
     /*
@@ -113,10 +109,9 @@ void MakeShort::replace_constants(QByteArray& s)
      * space, replace it.
      */
     if ((s.size() > r.orig.size()) &&
-        gb::case_ignore_ends_with(std::string_view(s.constData(), s.size()),
-                                  std::string_view(r.orig.constData(), r.orig.size())) &&
+        gb::case_ignore_ends_with(s, r.orig) &&
         (s.at(s.size() - r.orig.size() - 1) == ' ')) {
-      s.truncate(s.size() - r.orig.size());
+      s.resize(s.size() - r.orig.size());
       s.append(r.replacement);
       return;
     }
@@ -210,17 +205,14 @@ void MakeShort::set_mustuniq(bool must)
   must_uniq_ = must;
 }
 
-QByteArray MakeShort::mkshort(const QByteArray& istring, bool is_utf8)
+gb::string MakeShort::mkshort(std::string_view istring, bool is_utf8)
 {
-  QByteArray ostring;
+  gb::string ostring;
 
   if (is_utf8) {
-    /* clean UTF-8 string */
-    QString result = QString::fromUtf8(istring);
-    // QString::fromUtf8() doesn't quite promise to use QChar::ReplacementCharacter,
-    // but if it did toss them.
-    result.remove(QChar::ReplacementCharacter);
-    ostring = result.toUtf8();
+    /* clean UTF-8 string: eliminate any replacement character if present (EF BF BD) */
+    ostring = istring;
+    ostring = ostring.replace("\xef\xbf\xbd", "");
   } else {
     ostring = istring;
   }
@@ -234,15 +226,15 @@ QByteArray MakeShort::mkshort(const QByteArray& istring, bool is_utf8)
    */
   if ((target_len_ == 6) && (ostring.size() == 7) &&
       ostring.startsWith("GC")) {
-    ostring.remove(0, 1);
+    ostring.erase(0, 1);
   }
 
   /*
    * Whack leading "[Tt]he "
    */
-  if ((ostring.size() > (target_len_ + 4)) &&
+  if ((ostring.size() > static_cast<size_t>(target_len_ + 4)) &&
       (ostring.startsWith("The ") || ostring.startsWith("the "))) {
-    ostring.remove(0, 4);
+    ostring.erase(0, 4);
   }
 
   /* In all cases eliminate leading and trailing whitespace */
@@ -252,11 +244,11 @@ QByteArray MakeShort::mkshort(const QByteArray& istring, bool is_utf8)
     /*
      * Eliminate Whitespace
      */
-    QByteArray tstring;
+    gb::string tstring;
     ostring.swap(tstring);
     for (const auto ch : std::as_const(tstring)) {
-      if (!isspace(ch)) {
-        ostring.append(ch);
+      if (!isspace(static_cast<unsigned char>(ch))) {
+        ostring.push_back(ch);
       }
     }
   }
@@ -275,16 +267,16 @@ QByteArray MakeShort::mkshort(const QByteArray& istring, bool is_utf8)
    * Eliminate chars on the blacklist.
    */
   {
-    QByteArray tstring;
+    gb::string tstring;
     ostring.swap(tstring);
     for (const auto ch : std::as_const(tstring)) {
       if (badchars_.contains(ch)) {
         continue;
       }
-      if (!goodchars_.isEmpty() && (!goodchars_.contains(ch))) {
+      if (!goodchars_.empty() && (!goodchars_.contains(ch))) {
         continue;
       }
-      ostring.append(ch);
+      ostring.push_back(ch);
     }
   }
 
@@ -316,7 +308,7 @@ QByteArray MakeShort::mkshort(const QByteArray& istring, bool is_utf8)
    */
   bool replaced = target_len_ < 15;
 
-  while (replaced && (ostring.size() > target_len_)) {
+  while (replaced && (static_cast<int>(ostring.size()) > target_len_)) {
     replaced = delete_last_vowel(2, ostring);
   }
 
@@ -333,10 +325,10 @@ QByteArray MakeShort::mkshort(const QByteArray& istring, bool is_utf8)
    * If the numeric component alone is longer than our target string
    * length, use the trailing part of the the numeric component.
    */
-  if (int delcnt = ostring.size() - target_len_; delcnt > 0) {
+  if (int delcnt = static_cast<int>(ostring.size()) - target_len_; delcnt > 0) {
     int suffixcnt = 0;
     for (auto it = ostring.crbegin(); it != ostring.crend(); ++it) {
-      if (isdigit(*it)) {
+      if (isdigit(static_cast<unsigned char>(*it))) {
         ++suffixcnt;
       }
       if (suffixcnt == target_len_) {
@@ -348,12 +340,12 @@ QByteArray MakeShort::mkshort(const QByteArray& istring, bool is_utf8)
     assert(keepcnt >= 0);
 
     if (is_utf8) {
-      gb::string result = grapheme_truncate(ostring.constData(), keepcnt);
-      ostring = QByteArray::fromStdString(result).append(ostring.right(suffixcnt));
+      gb::string result = grapheme_truncate(ostring, keepcnt);
+      ostring = result + ostring.right(suffixcnt);
     } else {
-      ostring.remove(keepcnt, delcnt);
+      ostring.erase(keepcnt, delcnt);
     }
-    while (isspace(ostring.back())) {
+    while (!ostring.empty() && isspace(static_cast<unsigned char>(ostring.back()))) {
       ostring.chop(1);
     }
   }
@@ -362,7 +354,7 @@ QByteArray MakeShort::mkshort(const QByteArray& istring, bool is_utf8)
    * If, after all that, we have an empty string, punt and
    * let the must_uniq code handle it.
    */
-  if (ostring.isEmpty()) {
+  if (ostring.empty()) {
     ostring = defname_;
   }
 
@@ -372,16 +364,11 @@ QByteArray MakeShort::mkshort(const QByteArray& istring, bool is_utf8)
   return ostring;
 }
 
-QString MakeShort::mkshort(const QString& istring)
-{
-  return mkshort(istring.toUtf8(), true);
-}
-
 /*
  * As above, but arg list is a waypoint so we can centralize
  * the code that considers the alternate sources.
  */
-QString MakeShort::mkshort_from_wpt(const Waypoint* wpt)
+gb::string MakeShort::mkshort_from_wpt(const Waypoint* wpt)
 {
   /* This probably came from a Groundspeak Pocket Query
    * so use the 'cache name' instead of the description field
@@ -389,15 +376,15 @@ QString MakeShort::mkshort_from_wpt(const Waypoint* wpt)
    * more stuff than should be in any one field...
    */
   if (wpt->gc_data->diff && wpt->gc_data->terr &&
-      !wpt->notes.isEmpty()) {
+      !wpt->notes.empty()) {
     return mkshort(wpt->notes);
   }
 
-  if (!wpt->description.isEmpty()) {
+  if (!wpt->description.empty()) {
     return mkshort(wpt->description);
   }
 
-  if (!wpt->notes.isEmpty()) {
+  if (!wpt->notes.empty()) {
     return mkshort(wpt->notes);
   }
 

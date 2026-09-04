@@ -241,7 +241,7 @@ public:
     if (!wpt->description.empty()) {
       printf("%s/%s",
              global_opts.synthesize_shortnames ?
-             qPrintable(mkshort_handle.mkshort(wpt->description)) :
+             mkshort_handle.mkshort(wpt->description).c_str() :
              wpt->shortname.c_str(),
              wpt->description.c_str());
     }

@@ -26,9 +26,6 @@
 
 #include "gtrnctr.h"
 
-#include <QChar>                 // for QChar
-#include <QDateTime>             // for operator>, QDateTime
-#include <QDebug>                // for QDebug
 #include <cmath>                 // for lround
 #include <optional>              // for optional
 #include <string>                // for string
