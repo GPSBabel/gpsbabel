@@ -429,7 +429,7 @@ SkytraqBase::skytraq_configure_logging()
     0x00			// reserved
   };
 
-  if (!opt_configure_logging.isEmpty()) {
+  if (!opt_configure_logging.empty()) {
     unsigned int nn = sscanf(opt_configure_logging.c_str(), "%u:%u:%u:%u", &tmin, &tmax, &dmin, &dmax);
     if (nn>3) {
       dbg(0, "Reconfiguring logging to: tmin=%u, tmax=%u, dmin=%u, dmax=%u\n", tmin, tmax, dmin, dmax);

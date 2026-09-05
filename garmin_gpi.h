@@ -46,13 +46,10 @@
 	* support category from GMSD "Garmin Special Data"
 */
 
-#include <QByteArray>   // for QByteArray
-#include <QString>      // for QString
-#include <QTextCodec>   // for QTextCodec
-#include <vector>       // for std::vector
-
 #include <cstdint>      // for int32_t, int16_t, uint16_t
 #include <ctime>        // for time_t
+#include <string_view>  // for std::string_view
+#include <vector>       // for std::vector
 
 #include "defs.h"       // for arglist_t, ARG_NOMINMAX, ff_cap, Waypoint, ARGTYPE_BOOL, ARGTYPE_STRING, ff_cap_none, ARGTYPE_FILE, ARGTYPE_INT, bounds, ff_cap_read, ff_cap_write, ff_type, ff_type_file
 #include "format.h"     // for Format
@@ -60,6 +57,9 @@
 #include "gbfile.h"     // for gbfile
 #include "mkshort.h"    // for MakeShort
 #include "option.h"     // for OptionString, OptionBool
+#include "src/core/gbtypes.h"
+
+class QTextCodec;
 
 
 class GarminGPIFormat : public Format
@@ -167,8 +167,8 @@ private:
   };
 
   struct lc_string {
-    QByteArray lc;
-    QByteArray str;
+    gb::string lc;
+    gb::string str;
     int strlen{0};
   };
 
@@ -283,13 +283,13 @@ private:
 
   static garmin_fs_t* gpi_gmsd_init(Waypoint* wpt);
   lc_string gpi_read_lc_string();
-  QString gpi_read_string(const char* field);
+  gb::string gpi_read_string(const char* field);
   void read_header();
   void read_poi(int sz, int tag);
   void read_poi_list(int sz);
   void read_poi_group(int sz, int tag);
   int read_tag(const char* caller, int tag, Waypoint* wpt);
-  void write_string(const QByteArray& str, char long_format) const;
+  void write_string(std::string_view str, char long_format) const;
   static writer_data_t* wdata_alloc();
   static void wdata_free(writer_data_t* data);
   static void wdata_add_wpt(writer_data_t* data, Waypoint* wpt);
@@ -301,11 +301,9 @@ private:
   void enum_waypt_cb(const Waypoint* ref) const;
   static void load_bitmap_from_file(std::string_view fname, const unsigned char** data, int* data_sz);
   static char parse_units(std::string_view str);
-  inline static char parse_units(const QString& str) { return parse_units(str.toStdString()); }
-  QByteArray str_from_unicode(const QString& qstr) const {return codec->fromUnicode(qstr);}
-  QByteArray str_from_unicode(std::string_view sv) const {return codec->fromUnicode(QString::fromUtf8(sv.data(), sv.size()));}
-  QByteArray str_from_unicode(const char* s) const {return str_from_unicode(std::string_view(s ? s : ""));}
-  QString str_to_unicode(const QByteArray& cstr) const {return codec->toUnicode(cstr);}
+  std::string str_from_unicode(std::string_view sv) const;
+  std::string str_from_unicode(const char* s) const { return str_from_unicode(std::string_view(s ? s : "")); }
+  gb::string str_to_unicode(std::string_view cstr) const;
 
   /* Data Members */
 

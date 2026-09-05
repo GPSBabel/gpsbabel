@@ -559,7 +559,7 @@ XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvSty
     if (ok) {
       wpt->SetCreationTime(0, excel_to_timetms(et));
       parse_data->need_datetime = false;
-    } else if (!value.isEmpty()) {
+    } else if (!value.empty()) {
       gbWarning("parse of string '%s' on line number %d as EXCEL_TIME failed.\n", s, line_no);
     }
   }
@@ -571,7 +571,7 @@ XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvSty
     if (ok) {
       wpt->SetCreationTime(tt);
       parse_data->need_datetime = false;
-    } else if (!value.isEmpty()) {
+    } else if (!value.empty()) {
       gbWarning("parse of string '%s' on line number %d as TIMET_TIME failed.\n", s, line_no);
     }
   }
@@ -583,7 +583,7 @@ XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvSty
     if (ok) {
       wpt->SetCreationTime(0, tt);
       parse_data->need_datetime = false;
-    } else if (!value.isEmpty()) {
+    } else if (!value.empty()) {
       gbWarning("parse of string '%s' on line number %d as TIMET_TIME_MS failed.\n", s, line_no);
     }
   }
@@ -901,7 +901,7 @@ XcsvFormat::read()
           trk = new route_head;
           track_add_head(trk);
         }
-        if (!parse_data.trk_name.isEmpty()) {
+        if (!parse_data.trk_name.empty()) {
           trk->rte_name = parse_data.trk_name;
         }
         track_add_wpt(trk, wpt_tmp);
@@ -911,7 +911,7 @@ XcsvFormat::read()
           rte = new route_head;
           route_add_head(rte);
         }
-        if (!parse_data.rte_name.isEmpty()) {
+        if (!parse_data.rte_name.empty()) {
           rte->rte_name = parse_data.rte_name;
         }
         route_add_wpt(rte, wpt_tmp);

@@ -282,7 +282,7 @@ ShapeFormat::read()
         // form a compound name from one or more dbf fields.
         gb::string namecomponent = DBFReadStringAttribute(
                                   ihandledb, iShape, nameindice);
-        if (!name.isEmpty() && !namecomponent.isEmpty()) {
+        if (!name.empty() && !namecomponent.empty()) {
           name.append(" / ");
         }
         name.append(namecomponent);
@@ -338,7 +338,7 @@ ShapeFormat::read()
       if (nameidx != -1) {
         wpt->wpt_flags.has_shortname = 1;
       }
-      if (!url.isEmpty()) {
+      if (!url.empty()) {
         wpt->AddUrlLink(url);
       }
       waypt_add(wpt);

@@ -21,11 +21,10 @@
 #ifndef GPX_H_INCLUDED_
 #define GPX_H_INCLUDED_
 
+#include <cstdint>
+#include <string_view>
 #include <unordered_map>
-
-#include <QString>                     // for QString
-#include <vector>                     // for std::vector
-#include <QVersionNumber>              // for QVersionNumber
+#include <vector>
 
 #include "defs.h"
 #include "format.h"                    // for Format
@@ -211,8 +210,8 @@ private:
 
 
   static void gpx_add_to_global(std::vector<std::string>& ge, std::string_view s);
-  static inline QString toString(double d);
-  static inline QString toString(float f);
+  static inline gb::string toString(double d);
+  static inline gb::string toString(float f);
   void gpx_reset_short_handle();
   void gpx_write_gdata(const std::vector<std::string>& ge, const std::string& tag) const;
   tag_mapping get_tag(std::string_view t) const;
@@ -260,12 +259,45 @@ private:
   int logpoint_ct = 0;
   int elevation_precision{};
 
-  // to check if two numbers are equivalent use normalized values.
-  const QVersionNumber gpx_1_0 = QVersionNumber(1,0).normalized();
-  const QVersionNumber gpx_1_1 = QVersionNumber(1,1).normalized();
-  QVersionNumber gpx_highest_version_read;
+  struct gpx_version {
+    int major{0};
+    int minor{0};
+
+    constexpr gpx_version() = default;
+    constexpr gpx_version(int maj, int min) : major(maj), minor(min) {}
+
+    static gpx_version from_string(std::string_view sv)
+    {
+      if (sv.empty()) return {};
+      size_t dot = sv.find('.');
+      int maj = 0;
+      int min = 0;
+      try {
+        if (dot == std::string_view::npos) {
+          maj = std::stoi(std::string(sv));
+        } else {
+          maj = std::stoi(std::string(sv.substr(0, dot)));
+          min = std::stoi(std::string(sv.substr(dot + 1)));
+        }
+      } catch (...) {
+        return {};
+      }
+      return {maj, min};
+    }
+
+    bool is_null() const { return major == 0 && minor == 0; }
+    int major_version() const { return major; }
+    int minor_version() const { return minor; }
+    gb::string to_string() const { return gb::string(std::format("{}.{}", major, minor)); }
+
+    auto operator<=>(const gpx_version&) const = default;
+  };
+
+  const gpx_version gpx_1_0{1, 0};
+  const gpx_version gpx_1_1{1, 1};
+  gpx_version gpx_highest_version_read;
   OptionString opt_gpxver;
-  QVersionNumber gpx_write_version;
+  gpx_version gpx_write_version;
   std::vector<std::pair<gb::string, gb::string>> gpx_namespace_attribute;
 
   gb::string current_tag;

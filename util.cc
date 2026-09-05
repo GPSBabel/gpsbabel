@@ -20,6 +20,7 @@
  */
 
 #include <algorithm>                    // for sort
+#include <bit>                          // for endian
 #include <cassert>                      // for assert
 #include <cerrno>                       // for errno
 #include <climits>                      // for INT_MAX, INT_MIN
@@ -27,20 +28,19 @@
 #include <cstdio>                       // for size_t, vsnprintf, FILE, fopen, printf, sprintf, stderr, stdin, stdout
 #include <cstdlib>                      // for abs, calloc, free, malloc, realloc
 #include <cstring>                      // for strlen, strcat, strstr, memcpy, strcmp, strcpy, strdup, strchr, strerror
+#include <filesystem>
+#include <regex>
 #include <utility>                      // for as_const
 
 #include <QByteArray>                   // for QByteArray
 #include <QChar>                        // for QChar, operator<=, operator>=
 #include <QDate>                        // for QDate
-#include <filesystem>
 #include <QDateTime>                    // for QDateTime
-#include <regex>
 #include <QString>                      // for QString
 #include <QTextBoundaryFinder>          // for QTextBoundaryFinder, QTextBoundaryFinder::Grapheme
 #include <QTextCodec>                   // for QTextCodec
 #include <QTextStream>                  // for operator<<, QTextStream, qSetFieldWidth, endl, QTextStream::AlignLeft
 #include <Qt>                           // for CaseInsensitive
-#include <QTime>                        // for QTime
 #include <QTimeZone>                    // for QTimeZone
 #include <QtGlobal>                     // for qEnvironmentVariableIsSet, QAddConst<>::Type, qPrintable
 
@@ -48,13 +48,9 @@
 #include "src/core/logging.h"           // for Warning
 
 
-#if Q_BYTE_ORDER == Q_BIG_ENDIAN
-# define i_am_little_endian 0
-#elif Q_BYTE_ORDER == Q_LITTLE_ENDIAN
-# define i_am_little_endian 1
-#else
-# error Unhandled Endianness
-#endif
+static constexpr bool i_am_little_endian = (std::endian::native == std::endian::little);
+static_assert(std::endian::native == std::endian::little || std::endian::native == std::endian::big,
+              "Unhandled Endianness");
 
 void*
 xmalloc(size_t size)

@@ -61,7 +61,7 @@ private:
   /* Data Members */
 
   double pos_dist{};
-  qint64 max_diff_time{};
+  int64_t max_diff_time{};
   OptionDouble distopt{true};
   OptionDouble timeopt;
   OptionBool purge_duplicates;

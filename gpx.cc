@@ -31,9 +31,8 @@
 
 #include <QIODevice>                        // for QIODevice, operator|, QIODevice::ReadOnly, QIODevice::Text, QIODevice::WriteOnly
 #include <QString>                          // for QString, operator+, operator==
-#include <vector>
 #include <string>
-#include <QVersionNumber>                   // for QVersionNumber
+#include <vector>
 
 #include "defs.h"
 #include "garmin_fs.h"                      // for garmin_fs_t, garmin_ilink_t
@@ -62,14 +61,14 @@ GpxFormat::gpx_add_to_global(std::vector<std::string>& ge, std::string_view s)
 // Temporarily mock the old GPX writer's hardcoded fixed length for float/double
 // types.  This can be removed once we have time/interest in regenerating all our
 // zillion reference files.
-inline QString GpxFormat::toString(double d)
+inline gb::string GpxFormat::toString(double d)
 {
-  return QString::number(d, 'f', 9);
+  return gb::string(QString::number(d, 'f', 9).toStdString());
 }
 
-inline QString GpxFormat::toString(float f)
+inline gb::string GpxFormat::toString(float f)
 {
-  return QString::number(f, 'f', 6);
+  return gb::string(QString::number(f, 'f', 6).toStdString());
 }
 
 
@@ -128,10 +127,10 @@ GpxFormat::tag_gpx(const gpsbabel::XmlStreamAttributes& attr)
     /* Set the default output version to the highest input
      * version.
      */
-    QVersionNumber thisVersion = QVersionNumber::fromString(attr.value("version").toString()).normalized();
-    if (gpx_highest_version_read.isNull()) {
+    gpx_version thisVersion = gpx_version::from_string(attr.value("version").view());
+    if (gpx_highest_version_read.is_null()) {
       gpx_highest_version_read = thisVersion;
-    } else if (!thisVersion.isNull() && (gpx_highest_version_read < thisVersion)) {
+    } else if (!thisVersion.is_null() && (gpx_highest_version_read < thisVersion)) {
       gpx_highest_version_read = thisVersion;
     }
   }
@@ -912,8 +911,8 @@ GpxFormat::wr_init(std::string_view fname)
   */
 
   if (opt_gpxver) {
-    gpx_write_version = QVersionNumber::fromString(QString::fromStdString(opt_gpxver.get())).normalized();
-  } else if (!gpx_highest_version_read.isNull()) {
+    gpx_write_version = gpx_version::from_string(opt_gpxver.get_view());
+  } else if (!gpx_highest_version_read.is_null()) {
     gpx_write_version = gpx_highest_version_read;
   } else {
     gpx_write_version = gpx_1_0;
@@ -925,22 +924,22 @@ GpxFormat::wr_init(std::string_view fname)
 
   // It's a good thing 0, 0.0, 0.0.0 aren't valid gpx versions,
   // normalization makes them null.
-  if (gpx_write_version.isNull() || (gpx_write_version < gpx_1_0)) {
+  if (gpx_write_version.is_null() || (gpx_write_version < gpx_1_0)) {
     gbFatal(FatalMsg() << "gpx version number"
-          << gpx_write_version.toString() << "not valid.");
+          << gpx_write_version.to_string() << "not valid.");
   }
 
   writer->setAutoFormatting(true);
   writer->writeStartElement("gpx");
   writer->writeAttribute("version",
                          std::format("{}.{}",
-                                     gpx_write_version.majorVersion(),
-                                     gpx_write_version.minorVersion()));
+                                     gpx_write_version.major_version(),
+                                     gpx_write_version.minor_version()));
   writer->writeAttribute("creator", CREATOR_NAME_URL);
   writer->writeAttribute("xmlns",
                          std::format("http://www.topografix.com/GPX/{}/{}",
-                                     gpx_write_version.majorVersion(),
-                                     gpx_write_version.minorVersion()));
+                                     gpx_write_version.major_version(),
+                                     gpx_write_version.minor_version()));
   if (opt_humminbirdext || opt_garminext) {
     if (opt_humminbirdext) {
       writer->writeAttribute("xmlns:h", "http://humminbird.com");
@@ -1633,7 +1632,7 @@ GpxFormat::write()
 void
 GpxFormat::exit()
 {
-  gpx_highest_version_read = QVersionNumber();
+  gpx_highest_version_read = gpx_version();
 
   gpx_namespace_attribute.clear();
 

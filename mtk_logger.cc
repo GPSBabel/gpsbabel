@@ -1384,7 +1384,7 @@ void MtkLoggerBase::file_read()
 
   mtk_info.logLen = mtk_log_len(mtk_info.bitmask);
   dbg(3, "Log item size %d bytes\n", mtk_info.logLen);
-  if (!csv_file.isEmpty()) {
+  if (!csv_file.empty()) {
     mtk_csv_init(csv_file, mtk_info.bitmask);
   }
 

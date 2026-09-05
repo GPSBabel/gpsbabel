@@ -1679,7 +1679,7 @@ UnicsvFormat::wr_init(std::string_view fname)
   unicsv_fieldsep = kUnicsvFieldSep;
   unicsv_waypt_ct = 0;
 
-  if (!opt_grid.isEmpty()) {
+  if (!opt_grid.empty()) {
     bool ok;
 
     if (int i = opt_grid.toInt(&ok); ok) {

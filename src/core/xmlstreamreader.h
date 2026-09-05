@@ -28,10 +28,10 @@
 #include <string_view>
 #include <vector>
 
-#include <QString>
-
 #include "src/core/file.h"
 #include "src/core/gbtypes.h"
+
+class QString;
 
 namespace tinyxml2
 {
@@ -90,8 +90,8 @@ public:
   std::string_view view() const { return value_; }
   operator std::string_view() const { return value_; }
 
-  QString toString() const { return QString::fromUtf8(value_.data(), value_.size()); }
-  operator QString() const { return toString(); }
+  gb::string toString() const { return gb::string(value_); }
+  operator gb::string() const { return toString(); }
 
   double toDouble(bool* ok = nullptr) const
   {
@@ -140,17 +140,17 @@ public:
     }
   }
 
-  int compare(std::string_view other, Qt::CaseSensitivity cs = Qt::CaseSensitive) const
+  int compare(std::string_view other, bool case_sensitive = true) const
   {
-    if (cs == Qt::CaseSensitive) {
+    if (case_sensitive) {
       return value_.compare(other);
     }
     return gb::case_ignore_equal(value_, other) ? 0 : 1;
   }
 
-  int compare(const char* other, Qt::CaseSensitivity cs = Qt::CaseSensitive) const
+  int compare(const char* other, bool case_sensitive = true) const
   {
-    return compare(std::string_view(other ? other : ""), cs);
+    return compare(std::string_view(other ? other : ""), case_sensitive);
   }
 
   bool isEmpty() const { return value_.empty(); }
@@ -239,7 +239,7 @@ public:
   bool isWhitespace() const;
   bool atEnd() const { return token_type_ == EndDocument || token_type_ == Invalid || at_end_; }
   bool hasError() const { return has_error_; }
-  QString errorString() const { return QString::fromStdString(error_string_); }
+  gb::string errorString() const { return gb::string(error_string_); }
 
   std::string_view name_view() const;
   std::string_view qualifiedName_view() const;
@@ -253,12 +253,12 @@ public:
   std::string_view namespaceUri() const;
   std::string_view text() const;
 
-  QString documentEncoding() const { return QString::fromStdString(document_encoding_); }
+  gb::string documentEncoding() const { return gb::string(document_encoding_); }
 
   const XmlStreamAttributes& attributes() const { return attributes_; }
   const std::vector<XmlStreamNamespaceDeclaration>& namespaceDeclarations() const { return ns_decls_; }
 
-  QString readElementText(ReadElementTextBehaviour behaviour = ErrorOnUnexpectedElement);
+  gb::string readElementText(ReadElementTextBehaviour behaviour = ErrorOnUnexpectedElement);
 
   int lineNumber() const;
   int columnNumber() const;

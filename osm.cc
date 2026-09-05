@@ -463,7 +463,7 @@ OsmFormat::osm_node_tag([[maybe_unused]] const gb::string& args, const gpsbabel:
   gb::string str = osm_strip_html(gb::string(value));
 
   if (key == "name") {
-    if (wpt->shortname.isEmpty()) {
+    if (wpt->shortname.empty()) {
       wpt->shortname = str;
     }
   } else if (key == "name:en") {
@@ -471,7 +471,7 @@ OsmFormat::osm_node_tag([[maybe_unused]] const gb::string& args, const gpsbabel:
   } else if (int ikey = osm_feature_ikey(key); ikey >= 0) {
     wpt->icon_descr = osm_feature_symbol(ikey, value);
   } else if (key == "note") {
-    if (wpt->notes.isEmpty()) {
+    if (wpt->notes.empty()) {
       wpt->notes = str;
     } else {
       wpt->notes += "; ";
@@ -544,7 +544,7 @@ OsmFormat::osm_way_tag([[maybe_unused]] const gb::string& args, const gpsbabel::
   gb::string str = osm_strip_html(gb::string(value));
 
   if (key == "name") {
-    if (rte->rte_name.isEmpty()) {
+    if (rte->rte_name.empty()) {
       rte->rte_name = str;
       wpt->shortname = str;
     }
@@ -556,7 +556,7 @@ OsmFormat::osm_way_tag([[maybe_unused]] const gb::string& args, const gpsbabel::
   } else if (int ikey = osm_feature_ikey(key); ikey >= 0) {
     wpt->icon_descr = osm_feature_symbol(ikey, value);
   } else if (key == "note") {
-    if (wpt->notes.isEmpty()) {
+    if (wpt->notes.empty()) {
       wpt->notes = str;
     } else {
       wpt->notes += "; ";
@@ -763,7 +763,7 @@ OsmFormat::osm_waypt_disp(const Waypoint* waypoint)
   }
 
   osm_write_tag("name", waypoint->shortname);
-  osm_write_tag("note", waypoint->notes.isEmpty() ? waypoint->description : waypoint->notes);
+  osm_write_tag("note", waypoint->notes.empty() ? waypoint->description : waypoint->notes);
   if (!waypoint->icon_descr.empty()) {
     osm_disp_feature(waypoint);
   }

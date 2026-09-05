@@ -23,6 +23,7 @@
 
 #include <climits>              // for INT_MAX
 #include <cmath>                // for ceil, isfinite, llround
+#include <cstdint>              // for int64_t
 #include <cstdlib>              // for abs
 #include <optional>             // for optional
 
@@ -68,7 +69,7 @@ void InterpolateFilter::process_rte(route_head* rte)
     if (first) {
       first = false;
     } else {
-      std::optional<qint64> timespan;
+      std::optional<int64_t> timespan;
       if (wpt->creation_time.isValid() && time1.isValid()) {
         timespan = time1.msecsTo(wpt->creation_time);
       }

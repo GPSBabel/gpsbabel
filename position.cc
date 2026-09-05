@@ -22,6 +22,7 @@
 #include "position.h"
 
 #include <cmath>                // for abs, llround
+#include <cstdint>              // for int64_t
 #include <cstdlib>              // for abs
 #include <vector>               // for std::vector
 
@@ -52,7 +53,7 @@ void PositionFilter::position_runqueue(const WaypointList& waypt_list, int qtype
 
             if (dist <= pos_dist) {
               if (check_time) {
-                qint64 diff_time = std::abs(qlist.at(j).wpt->creation_time.msecsTo(qlist.at(i).wpt->creation_time));
+                int64_t diff_time = std::abs(qlist.at(j).wpt->creation_time.msecsTo(qlist.at(i).wpt->creation_time));
                 if (diff_time >= max_diff_time) {
                   continue;
                 }

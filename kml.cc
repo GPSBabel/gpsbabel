@@ -377,7 +377,7 @@ void KmlFormat::wr_init(std::string_view fname)
   kml_time_min = gb::DateTime();
   kml_time_max = gb::DateTime();
 
-  char u = opt_units.isEmpty()? 's' : std::tolower(static_cast<unsigned char>(opt_units.get().front()));
+  char u = opt_units.empty()? 's' : std::tolower(static_cast<unsigned char>(opt_units.get().front()));
 
   unitsformatter = new UnitsFormatter();
   switch (u) {
@@ -598,7 +598,7 @@ void KmlFormat::kml_output_trkdescription(const route_head* header, const comput
   writer->writeStartElement("description");
 
   hwriter.writeStartElement("table");
-  if (!header->rte_desc.isEmpty()) {
+  if (!header->rte_desc.empty()) {
     kml_td(hwriter, "Description", std::format(" {}", header->rte_desc));
   }
   auto [distance, distance_units] = unitsformatter->fmt_distance(td->distance_meters);
@@ -2006,7 +2006,7 @@ void KmlFormat::wr_position(Waypoint* wpt)
   }
 
   /* We want our waypoint to have a name, but not our trackpoint */
-  if (wpt->shortname.isEmpty()) {
+  if (wpt->shortname.empty()) {
     if (wpt->fix == fix_none) {
       wpt->shortname = "ESTIMATED Position";
     } else {

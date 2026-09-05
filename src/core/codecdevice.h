@@ -19,13 +19,14 @@
 #ifndef SRC_CORE_CODECDEVICE_H_
 #define SRC_CORE_CODECDEVICE_H_
 
+#include <cstdint>          // for int64_t
+
 #include <QIODevice>        // for QIODevice
 #include <QIODeviceBase>    // for QIODeviceBase::OpenMode
 #include <QString>          // for QString
 #include <QTextCodec>       // for QTextCodec
 #include <QTextDecoder>     // for QTextDecoder
 #include <QTextEncoder>     // for QTextEncoder
-#include <QtGlobal>         // for qint64
 
 #include "src/core/file.h"  // for File
 
@@ -53,12 +54,12 @@ private:
   QTextDecoder* decoder_{nullptr};
   QTextEncoder* encoder_{nullptr};
   QString unicodebuffer_;
-  qint64 unicodebuffer_bytes_{0};
+  int64_t unicodebuffer_bytes_{0};
   const char* unicodebuffer_data_{nullptr};
-  static constexpr qint64 charbuffer_size_ = 1024;
+  static constexpr int64_t charbuffer_size_ = 1024;
   char charbuffer_[charbuffer_size_];
   char* charbuffer_data_{charbuffer_};
-  qint64 charbuffer_bytes_free_{charbuffer_size_};
+  int64_t charbuffer_bytes_free_{charbuffer_size_};
 };
 
 } // namespace gpsbabel

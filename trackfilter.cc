@@ -242,7 +242,7 @@ void TrackFilter::trackfilter_split_init_rte_name(route_head* track, const gb::D
     datetimestring = dt.toUTC().toString("%Y%m%d");
   }
 
-  if (!opt_title.isEmpty()) {
+  if (!opt_title.empty()) {
     if (opt_title.get().contains('%')) {
       // Uggh.  strftime format exposed to user.
 
@@ -286,7 +286,7 @@ void TrackFilter::trackfilter_title()
     return;
   }
 
-  if (opt_title.isEmpty()) {
+  if (opt_title.empty()) {
     gbFatal("title: Missing your title!\n");
   }
   for (auto* track : std::as_const(track_list)) {
@@ -431,7 +431,7 @@ void TrackFilter::trackfilter_split()
 
     /* check additional options */
 
-    opt_interval = !opt_split.isEmpty();
+    opt_interval = !opt_split.empty();
     if (opt_interval) {
       static const std::regex re(R"(^([+-]?(?:\d+(?:\.\d*)?|\.\d+))([dhms])$)", std::regex::icase);
       std::smatch match;
@@ -467,7 +467,7 @@ void TrackFilter::trackfilter_split()
       }
     }
 
-    opt_distance = !opt_sdistance.isEmpty();
+    opt_distance = !opt_sdistance.empty();
     if (opt_distance) {
       static const std::regex re(R"(^([+-]?(?:\d+(?:\.\d*)?|\.\d+))([km])$)", std::regex::icase);
       std::smatch match;

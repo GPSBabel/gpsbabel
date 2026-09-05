@@ -22,11 +22,9 @@
 #define GARMIN_H_INCLUDED_
 
 #include <cstdio>             // for size_t
-
-#include <QByteArray>         // for QByteArray
-#include <QString>            // for QString
-#include <QTextCodec>         // for QTextCodec
-#include <vector>            // for std::vector
+#include <string>             // for std::string
+#include <string_view>        // for std::string_view
+#include <vector>             // for std::vector
 
 #include "defs.h"
 #include "format.h"           // for Format
@@ -34,6 +32,9 @@
 #include "jeeps/gpssend.h"    // for GPS_PWay, GPS_SWay, GPS_PTrack, GPS_PPvt_Data, GPS_SLap
 #include "mkshort.h"          // for MakeShort
 #include "option.h"           // for OptionString, OptionBool
+#include "src/core/gbtypes.h" // for gb::string
+
+class QTextCodec;
 
 
 class GarminFormat : public Format
@@ -79,9 +80,8 @@ public:
 private:
   /* Member Functions */
 
-  QByteArray str_from_unicode(const QString& qstr);
-  QByteArray str_from_unicode(std::string_view str);
-  QString str_to_unicode(const QByteArray& cstr);
+  std::string str_from_unicode(std::string_view str);
+  gb::string str_to_unicode(std::string_view cstr);
   static void write_char_string(char* dest, const char* source, size_t destsize);
   void rw_init(std::string_view fname);
   void rw_deinit();
@@ -137,7 +137,7 @@ private:
   bool receiver_must_upper = true;
   QTextCodec* codec{nullptr};
 
-  QString valid_chars;
+  std::string valid_chars;
 
   std::vector<arglist_t> garmin_args = {
     {

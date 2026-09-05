@@ -26,9 +26,7 @@
 #include "qstarz_bl_1000.h"
 
 #include <cmath>               // for round
-#include <QChar>               // for QChar
 #include <QDataStream>         // for QDataStream, QDataStream::SinglePrecision, QDataStream::DoublePrecision, QDataStream::LittleEndian, QDataStream::Ok
-#include <QDebug>              // for QDebug
 #include <QIODevice>           // for QIODevice, QIODevice::ReadOnly
 
 #include "defs.h"
@@ -213,8 +211,6 @@ QstarzBL1000Format::qstarz_bl_1000_read_record(QDataStream& stream, route_head* 
 
   waypoint->latitude = ddmm2degrees(dLatitude);
   waypoint->longitude = ddmm2degrees(dLongitude);
-
-  // qDebug(waypoint)
 
   if ((waypoint->latitude < -90) || (waypoint->latitude > 90)) {
     gbFatal(FatalMsg() << "File format error on " << fname << ". Unexpected value for latitude: " << waypoint->latitude);

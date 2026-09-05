@@ -1357,12 +1357,12 @@ LowranceusrFormat::lowranceusr_waypt_disp(const Waypoint* wpt)
 //   name = planC;
 // ...
   gb::string name;
-  if ((wpt->shortname.isEmpty()) || global_opts.synthesize_shortnames) {
-    if (!wpt->description.isEmpty() && global_opts.synthesize_shortnames) {
+  if ((wpt->shortname.empty()) || global_opts.synthesize_shortnames) {
+    if (!wpt->description.empty() && global_opts.synthesize_shortnames) {
       name = mkshort_handle->mkshort_from_wpt(wpt).toStdString();
-    } else if (!wpt->shortname.isEmpty()) {
+    } else if (!wpt->shortname.empty()) {
       name = wpt->shortname.toStdString();
-    } else if (!wpt->description.isEmpty()) {
+    } else if (!wpt->description.empty()) {
       name = wpt->description.toStdString();
     }
   } else {
@@ -1421,7 +1421,7 @@ LowranceusrFormat::lowranceusr_waypt_disp(const Waypoint* wpt)
 
   gbfputint32(waypt_time, file_out);
 
-  if (!wpt->gc_data->get_icon().isEmpty() && wpt->icon_descr == "Geocache Found") {
+  if (!wpt->gc_data->get_icon().empty() && wpt->icon_descr == "Geocache Found") {
     SymbolId = lowranceusr_find_icon_number_from_desc(wpt->gc_data->get_icon().toStdString());
   } else {
     SymbolId = lowranceusr_find_icon_number_from_desc(wpt->icon_descr.toStdString());
@@ -1484,7 +1484,7 @@ LowranceusrFormat::lowranceusr4_waypt_disp(const Waypoint* wpt)
 
   int SymbolId;
   int ColorId;
-  if (!wpt->gc_data->get_icon().isEmpty() && wpt->icon_descr == "Geocache Found") {
+  if (!wpt->gc_data->get_icon().empty() && wpt->icon_descr == "Geocache Found") {
     if (writing_version == 4) {
       SymbolId = lowranceusr4_find_icon_number_from_desc(wpt->icon_descr.toStdString());
     } else {
@@ -1621,9 +1621,9 @@ LowranceusrFormat::lowranceusr_trail_hdr(const route_head* trk)
   char visible = 1;
 
   ++trail_count;
-  if (!trk->rte_name.isEmpty()) {
+  if (!trk->rte_name.empty()) {
     name = trk->rte_name.toStdString();
-  } else if (!trk->rte_desc.isEmpty()) {
+  } else if (!trk->rte_desc.empty()) {
     name = trk->rte_desc.toStdString();
   } else {
     char buf[64];
@@ -1670,9 +1670,9 @@ LowranceusrFormat::lowranceusr_route_hdr(const route_head* rte)
   gb::string name;
 
   /* route name */
-  if (!rte->rte_name.isEmpty()) {
+  if (!rte->rte_name.empty()) {
     name = rte->rte_name.toStdString();
-  } else if (!rte->rte_desc.isEmpty()) {
+  } else if (!rte->rte_desc.empty()) {
     name = rte->rte_desc.toStdString();
   } else {
     char buf[64];
@@ -1792,9 +1792,9 @@ LowranceusrFormat::lowranceusr_merge_trail_hdr(const route_head* trk)
 {
   gb::string name;
   if (++trail_count == 1) {
-    if (!trk->rte_name.isEmpty()) {
+    if (!trk->rte_name.empty()) {
       name = trk->rte_name.toStdString();
-    } else if (!trk->rte_desc.isEmpty()) {
+    } else if (!trk->rte_desc.empty()) {
       name = trk->rte_desc.toStdString();
     } else {
       char buf[64];
@@ -1954,7 +1954,7 @@ LowranceusrFormat::write()
     gbfputint32(DataStreamVersion, file_out);
 
     /* file title */
-    gb::string title_val = opt_title.isEmpty() ?
+    gb::string title_val = opt_title.empty() ?
           "GPSBabel generated USR data file" : opt_title.get().toStdString();
     if (global_opts.debug_level >= 1) {
       gbDebug("data_write: Title = '%s'\n", title_val.c_str());
@@ -1978,7 +1978,7 @@ LowranceusrFormat::write()
     gbfputint32(opt_serialnum_i, file_out);
 
     /* content description */
-    gb::string desc_val = opt_content_descr.isEmpty() ?
+    gb::string desc_val = opt_content_descr.empty() ?
           "Waypoints, routes, and trails" : opt_content_descr.get().toStdString();
     if (global_opts.debug_level >= 1) {
       gbDebug("data_write: Description = '%s'\n", desc_val.c_str());

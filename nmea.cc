@@ -272,7 +272,7 @@ NmeaFormat::wr_init(std::string_view fname)
 
   sleepms = -1;
   if (opt_sleep) {
-    if (!opt_sleep.isEmpty()) {
+    if (!opt_sleep.empty()) {
       sleepms = 1e3 * opt_sleep.get_result();
     } else {
       sleepms = -1;

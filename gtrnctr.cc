@@ -85,7 +85,7 @@ GtrnctrFormat::wr_init(std::string_view fname)
 
   if (opt_sport) {
     gtc_sport = -1;
-    if (!opt_sport.isEmpty()) {
+    if (!opt_sport.empty()) {
       for (size_t i = 0; i < gtc_sportlist.size(); ++i) {
         if (gb::case_ignore_starts_with(gtc_sportlist[i], opt_sport.get_view())) {
           gtc_sport = static_cast<int>(i);

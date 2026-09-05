@@ -22,6 +22,7 @@
 #include "arcdist.h"
 
 #include <cmath>                  // for round
+#include <cstdint>                // for int64_t
 #include <cstdio>                 // for sscanf
 #include <tuple>                  // for tie, tuple
 
@@ -177,9 +178,9 @@ void ArcDistanceFilter::process()
             // Apply the multiplier to the difference between the times
             // of the two points.  Add that to the first for the
             // interpolated time.
-            qint64 span =
+            int64_t span =
               ed->arcpt1->GetCreationTime().msecsTo(ed->arcpt2->GetCreationTime());
-            qint64 offset = std::round(ed->frac * span);
+            int64_t offset = std::round(ed->frac * span);
             wp->SetCreationTime(ed->arcpt1->GetCreationTime().addMSecs(offset));
           }
         }

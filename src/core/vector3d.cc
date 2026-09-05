@@ -22,6 +22,10 @@
 
 #include <cmath>
 #include <cstdio>
+
+#include <QDebug>
+#include <QDebugStateSaver>
+
 #include "vector3d.h"
 
 namespace gpsbabel

@@ -366,7 +366,7 @@ public:
   gb::DateTime GetCreationTime() const;
   void SetCreationTime(const gb::DateTime& t);
   void SetCreationTime(const gb::Time& t);
-  void SetCreationTime(qint64 t, qint64 ms = 0);
+  void SetCreationTime(int64_t t, int64_t ms = 0);
   Geocache* AllocGCData();
   int EmptyGCData() const;
   void NormalizePosition();

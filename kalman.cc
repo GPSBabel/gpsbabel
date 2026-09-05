@@ -20,6 +20,7 @@
 
 #include <algorithm>            // for nth_element
 #include <cmath>                // for round, floor
+#include <cstdint>              // for int64_t
 #include <iterator>             // for prev
 #include <string>
 #include <unordered_map>
@@ -28,7 +29,6 @@
 
 #include <QDebug>               // for QDebug
 #include <QTextStream>          // for qSetRealNumberPrecision, fixed
-#include <QtGlobal>             // for qDebug, qRound64, qint64
 
 #include "defs.h"               // Waypoint, WaypointList, route_head, wp_flags, RouteList, global_options, global_opts, gbFatal, track_add_wpt, unknown_alt, arglist_t
 #include "option.h"             // for OptionDouble, OptionString
@@ -360,7 +360,7 @@ void Kalman::process() {
             } else {
                 // This is a good point, consider interpolation if there was a previously kept point
                 if (last_kept_for_interp) {
-                    const qint64 gap = last_kept_for_interp->GetCreationTime().msecsTo(current_original_wpt->GetCreationTime());
+                    const int64_t gap = last_kept_for_interp->GetCreationTime().msecsTo(current_original_wpt->GetCreationTime());
 
                     if (gap >= interp_min_multiplier_ * median_dt && gap <= interp_max_dt_ * 1000.0) {
                         const int n_insert = static_cast<int>(std::floor(gap / median_dt)) - 1;
@@ -377,7 +377,7 @@ void Kalman::process() {
                                 const gpsbabel::NVector nb(current_original_wpt->latitude, current_original_wpt->longitude);
                                 const gpsbabel::NVector interpolated_nvector = gpsbabel::NVector::linepart(na, nb, frac);
 
-                                const gb::DateTime gen_time = last_kept_for_interp->GetCreationTime().addMSecs(static_cast<qint64>(std::round(frac * gap)));
+                                const gb::DateTime gen_time = last_kept_for_interp->GetCreationTime().addMSecs(static_cast<int64_t>(std::round(frac * gap)));
 
                                 auto* const new_wpt = new Waypoint();
                                 new_wpt->latitude = interpolated_nvector.latitude();

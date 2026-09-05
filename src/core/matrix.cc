@@ -22,6 +22,7 @@
 #include <algorithm>         // For std::move
 #include <utility>           // For std::swap
 
+#include <QDebug>
 #include <QDebugStateSaver>  // for QDebugStateSaver
 
 #include "defs.h"            // For gbFatal

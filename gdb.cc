@@ -168,7 +168,7 @@ GdbFormat::gdb_fread_strlist() const
 
   while (count > 0) {
     gb::string str = fread_cstr();
-    if (!str.isEmpty()) {
+    if (!str.empty()) {
       res = str;
     }
     count--;
@@ -238,7 +238,7 @@ GdbFormat::gdb_add_route_waypt(route_head* rte, Waypoint* ref, const int wpt_cla
     }
   }
   Waypoint* res = nullptr;
-  int turn_point = (gdb_roadbook && (wpt_class > gt_waypt_class_map_point) && !tmp->description.isEmpty());
+  int turn_point = (gdb_roadbook && (wpt_class > gt_waypt_class_map_point) && !tmp->description.empty());
   if (turn_point || !gdb_hide_rpt || (wpt_class < gt_waypt_class_map_point)) {
     res = new Waypoint(*tmp);
     route_add_wpt(rte, res);
@@ -317,7 +317,7 @@ void GdbFormat::gdb_write_cstr(std::string_view a) const
 void
 GdbFormat::gdb_write_cstr_list(std::string_view str) const
 {
-  if (!str.isEmpty()) {
+  if (!str.empty()) {
     gbfputint32(1, fout);
     gdb_write_cstr(str);
   } else {
@@ -443,7 +443,7 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
     waypth_ct++;
   }
 
-  if (auto s = fread_cstr(); !s.isEmpty()) {
+  if (auto s = fread_cstr(); !s.empty()) {
     gmsd->cc = s;
   }
 
@@ -514,13 +514,13 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
   FREAD_i32;				/* color !not implemented! */
   int icon = FREAD_i32;
   gmsd->icon = icon;
-  if (auto s = fread_cstr(); !s.isEmpty()) {
+  if (auto s = fread_cstr(); !s.empty()) {
     gmsd->city = s;
   }
-  if (auto s = fread_cstr(); !s.isEmpty()) {
+  if (auto s = fread_cstr(); !s.empty()) {
     gmsd->state = s;
   }
-  if (auto s = fread_cstr(); !s.isEmpty()) {
+  if (auto s = fread_cstr(); !s.empty()) {
     gmsd->facility = s;
   }
 
@@ -549,7 +549,7 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
 
     if constexpr(GDB_DEBUG) {
       gb::string temp = FREAD_CSTR_AS_QSTR;				/* undocumented & unused string */
-      DBG(GDB_DBG_WPTe, !temp.isEmpty())
+      DBG(GDB_DBG_WPTe, !temp.empty())
       gbDebug("wpt \"%s\" (%d): Unknown string = %s\n",
               gbLogCStr(res->shortname), wpt_class, gbLogCStr(temp));
     } else {
@@ -558,7 +558,7 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
 
     gb::string linky = FREAD_CSTR_AS_QSTR;
     UrlLink l(linky);
-    if (!linky.isEmpty()) {
+    if (!linky.empty()) {
       res->AddUrlLink(l);
     }
     if (wpt_class != 0) {
@@ -568,7 +568,7 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
 
     waypt_flag = 0;
 
-    if (auto s = fread_cstr(); !s.isEmpty()) {
+    if (auto s = fread_cstr(); !s.empty()) {
       gmsd->addr = s;
     }
 
@@ -588,7 +588,7 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
     int url_ct = FREAD_i32;
     for (int i = url_ct; (i); i--) {
       gb::string str = FREAD_CSTR_AS_QSTR;
-      if (!str.isEmpty()) {
+      if (!str.empty()) {
         waypt_add_url(res, str, nullptr);
         if constexpr(GDB_DEBUG) {
           DBG(GDB_DBG_WPTe, true)
@@ -639,15 +639,15 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
   /* VERSION DEPENDENT CODE */
   if (gdb_ver >= kGDBVer3) {
     if (FREAD_i32 == 1) {
-      if (auto s = fread_cstr(); !s.isEmpty()) {
+      if (auto s = fread_cstr(); !s.empty()) {
         gmsd->phone_nr = s;
       }
       (void) FREAD_STR();		/* ?? fax / mobile ?? */
     }
-    if (auto s = fread_cstr(); !s.isEmpty()) {
+    if (auto s = fread_cstr(); !s.empty()) {
       gmsd->country = s;
     }
-    if (auto s = fread_cstr(); !s.isEmpty()) {
+    if (auto s = fread_cstr(); !s.empty()) {
       gmsd->postal_code = s;
     }
   }
@@ -667,7 +667,7 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
       }
     }
   }
-  if (gdb_roadbook && (wpt_class > gt_waypt_class_map_point) && !res->description.isEmpty()) {
+  if (gdb_roadbook && (wpt_class > gt_waypt_class_map_point) && !res->description.empty()) {
     wpt_class = gt_waypt_class_user_waypoint;
     gmsd->wpt_class = wpt_class;
 #ifdef GMSD_EXPERIMENTAL
@@ -1203,7 +1203,7 @@ GdbFormat::write_waypoint(
   FWRITE_LATLON(wpt->latitude);		/* latitude */
   FWRITE_LATLON(wpt->longitude);		/* longitude */
   FWRITE_DBL(wpt->altitude, unknown_alt);	/* altitude */
-  if (!wpt->notes.isEmpty()) {
+  if (!wpt->notes.empty()) {
     gdb_write_cstr(wpt->notes);
   } else {
     gdb_write_cstr(wpt->description);

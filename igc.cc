@@ -567,7 +567,7 @@ void IgcFormat::detect_other_track(const route_head* rh, int& max_waypt_ct)
   }
   // Find other track with the most waypoints
   if (rh->rte_waypt_ct() > max_waypt_ct &&
-      (rh->rte_name.isEmpty() ||
+      (rh->rte_name.empty() ||
        (!rh->rte_name.startsWith(kPresTrkName) &&
         !rh->rte_name.startsWith(kGNSSTrkName)))) {
     head = rh;

@@ -22,6 +22,7 @@
 #include "resample.h"
 
 #include <cmath>                // for round
+#include <cstdint>              // for int64_t
 #include <optional>             // for optional
 #include <tuple>                // for tuple, tuple_element<>::type
 #include "defs.h"               // for Waypoint, route_head, gbFatal, WaypointList, track_add_wpt, track_disp_all, RouteList, track_add_head, track_del_wpt, track_swap, UrlList, gb_color, global_options, global_opts
@@ -129,7 +130,7 @@ void ResampleFilter::interpolate_rte(route_head* rte)
     if (first) {
       first = false;
     } else {
-      std::optional<qint64> timespan;
+      std::optional<int64_t> timespan;
       if (prevwpt->creation_time.isValid() && wpt->creation_time.isValid()) {
         timespan = wpt->creation_time.toMSecsSinceEpoch() -
                    prevwpt->creation_time.toMSecsSinceEpoch();

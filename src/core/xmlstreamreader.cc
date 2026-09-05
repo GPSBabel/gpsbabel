@@ -28,6 +28,9 @@
 #include <unordered_map>
 #include <vector>
 
+#include <QByteArray>
+#include <QString>
+
 #include "src/core/tinyxml2/tinyxml2.h"
 
 namespace gpsbabel
@@ -326,7 +329,7 @@ std::string_view XmlStreamReader::prefix() const { return current_prefix_; }
 std::string_view XmlStreamReader::namespaceUri() const { return current_uri_; }
 std::string_view XmlStreamReader::text() const { return current_text_; }
 
-QString XmlStreamReader::readElementText(ReadElementTextBehaviour behaviour)
+gb::string XmlStreamReader::readElementText(ReadElementTextBehaviour behaviour)
 {
   if (token_type_ != StartElement) {
     return {};
@@ -342,7 +345,7 @@ QString XmlStreamReader::readElementText(ReadElementTextBehaviour behaviour)
         has_error_ = true;
         error_string_ = "Unexpected child element in readElementText";
         token_type_ = Invalid;
-        return QString::fromUtf8(result.data(), result.size());
+        return gb::string(result);
       } else if (behaviour == IncludeChildElements) {
         depth++;
       } else if (behaviour == SkipChildElements) {
@@ -352,7 +355,7 @@ QString XmlStreamReader::readElementText(ReadElementTextBehaviour behaviour)
       depth--;
     }
   }
-  return QString::fromUtf8(result.data(), result.size());
+  return gb::string(result);
 }
 
 int XmlStreamReader::lineNumber() const

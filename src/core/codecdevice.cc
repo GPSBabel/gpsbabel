@@ -17,9 +17,10 @@
 
  */
 
-#include <cassert>     // for assert
-#include <cstring>     // for memcpy
 #include <algorithm>   // for min
+#include <cassert>     // for assert
+#include <cstdint>     // for int64_t
+#include <cstring>     // for memcpy
 
 #include <QByteArray>  // for QByteArray
 #include <QChar>       // for QChar
@@ -68,11 +69,11 @@ bool CodecDevice::open(QIODevice::OpenMode mode)
 
 qint64 CodecDevice::readData(char* data, qint64 maxlen)
 {
-  qint64 bytesdelivered = 0;
+  int64_t bytesdelivered = 0;
 
   while (bytesdelivered < maxlen) {
     if (unicodebuffer_bytes_ > 0) {
-      qint64 bytes = std::min(maxlen, unicodebuffer_bytes_);
+      int64_t bytes = std::min<int64_t>(maxlen, unicodebuffer_bytes_);
       memcpy(data, unicodebuffer_data_, bytes);
       unicodebuffer_bytes_ -= bytes;
       unicodebuffer_data_ += bytes;
@@ -83,7 +84,7 @@ qint64 CodecDevice::readData(char* data, qint64 maxlen)
       }
     }
 
-    qint64 bytesread = file_->read(charbuffer_, charbuffer_size_);
+    int64_t bytesread = file_->read(charbuffer_, charbuffer_size_);
     if (bytesread <= 0) { // no more data is available or error.
       if (bytesdelivered > 0) {
         break;
@@ -100,10 +101,10 @@ qint64 CodecDevice::readData(char* data, qint64 maxlen)
 
 qint64 CodecDevice::writeData(const char* data, qint64 len)
 {
-  qint64 bytes_consumed = 0;
+  int64_t bytes_consumed = 0;
 
   while (bytes_consumed < len) {
-    qint64 bytes= std::min(len - bytes_consumed, charbuffer_bytes_free_);
+    int64_t bytes= std::min<int64_t>(len - bytes_consumed, charbuffer_bytes_free_);
     memcpy(charbuffer_data_, data, bytes);
     bytes_consumed += bytes;
     charbuffer_data_ += bytes;
@@ -124,7 +125,7 @@ qint64 CodecDevice::writeData(const char* data, qint64 len)
 void CodecDevice::close()
 {
   if (charbuffer_bytes_free_ < charbuffer_size_) {
-    qint64 bytes = charbuffer_size_ - charbuffer_bytes_free_;
+    int64_t bytes = charbuffer_size_ - charbuffer_bytes_free_;
     assert(bytes%sizeof(QChar) == 0);
     QByteArray ba = encoder_->fromUnicode(reinterpret_cast<const QChar*>(charbuffer_), bytes/sizeof(QChar));
     file_->write(ba);

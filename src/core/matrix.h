@@ -3,7 +3,7 @@
 
 #include <vector>  // for vector
 
-#include <QDebug>  // for QDebug
+class QDebug;
 
 class Matrix {
 public:

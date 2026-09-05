@@ -26,6 +26,7 @@
 #include <QByteArray>              // for QByteArray, operator==
 #include <QDateTime>               // for QDateTime
 #include <QString>                 // for QString, operator+, operator<
+#include <QTextCodec>              // for QTextCodec
 
 #include <algorithm>               // for stable_sort
 #include <cctype>                  // for tolower
@@ -87,7 +88,7 @@ GarminGPIFormat::gpi_read_lc_string()
   gbfread(result.lc.data(), 1, 2, fin);
   if ((result.lc.at(0) < 'A') || (result.lc.at(0) > 'Z') ||
       (result.lc.at(1) < 'A') || (result.lc.at(1) > 'Z')) {
-    gbFatal("Invalid language code %s!\n", result.lc.constData());
+    gbFatal("Invalid language code %s!\n", result.lc.c_str());
   }
 
   result.strlen = gbfgetint16(fin);
@@ -101,11 +102,27 @@ GarminGPIFormat::gpi_read_lc_string()
   return result;
 }
 
+std::string
+GarminGPIFormat::str_from_unicode(std::string_view sv) const
+{
+  if (!codec) return std::string(sv);
+  QByteArray qbytes = codec->fromUnicode(QString::fromUtf8(sv.data(), sv.size()));
+  return std::string(qbytes.constData(), qbytes.size());
+}
+
+gb::string
+GarminGPIFormat::str_to_unicode(std::string_view cstr) const
+{
+  if (!codec) return gb::string(cstr);
+  QString qstr = codec->toUnicode(cstr.data(), cstr.size());
+  return gb::string(qstr.toStdString());
+}
+
 /* read a standard string with or without 'EN' (or whatever) header */
-QString
+gb::string
 GarminGPIFormat::gpi_read_string(const char* field)
 {
-  QByteArray string;
+  std::string string;
 
   int l0 = gbfgetint16(fin);
   if (l0 > 0) {
@@ -122,12 +139,12 @@ GarminGPIFormat::gpi_read_string(const char* field)
         if (res1.strlen + 4 + res2.strlen + 4 != l0) {
           gbFatal("Error out of sync (wrong size %d/%d/%d) on field '%s'!\n", l0, res1.strlen, res2.strlen, field);
         }
-        if (opt_lang && (opt_lang.get_view() == std::string_view(res1.lc.constData(), res1.lc.size()))) {
+        if (opt_lang && (opt_lang.get_view() == res1.lc)) {
           string = res1.str;
-        } else if (opt_lang && (opt_lang.get_view() == std::string_view(res2.lc.constData(), res2.lc.size()))) {
+        } else if (opt_lang && (opt_lang.get_view() == res2.lc)) {
           string = res2.str;
         } else {
-          gbFatal("Must select language code, %s and %s found.\n", res1.lc.constData(), res2.lc.constData());
+          gbFatal("Must select language code, %s and %s found.\n", res1.lc.c_str(), res2.lc.c_str());
         }
       } else { // normal case, single language
         if (res1.strlen + 4 != l0) {
@@ -145,9 +162,9 @@ GarminGPIFormat::gpi_read_string(const char* field)
     }
   }
 
-  QString result = str_to_unicode(string).trimmed();
+  gb::string result = str_to_unicode(string).trimmed();
   if (GPI_DBG) {
-    gbDebug("%s: \"%s\"\n", field, result.isNull() ? "<NULL>" : gbLogCStr(result));
+    gbDebug("%s: \"%s\"\n", field, result.empty() ? "<NULL>" : gbLogCStr(result));
   }
   return result;
 }
@@ -254,10 +271,10 @@ GarminGPIFormat::read_poi(const int sz, const int tag)
     }
   }
 
-  if (wpt->description.isEmpty() && !wpt->notes.empty()) {
+  if (wpt->description.empty() && !wpt->notes.empty()) {
     wpt->description = wpt->notes;
   }
-  if (wpt->notes.empty() && !wpt->description.isEmpty()) {
+  if (wpt->notes.empty() && !wpt->description.empty()) {
     wpt->notes = wpt->description;
   }
 
@@ -353,7 +370,7 @@ GarminGPIFormat::read_tag(const char* caller, const int tag, Waypoint* wpt)
   int dist;
   double speed;
   short mask;
-  QString str;
+  gb::string str;
   garmin_fs_t* gmsd;
 
   int sz = gbfgetint32(fin);
@@ -381,7 +398,7 @@ GarminGPIFormat::read_tag(const char* caller, const int tag, Waypoint* wpt)
       /* speed isn't part of a normal waypoint
       wpt->set_speed(speed);
       */
-      if ((wpt->shortname.isEmpty()  || ((wpt->shortname).indexOf('@'))==-1)) {
+      if ((wpt->shortname.empty()  || ((wpt->shortname).indexOf('@'))==-1)) {
         if (units == 's') {
           speed = MPS_TO_MPH(speed);
         } else {
@@ -426,7 +443,7 @@ GarminGPIFormat::read_tag(const char* caller, const int tag, Waypoint* wpt)
       break;
     }
 
-    if (!wpt->description.isEmpty()) {
+    if (!wpt->description.empty()) {
       wpt->notes = str;
     } else {
       wpt->description = str;
@@ -456,23 +473,23 @@ GarminGPIFormat::read_tag(const char* caller, const int tag, Waypoint* wpt)
     if (GPI_DBG) {
       gbDebug("GPI Address field mask: %d (0x%02x)\n", mask, mask);
     }
-    if ((mask & GPI_ADDR_CITY) && !(str = gpi_read_string("City")).isEmpty()) {
+    if ((mask & GPI_ADDR_CITY) && !(str = gpi_read_string("City")).empty()) {
       gmsd = gpi_gmsd_init(wpt);
       gmsd->city = str;
     }
-    if ((mask & GPI_ADDR_COUNTRY) && !(str = gpi_read_string("Country")).isEmpty()) {
+    if ((mask & GPI_ADDR_COUNTRY) && !(str = gpi_read_string("Country")).empty()) {
       gmsd = gpi_gmsd_init(wpt);
       gmsd->country = str;
     }
-    if ((mask & GPI_ADDR_STATE) && !(str = gpi_read_string("State")).isEmpty()) {
+    if ((mask & GPI_ADDR_STATE) && !(str = gpi_read_string("State")).empty()) {
       gmsd = gpi_gmsd_init(wpt);
       gmsd->state = str;
     }
-    if ((mask & GPI_ADDR_POSTAL_CODE) && !(str = gpi_read_string("Postal code")).isEmpty()) {
+    if ((mask & GPI_ADDR_POSTAL_CODE) && !(str = gpi_read_string("Postal code")).empty()) {
       gmsd = gpi_gmsd_init(wpt);
       gmsd->postal_code = str;
     }
-    if ((mask & GPI_ADDR_ADDR) && !(str = gpi_read_string("Street address")).isEmpty()) {
+    if ((mask & GPI_ADDR_ADDR) && !(str = gpi_read_string("Street address")).empty()) {
       gmsd = gpi_gmsd_init(wpt);
       gmsd->addr = str;
     }
@@ -480,23 +497,23 @@ GarminGPIFormat::read_tag(const char* caller, const int tag, Waypoint* wpt)
 
   case 0xc:
     mask = gbfgetint16(fin);
-    if ((mask & 1) && !(str = gpi_read_string("Phone")).isEmpty()) {
+    if ((mask & 1) && !(str = gpi_read_string("Phone")).empty()) {
       gmsd = gpi_gmsd_init(wpt);
       gmsd->phone_nr = str;
     }
-    if ((mask & 2) && !(str = gpi_read_string("Phone2")).isEmpty()) {
+    if ((mask & 2) && !(str = gpi_read_string("Phone2")).empty()) {
       gmsd = gpi_gmsd_init(wpt);
       gmsd->phone_nr2 = str;
     }
-    if ((mask & 4) && !(str = gpi_read_string("Fax")).isEmpty()) {
+    if ((mask & 4) && !(str = gpi_read_string("Fax")).empty()) {
       gmsd = gpi_gmsd_init(wpt);
       gmsd->fax_nr = str;
     }
-    if ((mask & 8) && !(str = gpi_read_string("Email")).isEmpty()) {
+    if ((mask & 8) && !(str = gpi_read_string("Email")).empty()) {
       gmsd = gpi_gmsd_init(wpt);
       gmsd->email = str;
     }
-    if ((mask & 0x10) && (str = gpi_read_string("Link"), !str.isEmpty())) {
+    if ((mask & 0x10) && (str = gpi_read_string("Link"), !str.empty())) {
       waypt_add_url(wpt, str, str);
     }
     break;
@@ -509,7 +526,7 @@ GarminGPIFormat::read_tag(const char* caller, const int tag, Waypoint* wpt)
     if (GPI_DBG) {
       gbDebug("GPI Phone field mask: %d (0x%02x)\n", mask, mask);
     }
-    if ((mask & 1) && !(str = gpi_read_string("Phone")).isEmpty()) {
+    if ((mask & 1) && !(str = gpi_read_string("Phone")).empty()) {
       gmsd = gpi_gmsd_init(wpt);
       gmsd->phone_nr = str;
     }
@@ -554,7 +571,7 @@ GarminGPIFormat::read_tag(const char* caller, const int tag, Waypoint* wpt)
 *******************************************************************************/
 
 void
-GarminGPIFormat::write_string(const QByteArray& str, const char long_format) const
+GarminGPIFormat::write_string(std::string_view str, const char long_format) const
 {
   int len = str.size();
   if (long_format) {
@@ -562,7 +579,7 @@ GarminGPIFormat::write_string(const QByteArray& str, const char long_format) con
     gbfwrite("EN", 1, 2, fout);
   }
   gbfputint16(len, fout);
-  gbfwrite(str.constData(), 1, len, fout);
+  gbfwrite(str.data(), 1, len, fout);
 }
 
 GarminGPIFormat::writer_data_t*
@@ -745,40 +762,40 @@ GarminGPIFormat::wdata_compute_size(writer_data_t* data) const
 
 
     if (!str.empty()) {
-      dt->addr = QString::fromStdString(str);
+      dt->addr = str;
       dt->mask |= GPI_ADDR_ADDR;
       dt->sz += (8 + str_from_unicode(dt->addr).size());
     }
 
     if ((gmsd = garmin_fs_t::find(wpt))) {
       if ((dt->mask == 0) && gmsd->addr && !gmsd->addr->empty()) {
-        dt->addr = QString::fromStdString(*gmsd->addr);
+        dt->addr = *gmsd->addr;
         dt->mask |= GPI_ADDR_ADDR;
         dt->sz += (8 + str_from_unicode(dt->addr).size());
       }
       if (gmsd->city && !gmsd->city->empty()) {
-        dt->city = QString::fromStdString(*gmsd->city);
+        dt->city = *gmsd->city;
         dt->mask |= GPI_ADDR_CITY;
         dt->sz += (8 + str_from_unicode(dt->city).size());
       }
       if (gmsd->country && !gmsd->country->empty()) {
-        dt->country = QString::fromStdString(*gmsd->country);
+        dt->country = *gmsd->country;
         dt->mask |= GPI_ADDR_COUNTRY;
         dt->sz += (8 + str_from_unicode(dt->country).size());
       }
       if (gmsd->state && !gmsd->state->empty()) {
-        dt->state = QString::fromStdString(*gmsd->state);
+        dt->state = *gmsd->state;
         dt->mask |= GPI_ADDR_STATE;
         dt->sz += (8 + str_from_unicode(dt->state).size());
       }
       if (gmsd->postal_code && !gmsd->postal_code->empty()) {
-        dt->postal_code = QString::fromStdString(*gmsd->postal_code);
+        dt->postal_code = *gmsd->postal_code;
         dt->mask |= GPI_ADDR_POSTAL_CODE;
         dt->sz += (2 + str_from_unicode(dt->postal_code).size());  /* short form */
       }
 
       if (gmsd->phone_nr && !gmsd->phone_nr->empty()) {
-        dt->phone_nr = QString::fromStdString(*gmsd->phone_nr);
+        dt->phone_nr = *gmsd->phone_nr;
         res += (12 + 4 +  str_from_unicode(dt->phone_nr).size());
       }
     }
@@ -789,19 +806,17 @@ GarminGPIFormat::wdata_compute_size(writer_data_t* data) const
       res += (dt->sz + 12);  /* + header size */
     }
 
+    std::string_view cstr;
     if (!wpt->description.empty()) {
-      str = QString::fromStdString(wpt->description);
+      cstr = wpt->description;
     } else if (!wpt->notes.empty()) {
-      str = QString::fromStdString(wpt->notes);
-    } else {
-      str = QString();
+      cstr = wpt->notes;
     }
-//    if (str && (strcmp(str, wpt->shortname) == 0)) str = NULL;
-    if (!str.isEmpty()) {
+    if (!cstr.empty()) {
       if (opt_comment) {
-        res += (12 + 4 + 1 + str_from_unicode(str).size());  /* 0xe comment record (+ flag byte) */
+        res += (12 + 4 + 1 + str_from_unicode(cstr).size());  /* 0xe comment record (+ flag byte) */
       } else {
-        res += (12 + 4 + str_from_unicode(str).size());      /* 0xa description record */
+        res += (12 + 4 + str_from_unicode(cstr).size());      /* 0xa description record */
       }
     }
   }
@@ -854,11 +869,11 @@ GarminGPIFormat::wdata_write(const writer_data_t* data) const
     int s1;
     auto* dt = (gpi_waypt_t*) wpt->extra_data;
 
-    QString str;
+    std::string_view str;
     if (!wpt->description.empty()) {
-      str = QString::fromStdString(wpt->description);
+      str = wpt->description;
     } else if (!wpt->notes.empty()) {
-      str = QString::fromStdString(wpt->notes);
+      str = wpt->notes;
     }
 
     gbfputint32(0x80002, fout);
@@ -866,7 +881,7 @@ GarminGPIFormat::wdata_write(const writer_data_t* data) const
     if (! opt_hide_bitmap) {
       s0 += 10;  /* tag(4) */
     }
-    if (!str.isEmpty()) {
+    if (!str.empty()) {
       if (opt_comment) {
         s0 += (12 + 4 + 1 + str_from_unicode(str).size());  /* 0xe comment record (+ flag byte) */
       } else {
@@ -876,7 +891,7 @@ GarminGPIFormat::wdata_write(const writer_data_t* data) const
     if (dt->sz) {
       s0 += (12 + dt->sz);  /* address part */
     }
-    if (!dt->phone_nr.isEmpty()) {
+    if (!dt->phone_nr.empty()) {
       s0 += (12 + 4 + str_from_unicode(dt->phone_nr).size());
     }
     if (dt->alerts) {
@@ -926,7 +941,7 @@ GarminGPIFormat::wdata_write(const writer_data_t* data) const
       gbfputint16(0, fout);
     }
 
-    if (!str.isEmpty()) {
+    if (!str.empty()) {
       if (opt_comment) {
         /* Comment (note) record. Garmin devices (e.g. GPSMAP 276CX) render this
            as the multi-line POI comment; written in place of the 0xa description
@@ -964,7 +979,7 @@ GarminGPIFormat::wdata_write(const writer_data_t* data) const
       }
     }
 
-    if (!dt->phone_nr.isEmpty()) {
+    if (!dt->phone_nr.empty()) {
       gbfputint32(0x8000c, fout);
       gbfputint32(str_from_unicode(dt->phone_nr).size() + 2 + 2, fout);
       gbfputint32(0x2, fout);      /* ? always 2 ? */
@@ -1306,7 +1321,7 @@ GarminGPIFormat::wr_init(std::string_view fname)
 
   codec = get_codec(opt_writecodec.c_str());
 
-  units = parse_units(opt_units);
+  units = parse_units(opt_units.get_view());
 
   alerts = (opt_alerts) ? 1 : 0;
 
@@ -1381,14 +1396,14 @@ GarminGPIFormat::write()
   const unsigned char* image;
   int image_sz;
 
-  if (opt_cat.isEmpty()) {
+  if (opt_cat.empty()) {
     gbFatal("Can't write empty category!\n");
   }
 
   if (opt_hide_bitmap) {
     image = nullptr;
     image_sz = 0;
-  } else if (!opt_bitmap.isEmpty()) {
+  } else if (!opt_bitmap.empty()) {
     load_bitmap_from_file(opt_bitmap, &image, &image_sz);
   } else {
     image = gpi_bitmap;  /* embedded GPSBabel icon in gpi format */

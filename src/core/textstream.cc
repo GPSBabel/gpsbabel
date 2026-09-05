@@ -18,15 +18,14 @@
  */
 
 
-#include <QtGlobal>          // for qint64
+#include <cstdint>           // for int64_t
+#include <optional>          // for optional
 
 #include <QByteArrayView>    // for QByteArrayView
 #include <QFile>             // for QFile
 #include <QIODevice>         // for QIODevice
 #include <QIODeviceBase>           // for QIODeviceBase::OpenMode
 #include <QStringConverter>  // for QStringConverter, QStringConverter::Utf8, QStringConverter::Encoding, QStringConverter::Utf16
-
-#include <optional>          // for optional
 
 #include "defs.h"            // for gbFatal, list_codecs
 #include "src/core/textstream.h"
@@ -49,7 +48,7 @@ void TextStream::open(const QString& fname, QIODevice::OpenMode mode, const char
     auto scanfile = gpsbabel::File(fname);
     scanfile.open(mode);
     char data[4];
-    qint64 bytesread = scanfile.read(data, 4);
+    int64_t bytesread = scanfile.read(data, 4);
     scanfile.close();
     encoding = QStringConverter::encodingForData(QByteArrayView(data, bytesread));
     if (encoding.has_value()) {

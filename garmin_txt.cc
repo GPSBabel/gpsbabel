@@ -236,7 +236,7 @@ GarminTxtFormat::print_position(const Waypoint* wpt)
   if (! valid) {
     *fout << "#####\n";
     gbFatal("%s (%s) is outside of convertible area \"%s\"!\n",
-          wpt->shortname.isEmpty() ? "Waypoint" : gbLogCStr(wpt->shortname),
+          wpt->shortname.empty() ? "Waypoint" : gbLogCStr(wpt->shortname),
           gbLogCStr(pretty_deg_format(wpt->latitude, wpt->longitude, 'd', nullptr, false)),
           gbLogCStr(gt_get_mps_grid_longname(grid_index)));
   }
@@ -664,7 +664,7 @@ GarminTxtFormat::wr_init(std::string_view fname)
   }
 
   grid_index = grid_lat_lon_dmm;
-  if (!opt_grid.isEmpty()) {
+  if (!opt_grid.empty()) {
     bool ok;
 
     if (int i = opt_grid.toInt(&ok); ok) {
