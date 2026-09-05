@@ -21,77 +21,50 @@
 
 #include "googletimeline.h"
 
-#include <QChar>                // for QChar
-#include <QDebug>               // for QDebug
-#include <QJsonArray>           // for QJsonArray, QJsonArray::const_iterator
-#include <QJsonDocument>        // for QJsonDocument
-#include <QJsonObject>          // for QJsonObject
-#include <QJsonParseError>      // for QJsonParseError, QJsonParseError::NoError
-#include <QJsonValue>           // for QJsonValue
-
 #include "src/core/file.h"      // for File
 #include "src/core/logging.h"   // for Debug, FatalMsg, Warning
 
-const QString GoogleTimelineFormat::nullString = QString();
 
-void GoogleTimelineFormat::timeline_fatal(std::string_view message)
-{
-  gbFatal(FatalMsg() << message);
-}
-
-void GoogleTimelineFormat::timeline_warning(std::string_view message)
-{
-  Warning() << message;
-}
 
 /* Parse a "lat°, lng°" decimal-degree string (e.g. "37.4277646°, -122.1404993°").
  * Returns false and leaves lat/lon untouched on a malformed value.
  */
-bool GoogleTimelineFormat::parse_latlng(const QString& s, double& lat, double& lon)
+bool GoogleTimelineFormat::parse_latlng(std::string_view s, double& lat, double& lon)
 {
-  QString cleaned = s;
-  cleaned.remove(QChar(0x00B0)); // strip the degree signs
-  int comma_idx = cleaned.indexOf(',');
-  if (comma_idx < 0 || cleaned.indexOf(',', comma_idx + 1) >= 0) {
+  const auto comma = s.find(',');
+  if (comma == std::string_view::npos) {
     return false;
   }
-  bool ok_lat = false;
-  bool ok_lon = false;
-  const double parsed_lat = QStringView{cleaned}.left(comma_idx).trimmed().toDouble(&ok_lat);
-  const double parsed_lon = QStringView{cleaned}.mid(comma_idx + 1).trimmed().toDouble(&ok_lon);
-  if (!ok_lat || !ok_lon) {
-    return false;
-  }
-  lat = parsed_lat;
-  lon = parsed_lon;
+  lat = gb::string(s.substr(0, comma)).toDouble();
+  lon = gb::string(s.substr(comma + 1)).toDouble();
   return true;
 }
 
-gb::DateTime GoogleTimelineFormat::parse_time(const QString& s)
+gb::DateTime GoogleTimelineFormat::parse_time(std::string_view s)
 {
   // Timeline times are ISO-8601 with milliseconds and a UTC offset, e.g.
   // "2024-11-22T11:17:53.000-05:00". The absolute instant is unambiguous; gpsbabel
   // stores it as UTC.
-  return gb::DateTime::fromISOString(s.toStdString());
+  return gb::DateTime::fromISOString(s);
 }
 
 Waypoint* GoogleTimelineFormat::make_waypoint(
   double lat,
   double lon,
-  const QString& shortname,
-  const QString& description,
-  const QString& time_str)
+  std::string_view shortname,
+  std::string_view description,
+  std::string_view time_str)
 {
   auto* waypoint = new Waypoint();
   waypoint->latitude = lat;
   waypoint->longitude = lon;
-  if (!shortname.isEmpty()) {
+  if (!shortname.empty()) {
     waypoint->shortname = shortname;
   }
-  if (!description.isEmpty()) {
+  if (!description.empty()) {
     waypoint->description = description;
   }
-  if (!time_str.isEmpty()) {
+  if (!time_str.empty()) {
     waypoint->SetCreationTime(parse_time(time_str));
   }
   return waypoint;
@@ -120,7 +93,7 @@ bool GoogleTimelineFormat::track_maybe_add_wpt(route_head* route, Waypoint* wayp
   return true;
 }
 
-void GoogleTimelineFormat::title_case(QString& title)
+void GoogleTimelineFormat::title_case(gb::string& title)
 {
   bool new_word = true;
   for (auto& chr : title) {
@@ -131,9 +104,9 @@ void GoogleTimelineFormat::title_case(QString& title)
       }
     } else if (new_word) {
       new_word = false;
-      chr = chr.toUpper();
+      chr = static_cast<char>(std::toupper(static_cast<unsigned char>(chr)));
     } else {
-      chr = chr.toLower();
+      chr = static_cast<char>(std::tolower(static_cast<unsigned char>(chr)));
     }
   }
 }
@@ -151,43 +124,39 @@ void GoogleTimelineFormat::read()
    */
   ifd->open(gb::File::ReadOnly);
   /*
-   * Hand the raw bytes to the JSON parser. Decoding to QString first and
+   * Hand the raw bytes to the JSON parser. Decoding to String first and
    * re-encoding with toUtf8() both copies the whole buffer an extra time and,
    * more importantly, launders invalid UTF-8: the decode substitutes U+FFFD, so
    * a corrupt file parses "successfully" and the damage lands silently in the
-   * output. Parsing the QByteArray directly reports QJsonParseError::IllegalUTF8String
+   * output. Parsing the QByteArray directly reports JsonParseError::IllegalUTF8String
    * instead.
    */
-  QJsonParseError error{};
-  const QJsonDocument doc = QJsonDocument::fromJson(QByteArray::fromStdString(ifd->readAll()), &error);
-  if (error.error != QJsonParseError::NoError) {
-    timeline_fatal(
-      QString("JSON parse error in ") + QString::fromStdString(ifd->fileName()) + ": " + error.errorString()
-    );
+  std::string error_msg;
+  gb::JsonObject root = gb::parse_json(ifd->readAll(), error_msg);
+
+  if (!error_msg.empty()) {
+    gbFatal(FatalMsg().nospace() << "JSON parse error in " << ifd->fileName() << ": " << error_msg);
   }
 
-  const QJsonObject root = doc.object();
-  const QJsonValue segmentsIn = root.value(SEMANTIC_SEGMENTS);
-  if (!segmentsIn.isArray()) {
-    timeline_fatal(
-      QString::fromStdString(ifd->fileName()) + " is missing the required \"" + SEMANTIC_SEGMENTS +
-      "\" array. If this is an older Google Takeout export (a \"timelineObjects\" "
-      "array, or per-year folders), use the \"googletakeout\" format instead."
-    );
+  const gb::JsonValue segmentsIn = root.value(SEMANTIC_SEGMENTS);
+  if (!segmentsIn.is_array()) {
+    gbFatal(FatalMsg().nospace() << ifd->fileName() << " is missing the required \"" << SEMANTIC_SEGMENTS
+            << "\" array. If this is an older Google Takeout export (a \"timelineObjects\" "
+               "array, or per-year folders), use the \"googletakeout\" format instead.");
   }
   ifd->close();
   delete ifd;
 
-  const QJsonArray segments = segmentsIn.toArray();
+  const gb::JsonArray segments = segmentsIn.toArray();
   int visits = 0;
   int activities = 0;
   int paths = 0;
   int parking = 0;
   int points = 0;
-  for (const auto&& segmentRef : segments) {
-    const QJsonObject segment = segmentRef.toObject();
-    const QString startTime = segment[START_TIME].toString();
-    const QString endTime = segment[END_TIME].toString();
+  for (auto&& segmentRef : segments) {
+    const auto segment = gb::JsonValue(segmentRef).toObject();
+    const auto startTime = segment[START_TIME].toString();
+    const auto endTime = segment[END_TIME].toString();
     /*
      * A semanticSegment carries exactly one of: a "visit" (a place, -> waypoint),
      * an "activity" (a trip start/end, -> track), or a "timelinePath" (a raw
@@ -201,7 +170,7 @@ void GoogleTimelineFormat::read()
         ++points;
       }
     } else if (segment.contains(ACTIVITY)) {
-      const QJsonObject activity = segment[ACTIVITY].toObject();
+      const gb::JsonObject activity = segment[ACTIVITY].toObject();
       /* likewise, an activity or timelinePath whose points were all unusable
        * or dropped emits no track and isn't counted */
       if (const int n = add_activity(activity, startTime, endTime); n > 0) {
@@ -220,8 +189,8 @@ void GoogleTimelineFormat::read()
       }
     }
   }
-  if (segments.isEmpty()) {
-    timeline_warning(fname + " does not contain any semanticSegments");
+  if (segments.empty()) {
+    Warning().nospace() << fname << " does not contain any semanticSegments";
   }
   if (global_opts.debug_level >= 1) {
     Debug(1) << "Processed " << segments.size() << " semanticSegments: " <<
@@ -233,7 +202,7 @@ void GoogleTimelineFormat::read()
 /* add a "visit" as a waypoint. returns true if a waypoint was added, false if the
  * visit had no usable coordinate and was skipped.
  */
-bool GoogleTimelineFormat::add_visit(const QJsonObject& visit, const QString& start_time)
+bool GoogleTimelineFormat::add_visit(const gb::JsonObject& visit, std::string_view start_time)
 {
   /*
    * A visit's coordinate lives in visit.topCandidate.placeLocation.latLng.
@@ -241,8 +210,8 @@ bool GoogleTimelineFormat::add_visit(const QJsonObject& visit, const QString& st
    * "semanticType" (HOME, INFERRED_WORK, ...) becomes the waypoint name and the
    * Google placeId (if any) its description.
    */
-  const QJsonObject topCandidate = visit[TOP_CANDIDATE].toObject();
-  const QString latLng =
+  const gb::JsonObject topCandidate = visit[TOP_CANDIDATE].toObject();
+  const gb::string latLng =
     topCandidate[PLACE_LOCATION].toObject()[LATLNG].toString();
   double lat = 0;
   double lon = 0;
@@ -253,9 +222,9 @@ bool GoogleTimelineFormat::add_visit(const QJsonObject& visit, const QString& st
     }
     return false;
   }
-  QString shortname = topCandidate[SEMANTIC_TYPE].toString();
+  auto shortname = topCandidate[SEMANTIC_TYPE].toString();
   title_case(shortname);
-  const QString placeId = topCandidate[PLACE_ID].toString();
+  const auto placeId = topCandidate[PLACE_ID].toString();
   Waypoint* waypoint = make_waypoint(
     lat, lon,
     shortname,
@@ -270,13 +239,13 @@ bool GoogleTimelineFormat::add_visit(const QJsonObject& visit, const QString& st
  * points added.
  */
 int GoogleTimelineFormat::add_activity(
-  const QJsonObject& activity,
-  const QString& start_time,
-  const QString& end_time)
+  const gb::JsonObject& activity,
+  std::string_view start_time,
+  std::string_view end_time)
 {
   int n_points = 0;
   auto* route = new route_head;
-  QString name = activity[TOP_CANDIDATE][TYPE].toString(); // e.g. WALKING, CYCLING
+  gb::string name = activity[TOP_CANDIDATE][TYPE].toString(); // e.g. WALKING, CYCLING
   title_case(name);
   route->rte_name = name;
   track_add_head(route);
@@ -285,11 +254,11 @@ int GoogleTimelineFormat::add_activity(
   double lon = 0;
   if (parse_latlng(activity[START].toObject()[LATLNG].toString(), lat, lon)) {
     n_points += track_maybe_add_wpt(
-      route, make_waypoint(lat, lon, nullString, nullString, start_time));
+      route, make_waypoint(lat, lon, {}, {}, start_time));
   }
   if (parse_latlng(activity[END].toObject()[LATLNG].toString(), lat, lon)) {
     n_points += track_maybe_add_wpt(
-      route, make_waypoint(lat, lon, nullString, nullString, end_time));
+      route, make_waypoint(lat, lon, {}, {}, end_time));
   }
   if (n_points == 0) {
     if (global_opts.debug_level >= 2) {
@@ -303,19 +272,19 @@ int GoogleTimelineFormat::add_activity(
 /* a parked-vehicle activity carries a parking.location — emit it as a waypoint.
  * returns true if one was added.
  */
-bool GoogleTimelineFormat::add_parking(const QJsonObject& activity)
+bool GoogleTimelineFormat::add_parking(const gb::JsonObject& activity)
 {
   if (!activity.contains(PARKING)) {
     return false;
   }
-  const QJsonObject parking = activity[PARKING].toObject();
+  const gb::JsonObject parking = activity[PARKING].toObject();
   double lat = 0;
   double lon = 0;
   if (!parse_latlng(parking[LOCATION].toObject()[LATLNG].toString(), lat, lon)) {
     return false;
   }
   waypt_add(make_waypoint(
-    lat, lon, "Parking", nullString, parking[START_TIME].toString()));
+    lat, lon, "Parking", {}, parking[START_TIME].toString()));
   return true;
 }
 
@@ -323,22 +292,22 @@ bool GoogleTimelineFormat::add_parking(const QJsonObject& activity)
  * points added.
  */
 int GoogleTimelineFormat::add_timeline_path(
-  const QJsonArray& path,
-  const QString& track_name)
+  const gb::JsonArray& path,
+  std::string_view track_name)
 {
   int n_points = 0;
   auto* route = new route_head;
-  route->rte_name = track_name.isEmpty() ? "Timeline Path" : track_name;
+  route->rte_name = track_name.empty() ? "Timeline Path" : track_name;
   track_add_head(route);
-  for (const auto&& pointRef : path) {
-    const QJsonObject point = pointRef.toObject();
+  for (const auto& pointRef : path) {
+    const gb::JsonObject point = pointRef.toObject();
     double lat = 0;
     double lon = 0;
     if (!parse_latlng(point[POINT].toString(), lat, lon)) {
       continue;
     }
     n_points += track_maybe_add_wpt(
-      route, make_waypoint(lat, lon, nullString, nullString, point[TIME].toString()));
+      route, make_waypoint(lat, lon, {}, {}, point[TIME].toString()));
   }
   if (n_points == 0) {
     track_del_head(route);

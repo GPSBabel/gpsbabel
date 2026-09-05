@@ -25,12 +25,9 @@
 #include <deque>
 #include <vector>
 
-#include <QJsonObject>     // for QJsonObject
-#include <QJsonValue>      // for QJsonValue
-#include <QString>         // for QString
-
 #include "defs.h"
 #include "format.h"        // for Format
+#include "src/core/json_shim.h"
 
 /*
  * Reads Location History JSON files and return each timelineObject
@@ -60,37 +57,40 @@ public:
     return { ff_cap_read, ff_cap_read, ff_cap_none };
   }
 
-  void rd_init(std::string_view fname) override
-  {}
+  void rd_init(std::string_view filename) override
+  {
+    fname = filename;
+  }
   void read() override;
 
 private:
+  gb::string fname;
   /* Constants */
 
   static constexpr char TIMELINE_OBJECTS[] = "timelineObjects";
-  static constexpr char16_t PLACE_VISIT[] = u"placeVisit";
-  static constexpr char16_t ACTIVITY_SEGMENT[] = u"activitySegment";
-  static constexpr char16_t ACTIVITY_TYPE[] = u"activityType";
-  static constexpr char16_t LOCATION[] = u"location";
-  static constexpr char16_t LOCATION_LATE7[] = u"latitudeE7";
-  static constexpr char16_t LOCATION_LONE7[] = u"longitudeE7";
-  static constexpr char16_t NAME[] = u"name";
-  static constexpr char16_t ADDRESS[] = u"address";
-  static constexpr char16_t DURATION[] = u"duration";
-  static constexpr char16_t START_TIMESTAMP[] = u"startTimestamp";
-  static constexpr char16_t START_LOCATION[] = u"startLocation";
-  static constexpr char16_t END_TIMESTAMP[] = u"endTimestamp";
-  static constexpr char16_t END_LOCATION[] = u"endLocation";
-  static constexpr char16_t TIMESTAMP[] = u"timestamp";
-  static constexpr char16_t SIMPLE_PATH[] = u"simplifiedRawPath";
-  static constexpr char16_t POINTS[] = u"points";
-  static constexpr char16_t WAYPOINT_PATH[] = u"waypointPath";
-  static constexpr char16_t WAYPOINTS [] = u"waypoints";
+  static constexpr char PLACE_VISIT[] = "placeVisit";
+  static constexpr char ACTIVITY_SEGMENT[] = "activitySegment";
+  static constexpr char ACTIVITY_TYPE[] = "activityType";
+  static constexpr char LOCATION[] = "location";
+  static constexpr char LOCATION_LATE7[] = "latitudeE7";
+  static constexpr char LOCATION_LONE7[] = "longitudeE7";
+  static constexpr char NAME[] = "name";
+  static constexpr char ADDRESS[] = "address";
+  static constexpr char DURATION[] = "duration";
+  static constexpr char START_TIMESTAMP[] = "startTimestamp";
+  static constexpr char START_LOCATION[] = "startLocation";
+  static constexpr char END_TIMESTAMP[] = "endTimestamp";
+  static constexpr char END_LOCATION[] = "endLocation";
+  static constexpr char TIMESTAMP[] = "timestamp";
+  static constexpr char SIMPLE_PATH[] = "simplifiedRawPath";
+  static constexpr char POINTS[] = "points";
+  static constexpr char WAYPOINT_PATH[] = "waypointPath";
+  static constexpr char WAYPOINTS [] = "waypoints";
   // for some reason that probably only a former Google engineer knows,;
-  // we use[] = u"latE7"/"lngE7" here instead of "latitudeE7"/"longitudeE7".;
+  // we use[] = "latE7"/"lngE7" here instead of "latitudeE7"/"longitudeE7".;
   // +10 points for brevity, but -100 points for inconsistency.;
-  static constexpr char16_t LATE7[] = u"latE7";
-  static constexpr char16_t LONE7[] = u"lngE7";
+  static constexpr char LATE7[] = "latE7";
+  static constexpr char LONE7[] = "lngE7";
 
   /* Types */
 
@@ -99,36 +99,37 @@ private:
   public:
     /* Special Member Functions */
     GoogleTakeoutInputStream() = default;
-    GoogleTakeoutInputStream(const QString& source) : sources({source}) {}
-    GoogleTakeoutInputStream(const gb::string& source) : sources({QString::fromStdString(source)}) {}
+    GoogleTakeoutInputStream(std::string_view source) : sources({gb::string(source)}) {}
 
     /* Member Functions */
 
-    // Returns the next timelineObject, or a null QJsonValue if we're at the end
-    QJsonValue next();
+    // Returns the next timelineObject, or a null JsonValue if we're at the end
+    gb::JsonValue next();
 
   private:
     /* Member Functions */
 
-    static std::vector<QJsonObject> readJson(const QString& source);
-    static std::vector<QString> readDir(const QString& source);
-    void loadSource(const QString& source);
+    static std::vector<gb::JsonObject> readJson(std::string_view source);
+    static std::vector<gb::string> readDir(std::string_view source);
+    void loadSource(std::string_view source);
 
     /* Data Members */
 
-    std::deque<QString> sources;
-    std::deque<QJsonObject> timelineObjects;
+    std::deque<gb::string> sources;
+    std::deque<gb::JsonObject> timelineObjects;
   };
 
   /* Member Functions */
 
-  static void takeout_fatal(const QString& message);
-  static void takeout_warning(const QString& message);
-  static Waypoint* takeout_waypoint(int lat_e7, int lon_e7, const QString* shortname, const QString* description, const QString* start_str);
+
+  static Waypoint* takeout_waypoint(int lat_e7, int lon_e7,
+                                    std::string_view shortname = {},
+                                    std::string_view description = {},
+                                    std::string_view start_str = {});
   static bool track_maybe_add_wpt(route_head* route, Waypoint* waypoint);
-  static void title_case(QString& title);
-  static void add_place_visit(const QJsonObject& placeVisit);
-  static int add_activity_segment(const QJsonObject& activitySegment);
+  static void title_case(gb::string& title);
+  static void add_place_visit(const gb::JsonObject& placeVisit);
+  static int add_activity_segment(const gb::JsonObject& activitySegment);
 
   /* Data Members */
 

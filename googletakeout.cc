@@ -22,48 +22,36 @@
 
 #include "googletakeout.h"
 
-#include <QChar>                // for operator==, QChar
 #include <filesystem>
-#include <QDateTime>            // for QDateTime
-#include <QDebug>               // for QDebug
-#include <QJsonArray>           // for QJsonArray, QJsonArray::const_iterator
-#include <QJsonDocument>        // for QJsonDocument
-#include <QJsonObject>          // for QJsonObject, QJsonObject::const_iterator
-#include <QJsonParseError>      // for QJsonParseError, QJsonParseError::NoError
-#include <Qt>
 
 #include "src/core/file.h"      // for File
+#include "src/core/gbtypes.h"   // for gb::strings and things*
+#include "src/core/json_shim.h" // for gb::Json*
 #include "src/core/logging.h"   // for Debug, FatalMsg, Warning
 
 
-void GoogleTakeoutFormat::takeout_fatal(const QString& message) {
-  gbFatal(FatalMsg() << message);
-}
 
-void GoogleTakeoutFormat::takeout_warning(const QString& message) {
-  Warning() << message;
-}
 
 /* create a waypoint from late7/lone7 and optional metadata */
 Waypoint* GoogleTakeoutFormat::takeout_waypoint(
   int lat_e7,
   int lon_e7,
-  const QString* shortname,
-  const QString* description,
-  const QString* start_str
+  std::string_view shortname,
+  std::string_view description,
+  std::string_view start_str
 )
 {
   auto* waypoint = new Waypoint();
   waypoint->latitude = lat_e7 / 1e7;
   waypoint->longitude = lon_e7 / 1e7;
-  if (shortname && !shortname->isEmpty()) {
-    waypoint->shortname = *shortname;
+  if (!shortname.empty()) {
+    waypoint->shortname = shortname;
   }
-  if (description && !description->isEmpty()) {
-    waypoint->description = *description;
+  if (!description.empty()) {
+    waypoint->description = description;
   }
-  if (start_str && !start_str->isEmpty()) {
-    gb::DateTime start = gb::DateTime::fromISOString(start_str->toStdString());
+  if (!start_str.empty()) {
+    gb::DateTime start = gb::DateTime::fromISOString(start_str);
     waypoint->SetCreationTime(start);
   }
   return waypoint;
@@ -83,8 +71,8 @@ bool GoogleTakeoutFormat::track_maybe_add_wpt(route_head* route, Waypoint* waypo
   return true;
 }
 
-std::vector<QJsonObject> GoogleTakeoutFormat::GoogleTakeoutInputStream::readJson(
-    const QString& source)
+std::vector<gb::JsonObject> GoogleTakeoutFormat::GoogleTakeoutInputStream::readJson(
+    std::string_view source)
 {
   if (global_opts.debug_level >= 2) {
     Debug(2) << "Reading from JSON " << source;
@@ -101,39 +89,32 @@ std::vector<QJsonObject> GoogleTakeoutFormat::GoogleTakeoutInputStream::readJson
    * toUtf8() copies the whole buffer an extra time and, worse, launders invalid
    * UTF-8: the decode substitutes U+FFFD, so a corrupt file parses
    * "successfully" and the damage lands silently in the output. Parsing the
-   * QByteArray reports QJsonParseError::IllegalUTF8String instead.
+   * QByteArray reports gb::JsonParseError::IllegalUTF8String instead.
    */
-  QJsonParseError error{};
-  const QJsonDocument doc = QJsonDocument::fromJson(QByteArray::fromStdString(ifd->readAll()), &error);
-  if (error.error != QJsonParseError::NoError) {
-    takeout_fatal(
-      QString("JSON parse error in ") + QString::fromStdString(ifd->fileName()) + ": " +
-      error.errorString()
-    );
+  std::string error_msg;
+  gb::JsonObject root = gb::parse_json(ifd->readAll(), error_msg);
+  if (!error_msg.empty()) {
+    gbFatal(FatalMsg().nospace() << "JSON parse error in " << ifd->fileName() << ": " << error_msg);
   }
 
-  const QJsonObject root = doc.object();
-  const QJsonValue timelineObjectsIn = root.value(TIMELINE_OBJECTS);
-  if (timelineObjectsIn.isNull()) {
-    takeout_fatal(
-      QString::fromStdString(ifd->fileName()) + " is missing required \"" +
-      TIMELINE_OBJECTS + "\" section"
-    );
+  const gb::JsonValue timelineObjectsIn = root.value(TIMELINE_OBJECTS);
+  if (timelineObjectsIn.is_null()) {
+    gbFatal(FatalMsg().nospace() << ifd->fileName() << " is missing required \"" << TIMELINE_OBJECTS << "\" section");
   }
 
-  const QJsonArray timelineJson = timelineObjectsIn.toArray();
-  std::vector<QJsonObject> timeline;
-  for (QJsonValue&& val : timelineJson) {
-    if (val.isObject()) {
+  const gb::JsonArray timelineJson = timelineObjectsIn.toArray();
+  std::vector<gb::JsonObject> timeline;
+  for (const auto& val : timelineJson) {
+    if (val.is_object()) {
       timeline.push_back(val.toObject());
     } else {
-      takeout_fatal(QString::fromStdString(ifd->fileName()) + " has non-object in timelineObjects");
+      gbFatal(FatalMsg().nospace() << ifd->fileName() << " has non-object in timelineObjects");
     }
   }
   ifd->close();
   delete ifd;
   if (timeline.empty()) {
-    takeout_warning(QString(source) + " does not contain any timelineObjects");
+    Warning().nospace() << source << " does not contain any timelineObjects";
   }
   if (global_opts.debug_level >= 2) {
     Debug(2) << "Saw " << timeline.size() << " timelineObjects in " << source;
@@ -141,29 +122,29 @@ std::vector<QJsonObject> GoogleTakeoutFormat::GoogleTakeoutInputStream::readJson
   return timeline;
 }
 
-std::vector<QString> GoogleTakeoutFormat::GoogleTakeoutInputStream::readDir(
-    const QString& source)
+std::vector<gb::string> GoogleTakeoutFormat::GoogleTakeoutInputStream::readDir(
+    std::string_view source)
 {
   if (global_opts.debug_level >= 2) {
     Debug(2) << "Reading from folder " << source;
   }
 
 
-  const QString baseName = QString::fromStdString(std::filesystem::path(source.toStdString()).filename().string());
-  std::vector<QString> paths;
+  const gb::string baseName = std::filesystem::path(source).filename().string();
+  std::vector<gb::string> paths;
   /* If a directory's name is a 4-digit number, this is a "year" folder
    * and we will look for YYYY_MONTH.json files.
    * Otherwise, this is the all-time folder that _contains_ the month
    * folders
    */
   if (baseName.length() == 4 && baseName.toInt() > 0) {
-    static const std::vector<QString> takeout_month_names{
+    static const std::vector<const char*> takeout_month_names{
       "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY",
       "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"
     };
     for (auto&& month : takeout_month_names) {
-      const QString path = source + "/" + baseName + "_" + month + ".json";
-      if (std::filesystem::exists(path.toStdString())) {
+      const gb::string path = source + "/" + baseName + "_" + month + ".json";
+      if (std::filesystem::exists(path.c_str())) {
         if (global_opts.debug_level >= 3) {
           Debug(3) << "Adding file " << path;
         }
@@ -175,9 +156,9 @@ std::vector<QString> GoogleTakeoutFormat::GoogleTakeoutInputStream::readDir(
       }
     }
   } else {
-    for (const auto& entry : std::filesystem::directory_iterator(source.toStdString())) {
-      const QString path = QString::fromStdString(entry.path().string());
-      const QString name = QString::fromStdString(entry.path().filename().string());
+    for (const auto& entry : std::filesystem::directory_iterator(source)) {
+      const gb::string path = entry.path().string();
+      const gb::string name = entry.path().filename().string();
       if (name.length() == 4 && name.toInt() > 0) {
         if (global_opts.debug_level >= 3) {
           Debug(3) << "Adding directory " << path;
@@ -185,7 +166,7 @@ std::vector<QString> GoogleTakeoutFormat::GoogleTakeoutInputStream::readDir(
         paths.push_back(path);
       } else {
         if (entry.is_directory()) {
-          takeout_warning(QString("Malformed folder name ") + path);
+          Warning().nospace() << "Malformed folder name " << path;
         }
       }
     }
@@ -197,7 +178,7 @@ std::vector<QString> GoogleTakeoutFormat::GoogleTakeoutInputStream::readDir(
 }
 
 void
-GoogleTakeoutFormat::title_case(QString& title)
+GoogleTakeoutFormat::title_case(gb::string& title)
 {
   bool new_word = true;
   for (auto& chr : title) {
@@ -208,9 +189,9 @@ GoogleTakeoutFormat::title_case(QString& title)
       }
     } else if (new_word) {
       new_word = false;
-      chr = chr.toUpper();
+      chr = static_cast<char>(std::toupper(static_cast<unsigned char>(chr)));
     } else {
-      chr = chr.toLower();
+      chr = static_cast<char>(std::tolower(static_cast<unsigned char>(chr)));
     }
   }
 }
@@ -227,9 +208,9 @@ GoogleTakeoutFormat::read()
   int points = 0;
   int place_visits = 0;
   int activity_segments = 0;
-  QJsonValue iterator = inputStream.next();
+  gb::JsonValue iterator = inputStream.next();
 
-  for (; !iterator.isNull(); iterator = inputStream.next()) {
+  for (; !iterator.is_null(); iterator = inputStream.next()) {
     ++ items;
     /*
      * A timelineObject is stored in a single-element dictionary.
@@ -238,19 +219,14 @@ GoogleTakeoutFormat::read()
      * containing the timelineObject's details.
      *
      */
-    const QJsonObject timelineObjectContainer = iterator.toObject();
+    const gb::JsonObject timelineObjectContainer = iterator.toObject();
     int len = timelineObjectContainer.size();
     if (len != 1) {
-      takeout_fatal(
-        QString("expected a single key dict, got ") + QString::number(len) +
-        " keys"
-      );
+      gbFatal(FatalMsg().nospace() << "expected a single key dict, got " << len << " keys");
     }
-    const QJsonObject::const_iterator timelineObjectIterator =
-      timelineObjectContainer.constBegin();
-    const QString& timelineObjectType = timelineObjectIterator.key();
-    const QJsonObject& timelineObjectDetail =
-      timelineObjectIterator.value().toObject();
+    const auto timelineObjectIterator = timelineObjectContainer.cbegin();
+    const auto& timelineObjectType = timelineObjectIterator.key();
+    const gb::JsonObject timelineObjectDetail = timelineObjectIterator.value();
     if (timelineObjectType == PLACE_VISIT) {
       add_place_visit(timelineObjectDetail);
       ++ place_visits;
@@ -259,10 +235,7 @@ GoogleTakeoutFormat::read()
       points += add_activity_segment(timelineObjectDetail);
       ++ activity_segments;
     } else {
-      takeout_fatal(
-        QString("unknown timeline object type \"") + timelineObjectType +
-        "\""
-      );
+      gbFatal(FatalMsg().nospace() << "unknown timeline object type \"" << timelineObjectType << "\"");
     }
   }
   if (global_opts.debug_level >= 1) {
@@ -273,7 +246,7 @@ GoogleTakeoutFormat::read()
 }
 
 void
-GoogleTakeoutFormat::add_place_visit(const QJsonObject& placeVisit)
+GoogleTakeoutFormat::add_place_visit(const gb::JsonObject& placeVisit)
 {
   /*
    * placeVisits:
@@ -285,29 +258,20 @@ GoogleTakeoutFormat::add_place_visit(const QJsonObject& placeVisit)
    *  some placeVisits have a simplifiedRawPath.
    *  TODO: do something with simplifiedRawPath
    */
-  const QJsonObject& loc = placeVisit[LOCATION].toObject();
-  const QString address = loc[ADDRESS].toString();
-  const QString timestamp = placeVisit[DURATION][START_TIMESTAMP].toString();
-  Waypoint* waypoint;
-
-  if (loc.contains(NAME) && !loc[NAME].toString().isEmpty()) {
-    QString name = loc[NAME].toString();
-    waypoint = takeout_waypoint(
-      loc[LOCATION_LATE7].toInt(),
-      loc[LOCATION_LONE7].toInt(),
-      !name.isEmpty() ? &name : nullptr,
-      &address,
-      &timestamp
-    );
-  } else {
-    waypoint = takeout_waypoint(
-      loc[LOCATION_LATE7].toInt(),
-      loc[LOCATION_LONE7].toInt(),
-      nullptr,
-      &address,
-      &timestamp
-    );
+  const gb::JsonObject loc = placeVisit[LOCATION].toObject();
+  const gb::string address = loc[ADDRESS].toString();
+  const gb::string timestamp = placeVisit[DURATION][START_TIMESTAMP].toString();
+  gb::string name;
+  if (loc.contains(NAME)) {
+    name = loc[NAME].toString();
   }
+  Waypoint* waypoint = takeout_waypoint(
+    loc[LOCATION_LATE7].toInt(),
+    loc[LOCATION_LONE7].toInt(),
+    name,
+    address,
+    timestamp
+  );
 
   waypt_add(waypoint);
 }
@@ -319,7 +283,7 @@ GoogleTakeoutFormat::add_place_visit(const QJsonObject& placeVisit)
  * returns the total number of points added
  */
 int
-GoogleTakeoutFormat::add_activity_segment(const QJsonObject& activitySegment)
+GoogleTakeoutFormat::add_activity_segment(const gb::JsonObject& activitySegment)
 {
   /*
    * activitySegment:
@@ -337,19 +301,18 @@ GoogleTakeoutFormat::add_activity_segment(const QJsonObject& activitySegment)
    */
   int n_points = 0;
   auto* route = new route_head;
-  const QJsonObject startLoc = activitySegment[START_LOCATION].toObject();
-  const QJsonObject endLoc = activitySegment[END_LOCATION].toObject();
-  QString activityType = activitySegment[ACTIVITY_TYPE].toString();
+  const gb::JsonObject startLoc = activitySegment[START_LOCATION].toObject();
+  const gb::JsonObject endLoc = activitySegment[END_LOCATION].toObject();
+  gb::string activityType = activitySegment[ACTIVITY_TYPE].toString();
   title_case(activityType);
   route->rte_name = activityType;
   track_add_head(route);
-  QString timestamp;
-  timestamp = activitySegment[DURATION][START_TIMESTAMP].toString();
+  gb::string timestamp = activitySegment[DURATION][START_TIMESTAMP].toString();
   Waypoint* waypoint = takeout_waypoint(
     startLoc[LOCATION_LATE7].toInt(),
     startLoc[LOCATION_LONE7].toInt(),
-    nullptr, nullptr,
-    &timestamp
+    {}, {},
+    timestamp
   );
   n_points += track_maybe_add_wpt(route, waypoint);
   /* activitySegments give us three sets of waypoints.
@@ -372,16 +335,13 @@ GoogleTakeoutFormat::add_activity_segment(const QJsonObject& activitySegment)
    *
    *  For now, we use (1)
    */
-  const QJsonArray points =
+  const gb::JsonArray points =
     activitySegment[WAYPOINT_PATH][WAYPOINTS].toArray();
-  for (const auto&& pointRef: points) {
-    const QJsonObject point = pointRef.toObject();
+  for (const auto& pointRef : points) {
+    const gb::JsonObject point = pointRef.toObject();
     waypoint = takeout_waypoint(
       point[LATE7].toInt(),
-      point[LONE7].toInt(),
-      nullptr,
-      nullptr,
-      nullptr
+      point[LONE7].toInt()
     );
     n_points += track_maybe_add_wpt(route, waypoint);
   }
@@ -389,7 +349,7 @@ GoogleTakeoutFormat::add_activity_segment(const QJsonObject& activitySegment)
   waypoint = takeout_waypoint(
     endLoc[LOCATION_LATE7].toInt(),
     endLoc[LOCATION_LONE7].toInt(),
-    nullptr, nullptr, &timestamp
+    {}, {}, timestamp
   );
   n_points += track_maybe_add_wpt(route, waypoint);
   if (!n_points) {
@@ -402,31 +362,31 @@ GoogleTakeoutFormat::add_activity_segment(const QJsonObject& activitySegment)
   return n_points;
 }
 
-void GoogleTakeoutFormat::GoogleTakeoutInputStream::loadSource(const QString& source) {
-  if (std::filesystem::is_directory(source.toStdString())) {
+void GoogleTakeoutFormat::GoogleTakeoutInputStream::loadSource(std::string_view source) {
+  if (std::filesystem::is_directory(source)) {
     const auto dir_sources = readDir(source);
     sources.insert(sources.end(), dir_sources.begin(), dir_sources.end());
-  } else if (std::filesystem::exists(source.toStdString())) {
+  } else if (std::filesystem::exists(source)) {
     const auto objs = readJson(source);
     timelineObjects.insert(timelineObjects.end(), objs.begin(), objs.end());
   } else {
-    takeout_fatal(source + ": No such file or directory");
+    gbFatal(FatalMsg().nospace() << source << ": No such file or directory");
   }
 }
 
-QJsonValue GoogleTakeoutFormat::GoogleTakeoutInputStream::next() {
+gb::JsonValue GoogleTakeoutFormat::GoogleTakeoutInputStream::next() {
   if (!timelineObjects.empty()) {
-    QJsonValue nextObject = timelineObjects.front();
+    gb::JsonValue nextObject = timelineObjects.front();
     timelineObjects.pop_front();
     return nextObject;
   }
 
   if (!sources.empty()) {
-    const QString filename = sources.front();
+    const auto filename = sources.front();
     sources.pop_front();
     loadSource(filename);
     return next();
   }
 
-  return QJsonValue();
+  return gb::JsonValue();
 }

@@ -46,6 +46,14 @@ if(${Qt6Core_VERSION} VERSION_GREATER_EQUAL 6.5)
   target_compile_definitions(gpsbabel PRIVATE LIGHTWEIGHT_TIMEZONES_SUPPORTED)
 endif()
 
+include(FetchContent)
+FetchContent_Declare(
+  nlohmann_json
+  GIT_REPOSITORY https://github.com/nlohmann/json.git
+  GIT_TAG v3.12.0
+)
+FetchContent_MakeAvailable(nlohmann_json)
+
 option(GPSBABEL_ENABLE_PCH "enable precompiled headers." ON)
 if (GPSBABEL_ENABLE_PCH)
   # This list is from defs.h.
@@ -197,6 +205,7 @@ set(SUPPORT
   route.cc
   session.cc
   src/core/codecdevice.cc
+  src/core/json_shim.cc
   src/core/logging.cc
   src/core/matrix.cc
   src/core/nvector.cc
@@ -294,8 +303,8 @@ set(HEADERS
   jeeps/gpsusbint.h
   jeeps/gpsutil.h
   src/core/codecdevice.h
-  src/core/datetime.h
   src/core/file.h
+  src/core/json_shim.h
   src/core/logging.h
   src/core/matrix.h
   src/core/nvector.h
@@ -377,6 +386,7 @@ target_sources(gpsbabel PRIVATE ${SOURCES} ${HEADERS})
 target_compile_definitions(gpsbabel PRIVATE FILTERS_ENABLED)
 
 target_link_libraries(gpsbabel PRIVATE ${QT_LIBRARIES} ${LIBS})
+target_link_libraries(gpsbabel PRIVATE nlohmann_json::nlohmann_json)
 
 get_target_property(Srcs gpsbabel SOURCES)
 message(STATUS "Sources are: \"${Srcs}\"")

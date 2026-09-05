@@ -19,10 +19,10 @@
 #ifndef GEOJSON_H_INCLUDED_
 #define GEOJSON_H_INCLUDED_
 
-#include <QJsonArray>       // for QJsonArray
-#include <QJsonObject>      // for QJsonObject
-#include <QString>          // for QString, QStringLiteral
+#include <string_view>
 #include <vector>          // for std::vector
+
+#include "src/core/json_shim.h" // for JsonObject, JsonArray
 
 #include "defs.h"
 #include "format.h"         // for Format
@@ -60,8 +60,8 @@ private:
   /* Member Functions */
 
   void geojson_waypt_pr(const Waypoint* waypoint) const;
-  static Waypoint* waypoint_from_coordinates(const QJsonArray& coordinates);
-  static void routes_from_polygon_coordinates(const QJsonArray& polygon);
+  static Waypoint* waypoint_from_coordinates(const gb::JsonArray& coordinates);
+  static void routes_from_polygon_coordinates(const gb::JsonArray& polygon);
   void geojson_track_hdr(const route_head* track);
   void geojson_track_disp(const Waypoint* trackpoint) const;
   void geojson_track_tlr(const route_head* unused);
@@ -76,26 +76,26 @@ private:
   OptionBool compact_opt;
   OptionString name_opt;
   OptionString desc_opt;
-  QJsonObject* track_object = nullptr;
-  QJsonArray* track_coords = nullptr;
-  QJsonObject* route_object = nullptr;
-  QJsonArray* route_coords = nullptr;
+  gb::JsonObject* track_object = nullptr;
+  gb::JsonArray* track_coords = nullptr;
+  gb::JsonObject* route_object = nullptr;
+  gb::JsonArray* route_coords = nullptr;
 
-  const QString FEATURE_COLLECTION = QStringLiteral("FeatureCollection");
-  const QString FEATURE = QStringLiteral("Feature");
-  const QString POINT = QStringLiteral("Point");
-  const QString MULTIPOINT = QStringLiteral("MultiPoint");
-  const QString LINESTRING = QStringLiteral("LineString");
-  const QString MULTILINESTRING = QStringLiteral("MultiLineString");
-  const QString POLYGON = QStringLiteral("Polygon");
-  const QString MULTIPOLYGON = QStringLiteral("MultiPolygon");
-  const QString TYPE = QStringLiteral("type");
-  const QString FEATURES = QStringLiteral("features");
-  const QString COORDINATES = QStringLiteral("coordinates");
-  const QString GEOMETRY = QStringLiteral("geometry");
-  const QString PROPERTIES = QStringLiteral("properties");
-  const QString URL = QStringLiteral("url");
-  const QString URLNAME = QStringLiteral("urlname");
+  static constexpr std::string_view FEATURE_COLLECTION = "FeatureCollection";
+  static constexpr std::string_view FEATURE = "Feature";
+  static constexpr std::string_view POINT = "Point";
+  static constexpr std::string_view MULTIPOINT = "MultiPoint";
+  static constexpr std::string_view LINESTRING = "LineString";
+  static constexpr std::string_view MULTILINESTRING = "MultiLineString";
+  static constexpr std::string_view POLYGON = "Polygon";
+  static constexpr std::string_view MULTIPOLYGON = "MultiPolygon";
+  static constexpr std::string_view TYPE = "type";
+  static constexpr std::string_view FEATURES = "features";
+  static constexpr std::string_view COORDINATES = "coordinates";
+  static constexpr std::string_view GEOMETRY = "geometry";
+  static constexpr std::string_view PROPERTIES = "properties";
+  static constexpr std::string_view URL = "url";
+  static constexpr std::string_view URLNAME = "urlname";
 
   std::vector<arglist_t> geojson_args = {
     {
@@ -112,7 +112,7 @@ private:
     },
   };
 
-  QJsonArray* feature_collection = nullptr;
+  gb::JsonArray* feature_collection = nullptr;
 
 };
 #endif // GEOJSON_H_INCLUDED_
