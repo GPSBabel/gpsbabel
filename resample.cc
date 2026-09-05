@@ -28,7 +28,15 @@
 #include "defs.h"               // for Waypoint, route_head, gbFatal, WaypointList, track_add_wpt, track_disp_all, RouteList, track_add_head, track_del_wpt, track_swap, UrlList, gb_color, global_options, global_opts
 #include "src/core/logging.h"   // for FatalMsg, Debug
 #include "src/core/nvector.h"   // for NVector
-#include "src/core/vector3d.h"  // for operator<<, Vector3D
+#include "src/core/vector3d.h"  // for Vector3D
+#include <sstream>
+
+static inline std::string to_string(const gpsbabel::Vector3D& v) {
+  std::ostringstream oss;
+  oss << v;
+  return oss.str();
+}
+
 
 
 #if FILTERS_ENABLED
@@ -80,9 +88,9 @@ void ResampleFilter::average_waypoint(Waypoint* wpt, bool zero_stuffed)
     counter = 0;
     if (global_opts.debug_level >= 5) {
       for (const auto& [pos, avc, alt] : std::as_const(history)) {
-        qDebug() << "initial conditions" << pos << avc << alt;
+        qDebug() << "initial conditions" << to_string(pos) << avc << alt;
       }
-      qDebug() << "initial accumulator" << accumulated_position << accumulated_altitude_valid_count << accumulated_altitude;
+      qDebug() << "initial accumulator" << to_string(accumulated_position) << accumulated_altitude_valid_count << accumulated_altitude;
     }
   }
 
@@ -101,7 +109,7 @@ void ResampleFilter::average_waypoint(Waypoint* wpt, bool zero_stuffed)
   accumulated_altitude += current_altitude;
 
   if (global_opts.debug_level >= 5) {
-    qDebug() << "position" << qSetRealNumberPrecision(12) << current_position << accumulated_position << accumulated_position.norm();
+    qDebug() << "position" << qSetRealNumberPrecision(12) << to_string(current_position) << to_string(accumulated_position) << accumulated_position.norm();
     qDebug() << "altitude" << qSetRealNumberPrecision(12) << accumulated_altitude_valid_count << current_altitude << accumulated_altitude;
   }
 

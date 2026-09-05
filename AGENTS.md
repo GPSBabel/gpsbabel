@@ -6,6 +6,8 @@
 - **Zero Warnings:** All builds must compile clean with `-Wall -Wextra -Werror` (or zero compiler warnings).
 - Never commit trailing whitespace in any source files.
 - Stay out of gui, deprecated, and no commits in reference.
+- Use the navigation skills to use awk-grep, cscope, file-info, and other grown up tools instead of tiny reads of files.
+
 
 ## 2. Build & Test Commands
 - **Build Core & Formats:** `cmake --build build -j$(sysctl -n hw.ncpu 2>/dev/null || nproc)`

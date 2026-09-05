@@ -110,7 +110,41 @@ Decouple remaining self-contained file formats and device drivers:
 
 ---
 
+
+## Phase 5: The Fading Lights & Final Roster
+
+As of the latest decoupling sweep, all matrix, vector, and 3D geometry types are 100% Qt-free, and TextStream/CodecDevice have been inverted to take native std::string_view paths. The remaining Qt dependencies across the entire core and CLI engine are isolated to the final roster below:
+
+### Top-Level Remaining Files (13 files):
+1. `main.cc` (14 includes): CLI entry point, argument parsing, batch file reading.
+2. `garmin_txt.cc` (6 includes): Text codecs and date formatting.
+3. `util.cc` (6 includes): Legacy string/utility routines.
+4. `defs.h` (5 includes): Core header definitions and legacy types.
+5. `fatal.cc` (4 includes): Fatal error reporting and messaging.
+6. `gbfile.cc` (4 includes): File handle wrappers and compression hooks.
+7. `vecs.cc` (4 includes): Format dispatch table and Qt resource file handling.
+8. `garmin_gpi.cc` (2 includes): Codec conversion for Garmin GPI POI.
+9. `garmin.cc` (2 includes): Codec conversion for Garmin serial/USB protocols.
+10. `kalman.cc` (2 includes): Debug output streams and precision formatting.
+11. `qstarz_bl_1000.cc` (2 includes): QByteArray / serial packet parsing.
+12. `test_ambig2.cc` (2 includes): Standalone test runner.
+13. `gpx.cc` (1 include): Numeric precision and float formatting.
+
+### `src/core/` Remaining Files (10 files):
+1. `src/core/codecdevice.h` (6 includes): QIODevice wrapper for legacy QTextCodec.
+2. `src/core/textstream.cc` (5 includes): QTextStream backend and QStringConverter integration.
+3. `src/core/textstream.h` (4 includes): QTextStream inheritance.
+4. `src/core/usasciicodec.cc` (4 includes): US-ASCII QTextCodec implementation.
+5. `src/core/file.h` (3 includes): QFile wrappers.
+6. `src/core/logging.h` (3 includes): QDebug wrappers (Warning, FatalMsg).
+7. `src/core/codecdevice.cc` (2 includes): QIODevice readData/writeData implementation.
+8. `src/core/xmlstreamreader.cc` (2 includes): QXmlStreamReader shim.
+9. `src/core/logging.cc` (1 include): Qt logging hooks.
+10. `src/core/usasciicodec.h` (1 include): QTextCodec subclass declaration.
+
 ## Progress Metrics
-* **Total active linked `.cc` files:** 107 (excluding `gui/` and `deprecated/`)
-* **Qt-free files:** ~58+ files
+* **Total active linked `.cc` files:** 99 (excluding `gui/` and `deprecated/`)
+* **Qt-free `.cc` files:** 83 files (84% Qt-free)
+* **Remaining `.cc` files with Qt includes:** 16 files
+* **Total remaining files with `<Q*>` includes:** 23 files (13 top-level + 10 `src/core/`)
 * **Test Suite Status:** `./testo` passes clean (0 failures, 0 regressions)

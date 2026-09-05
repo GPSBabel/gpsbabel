@@ -22,6 +22,7 @@
 #include <cmath>                // for round, floor
 #include <cstdint>              // for int64_t
 #include <iterator>             // for prev
+#include <sstream>              // for ostringstream
 #include <string>
 #include <unordered_map>
 #include <utility>              // for as_const
@@ -42,27 +43,19 @@ extern RouteList* global_track_list;
 
 #if FILTERS_ENABLED
 
-// define an operator to send Waypoint identification to a QDebug output stream.
-static QDebug operator<< (QDebug debug, const Waypoint& wpt)
+static inline std::string mat_to_str(const Matrix& m)
 {
-  QDebugStateSaver saver(debug);
-  debug << QString::fromStdString(wpt.GetCreationTime().toUTC().toString("%a %b %-d %H:%M:%S %Y GMT")) << wpt.shortname
-        << Qt::fixed << qSetRealNumberPrecision(7)
-        << "lat:" << wpt.latitude << "lon:" << wpt.longitude;
-  return debug;
+  std::ostringstream oss;
+  oss << m;
+  return oss.str();
 }
 
-/* Helper to stream a waypoint to FatalMsg() for use with gbFatal().
- * This works best with FatalMsg().noquote().
- * This avoids lost messages due to copies of QDebug created by the out of
- * class streaming output operator for Waypoints!
- */
-QString Kalman::toString(const Waypoint& wpt)
+
+std::string Kalman::toString(const Waypoint& wpt)
 {
-  QString str;
-  QDebug dbgstr(&str);
-  dbgstr << wpt;
-  return str;
+  char buf[128];
+  snprintf(buf, sizeof(buf), " lat: %.7f lon: %.7f ", wpt.latitude, wpt.longitude);
+  return "\"" + wpt.GetCreationTime().toUTC().toString("%a %b %-d %H:%M:%S %Y GMT") + "\" \"" + std::string(wpt.shortname) + "\"" + buf;
 }
 
 std::vector<arglist_t>* Kalman::get_args() {
@@ -250,7 +243,7 @@ void Kalman::process() {
                     extra_data->is_zinger_deletion = true; // Mark as zinger deletion
                     if (global_opts.debug_level >= debugLevelTrace) {
                         auto dbg = qDebug();
-                        dbg << "[DEL0] deleted point at" << *current_wpt
+                        dbg << "[DEL0] deleted point at" << toString(*current_wpt)
                             << state_name_lambda(state);
                         dbg.nospace() << qSetRealNumberPrecision(4);
                         if (dt >= gap_factor_) {
@@ -280,7 +273,7 @@ void Kalman::process() {
                     extra_data->is_zinger_deletion = true; // Mark as zinger deletion
                         if (global_opts.debug_level >= debugLevelTrace) {
                             auto dbg = qDebug();
-                            dbg << "[DEL1] deleted point at" << *current_wpt
+                            dbg << "[DEL1] deleted point at" << toString(*current_wpt)
                                 << state_name_lambda(state);
                             dbg.nospace() << qSetRealNumberPrecision(4);
                             if (dt_consecutive > gap_factor_) {
@@ -299,7 +292,7 @@ void Kalman::process() {
                         current_wpt->wpt_flags.marked_for_deletion = true;
                         extra_data->is_zinger_deletion = true; // Mark as zinger deletion
                         if (global_opts.debug_level >= debugLevelTrace) {
-                            qDebug() << "[DEL2] deleted point at" << *current_wpt
+                            qDebug() << "[DEL2] deleted point at" << toString(*current_wpt)
                                      << state_name_lambda(state);
                         }
                         last_accepted_wpt = current_wpt;
@@ -391,7 +384,7 @@ void Kalman::process() {
 
                                 track_add_wpt(rte, new_wpt);
                                 if (global_opts.debug_level >= debugLevelTrace) {
-                                    qDebug() << "[GEN] interpolated point at" << *new_wpt;
+                                    qDebug() << "[GEN] interpolated point at" << toString(*new_wpt);
                                 }
                             }
                         }
@@ -475,10 +468,10 @@ void Kalman::kalman_point_cb(Waypoint* wpt) {
     }
 
     if (global_opts.debug_level >= debugLevelVerboseTrace) {
-        qDebug() << "[Q, process noise covariance]" << Q_;
-        qDebug() << "[R, observation noise covariance]" << R_;
-        qDebug() << "[x, a priori predicted state estimate]" << x_;
-        qDebug() << "[P, a priori predicted estimate covariance]" << P_;
+        qDebug() << "[Q, process noise covariance]" << mat_to_str(Q_);
+        qDebug() << "[R, observation noise covariance]" << mat_to_str(R_);
+        qDebug() << "[x, a priori predicted state estimate]" << mat_to_str(x_);
+        qDebug() << "[P, a priori predicted estimate covariance]" << mat_to_str(P_);
     }
 
     // Update
@@ -501,10 +494,10 @@ void Kalman::kalman_point_cb(Waypoint* wpt) {
 
     if (global_opts.debug_level >= debugLevelVerboseTrace) {
         qDebug().noquote() << "[t, time]" << QString::fromStdString(current_timestamp.toPrettyString());
-        qDebug() << "[z, observation]" << z;
-        qDebug() << "[y, Innovation]" << y;
-        qDebug() << "[S, Innovation covariance]" << S;
-        qDebug() << "[S^-1, inverse Innovation covariance]" << S_inv;
+        qDebug() << "[z, observation]" << mat_to_str(z);
+        qDebug() << "[y, Innovation]" << mat_to_str(y);
+        qDebug() << "[S, Innovation covariance]" << mat_to_str(S);
+        qDebug() << "[S^-1, inverse Innovation covariance]" << mat_to_str(S_inv);
         qDebug() << "[NIS]" << d_squared;
     }
 
@@ -516,10 +509,10 @@ void Kalman::kalman_point_cb(Waypoint* wpt) {
     }
 
     if (global_opts.debug_level >= debugLevelVerboseTrace) {
-        qDebug() << "[x, a posteriori state estimate]" << x_;
-        qDebug() << "[P, a posteriori estimate covariance]" << P_;
+        qDebug() << "[x, a posteriori state estimate]" << mat_to_str(x_);
+        qDebug() << "[P, a posteriori estimate covariance]" << mat_to_str(P_);
         Matrix ypost = z - (H_ * x_);
-        qDebug() << "[y, measurement post-fit residual]" << ypost;
+        qDebug() << "[y, measurement post-fit residual]" << mat_to_str(ypost);
     }
 
     gpsbabel::Vector3D filtered_position(x_(0, 0), x_(1, 0), x_(2, 0));

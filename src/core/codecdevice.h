@@ -20,6 +20,8 @@
 #define SRC_CORE_CODECDEVICE_H_
 
 #include <cstdint>          // for int64_t
+#include <string>           // for string
+#include <string_view>      // for string_view
 
 #include <QIODevice>        // for QIODevice
 #include <QIODeviceBase>    // for QIODeviceBase::OpenMode
@@ -36,7 +38,7 @@ namespace gpsbabel
 class CodecDevice : public QIODevice
 {
 public:
-  CodecDevice(const QString& fname, const char* codec_name);
+  CodecDevice(std::string_view fname, const char* codec_name);
   ~CodecDevice();
   bool open(QIODevice::OpenMode mode) override;
   bool isSequential() const override;
@@ -47,7 +49,7 @@ private:
   qint64 writeData(const char* data, qint64 len) override;
 
 private:
-  QString fname_;
+  std::string fname_;
   const char* codec_name_;
   gpsbabel::File* file_{nullptr};
   QTextCodec* codec_{nullptr};

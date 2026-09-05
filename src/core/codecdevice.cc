@@ -31,7 +31,7 @@
 namespace gpsbabel
 {
 
-CodecDevice::CodecDevice(const QString& fname, const char* codec_name) :
+CodecDevice::CodecDevice(std::string_view fname, const char* codec_name) :
   fname_(fname), codec_name_(codec_name)
 {
 }

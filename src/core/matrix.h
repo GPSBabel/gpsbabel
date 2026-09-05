@@ -1,9 +1,8 @@
 #ifndef MATRIX_H
 #define MATRIX_H
 
+#include <ostream>
 #include <vector>  // for vector
-
-class QDebug;
 
 class Matrix {
 public:
@@ -37,6 +36,6 @@ private:
 };
 
 Matrix operator*(double scalar, const Matrix& matrix);
-QDebug operator<<(QDebug debug, const Matrix& m);
+std::ostream& operator<<(std::ostream& os, const Matrix& m);
 
 #endif // MATRIX_H

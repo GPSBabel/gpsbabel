@@ -23,9 +23,6 @@
 #include <cmath>
 #include <cstdio>
 
-#include <QDebug>
-#include <QDebugStateSaver>
-
 #include "vector3d.h"
 
 namespace gpsbabel
@@ -141,13 +138,6 @@ std::ostream& operator<< (std::ostream& os, const Vector3D& v)
 {
   os << '(' << v.getx() << ", " << v.gety() << ", " << v.getz() << ')';
   return os;
-}
-
-QDebug operator<< (QDebug debug, const Vector3D& v)
-{
-  QDebugStateSaver saver(debug);
-  debug.nospace() << '(' << v.getx() << ", " << v.gety() << ", " << v.getz() << ')';
-  return debug;
 }
 
 } // namespace gpsbabel

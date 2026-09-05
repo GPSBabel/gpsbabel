@@ -35,7 +35,7 @@
 namespace gpsbabel
 {
 
-void TextStream::open(const QString& fname, QIODevice::OpenMode mode, const char* codec_name)
+void TextStream::open(std::string_view fname, QIODevice::OpenMode mode, const char* codec_name)
 {
   std::optional<QStringConverter::Encoding> encoding = QStringConverter::encodingForName(codec_name);
   bool use_stringconverter = encoding.has_value();
