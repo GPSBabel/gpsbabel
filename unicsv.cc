@@ -28,9 +28,7 @@
 #include <utility>                     // for as_const
 #include <vector>                      // for vector
 
-#include <QIODevice>                   // for QIODevice, QIODevice::ReadOnly, QIODevice::WriteOnly
-#include <QTextStream>                 // for QTextStream, operator<<, qSetRealNumberPrecision, qSetFieldWidth, QTextStream::FixedNotation
-#include <vector>                     // for std::vector
+
 
 #include "csv_util.h"                  // for csv_linesplit, csv_enquote, human_to_dec
 #include "defs.h"
@@ -449,7 +447,7 @@ UnicsvFormat::rd_init(std::string_view fname)
   unicsv_datum_idx = gt_lookup_datum_index(opt_datum);
 
   fin = new gpsbabel::TextStream;
-  fin->open(fname, QIODevice::ReadOnly, opt_codec.c_str());
+  fin->open_for_read(fname, opt_codec.c_str());
   unicsv_lineno = 0;
   if (opt_fields) {
     gb::string fields = opt_fields.get_string();
@@ -1672,8 +1670,8 @@ UnicsvFormat::wr_init(std::string_view fname)
           "option 'fields' is not supported on output");
   }
   fout = new gpsbabel::TextStream;
-  fout->open(fname, QIODevice::WriteOnly, opt_codec.c_str());
-  fout->setRealNumberNotation(QTextStream::FixedNotation);
+  fout->open_for_write(fname, opt_codec.c_str());
+  fout->setFixedNotation();
 
   unicsv_outp_flags.reset();
   unicsv_grid_idx = grid_unknown;

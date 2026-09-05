@@ -93,7 +93,7 @@ private:
   static Waypoint* record_to_waypoint(const record& buf);
 
   /* State */
-  gpsbabel::File* fin{nullptr};
+  gb::File* fin{nullptr};
 
 };
 

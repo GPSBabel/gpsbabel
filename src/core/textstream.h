@@ -52,6 +52,11 @@ public:
     open(fname, QIODevice::WriteOnly | QIODevice::Text, codec);
   }
 
+  void setFixedNotation()
+  {
+    setRealNumberNotation(QTextStream::FixedNotation);
+  }
+
   // Poison pill: prevent bool from implicitly converting to open mode
   template <typename T>
     requires std::same_as<T, bool>

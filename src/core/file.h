@@ -70,6 +70,14 @@ public:
     return status;
   }
 
+  bool open_for_read() {
+    return open(QIODevice::ReadOnly);
+  }
+
+  bool open_for_write(bool text = false) {
+    return open(text ? (QIODevice::WriteOnly | QIODevice::Text) : QIODevice::WriteOnly);
+  }
+
   // Poison pill: prevent bool from implicitly converting to OpenMode
   template <typename T>
     requires std::same_as<T, bool>
@@ -156,6 +164,17 @@ public:
       if (!fs_.eof()) line += '\n';
     }
     return gb::string(line);
+  }
+
+  size_t read(char* data, size_t maxSize) {
+    if (is_stdio_) {
+      std::cin.read(data, maxSize);
+      return std::cin.gcount();
+    } else {
+      if (!fs_.is_open()) return 0;
+      fs_.read(data, maxSize);
+      return fs_.gcount();
+    }
   }
 
   void write(const gb::string& data) {

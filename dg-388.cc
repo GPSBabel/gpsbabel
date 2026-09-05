@@ -24,11 +24,9 @@
 
 #include "dg-388.h"
 
+#include <bit>
 #include <cstdio>                      // for snprintf
 #include <cstring>                     // for memcpy
-
-#include <QDataStream>                 // for QDataStream
-#include <QIODevice>                   // for QIODevice
 
 #include "defs.h"              // for Waypoint, route_head, waypt_add,
                                //     track_add_head, track_add_wpt,
@@ -37,12 +35,36 @@
 #include "src/core/gbtypes.h"          // for gb::DateTime     // for File
 #include "src/core/logging.h"  // for Warning
 
+namespace {
+
+template <typename T>
+T le_to_native(T val) {
+  if constexpr (std::endian::native == std::endian::little) {
+    return val;
+  } else if constexpr (sizeof(T) == 2) {
+    auto u = static_cast<uint16_t>(val);
+    uint16_t swapped = ((u & 0x00ffU) << 8) | ((u & 0xff00U) >> 8);
+    return static_cast<T>(swapped);
+  } else if constexpr (sizeof(T) == 4) {
+    auto u = static_cast<uint32_t>(val);
+    uint32_t swapped = ((u & 0x000000ffU) << 24) |
+                       ((u & 0x0000ff00U) << 8)  |
+                       ((u & 0x00ff0000U) >> 8)  |
+                       ((u & 0xff000000U) >> 24);
+    return static_cast<T>(swapped);
+  } else {
+    return val;
+  }
+}
+
+} // namespace
+
 
 void
 Dg388Format::rd_init(std::string_view fname)
 {
-  fin = new gpsbabel::File(fname);
-  fin->open(QIODevice::ReadOnly);
+  fin = new gb::File(fname);
+  fin->open(gb::File::ReadOnly);
 }
 
 void
@@ -142,28 +164,24 @@ Dg388Format::read()
   record buf;
   int waypoint_count = 0;
 
-  QDataStream stream(fin);
-  stream.setByteOrder(QDataStream::LittleEndian);
-
-  while (!stream.atEnd()) {
-    stream >> buf.date_int;
-    stream >> buf.time_int;
-    stream >> buf.lat_raw;
-    stream >> buf.lon_raw;
-    stream >> buf.alt_raw;
-    stream >> buf.speed_raw;
-    stream >> buf.hdg_raw;
-    stream >> buf.flag;
-
-    // Make sure we didn't read passed the end.
-    if (auto sts = stream.status(); sts != QDataStream::Ok) {
-      if (sts == QDataStream::ReadPastEnd) {
-        Warning() << "Warning: Partial record at end of input ignored!";
-      } else {
-        Warning() << "Read Error!";
-      }
+  while (true) {
+    size_t bytes_read = fin->read(reinterpret_cast<char*>(&buf), sizeof(buf));
+    if (bytes_read == 0) {
       break;
     }
+    if (bytes_read < sizeof(buf)) {
+      Warning() << "Warning: Partial record at end of input ignored!";
+      break;
+    }
+
+    buf.date_int = le_to_native(buf.date_int);
+    buf.time_int = le_to_native(buf.time_int);
+    buf.lat_raw = le_to_native(buf.lat_raw);
+    buf.lon_raw = le_to_native(buf.lon_raw);
+    buf.alt_raw = le_to_native(buf.alt_raw);
+    buf.speed_raw = le_to_native(buf.speed_raw);
+    buf.hdg_raw = le_to_native(buf.hdg_raw);
+    buf.flag = le_to_native(buf.flag);
 
     if (!is_valid_record(buf)) {
       continue;

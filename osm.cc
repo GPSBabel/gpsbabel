@@ -20,7 +20,6 @@
 
 */
 
-#include <QIODevice>                   // for operator|, QIODevice, QIODevice::Text, QIODevice::WriteOnly
 #include <format>
 #include <string>
 #include <string_view>
@@ -837,7 +836,7 @@ void
 OsmFormat::wr_init(std::string_view fname)
 {
   ofile = new gpsbabel::File(fname);
-  ofile->open(QIODevice::WriteOnly | QIODevice::Text);
+  ofile->open_for_write(true);
 
   fout = new gpsbabel::XmlStreamWriter(ofile);
   fout->setAutoFormatting(true);

@@ -25,7 +25,7 @@
 #include <string_view>           // for string_view
 #include <utility>               // for as_const
 
-#include <QIODevice>             // for QIODevice
+
 
 #include "defs.h"                // for gbFatal
 #include "src/core/file.h"       // for File
@@ -151,7 +151,7 @@ void XmlGenericReader::xml_read()
 {
   gpsbabel::File file(rd_fname);
 
-  file.open(QIODevice::ReadOnly);
+  file.open_for_read();
 
   gpsbabel::XmlStreamReader reader(&file);
 

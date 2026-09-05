@@ -34,7 +34,7 @@
 #include <optional>                // for optional
 #include <utility>                 // for as_const
 
-#include <QIODevice>               // for QIODevice, operator|, QIODevice::ReadOnly, QIODevice::Text, QIODevice::WriteOnly
+
 
 #include "defs.h"
 #include "csv_util.h"              // for csv_stringtrim, dec_to_human, csv_stringclean, human_to_dec, ddmmdir_to_degrees, dec_to_intdeg, decdir_to_dec, intdeg_to_dec, csv_linesplit
@@ -1833,7 +1833,7 @@ XcsvStyle::xcsv_read_style(const gb::string& fname)
   XcsvStyle style;
 
   gpsbabel::TextStream stream;
-  stream.open(fname, QIODevice::ReadOnly);
+  stream.open_for_read(fname);
   while (const auto sbuff = stream.readLine()) {
     xcsv_parse_style_line(&style, sbuff->trimmed());
   }
@@ -1878,9 +1878,9 @@ XcsvFormat::rd_init(std::string_view fname)
 
   xcsv_file = new XcsvFile;
   if (xcsv_style->codecname.empty()) {
-    xcsv_file->stream.open(fname, QIODevice::ReadOnly);
+    xcsv_file->stream.open_for_read(fname);
   } else {
-    xcsv_file->stream.open(fname, QIODevice::ReadOnly, xcsv_style->codecname.c_str());
+    xcsv_file->stream.open_for_read(fname, xcsv_style->codecname.c_str());
   }
   xcsv_file->fname = fname;
 
@@ -1930,9 +1930,9 @@ XcsvFormat::wr_init(std::string_view fname)
 
   xcsv_file = new XcsvFile;
   if (xcsv_style->codecname.empty()) {
-    xcsv_file->stream.open(fname, QIODevice::WriteOnly | QIODevice::Text);
+    xcsv_file->stream.open_for_write(fname);
   } else {
-    xcsv_file->stream.open(fname, QIODevice::WriteOnly | QIODevice::Text, xcsv_style->codecname.c_str());
+    xcsv_file->stream.open_for_write(fname, xcsv_style->codecname.c_str());
   }
   xcsv_file->fname = fname;
 
