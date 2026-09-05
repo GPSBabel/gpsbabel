@@ -32,9 +32,9 @@
 #include <QDebug>                    // for QDebug
 #include <QString>                   // for QString
 #include <QTextCodec>                // for QTextCodec
-#ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
-#include <QTimeZone>                 // for QTimeZone
-#endif
+//#ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
+//#include <QTimeZone>                 // for QTimeZone
+//#endif
 
 #include "geocache.h"                // for Geocache
 #include "formspec.h"                // for FormatSpecificData
@@ -1068,7 +1068,6 @@ enum grid_type {
 
 QTextCodec* get_codec(const QByteArray& cs_name);
 void list_codecs();
-void list_timezones();
 gb::string grapheme_truncate(std::string_view input, unsigned int count);
 int xstrtoi(const char* str, char** str_end, int base);
 
@@ -1107,12 +1106,14 @@ inline int color_to_bbggrr(const char* cname) {
 constexpr double unknown_alt = -99999999.0;
 constexpr int unknown_color = -1;
 
+#if 0
 #ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
 constexpr QTimeZone::Initialization QtLocalTime = QTimeZone::LocalTime;
 constexpr QTimeZone::Initialization QtUTC = QTimeZone::UTC;
 #else
 constexpr Qt::TimeSpec QtLocalTime = Qt::LocalTime;
 constexpr Qt::TimeSpec QtUTC = Qt::UTC;
+#endif
 #endif
 
 #endif // DEFS_H_INCLUDED_

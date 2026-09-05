@@ -33,15 +33,10 @@
 #include <utility>                      // for as_const
 
 #include <QByteArray>                   // for QByteArray
-#include <QChar>                        // for QChar, operator<=, operator>=
-#include <QDate>                        // for QDate
-#include <QDateTime>                    // for QDateTime
 #include <QString>                      // for QString
 #include <QTextBoundaryFinder>          // for QTextBoundaryFinder, QTextBoundaryFinder::Grapheme
 #include <QTextCodec>                   // for QTextCodec
 #include <QTextStream>                  // for operator<<, QTextStream, qSetFieldWidth, endl, QTextStream::AlignLeft
-#include <Qt>                           // for CaseInsensitive
-#include <QTimeZone>                    // for QTimeZone
 #include <QtGlobal>                     // for qEnvironmentVariableIsSet, QAddConst<>::Type, qPrintable
 
 #include "defs.h"
@@ -790,20 +785,6 @@ list_codecs()
       info << alias;
     }
     info << Qt::endl;
-  }
-}
-
-void list_timezones()
-{
-  QList<QByteArray> zoneids = QTimeZone::availableTimeZoneIds();
-  auto alpha = [](const QByteArray& a, const QByteArray& b)->bool {
-    return gb::case_ignore_compare(std::string_view(a.constData(), a.size()),
-                                  std::string_view(b.constData(), b.size())) < 0;
-  };
-  std::sort(zoneids.begin(), zoneids.end(), alpha);
-  Warning() << "Available timezones are:";
-  for (const auto& id : std::as_const(zoneids)) {
-    Warning() << id;
   }
 }
 

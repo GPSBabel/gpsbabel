@@ -24,8 +24,6 @@
 #include "garmin_gpi.h"
 
 #include <QByteArray>              // for QByteArray, operator==
-#include <QDateTime>               // for QDateTime
-#include <QString>                 // for QString, operator+, operator<
 #include <QTextCodec>              // for QTextCodec
 
 #include <algorithm>               // for stable_sort
@@ -105,7 +103,8 @@ GarminGPIFormat::gpi_read_lc_string()
 std::string
 GarminGPIFormat::str_from_unicode(std::string_view sv) const
 {
-  if (!codec) return std::string(sv);
+  if (!codec || codec->name() == "UTF-8") return std::string(sv);
+  // QTextCodec::fromUnicode converts from UTF-16 (QString/QStringView) to the target charset (e.g. windows-1252).
   QByteArray qbytes = codec->fromUnicode(QString::fromUtf8(sv.data(), sv.size()));
   return std::string(qbytes.constData(), qbytes.size());
 }
@@ -114,8 +113,7 @@ gb::string
 GarminGPIFormat::str_to_unicode(std::string_view cstr) const
 {
   if (!codec) return gb::string(cstr);
-  QString qstr = codec->toUnicode(cstr.data(), cstr.size());
-  return gb::string(qstr.toStdString());
+  return codec->toUnicode(cstr.data(), cstr.size());
 }
 
 /* read a standard string with or without 'EN' (or whatever) header */
@@ -190,8 +188,8 @@ GarminGPIFormat::read_header()
   rdata->crdate = gbfgetint32(fin);
   if (GPI_DBG) {
     time_t crdate = GPS_Math_Gtime_To_Utime(rdata->crdate);
-    gbDebug("crdate = %lld (%s)\n", (long long) rdata->crdate,
-            CSTR(QDateTime::fromSecsSinceEpoch(crdate, QtUTC).toString(Qt::ISODate)));
+    gbDebug("\ncrdate = %lld (%s)\n", (long long) rdata->crdate,
+            gb::DateTime::fromSecsSinceEpoch(crdate).toPrettyString().c_str());
   }
 
   (void) gbfgetint16(fin);  /* 0 */
@@ -1260,10 +1258,9 @@ GarminGPIFormat::rd_init(std::string_view fname)
   rdata = new reader_data_t;
 
   read_header();
-
   if ((codepage >= 1250) && (codepage <= 1257)) {
-    QByteArray qCodecName = "windows-" + QByteArray::number(codepage);
-    codec = get_codec(qCodecName);
+    const std::string qCodecName = "windows-" + std::to_string(codepage);
+    codec = get_codec(qCodecName.c_str());
   } else if (codepage == 65001) {
     codec = get_codec("utf8");
   } else {

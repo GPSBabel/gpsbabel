@@ -32,7 +32,6 @@
 #include <cstring>                 // for strstr, strlen
 #include <ctime>                   // for gmtime, time_t, localtime, strftime, tm
 #include <optional>                // for optional
-#include <utility>                 // for pair, as_const, make_pair
 #include <vector>                  // for vector
 
 #include <QByteArray>              // for QByteArray

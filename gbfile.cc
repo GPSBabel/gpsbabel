@@ -497,14 +497,14 @@ memapi_error(gbfile* self)
  */
 
 gbfile*
-gbfopen(const QString& filename, const char* mode)
+gbfopen(std::string_view filename, const char* mode)
 {
   auto* file = new gbfile;
 
   file->mode = 'r'; // default
   file->binary = (strchr(mode, 'b') != nullptr);
   file->back = -1;
-  file->memapi = filename.isNull();
+  file->memapi = filename.data() == nullptr;
 
   for (const char* m = mode; *m; m++) {
     switch (tolower(*m)) {
@@ -537,10 +537,10 @@ gbfopen(const QString& filename, const char* mode)
     file->filewrite = memapi_write;
   } else {
     file->name = filename;
-    file->is_pipe = (filename == '-');
+    file->is_pipe = (filename == "-");
 
     /* Do we have a '.gz' extension in the filename ? */
-    if (gb::case_ignore_ends_with(filename.toUtf8().constData(), ".gz")) {
+    if (gb::case_ignore_ends_with(filename, ".gz")) {
 #if !ZLIB_INHIBITED
       /* force gzipped files on output */
       file->gzapi = 1;
@@ -590,24 +590,9 @@ gbfopen(const QString& filename, const char* mode)
   return file;
 }
 
-gbfile*
-gbfopen(std::string_view filename, const char* mode)
-{
-  return gbfopen(QString::fromUtf8(filename.data(), filename.size()), mode);
-}
-
 /*
  * gbfopen_be: as gbfopen, but set the BIG-ENDIAN flag
  */
-
-gbfile*
-gbfopen_be(const QString& filename, const char* mode)
-{
-  gbfile* result = gbfopen(filename, mode);
-  result->big_endian = 1;
-
-  return result;
-}
 
 gbfile*
 gbfopen_be(std::string_view filename, const char* mode)
@@ -656,7 +641,7 @@ gbfgetc(gbfile* file)
  * gbfgets: (as fgets)
  */
 
-QString
+std::string
 gbfgets(char* buf, int len, gbfile* file)
 {
   char* result = buf;
@@ -683,9 +668,8 @@ gbfgets(char* buf, int len, gbfile* file)
   }
   *buf = '\0';
 
-  QString rv(result);
+  std::string rv(result);
   return rv;
-
 }
 
 /*
@@ -700,22 +684,9 @@ gbfread(void* buf, const gbsize_t size, const gbsize_t members, gbfile* file)
   }
   return file->fileread(buf, size, members, file);
 }
-// This probably makes an unnecessary alloc/copy, but keeps the above (kinda
 
-// goofy) calling signature.
-gbsize_t
-gbfread(QString& buf, const gbsize_t size,
-        const gbsize_t members, gbfile* file)
-{
-  QByteArray tmp;
-  tmp.resize(static_cast<qsizetype>(members) * size);
-  gbsize_t retval = gbfread(tmp.data(), size, members, file);
-  buf = QString(tmp);
-  return retval;
-}
-
-QByteArray gbfreadbuf(gbsize_t size, gbfile* file) {
-  QByteArray tmp;
+std::string gbfreadbuf(gbsize_t size, gbfile* file) {
+  std::string tmp;
   tmp.resize(size);
   gbsize_t nbytes = gbfread(tmp.data(), 1, size, file);
 
@@ -801,16 +772,6 @@ gbfputc(int c, gbfile* file)
 /*
  * gbfputs: (as fputs)
  */
-
-// This is a depressing hack, meant to ease the pain from C strings
-// to QStrings, which are consistently encoded.
-int
-gbfputs(const QString& s, gbfile* file)
-{
-  QByteArray qs = s.toUtf8();
-  int rv =  gbfwrite(qs.constData(), 1, qs.size(), file);
-  return rv;
-}
 
 int
 gbfputs(std::string_view s, gbfile* file)
@@ -1034,20 +995,20 @@ gbfgetcstr_old(gbfile* file)
   return result;
 }
 
-QString
+std::string
 gbfgetcstr(gbfile* file)
 {
   char* result = gbfgetcstr_old(file);
-  QString rv(result);
+  std::string rv(result);
   xfree(result);
   return rv;
 }
 
-QByteArray
+std::string
 gbfgetnativecstr(gbfile* file)
 {
   char* result = gbfgetcstr_old(file);
-  QByteArray rv(result);
+  std::string rv(result);
   xfree(result);
   return rv;
 }
@@ -1056,20 +1017,20 @@ gbfgetnativecstr(gbfile* file)
  * gbfgetpstr: Reads a pascal short string (first byte is length) from file.
  */
 
-QString
+std::string
 gbfgetpstr(gbfile* file)
 {
   int len = gbfgetc(file);
   if (len == EOF) {
     gbFatal("Unexpected end of file (%s)!\n", gbLogCStr(file->name));
   }
-  QByteArray ba;
+  std::string ba;
   ba.resize(len);
   if (gbfread(ba.data(), 1, len, file) != (gbsize_t) len) {
     gbFatal("Unexpected end of file (%s)!\n", gbLogCStr(file->name));
   }
 
-  return QString(ba);
+  return ba;
 }
 
 static QChar
@@ -1312,12 +1273,6 @@ gbfputcstr(const char* s, gbfile* file)
  * gbfputpstr: write a pascal string into a stream
  *             return the number of written characters
  */
-
-int
-gbfputpstr(const QString& s, gbfile* file)
-{
-  return gbfputpstr(s.toStdString(), file);
-}
 
 int
 gbfputpstr(std::string_view s, gbfile* file)

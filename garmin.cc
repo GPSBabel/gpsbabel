@@ -30,7 +30,6 @@
 #include <utility>               // for as_const
 
 #include <QByteArray>            // for QByteArray
-#include <QString>               // for QString
 #include <QTextCodec>            // for QTextCodec
 
 #include "defs.h"
@@ -53,6 +52,10 @@
 
 std::string GarminFormat::str_from_unicode(std::string_view str)
 {
+  if (!codec || codec->name() == "UTF-8") {
+    return std::string(str);
+  }
+  // QTextCodec::fromUnicode converts from UTF-16 (QString/QStringView) to the target charset (e.g. windows-1252).
   QByteArray ba = codec->fromUnicode(QString::fromUtf8(str.data(), str.size()));
   return std::string(ba.constData(), ba.size());
 }

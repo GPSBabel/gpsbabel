@@ -23,6 +23,7 @@
 #include <cstdio>                     // for printf, fflush, fgetc, fprintf, stderr, stdin, stdout
 #include <cstring>                    // for strcmp
 #include <format>
+#include <stack>
 
 #include <QCoreApplication>           // for QCoreApplication
 #include <QDateTime>                  // for QDateTime
@@ -31,7 +32,6 @@
 #include <QIODevice>                  // for QIODevice::ReadOnly
 #include <QLocale>                    // for QLocale
 #include <QMessageLogContext>         // for qSetMessagePattern, qFormatLogMessage, qInstallMessageHandler, QMessageLogContext, QtMsgType
-#include <QStack>                     // for QStack
 #include <QString>                    // for QString
 #include <QStringList>                // for QStringList
 #include <QSysInfo>                   // for QSysInfo
@@ -336,7 +336,7 @@ run(const char* prog_name)
   gb::string ofname;
   int opt_version = 0;
   bool did_something = false;
-  QStack<QargStackElement> qargs_stack;
+  std::stack<QargStackElement> qargs_stack;
   FallbackOutput fbOutput;
 
 
@@ -602,7 +602,8 @@ run(const char* prog_name)
       qargs_stack.push(QargStackElement(argn, qargs));
       qargs = load_args(argument, qargs.at(0));
       if (qargs.empty()) {
-        QargStackElement ele = qargs_stack.pop();
+        QargStackElement ele = qargs_stack.top();
+        qargs_stack.pop();
         argn = ele.argn;
         qargs = ele.qargs;
       } else {
@@ -615,8 +616,9 @@ run(const char* prog_name)
       break;
     }
 
-    while ((argn+1 >= qargs.size()) && (!qargs_stack.isEmpty())) {
-      QargStackElement ele = qargs_stack.pop();
+    while ((argn+1 >= qargs.size()) && (!qargs_stack.empty())) {
+      QargStackElement ele = qargs_stack.top();
+      qargs_stack.pop();
       argn = ele.argn;
       qargs = ele.qargs;
     }

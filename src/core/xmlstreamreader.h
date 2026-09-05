@@ -71,9 +71,6 @@ public:
   std::string_view prefix() const { return prefix_; }
   std::string_view namespaceUri() const { return uri_; }
 
-  QString name_qstr() const { return QString::fromUtf8(name_.data(), name_.size()); }
-  QString value_qstr() const { return QString::fromUtf8(value_.data(), value_.size()); }
-
 private:
   std::string name_;
   std::string value_;
