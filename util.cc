@@ -46,16 +46,50 @@ static constexpr bool i_am_little_endian = (std::endian::native == std::endian::
 static_assert(std::endian::native == std::endian::little || std::endian::native == std::endian::big,
               "Unhandled Endianness");
 
+#if defined(_MSC_VER)
+#include <cstdlib>
+#define gb_bswap16 _byteswap_ushort
+#define gb_bswap32 _byteswap_ulong
+#define gb_bswap64 _byteswap_uint64
+#elif defined(__GNUC__) || defined(__clang__)
+#define gb_bswap16 __builtin_bswap16
+#define gb_bswap32 __builtin_bswap32
+#define gb_bswap64 __builtin_bswap64
+#endif
+
 template <typename T>
 constexpr T byteswap(T val) noexcept
 {
+#if defined(gb_bswap16)
   if constexpr (sizeof(T) == 2) {
-    return __builtin_bswap16(static_cast<uint16_t>(val));
+    return gb_bswap16(static_cast<uint16_t>(val));
   } else if constexpr (sizeof(T) == 4) {
-    return __builtin_bswap32(static_cast<uint32_t>(val));
+    return gb_bswap32(static_cast<uint32_t>(val));
   } else if constexpr (sizeof(T) == 8) {
-    return __builtin_bswap64(static_cast<uint64_t>(val));
+    return gb_bswap64(static_cast<uint64_t>(val));
   }
+#else
+  if constexpr (sizeof(T) == 2) {
+    auto u = static_cast<uint16_t>(val);
+    return static_cast<T>((u << 8) | (u >> 8));
+  } else if constexpr (sizeof(T) == 4) {
+    auto u = static_cast<uint32_t>(val);
+    return static_cast<T>(((u & 0xff000000U) >> 24) |
+                          ((u & 0x00ff0000U) >> 8) |
+                          ((u & 0x0000ff00U) << 8) |
+                          ((u & 0x000000ffU) << 24));
+  } else if constexpr (sizeof(T) == 8) {
+    auto u = static_cast<uint64_t>(val);
+    return static_cast<T>(((u & 0xff00000000000000ULL) >> 56) |
+                          ((u & 0x00ff000000000000ULL) >> 40) |
+                          ((u & 0x0000ff0000000000ULL) >> 24) |
+                          ((u & 0x000000ff00000000ULL) >> 8) |
+                          ((u & 0x00000000ff000000ULL) << 8) |
+                          ((u & 0x0000000000ff0000ULL) << 24) |
+                          ((u & 0x000000000000ff00ULL) << 40) |
+                          ((u & 0x00000000000000ffULL) << 56));
+  }
+#endif
 }
 
 void*
