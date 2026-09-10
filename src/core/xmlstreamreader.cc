@@ -28,9 +28,6 @@
 #include <unordered_map>
 #include <vector>
 
-#include <QByteArray>
-#include <QString>
-
 #include "src/core/tinyxml2/tinyxml2.h"
 
 namespace gpsbabel
@@ -195,12 +192,6 @@ XmlStreamReader::XmlStreamReader(gpsbabel::File* device) : impl_(std::make_uniqu
 XmlStreamReader::XmlStreamReader(std::string_view data) : impl_(std::make_unique<Impl>())
 {
   addData(data);
-}
-
-XmlStreamReader::XmlStreamReader(const QString& data) : impl_(std::make_unique<Impl>())
-{
-  QByteArray u = data.toUtf8();
-  addData(std::string_view(u.constData(), u.size()));
 }
 
 XmlStreamReader::~XmlStreamReader() = default;

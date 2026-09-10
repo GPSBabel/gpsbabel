@@ -31,8 +31,6 @@
 #include "src/core/file.h"
 #include "src/core/gbtypes.h"
 
-class QString;
-
 namespace tinyxml2
 {
 class XMLDocument;
@@ -215,8 +213,6 @@ public:
   explicit XmlStreamReader(gpsbabel::File* device);
   explicit XmlStreamReader(std::string_view data);
   explicit XmlStreamReader(const char* data) : XmlStreamReader(std::string_view(data ? data : "")) {}
-  explicit XmlStreamReader(const QByteArray& data) : XmlStreamReader(std::string_view(data.constData(), data.size())) {}
-  explicit XmlStreamReader(const QString& data);
   ~XmlStreamReader();
 
   XmlStreamReader(const XmlStreamReader&) = delete;
