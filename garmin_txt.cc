@@ -33,14 +33,6 @@
 #include <ctime>                   // for gmtime, time_t, localtime, strftime, tm
 #include <optional>                // for optional
 #include <vector>                  // for vector
-
-#include <QByteArray>              // for QByteArray
-#include <QChar>                   // for QChar, QChar::Other_Control
-#include <QDebug>                  // for QDebug
-#include <QIODevice>               // for QIODevice, QIODeviceBase::ReadOnly, QIODeviceBase::WriteOnly
-#include <QString>                 // for QString, operator!=
-#include <QTextStream>             // for QTextStream
-
 #include "csv_util.h"              // for csv_linesplit
 #include "defs.h"
 #include "formspec.h"              // for FormatSpecificDataList
@@ -184,30 +176,30 @@ GarminTxtFormat::print_position(const Waypoint* wpt)
 
   case grid_lat_lon_ddd:
 
-    *fout << QString::asprintf("%c%0.*f %c%0.*f\t",
-                               latsig, precision, fabs(lat),
-                               lonsig, precision, fabs(lon));
+    *fout << gb::string::asprintf("%c%0.*f %c%0.*f\t",
+                                  latsig, precision, fabs(lat),
+                                  lonsig, precision, fabs(lon));
     break;
 
   case grid_lat_lon_dmm:
 
-    *fout << QString::asprintf("%c%d %0*.*f %c%d %0*.*f\t",
-                               latsig, latint, precision + 3, precision, latmin,
-                               lonsig, lonint, precision + 3, precision, lonmin);
+    *fout << gb::string::asprintf("%c%d %0*.*f %c%d %0*.*f\t",
+                                  latsig, latint, precision + 3, precision, latmin,
+                                  lonsig, lonint, precision + 3, precision, lonmin);
     break;
 
   case grid_lat_lon_dms:
 
-    *fout << QString::asprintf("%c%d %d %.*f %c%d %d %.*f\t",
-                               latsig, latint, (int)latmin, precision, latsec,
-                               lonsig, lonint, (int)lonmin, precision, lonsec);
+    *fout << gb::string::asprintf("%c%d %d %.*f %c%d %d %.*f\t",
+                                  latsig, latint, (int)latmin, precision, latsec,
+                                  lonsig, lonint, (int)lonmin, precision, lonsec);
     break;
 
   case grid_bng:
 
     valid = GPS_Math_WGS84_To_UKOSMap_H(wpt->latitude, wpt->longitude, &east, &north, map);
     if (valid) {
-      *fout << QString::asprintf("%s %5.0f %5.0f\t", map, east, north);
+      *fout << gb::string::asprintf("%s %5.0f %5.0f\t", map, east, north);
     }
     break;
 
@@ -216,7 +208,7 @@ GarminTxtFormat::print_position(const Waypoint* wpt)
     valid = GPS_Math_Known_Datum_To_UTM_EN(lat, lon,
                                            &east, &north, &zone, &zonec, datum_index);
     if (valid) {
-      *fout << QString::asprintf("%02d %c %.0f %.0f\t", zone, zonec, east, north);
+      *fout << gb::string::asprintf("%02d %c %.0f %.0f\t", zone, zonec, east, north);
     }
     break;
 
@@ -224,7 +216,7 @@ GarminTxtFormat::print_position(const Waypoint* wpt)
 
     valid = GPS_Math_WGS84_To_Swiss_EN(wpt->latitude, wpt->longitude, &east, &north);
     if (valid) {
-      *fout << QString::asprintf("%.f %.f\t", east, north);
+      *fout << gb::string::asprintf("%.f %.f\t", east, north);
     }
     break;
 
@@ -253,7 +245,7 @@ GarminTxtFormat::print_date_and_time(const time_t time, const bool time_only)
   }
   if (time_only) {
     tm = *gmtime(&time);
-    *fout << QString::asprintf("%d:%02d:%02d", tm.tm_hour, tm.tm_min, tm.tm_sec);
+    *fout << gb::string::asprintf("%d:%02d:%02d", tm.tm_hour, tm.tm_min, tm.tm_sec);
   } else if (time != 0) {
     if (gtxt_flags.utc) {
       time_t t = time + utc_offs;
@@ -262,7 +254,7 @@ GarminTxtFormat::print_date_and_time(const time_t time, const bool time_only)
       tm = *localtime(&time);
     }
     strftime(tbuf, sizeof(tbuf), date_time_format.c_str(), &tm);
-    *fout << QString::asprintf("%s ", tbuf);
+    *fout << gb::string::asprintf("%s ", tbuf);
   }
   *fout << "\t";
 }
@@ -273,7 +265,7 @@ GarminTxtFormat::print_course(const Waypoint* A, const Waypoint* B)		/* seems to
 {
   if ((A != nullptr) && (B != nullptr) && (A != B)) {
     int course = std::lround(waypt_course(A, B));
-    *fout << QString::asprintf("%d° true", course);
+    *fout << gb::string::asprintf("%d° true", course);
   }
 }
 
@@ -286,24 +278,24 @@ GarminTxtFormat::print_distance(const double distance, const bool no_scale, cons
     dist = METERS_TO_FEET(dist);
 
     if ((dist < 5280) || no_scale) {
-      *fout << QString::asprintf("%.*f ft", decis, dist);
+      *fout << gb::string::asprintf("%.*f ft", decis, dist);
     } else {
       dist = METERS_TO_MILES(distance);
       if (dist < 100.0) {
-        *fout << QString::asprintf("%.1f mi", dist);
+        *fout << gb::string::asprintf("%.1f mi", dist);
       } else {
-        *fout << QString::asprintf("%ld mi", std::lround(dist));
+        *fout << gb::string::asprintf("%ld mi", std::lround(dist));
       }
     }
   } else {
     if ((dist < 1000) || no_scale) {
-      *fout << QString::asprintf("%.*f m", decis, dist);
+      *fout << gb::string::asprintf("%.*f m", decis, dist);
     } else {
       dist = dist / 1000.0;
       if (dist < 100.0) {
-        *fout << QString::asprintf("%.1f km", dist);
+        *fout << gb::string::asprintf("%.1f km", dist);
       } else {
-        *fout << QString::asprintf("%ld km", std::lround(dist));
+        *fout << gb::string::asprintf("%ld km", std::lround(dist));
       }
     }
   }
@@ -331,14 +323,14 @@ GarminTxtFormat::print_speed(const double distance, const time_t time)
     int ispeed = std::lround(speed);
 
     if (speed < 0.01) {
-      *fout << QString::asprintf("0 %s", unit);
+      *fout << gb::string::asprintf("0 %s", unit);
     } else if (ispeed < 2) {
-      *fout << QString::asprintf("%.1f %s", speed, unit);
+      *fout << gb::string::asprintf("%.1f %s", speed, unit);
     } else {
-      *fout << QString::asprintf("%d %s", ispeed, unit);
+      *fout << gb::string::asprintf("%d %s", ispeed, unit);
     }
   } else {
-    *fout << QString::asprintf("0 %s", unit);
+    *fout << gb::string::asprintf("0 %s", unit);
   }
   *fout << "\t";
 }
@@ -347,37 +339,31 @@ void
 GarminTxtFormat::print_temperature(const float temperature)
 {
   if (gtxt_flags.celsius) {
-    *fout << QString::asprintf("%.f C", temperature);
+    *fout << gb::string::asprintf("%.f C", temperature);
   } else {
-    *fout << QString::asprintf("%.f F", (temperature * 1.8) + 32);
+    *fout << gb::string::asprintf("%.f F", (temperature * 1.8) + 32);
   }
-}
-
-void
-GarminTxtFormat::print_string(const char* fmt, const QString& string)
-{
-  /* remove unwanted characters from source string */
-  QString cleanstring;
-  for (const auto& chr : string) {
-    if (chr.category() != QChar::Other_Control) {
-      cleanstring.append(chr);
-    } else {
-      cleanstring.append(' ');
-    }
-  }
-  *fout << QString::asprintf(fmt, CSTR(cleanstring));
 }
 
 void
 GarminTxtFormat::print_string(const char* fmt, const gb::string& string)
 {
-  print_string(fmt, QString::fromStdString(string));
+  /* remove unwanted characters from source string */
+  gb::string cleanstring;
+  for (const auto chr : string) {
+    if (!std::iscntrl(static_cast<unsigned char>(chr))) {
+      cleanstring.push_back(chr);
+    } else {
+      cleanstring.push_back(' ');
+    }
+  }
+  *fout << gb::string::asprintf(fmt, cleanstring.c_str());
 }
 
 void
 GarminTxtFormat::print_string(const char* fmt, const char* string)
 {
-  print_string(fmt, QString(string ? string : ""));
+  print_string(fmt, gb::string(string ? string : ""));
 }
 
 
@@ -386,7 +372,7 @@ GarminTxtFormat::print_string(const char* fmt, const char* string)
 void
 GarminTxtFormat::write_waypt(const Waypoint* wpt)
 {
-  QString wpt_type;
+  const char* wpt_type;
 
   const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
 
@@ -650,7 +636,7 @@ GarminTxtFormat::wr_init(std::string_view fname)
   gtxt_flags = {};
 
   fout = new gpsbabel::TextStream;
-  fout->open(fname, QIODevice::WriteOnly, "windows-1252");
+  fout->open_for_write(fname, "windows-1252");
 
   gtxt_flags.metric = gb::case_ignore_starts_with(opt_dist.get_view(), "m");
   gtxt_flags.celsius = gb::case_ignore_starts_with(opt_temp.get_view(), "c");
@@ -1217,7 +1203,7 @@ GarminTxtFormat::rd_init(std::string_view fname)
   gtxt_flags = {};
 
   fin = new gpsbabel::TextStream;
-  fin->open(fname, QIODevice::ReadOnly, "windows-1252");
+  fin->open_for_read(fname, "windows-1252");
 
   free_headers();
   header_column_names.clear();

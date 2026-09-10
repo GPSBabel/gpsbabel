@@ -118,7 +118,6 @@ private:
   void print_distance(double distance, bool no_scale, bool with_tab, int decis);
   void print_speed(double distance, time_t time);
   void print_temperature(float temperature);
-  void print_string(const char* fmt, const QString& string);
   void print_string(const char* fmt, const gb::string& string);
   void print_string(const char* fmt, const char* string);
   void write_waypt(const Waypoint* wpt);
