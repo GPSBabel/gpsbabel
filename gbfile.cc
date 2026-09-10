@@ -20,10 +20,6 @@
 
  */
 
-#include <QByteArray>          // for QByteArray
-#include <QChar>               // for QChar, operator==, operator!=
-#include <QDebug>              // for QDebug
-#include <QString>             // for QString
 
 #include <cassert>             // for assert
 #include <cctype>              // for tolower
@@ -1033,12 +1029,12 @@ gbfgetpstr(gbfile* file)
   return ba;
 }
 
-static QChar
+static int
 gbfgetutf16char(gbfile* file)
 {
     int c0 = gbfgetc(file);
     if (c0 == EOF) {
-      return QChar();
+      return -1;
     }
 
     int c1 = gbfgetc(file);
@@ -1048,16 +1044,11 @@ gbfgetutf16char(gbfile* file)
               file->big_endian ? 'B' : 'L');
     }
 
-    unsigned char cell;
-    unsigned char row;
     if (file->big_endian) {
-      cell = static_cast<unsigned char>(c1);
-      row = static_cast<unsigned char>(c0);
+      return (c0 << 8) | c1;
     } else {
-      cell = static_cast<unsigned char>(c0);
-      row = static_cast<unsigned char>(c1);
+      return (c1 << 8) | c0;
     }
-    return QChar(cell, row);
 }
 
 /*
@@ -1079,8 +1070,8 @@ gbfgetutf16str(gbfile* file)
   char* result = file->buff;
 
   for (;;) {
-    QChar qch = gbfgetutf16char(file);
-    if (qch.isNull()) {
+    int ch = gbfgetutf16char(file);
+    if (ch < 0) {
       if (len == 0) {
         return nullptr;
       } else {
@@ -1088,41 +1079,57 @@ gbfgetutf16str(gbfile* file)
       }
     }
 
-    if (qch == u'\r') {
-      QChar qch2 = gbfgetutf16char(file);
-      if (qch2 != u'\n') {  // including qch2.isNull()
+    if (ch == '\r') {
+      int ch2 = gbfgetutf16char(file);
+      if (ch2 != '\n') {  // including ch2 < 0
         // Putting back two chars may not be supported, e.g. with gzapi_ungetc.
         gbFatal("Invalid unicode (UTF-16%cE) line break!\n",
               file->big_endian ? 'B' : 'L');
       }
       break;
-    } else if (qch == u'\n') {
+    } else if (ch == '\n') {
       break;
     }
 
-    if (qch.isLowSurrogate()) {
+    if (ch >= 0xDC00 && ch <= 0xDFFF) {
       gbFatal("Leading unicode (UTF-16%cE) low surrogate!\n",
             file->big_endian ? 'B' : 'L');
     }
 
-    QString str(qch);
-    if (qch.isHighSurrogate()) {
-      QChar qch2 = gbfgetutf16char(file);
-      if (!qch2.isLowSurrogate()) { // including qch2.isNull()
+    char utf8[4];
+    int clen = 0;
+
+    if (ch >= 0xD800 && ch <= 0xDBFF) {
+      int ch2 = gbfgetutf16char(file);
+      if (ch2 < 0xDC00 || ch2 > 0xDFFF) { // including ch2 < 0
         gbFatal("Missing unicode (UTF-16%cE) low surrogate!\n",
               file->big_endian ? 'B' : 'L');
       }
-      str.append(qch2);
+      uint32_t codepoint = 0x10000 + (((ch & 0x3FF) << 10) | (ch2 & 0x3FF));
+      utf8[0] = static_cast<char>(0xF0 | ((codepoint >> 18) & 0x07));
+      utf8[1] = static_cast<char>(0x80 | ((codepoint >> 12) & 0x3F));
+      utf8[2] = static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F));
+      utf8[3] = static_cast<char>(0x80 | (codepoint & 0x3F));
+      clen = 4;
+    } else if (ch < 0x80) {
+      utf8[0] = static_cast<char>(ch);
+      clen = 1;
+    } else if (ch < 0x800) {
+      utf8[0] = static_cast<char>(0xC0 | ((ch >> 6) & 0x1F));
+      utf8[1] = static_cast<char>(0x80 | (ch & 0x3F));
+      clen = 2;
+    } else {
+      utf8[0] = static_cast<char>(0xE0 | ((ch >> 12) & 0x0F));
+      utf8[1] = static_cast<char>(0x80 | ((ch >> 6) & 0x3F));
+      utf8[2] = static_cast<char>(0x80 | (ch & 0x3F));
+      clen = 3;
     }
 
-    QByteArray ba = str.toUtf8();
-    int clen = ba.size();
-
-    if (len+clen >= file->buffsz) {
+    if (len + clen >= file->buffsz) {
       file->buffsz += 64;
       result = file->buff = (char*) xrealloc(file->buff, file->buffsz + 1);
     }
-    memcpy(&result[len], ba.constData(), clen);
+    memcpy(&result[len], utf8, clen);
     len += clen;
   }
   result[len] = '\0';	// terminate resulting string
