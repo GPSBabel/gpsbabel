@@ -26,12 +26,10 @@
 #include "qstarz_bl_1000.h"
 
 #include <cmath>               // for round
-#include <QDataStream>         // for QDataStream, QDataStream::SinglePrecision, QDataStream::DoublePrecision, QDataStream::LittleEndian, QDataStream::Ok
-#include <QIODevice>           // for QIODevice, QIODevice::ReadOnly
 
 #include "defs.h"
 #include "src/core/file.h"     // for File
-#include "src/core/logging.h"  // for Fatal
+#include "src/core/logging.h"  // for FatalMsg
 
 
 enum BL1000_POINT_TYPE {
@@ -62,77 +60,48 @@ inline bool qstarz_bl_1000_is_trackpoint_type(BL1000_POINT_TYPE type)
 }
 
 void
-QstarzBL1000Format::qstarz_bl_1000_read(QDataStream& stream)
+QstarzBL1000Format::qstarz_bl_1000_read(gpsbabel::File& file)
 {
   auto* track_route = new route_head;
 
   track_add_head(track_route);
 
-  while (!stream.atEnd()) {
-    qstarz_bl_1000_read_record(stream, track_route);
+  uint8_t rec[64];
+  while (true) {
+    auto bytes_read = file.read(reinterpret_cast<char*>(rec), sizeof(rec));
+    if (bytes_read == 0) {
+      break;
+    }
+    if (bytes_read != sizeof(rec)) {
+      gbFatal(FatalMsg() << "File format error on " << fname << ". Perhaps this isn't a Qstarz BL-1000 file");
+    }
+    qstarz_bl_1000_read_record(rec, track_route);
   }
 }
 
 void
-QstarzBL1000Format::qstarz_bl_1000_read_record(QDataStream& stream, route_head* track_route)
+QstarzBL1000Format::qstarz_bl_1000_read_record(const uint8_t* rec, route_head* track_route)
 {
   // Value fields in 64-byte log entry
-  quint8                fixStatus;                // 0
-  qint8                 rcr;                      // 1
-  quint16               milliseconds;             // 2-3
-  double                dLatitude;                // 4-11
-  double                dLongitude;               // 12-19
-  quint32               time;                     // 20-23
-  float                 speed;                    // 24-27
-  float                 altitude;                 // 28-31
-  float                 heading;                  // 32-35
-  qint16                gx;                       // 36-37
-  qint16                gy;                       // 38-39
-  qint16                gz;                       // 40-41
-  quint16               maxSNR;                   // 42-43
-  float                 hdop;                     // 44-47
-  float                 vdop;                     // 48-51
-  qint8                 satelliteCountView;       // 52
-  qint8                 satelliteCountUsed;       // 53
-  quint8                fixQuality;               // 54
-  quint8              	batteryPercent;           // 55
-  quint32               unused1;                  // 56-59
-  quint32               unused2;                  // 60-64
-
-  stream >> fixStatus;
-  stream >> rcr;
-  stream >> milliseconds;
-
-  stream.setFloatingPointPrecision(QDataStream::DoublePrecision);
-  stream >> dLatitude;
-  stream >> dLongitude;
-
-  stream >> time;
-
-  stream.setFloatingPointPrecision(QDataStream::SinglePrecision);
-  stream >> speed;
-  stream >> altitude;
-  stream >> heading;
-
-  stream >> gx;
-  stream >> gy;
-  stream >> gz;
-  stream >> maxSNR;
-
-  stream.setFloatingPointPrecision(QDataStream::SinglePrecision);
-  stream >> hdop;
-  stream >> vdop;
-
-  stream >> satelliteCountView;
-  stream >> satelliteCountUsed;
-  stream >> fixQuality;
-  stream >> batteryPercent;
-  stream >> unused1;
-  stream >> unused2;
-
-  if (stream.status() != QDataStream::Ok) {
-    gbFatal(FatalMsg() << "File format error on " << fname << ". Perhaps this isn't a Qstarz BL-1000 file");
-  }
+  uint8_t   fixStatus          = rec[0];
+  int8_t    rcr                = static_cast<int8_t>(rec[1]);
+  uint16_t  milliseconds       = le_readu16(rec + 2);
+  double    dLatitude          = le_read_double(rec + 4);
+  double    dLongitude         = le_read_double(rec + 12);
+  uint32_t  time               = le_readu32(rec + 20);
+  float     speed              = le_read_float(rec + 24);
+  float     altitude           = le_read_float(rec + 28);
+  float     heading            = le_read_float(rec + 32);
+  int16_t   gx                 = static_cast<int16_t>(le_read16(rec + 36));
+  int16_t   gy                 = static_cast<int16_t>(le_read16(rec + 38));
+  int16_t   gz                 = static_cast<int16_t>(le_read16(rec + 40));
+  uint16_t  maxSNR             = le_readu16(rec + 42);
+  float     hdop               = le_read_float(rec + 44);
+  float     vdop               = le_read_float(rec + 48);
+  int8_t    satelliteCountView = static_cast<int8_t>(rec[52]);
+  int8_t    satelliteCountUsed = static_cast<int8_t>(rec[53]);
+  uint8_t   fixQuality         = rec[54];
+  uint8_t   batteryPercent     = rec[55];
 
   BL1000_POINT_TYPE type;
 
@@ -268,15 +237,11 @@ void
 QstarzBL1000Format::read()
 {
   gpsbabel::File file(fname);
-  if (!file.open(QIODevice::ReadOnly)) {
+  if (!file.open_for_read()) {
     gbFatal(FatalMsg() << "Error opening file " << fname);
   }
 
-  QDataStream stream(&file);
-
-  stream.setByteOrder(QDataStream::LittleEndian);
-
-  qstarz_bl_1000_read(stream);
+  qstarz_bl_1000_read(file);
 
   file.close();
 }

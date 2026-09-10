@@ -33,7 +33,10 @@
 #include "format.h"            // for Format
 #include "formspec.h"          // for FormatSpecificData, kFsQstarzBl1000
 
-class QDataStream;
+namespace gpsbabel
+{
+class File;
+}
 
 struct qstarz_bl_1000_fsdata : FormatSpecificData {
   qstarz_bl_1000_fsdata() : FormatSpecificData(kFsQstarzBl1000) {}
@@ -73,7 +76,7 @@ public:
 
   void rd_init(std::string_view fname) override {}
   void read() override;
-  void qstarz_bl_1000_read(QDataStream& stream);
-  void qstarz_bl_1000_read_record(QDataStream& stream, route_head* track_route);
+  void qstarz_bl_1000_read(gpsbabel::File& file);
+  void qstarz_bl_1000_read_record(const uint8_t* rec, route_head* track_route);
 };
 #endif

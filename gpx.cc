@@ -27,8 +27,6 @@
 #include <utility>                          // for as_const
 #include <vector>
 
-#include <QIODevice>                        // for QIODevice, operator|, QIODevice::ReadOnly, QIODevice::Text, QIODevice::WriteOnly
-
 #include "defs.h"
 #include "garmin_fs.h"                      // for garmin_fs_t, garmin_ilink_t
 #include "garmin_tables.h"                  // for gt_color_index_by_rgb, gt_color_name, gt_color_value_by_name
@@ -876,7 +874,7 @@ void
 GpxFormat::rd_init(std::string_view fname)
 {
   iqfile = new gpsbabel::File(fname);
-  iqfile->open(QIODevice::ReadOnly);
+  iqfile->open_for_read();
   reader = new gpsbabel::XmlStreamReader(iqfile);
 
   current_tag.clear();
@@ -907,7 +905,7 @@ GpxFormat::wr_init(std::string_view fname)
 {
   mkshort_handle = nullptr;
   oqfile = new gpsbabel::File(fname);
-  oqfile->open(QIODevice::WriteOnly | QIODevice::Text);
+  oqfile->open_for_write(true);
 
   writer = new gpsbabel::XmlStreamWriter(oqfile);
   writer->setAutoFormattingIndent(2);

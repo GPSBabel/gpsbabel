@@ -37,7 +37,6 @@
 #include <QTextBoundaryFinder>          // for QTextBoundaryFinder, QTextBoundaryFinder::Grapheme
 #include <QTextCodec>                   // for QTextCodec
 #include <QTextStream>                  // for operator<<, QTextStream, qSetFieldWidth, endl, QTextStream::AlignLeft
-#include <QtGlobal>                     // for qEnvironmentVariableIsSet, QAddConst<>::Type, qPrintable
 
 #include "defs.h"
 #include "src/core/logging.h"           // for Warning
@@ -46,6 +45,18 @@
 static constexpr bool i_am_little_endian = (std::endian::native == std::endian::little);
 static_assert(std::endian::native == std::endian::little || std::endian::native == std::endian::big,
               "Unhandled Endianness");
+
+template <typename T>
+constexpr T byteswap(T val) noexcept
+{
+  if constexpr (sizeof(T) == 2) {
+    return __builtin_bswap16(static_cast<uint16_t>(val));
+  } else if constexpr (sizeof(T) == 4) {
+    return __builtin_bswap32(static_cast<uint32_t>(val));
+  } else if constexpr (sizeof(T) == 8) {
+    return __builtin_bswap64(static_cast<uint64_t>(val));
+  }
+}
 
 void*
 xmalloc(size_t size)
@@ -234,26 +245,6 @@ le_readu32(const void* ptr)
   return p[0] | (p[1] << 8) | (p[2] << 16) | (p[3] << 24);
 }
 
-/*
- *  Read a little-endian 64-bit value from 'src' and return it in 'dest'
- *  in host endianness.
- */
-void
-le_read64(void* dest, const void* src)
-{
-  char* cdest = (char*) dest;
-  const char* csrc = (const char*) src;
-
-  if constexpr(i_am_little_endian) {
-    memcpy(dest, src, 8);
-  } else {
-    int i;
-    for (i = 0; i < 8; i++) {
-      cdest[i] = csrc[7-i];
-    }
-  }
-}
-
 void
 le_write16(void* ptr, const unsigned value)
 {
@@ -277,7 +268,7 @@ le_write32(void* ptr, const unsigned value)
 bool
 gpsbabel_testmode()
 {
-  static bool testmode = qEnvironmentVariableIsSet("GPSBABEL_FREEZE_TIME");
+  static bool testmode = (std::getenv("GPSBABEL_FREEZE_TIME") != nullptr);
   return testmode;
 }
 
@@ -321,110 +312,49 @@ long long datetime_to_dotnet_time(const gb::DateTime& dt)
 double
 endian_read_double(const void* ptr, int read_le)
 {
-  double ret;
-  char r[8];
-  const void* p;
-
-  if (i_am_little_endian == read_le) {
-    p = ptr;
-  } else {
-    for (int i = 0; i < 8; i++) {
-      r[i] = static_cast<const char*>(ptr)[7-i];
-    }
-    p = r;
+  uint64_t val;
+  std::memcpy(&val, ptr, sizeof(val));
+  if (i_am_little_endian != (read_le != 0)) {
+    val = byteswap(val);
   }
-
-// Word order is different on arm, but not on arm-eabi.
-#if defined(__arm__) && !defined(__ARM_EABI__)
-  memcpy(&ret, p + 4, 4);
-  memcpy(((void*)&ret) + 4, p, 4);
-#else
-  memcpy(&ret, p, 8);
-#endif
-
-  return ret;
+  return std::bit_cast<double>(val);
 }
 
 float
 endian_read_float(const void* ptr, int read_le)
 {
-  float ret;
-  char r[4];
-  const void* p;
-
-  if (i_am_little_endian == read_le) {
-    p = ptr;
-  } else {
-    for (int i = 0; i < 4; i++) {
-      r[i] = static_cast<const char*>(ptr)[3-i];
-    }
-    p = r;
+  uint32_t val;
+  std::memcpy(&val, ptr, sizeof(val));
+  if (i_am_little_endian != (read_le != 0)) {
+    val = byteswap(val);
   }
-
-  memcpy(&ret, p, 4);
-  return ret;
+  return std::bit_cast<float>(val);
 }
 
 void
 endian_write_double(void* ptr, double value, int write_le)
 {
-  char* optr = (char*) ptr;
-// Word order is different on arm, but not on arm-eabi.
-#if defined(__arm__) && !defined(__ARM_EABI__)
-  char r[8];
-  memcpy(r + 4, &value, 4);
-  memcpy(r, ((void*)&value) + 4, 4);
-#else
-  char* r = (char*)(void*)&value;
-#endif
-
-
-  if (i_am_little_endian == write_le) {
-    memcpy(ptr, r, 8);
-  } else {
-    for (int i = 0; i < 8; i++) {
-      *optr++ = r[7-i];
-    }
+  auto val = std::bit_cast<uint64_t>(value);
+  if (i_am_little_endian != (write_le != 0)) {
+    val = byteswap(val);
   }
+  std::memcpy(ptr, &val, sizeof(val));
 }
 
 void
 endian_write_float(void* ptr, float value, int write_le)
 {
-  char* r = (char*)(void*)&value;
-  char* optr = (char*) ptr;
-
-  if (i_am_little_endian == write_le) {
-    memcpy(ptr, &value, 4);
-  } else {
-    for (int i = 0; i < 4; i++) {
-      *optr++ = r[3-i];
-    }
+  auto val = std::bit_cast<uint32_t>(value);
+  if (i_am_little_endian != (write_le != 0)) {
+    val = byteswap(val);
   }
+  std::memcpy(ptr, &val, sizeof(val));
 }
 
 float
 le_read_float(const void* ptr)
 {
   return endian_read_float(ptr, 1);
-}
-
-void
-le_write_float(void* ptr, float value)
-{
-  endian_write_float(ptr, value, 1);
-}
-
-float
-be_read_float(void* ptr)
-{
-  return endian_read_float(ptr, 0);
-}
-
-void
-be_write_float(void* ptr, float value)
-{
-  endian_write_float(ptr, value, 0);
 }
 
 double
@@ -440,7 +370,7 @@ le_write_double(void* ptr, double value)
 }
 
 double
-be_read_double(void* ptr)
+be_read_double(const void* ptr)
 {
   return endian_read_double(ptr, 0);
 }

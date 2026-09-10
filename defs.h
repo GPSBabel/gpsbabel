@@ -1025,7 +1025,6 @@ signed int le_read16(const void* ptr);
 unsigned int le_readu16(const void* ptr);
 signed int le_read32(const void* ptr);
 unsigned int le_readu32(const void* ptr);
-void le_read64(void* dest, const void* src);
 void be_write16(void* ptr, unsigned value);
 void be_write32(void* ptr, unsigned value);
 void le_write16(void* ptr, unsigned value);
@@ -1036,14 +1035,11 @@ float  endian_read_float(const void* ptr, int read_le);
 void   endian_write_double(void* ptr, double value, int write_le);
 void   endian_write_float(void* ptr, float value, int write_le);
 
-float  be_read_float(void* ptr);
-double be_read_double(void* ptr);
-void   be_write_float(void* ptr, float value);
+double be_read_double(const void* ptr);
 void   be_write_double(void* ptr, double value);
 
 float  le_read_float(const void* ptr);
 double le_read_double(const void* ptr);
-void   le_write_float(void* ptr, float value);
 void   le_write_double(void* ptr, double value);
 
 /*

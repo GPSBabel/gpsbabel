@@ -21,20 +21,19 @@
 #include <algorithm>            // for nth_element
 #include <cmath>                // for round, floor
 #include <cstdint>              // for int64_t
+#include <format>
 #include <iterator>             // for prev
 #include <sstream>              // for ostringstream
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>              // for as_const
 #include <vector>               // for vector
 
-#include <QDebug>               // for QDebug
-#include <QTextStream>          // for qSetRealNumberPrecision, fixed
-
 #include "defs.h"               // Waypoint, WaypointList, route_head, wp_flags, RouteList, global_options, global_opts, gbFatal, track_add_wpt, unknown_alt, arglist_t
 #include "option.h"             // for OptionDouble, OptionString
 #include "src/core/gbtypes.h"   // for gb::string
-#include "src/core/logging.h"   // for FatalMsg
+#include "src/core/logging.h"   // for Debug, FatalMsg
 #include "src/core/nvector.h"   // for NVector
 #include "src/core/vector3d.h"  // for Vector3D
 
@@ -202,7 +201,7 @@ void Kalman::process() {
         // 1) First pass: detect spikes and gaps, mark culprit waypoint(s)
         // ---------------------------
         enum class PreFilterState { NORMAL, RECOVERY, FIRST_GOOD_SEEN_IN_RECOVERY };
-        auto state_name_lambda = [](PreFilterState state)->QString {
+        auto state_name_lambda = [](PreFilterState state) -> std::string_view {
             if (state == PreFilterState::NORMAL) {
                 return "NORMAL";
             } else if (state == PreFilterState::RECOVERY) {
@@ -245,12 +244,11 @@ void Kalman::process() {
                         auto dbg = qDebug();
                         dbg << "[DEL0] deleted point at" << toString(*current_wpt)
                             << state_name_lambda(state);
-                        dbg.nospace() << qSetRealNumberPrecision(4);
                         if (dt >= gap_factor_) {
-                            dbg << "delta t (" << dt << ") >= gap factor (" << gap_factor_ << ") ";
+                            dbg.nospace() << std::format("delta t ({:.4f}) >= gap factor ({:.4f}) ", dt, gap_factor_);
                         }
                         if (speed > max_speed_) {
-                            dbg << "speed (" << speed << ") > max speed (" << max_speed_ << ") ";
+                            dbg.nospace() << std::format("speed ({:.4f}) > max speed ({:.4f}) ", speed, max_speed_);
                         }
                     }
                     state = PreFilterState::RECOVERY;
@@ -275,15 +273,14 @@ void Kalman::process() {
                             auto dbg = qDebug();
                             dbg << "[DEL1] deleted point at" << toString(*current_wpt)
                                 << state_name_lambda(state);
-                            dbg.nospace() << qSetRealNumberPrecision(4);
                             if (dt_consecutive > gap_factor_) {
-                                dbg << "delta t consecutive (" << dt_consecutive << ") > gap factor (" << gap_factor_ << ") ";
+                                dbg.nospace() << std::format("delta t consecutive ({:.4f}) > gap factor ({:.4f}) ", dt_consecutive, gap_factor_);
                             }
                             if (speed_consecutive > max_speed_) {
-                                dbg << "speed consecutive (" << speed_consecutive << ") > max speed (" << max_speed_ << ") ";
+                                dbg.nospace() << std::format("speed consecutive ({:.4f}) > max speed ({:.4f}) ", speed_consecutive, max_speed_);
                             }
                             if (speed_from_anchor > max_speed_) {
-                                dbg << "speed from anchor (" << speed_from_anchor << ") > max speed (" << max_speed_ << ") ";
+                                dbg.nospace() << std::format("speed from anchor ({:.4f}) > max speed ({:.4f}) ", speed_from_anchor, max_speed_);
                             }
                         }
                     state = PreFilterState::RECOVERY;
@@ -493,7 +490,7 @@ void Kalman::kalman_point_cb(Waypoint* wpt) {
     const double d_squared = d_squared_matrix(0, 0);
 
     if (global_opts.debug_level >= debugLevelVerboseTrace) {
-        qDebug().noquote() << "[t, time]" << QString::fromStdString(current_timestamp.toPrettyString());
+        qDebug().noquote() << "[t, time]" << current_timestamp.toPrettyString();
         qDebug() << "[z, observation]" << mat_to_str(z);
         qDebug() << "[y, Innovation]" << mat_to_str(y);
         qDebug() << "[S, Innovation covariance]" << mat_to_str(S);
