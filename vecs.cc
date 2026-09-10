@@ -21,10 +21,6 @@
 
 #include "vecs.h"
 
-#include <QDir>                // for QDir, QDir::Files, QDir::Name
-#include <QFileInfo>           // for QFileInfo
-#include <QFileInfoList>       // for QFileInfoList
-#include <QString>             // for QString
 
 #include <algorithm>           // for sort
 #include <cassert>             // for assert
@@ -773,27 +769,31 @@ std::optional<gb::string> Vecs::get_option(const std::vector<gb::string>& option
 
 std::vector<Vecs::style_vec_t> Vecs::create_style_vec()
 {
-  QString styledir(":/style");
-  QDir dir(styledir);
-  if (!dir.isReadable()) {
-    gbFatal(FatalMsg() << "style directory" << QFileInfo(styledir).absoluteFilePath() << "not readable.");
-  }
+  static constexpr const char* const kBuiltinStyles[] = {
+    "arc",
+    "csv",
+    "cup",
+    "custom",
+    "garmin301",
+    "garmin_g1000",
+    "garmin_poi",
+    "gpsdrive",
+    "gpsdrivetrack",
+    "iblue747",
+    "iblue757",
+    "land_air_sea",
+    "openoffice",
+    "tabsep",
+  };
 
-  dir.setNameFilters({"*.style"});
-  dir.setFilter(QDir::Files);
-  dir.setSorting(QDir::Name);
-  const QFileInfoList fileinfolist = dir.entryInfoList();
   std::vector<style_vec_t> slist;
+  slist.reserve(std::size(kBuiltinStyles));
 
-  for (const auto& fileinfo : fileinfolist) {
-    if (!fileinfo.isReadable()) {
-      gbFatal(FatalMsg() << "Cannot open style file" << fileinfo.absoluteFilePath() << ".");
-    }
-
+  for (const char* const name : kBuiltinStyles) {
     style_vec_t entry;
-    entry.name = fileinfo.baseName().toStdString();
-    entry.style_filename = fileinfo.filePath().toStdString();
-    slist.push_back(entry);
+    entry.name = name;
+    entry.style_filename = gb::string(":/style/") + name + ".style";
+    slist.push_back(std::move(entry));
   }
   return slist;
 }
