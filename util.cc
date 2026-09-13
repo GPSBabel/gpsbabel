@@ -29,12 +29,13 @@
 #include <cstdlib>                      // for abs, calloc, free, malloc, realloc
 #include <cstring>                      // for strlen, strcat, strstr, memcpy, strcmp, strcpy, strdup, strchr, strerror
 #include <filesystem>
+#include <iomanip>
+#include <iostream>
 #include <regex>
 #include <utility>                      // for as_const
 
 #include <QByteArray>                   // for QByteArray
 #include <QTextCodec>                   // for QTextCodec
-#include <QTextStream>                  // for operator<<, QTextStream, qSetFieldWidth, endl, QTextStream::AlignLeft
 
 #include "defs.h"
 #include "src/core/logging.h"           // for Warning
@@ -722,8 +723,6 @@ QTextCodec* get_codec(std::string_view cs_name)
 void
 list_codecs()
 {
-  QTextStream info(stderr);
-  info.setFieldAlignment(QTextStream::AlignLeft);
   const auto mibs = QTextCodec::availableMibs();
   int maxlen = 0;
   for (auto mib : mibs) {
@@ -732,22 +731,22 @@ list_codecs()
       maxlen = codec->name().size();
     }
   }
-  info << "Available Codecs:" << Qt::endl;
-  info << qSetFieldWidth(8) << "MIBenum" << qSetFieldWidth(maxlen+1) << "Name" << qSetFieldWidth(0) << "Aliases" << Qt::endl;
+  std::cerr << "Available Codecs:\n";
+  std::cerr << std::left << std::setw(8) << "MIBenum" << std::setw(maxlen + 1) << "Name" << "Aliases\n";
   for (auto mib : mibs) {
     auto* codec = QTextCodec::codecForMib(mib);
-    info << qSetFieldWidth(8) << mib << qSetFieldWidth(maxlen+1) << codec->name() << qSetFieldWidth(0);
+    std::cerr << std::left << std::setw(8) << mib << std::setw(maxlen + 1) << codec->name().constData();
     bool first = true;
     const auto aliases = codec->aliases();
     for (const auto& alias : aliases) {
       if (first) {
         first = false;
       } else {
-        info << ", ";
+        std::cerr << ", ";
       }
-      info << alias;
+      std::cerr << alias.constData();
     }
-    info << Qt::endl;
+    std::cerr << '\n';
   }
 }
 
