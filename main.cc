@@ -18,6 +18,7 @@
  */
 
 #include <cassert>                    // for assert
+#include <chrono>
 #include <clocale>                    // for setlocale, LC_NUMERIC, LC_TIME
 #include <csignal>                    // for signal, SIGINT, SIG_ERR
 #include <cstdio>                     // for printf, fflush, fgetc, fprintf, stderr, stdin, stdout
@@ -28,7 +29,6 @@
 #include <QCoreApplication>           // for QCoreApplication
 #include <QDateTime>                  // for QDateTime
 #include <QDebug>                     // for QDebug
-#include <QElapsedTimer>              // for QElapsedTimer
 #include <QIODevice>                  // for QIODevice::ReadOnly
 #include <QLocale>                    // for QLocale
 #include <QMessageLogContext>         // for qSetMessagePattern, qFormatLogMessage, qInstallMessageHandler, QMessageLogContext, QtMsgType
@@ -63,7 +63,21 @@ static constexpr bool DEBUG_LOCALE = false;
 // be careful not to advance argn passed the end of the list, i.e. ensure argn < qargs.size()
 #define FETCH_OPTARG qargs.at(argn).size() > 2 ? QString(qargs.at(argn)).remove(0,2) : qargs.size()>(argn+1) ? qargs.at(++argn) : QString()
 
-static QElapsedTimer timer;
+struct ElapsedTimer {
+  using clock = std::chrono::steady_clock;
+  clock::time_point start_time{clock::now()};
+
+  void start() {
+    start_time = clock::now();
+  }
+
+  double elapsed_seconds() const {
+    std::chrono::duration<double> d = clock::now() - start_time;
+    return d.count();
+  }
+};
+
+static ElapsedTimer timer;
 
 class QargStackElement
 {
@@ -197,6 +211,7 @@ print_extended_info()
 
 static void setMessagePattern(std::string_view id = {})
 {
+  gpsbabel::setLogContext(id);
   if (id.empty()) {
     qSetMessagePattern("%{if-category}%{category}: %{endif}main: %{message}");
   } else {
@@ -287,7 +302,7 @@ run_reader(Vecs::fmtinfo_t& ivecs, const gb::string& fname)
   setMessagePattern();
   if (global_opts.debug_level > 0)  {
     qDebug().noquote() << std::format("reader {} took {:.3f} seconds.",
-                                      ivecs.fmtname, timer.elapsed() / 1000.0);
+                                      ivecs.fmtname, timer.elapsed_seconds());
   }
 }
 
@@ -321,7 +336,7 @@ run_writer(Vecs::fmtinfo_t& ovecs, const gb::string& ofname)
   setMessagePattern();
   if (global_opts.debug_level > 0)  {
     qDebug().noquote() << std::format("writer {} took {:.3f} seconds.",
-                                      ovecs.fmtname, timer.elapsed() / 1000.0);
+                                      ovecs.fmtname, timer.elapsed_seconds());
   }
 }
 
@@ -508,7 +523,7 @@ run(const char* prog_name)
         setMessagePattern();
         if (global_opts.debug_level > 0)  {
           qDebug().noquote() << std::format("filter {} took {:.3f} seconds.",
-                                            filter.fltname, timer.elapsed() / 1000.0);
+                                            filter.fltname, timer.elapsed_seconds());
         }
       }  else {
         gbFatal("Unknown filter '%s'\n",gbLogCStr(argument));

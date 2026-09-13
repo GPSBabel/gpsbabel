@@ -29,7 +29,6 @@
 #include <utility>                   // for move
 
 #include <QByteArray>                // for QByteArray
-#include <QDebug>                    // for QDebug
 #include <QString>                   // for QString
 #include <QTextCodec>                // for QTextCodec
 //#ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
@@ -934,7 +933,9 @@ enum ff_cap {
 #define FF_CAP_RW_WPT \
 	{ (ff_cap) (ff_cap_read | ff_cap_write), ff_cap_none, ff_cap_none}
 
-[[noreturn]] void gbFatal(QDebug& msginstance);
+namespace gpsbabel { class LogStream; }
+[[noreturn]] void gbFatal(gpsbabel::LogStream& msginstance);
+[[noreturn]] void gbFatal(gpsbabel::LogStream&& msginstance);
 // cppcheck 2.10.3 fails to assign noreturn attribute to gbFatal if
 // the noreturn attribute is listed before the gnu::format attribute.
 // A PR to resolve this is https://github.com/danmar/cppcheck/pull/4971,

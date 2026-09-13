@@ -57,14 +57,14 @@ public:
     }
 
     if (!status) {
-      gbFatal(FatalMsg().noquote() << "Cannot open '" %
+      gbFatal(FatalMsg().noquote() << "Cannot open '" <<
         (gpsbabel_testmode() ?
           QFileInfo(*this).fileName() :
-          QFileInfo(*this).absoluteFilePath()) %
-        "' for " %
-        (mode & QIODevice::WriteOnly ? "write" : "read") %
-        ".  Error was '" %
-        QFile::errorString()  %
+          QFileInfo(*this).absoluteFilePath()) <<
+        "' for " <<
+        (mode & QIODevice::WriteOnly ? "write" : "read") <<
+        ".  Error was '" <<
+        QFile::errorString() <<
         "'.");
     }
     return status;
