@@ -77,7 +77,7 @@ GtrnctrFormat::wr_init(std::string_view fname)
 
   gtc_fname = fname;
   ofile = new gpsbabel::File(fname);
-  ofile->open(QIODevice::WriteOnly | QIODevice::Text);
+  ofile->open_for_write(true);
 
   fout = new gpsbabel::XmlStreamWriter(ofile);
   fout->setAutoFormatting(true);

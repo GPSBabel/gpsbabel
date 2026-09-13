@@ -200,7 +200,7 @@ void XmlStreamReader::setDevice(gpsbabel::File* device)
 {
   if (!device) return;
   auto data = device->readAll();
-  addData(std::string_view(data.constData(), data.size()));
+  addData(std::string_view(data.data(), data.size()));
 }
 
 void XmlStreamReader::addData(std::string_view data)

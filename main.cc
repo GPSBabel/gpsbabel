@@ -36,7 +36,6 @@
 #include <QStringList>                // for QStringList
 #include <QSysInfo>                   // for QSysInfo
 #include <QTextCodec>                 // for QTextCodec
-#include <QTextStream>                // for QTextStream
 #include <QtConfig>                   // for QT_VERSION_STR
 #include <QtGlobal>                   // for qPrintable, qVersion, QT_VERSION, QT_VERSION_CHECK
 

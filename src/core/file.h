@@ -20,73 +20,22 @@
 #ifndef SRC_CORE_FILE_INCLUDED_H_
 #define SRC_CORE_FILE_INCLUDED_H_
 
-#include <QFile>
-#include <QFileInfo>
-#include <QIODevice>
 #include <concepts>
+#include <cstdint>
 #include <cstdio>
+#include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
-#include "src/core/logging.h"
+#include <string>
+#include <string_view>
+#include <system_error>
+
 #include "defs.h"
 #include "src/core/gbtypes.h"
+#include "src/core/logging.h"
 
 // Mimic gbfile open services
-
-namespace gpsbabel
-{
-
-class File : public QFile
-{
-public:
-  explicit File(const QString& s) : QFile(s) {}
-  explicit File(std::string_view s) : QFile(QString::fromUtf8(s.data(), s.size())) {}
-
-  /* in the tradition of gbfile we assume WriteOnly or ReadOnly, not ReadWrite */
-  bool open(OpenMode mode) override {
-    bool status;
-
-    if (QFile::fileName() == "-") {
-      if (mode & QIODevice::WriteOnly) {
-        status = QFile::open(stdout, mode);
-      } else {
-        status = QFile::open(stdin, mode);
-      }
-    } else {
-      status =  QFile::open(mode);
-    }
-
-    if (!status) {
-      gbFatal(FatalMsg().noquote() << "Cannot open '" <<
-        (gpsbabel_testmode() ?
-          QFileInfo(*this).fileName() :
-          QFileInfo(*this).absoluteFilePath()) <<
-        "' for " <<
-        (mode & QIODevice::WriteOnly ? "write" : "read") <<
-        ".  Error was '" <<
-        QFile::errorString() <<
-        "'.");
-    }
-    return status;
-  }
-
-  bool open_for_read() {
-    return open(QIODevice::ReadOnly);
-  }
-
-  bool open_for_write(bool text = false) {
-    return open(text ? (QIODevice::WriteOnly | QIODevice::Text) : QIODevice::WriteOnly);
-  }
-
-  // Poison pill: prevent bool from implicitly converting to OpenMode
-  template <typename T>
-    requires std::same_as<T, bool>
-  bool open(T) = delete;
-
-};
-
-} // namespace gpsbabel
-
 
 namespace gb {
 
@@ -99,7 +48,10 @@ public:
   };
 
   explicit File(std::string_view s) : filename_(s) {}
-  explicit File(const QString& s) : filename_(s.toUtf8().constData()) {}
+  template <typename T>
+  requires requires(const T& t) { { t.toStdString() } -> std::convertible_to<std::string>; }
+  explicit File(const T& s) : filename_(s.toStdString()) {}
+
   ~File() { close(); }
 
   gb::string fileName() const { return filename_; }
@@ -120,9 +72,27 @@ public:
     }
 
     if (!status_) {
-      gbFatal("Cannot open '%s' for %s.", filename_.c_str(), (mode & WriteOnly) ? "write" : "read");
+      std::error_code ec(errno, std::generic_category());
+      std::string err = ec.message();
+      gbFatal(FatalMsg().noquote() << "Cannot open '" <<
+        (gpsbabel_testmode() ?
+          std::filesystem::path(filename_.c_str()).filename().string() :
+          std::filesystem::absolute(std::filesystem::path(filename_.c_str())).lexically_normal().string()) <<
+        "' for " <<
+        (mode & WriteOnly ? "write" : "read") <<
+        ".  Error was '" <<
+        err <<
+        "'.");
     }
     return status_;
+  }
+
+  bool open_for_read() {
+    return open(ReadOnly);
+  }
+
+  bool open_for_write(bool text = false) {
+    return open(text ? (WriteOnly | Text) : WriteOnly);
   }
 
   // Poison pill: prevent bool from implicitly converting to int/open
@@ -177,12 +147,22 @@ public:
     }
   }
 
-  void write(const gb::string& data) {
+  void write(const char* data, size_t size) {
     if (is_stdio_) {
-      std::cout << data;
+      std::cout.write(data, size);
     } else {
-      fs_.write(data.c_str(), data.size());
+      fs_.write(data, size);
     }
+  }
+
+  void write(const gb::string& data) {
+    write(data.c_str(), data.size());
+  }
+
+  template <typename T>
+  requires requires(const T& t) { { t.constData() } -> std::convertible_to<const char*>; { t.size() } -> std::convertible_to<size_t>; }
+  void write(const T& data) {
+    write(data.constData(), static_cast<size_t>(data.size()));
   }
 
   bool atEnd() const {
@@ -199,4 +179,12 @@ private:
 };
 
 } // namespace gb
+
+namespace gpsbabel
+{
+
+using File = gb::File;
+
+} // namespace gpsbabel
+
 #endif // SRC_CORE_FILE_INCLUDED_H_

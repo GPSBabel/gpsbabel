@@ -88,6 +88,7 @@ public:
 
 private:
   gpsbabel::File* file_{nullptr};
+  QIODevice* file_device_{nullptr};
   gpsbabel::CodecDevice* device_{nullptr};
 };
 

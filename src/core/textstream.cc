@@ -35,6 +35,43 @@
 namespace gpsbabel
 {
 
+namespace
+{
+
+class FileDevice : public QIODevice
+{
+public:
+  explicit FileDevice(gpsbabel::File* file) : file_(file) {}
+  bool isSequential() const override { return true; }
+
+protected:
+  qint64 readData(char* data, qint64 maxlen) override
+  {
+    if (file_ == nullptr || file_->atEnd()) {
+      return -1;
+    }
+    size_t n = file_->read(data, static_cast<size_t>(maxlen));
+    if (n == 0 && file_->atEnd()) {
+      return -1;
+    }
+    return static_cast<qint64>(n);
+  }
+
+  qint64 writeData(const char* data, qint64 len) override
+  {
+    if (file_ == nullptr) {
+      return -1;
+    }
+    file_->write(data, static_cast<size_t>(len));
+    return len;
+  }
+
+private:
+  gpsbabel::File* file_{nullptr};
+};
+
+} // namespace
+
 void TextStream::open(std::string_view fname, QIODevice::OpenMode mode, const char* codec_name)
 {
   std::optional<QStringConverter::Encoding> encoding = QStringConverter::encodingForName(codec_name);
@@ -59,7 +96,9 @@ void TextStream::open(std::string_view fname, QIODevice::OpenMode mode, const ch
   if (use_stringconverter) {
     file_ = new gpsbabel::File(fname);
     file_->open(mode);
-    setDevice(file_);
+    file_device_ = new FileDevice(file_);
+    file_device_->open(mode);
+    setDevice(file_device_);
     setEncoding(encoding.value());
 
     if (mode & QFile::ReadOnly) {
@@ -88,6 +127,11 @@ void TextStream::open(std::string_view fname, QIODevice::OpenMode mode, const ch
 void TextStream::close()
 {
   flush();
+  if (file_device_ != nullptr) {
+    file_device_->close();
+    delete file_device_;
+    file_device_ = nullptr;
+  }
   if (file_ != nullptr) {
     file_->close();
     delete file_;

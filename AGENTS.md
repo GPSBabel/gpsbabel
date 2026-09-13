@@ -6,7 +6,8 @@
 - **Zero Warnings:** All builds must compile clean with `-Wall -Wextra -Werror` (or zero compiler warnings).
 - Never commit trailing whitespace in any source files.
 - Stay out of gui, deprecated, and no commits in reference.
-- Use the navigation skills to use awk-grep, cscope, file-info, and other grown up tools instead of tiny reads of files.
+- **NO TINY/KEYHOLE READS:** For any file under 800 lines, ALWAYS view the ENTIRE file in a single shot (no `StartLine`/`EndLine` slicing). NEVER read a file in multiple tiny 10-line increments.
+- Use grown-up navigation tools: `cscope`, `ast-grep`, `tree-sitter`, ripgrep/grep instead of reading through files incrementally to discover symbol usage.
 
 
 ## 2. Build & Test Commands

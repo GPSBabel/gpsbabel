@@ -401,7 +401,7 @@ void KmlFormat::wr_init(std::string_view fname)
    * Reduce race conditions with network read link.
    */
   oqfile = new gpsbabel::File(fname);
-  oqfile->open(QIODevice::WriteOnly | QIODevice::Text);
+  oqfile->open_for_write(true);
 
   writer = new gpsbabel::XmlStreamWriter(oqfile);
   writer->setAutoFormattingIndent(2);

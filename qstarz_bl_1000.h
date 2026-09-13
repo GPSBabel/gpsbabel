@@ -32,11 +32,7 @@
 #include "defs.h"              // for ff_cap, ff_cap_read, ff_cap_none, ff_type, ff_type_file, route_head
 #include "format.h"            // for Format
 #include "formspec.h"          // for FormatSpecificData, kFsQstarzBl1000
-
-namespace gpsbabel
-{
-class File;
-}
+#include "src/core/file.h"     // for File
 
 struct qstarz_bl_1000_fsdata : FormatSpecificData {
   qstarz_bl_1000_fsdata() : FormatSpecificData(kFsQstarzBl1000) {}

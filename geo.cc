@@ -95,12 +95,12 @@ void GeoFormat::GeoReadLoc(tinyxml2::XMLDocument& doc)
 void GeoFormat::read()
 {
   gpsbabel::File ifile = gpsbabel::File(fname);
-  ifile.open(QIODevice::ReadOnly);
-  QByteArray data = ifile.readAll();
+  ifile.open_for_read();
+  gb::string data = ifile.readAll();
   ifile.close();
 
   tinyxml2::XMLDocument doc;
-  tinyxml2::XMLError err = doc.Parse(data.constData(), data.size());
+  tinyxml2::XMLError err = doc.Parse(data.data(), data.size());
   if (err != tinyxml2::XML_SUCCESS) {
     gbFatal("Read error: %s (%s, line %d)\n",
             doc.ErrorStr(),
@@ -233,7 +233,7 @@ void GeoFormat::write()
   doc.Print(&printer);
 
   gpsbabel::File ofile = gpsbabel::File(fname);
-  ofile.open(QIODevice::WriteOnly | QIODevice::Text);
+  ofile.open_for_write(true);
   ofile.write(printer.CStr(), printer.CStrSize() - 1);
   ofile.close();
 }
