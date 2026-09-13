@@ -28,10 +28,7 @@
 #include <optional>                  // for optional
 #include <utility>                   // for move
 
-#include <QTextCodec>                // for QTextCodec
-//#ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
-//#include <QTimeZone>                 // for QTimeZone
-//#endif
+class QTextCodec;
 
 #include "geocache.h"                // for Geocache
 #include "formspec.h"                // for FormatSpecificData
