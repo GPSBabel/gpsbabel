@@ -33,8 +33,6 @@
 #include <utility>                      // for as_const
 
 #include <QByteArray>                   // for QByteArray
-#include <QString>                      // for QString
-#include <QTextBoundaryFinder>          // for QTextBoundaryFinder, QTextBoundaryFinder::Grapheme
 #include <QTextCodec>                   // for QTextCodec
 #include <QTextStream>                  // for operator<<, QTextStream, qSetFieldWidth, endl, QTextStream::AlignLeft
 
@@ -753,27 +751,84 @@ list_codecs()
   }
 }
 
+static inline bool is_grapheme_extend(uint32_t cp)
+{
+  return (cp >= 0x0300 && cp <= 0x036F) ||  // Combining Diacritical Marks
+         (cp >= 0x1AB0 && cp <= 0x1AFF) ||  // Combining Diacritical Marks Extended
+         (cp >= 0x1DC0 && cp <= 0x1DFF) ||  // Combining Diacritical Marks Supplement
+         (cp >= 0x20D0 && cp <= 0x20FF) ||  // Combining Diacritical Marks for Symbols
+         (cp >= 0xFE20 && cp <= 0xFE2F) ||  // Combining Half Marks
+         (cp >= 0xE0100 && cp <= 0xE01EF) || // Variation Selectors Supplement
+         (cp >= 0xFE00 && cp <= 0xFE0F) ||  // Variation Selectors
+         cp == 0x200D;                      // Zero Width Joiner
+}
+
 gb::string grapheme_truncate(std::string_view input, unsigned int count)
 {
-  QString qinput = QString::fromUtf8(input.data(), input.size());
-  QString output(qinput);
-  QTextBoundaryFinder boundary(QTextBoundaryFinder::Grapheme, qinput);
-  boundary.toStart();
-  unsigned int grapheme_cnt = 0;
-  QList<int> boundaries{0};
-  while (boundary.toNextBoundary() >= 0) {
-    ++grapheme_cnt;
-    boundaries.append(boundary.position());
+  if (count == 0 || input.empty()) {
+    return gb::string();
   }
-  if (grapheme_cnt > count) {
-    output.truncate(boundaries.at(count));
+
+  size_t i = 0;
+  unsigned int graphemes = 0;
+  size_t last_boundary = 0;
+
+  while (i < input.size()) {
+    size_t char_start = i;
+    unsigned char c = static_cast<unsigned char>(input[i]);
+    uint32_t cp = 0;
+    size_t len = 0;
+
+    if (c < 0x80) {
+      cp = c;
+      len = 1;
+    } else if ((c & 0xE0) == 0xC0) {
+      len = 2;
+      if (i + 1 < input.size()) {
+        cp = ((c & 0x1F) << 6) | (static_cast<unsigned char>(input[i + 1]) & 0x3F);
+      }
+    } else if ((c & 0xF0) == 0xE0) {
+      len = 3;
+      if (i + 2 < input.size()) {
+        cp = ((c & 0x0F) << 12) |
+             ((static_cast<unsigned char>(input[i + 1]) & 0x3F) << 6) |
+             (static_cast<unsigned char>(input[i + 2]) & 0x3F);
+      }
+    } else if ((c & 0xF8) == 0xF0) {
+      len = 4;
+      if (i + 3 < input.size()) {
+        cp = ((c & 0x07) << 18) |
+             ((static_cast<unsigned char>(input[i + 1]) & 0x3F) << 12) |
+             ((static_cast<unsigned char>(input[i + 2]) & 0x3F) << 6) |
+             (static_cast<unsigned char>(input[i + 3]) & 0x3F);
+      }
+    } else {
+      // Invalid UTF-8 lead byte; advance 1 byte
+      len = 1;
+      cp = 0xFFFD;
+    }
+
+    if (i + len > input.size()) {
+      len = input.size() - i;
+    }
+    i += len;
+
+    if (char_start > 0 && is_grapheme_extend(cp)) {
+      // Continuation of current grapheme cluster; do not advance grapheme count
+      if (graphemes <= count) {
+        last_boundary = i;
+      }
+    } else {
+      // New grapheme cluster boundary
+      if (graphemes == count) {
+        break;
+      }
+      ++graphemes;
+      last_boundary = i;
+    }
   }
-  if constexpr(false) {
-    qDebug() << qinput << "->" << output <<  boundaries << ", limit:" <<
-             count << ", input QChars:" << qinput.size() << ",input graphemes:" << grapheme_cnt <<
-             ", output QChars:" << output.size();
-  }
-  return output.toStdString();
+
+  return gb::string(input.substr(0, last_boundary));
 }
 
 int xstrtoi(const char* str, char** str_end, int base)
