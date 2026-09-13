@@ -946,7 +946,7 @@ namespace gpsbabel { class LogStream; }
 [[gnu::format(printf, 1, 2)]] void gbInfo(const char* fmt, ...);
 [[gnu::format(printf, 1, 2)]] void gbDebug(const char* fmt, ...);
 
-void gbVLegacyLog(QtMsgType type, const char* fmt, va_list args1);
+void gbVLegacyLog(const char* fmt, va_list args1);
 
 void printposn(double c, bool is_lat);
 

@@ -44,7 +44,7 @@ gbFatal(const char* fmt, ...)
 {
   va_list args;
   va_start(args, fmt);
-  gbVLegacyLog(QtCriticalMsg, fmt, args);
+  gbVLegacyLog(fmt, args);
   va_end(args);
   exit(1);
 }
@@ -54,7 +54,7 @@ gbWarning(const char* fmt, ...)
 {
   va_list args;
   va_start(args, fmt);
-  gbVLegacyLog(QtWarningMsg, fmt, args);
+  gbVLegacyLog(fmt, args);
   va_end(args);
 }
 
@@ -63,7 +63,7 @@ gbInfo(const char* fmt, ...)
 {
   va_list args;
   va_start(args, fmt);
-  gbVLegacyLog(QtInfoMsg, fmt, args);
+  gbVLegacyLog(fmt, args);
   va_end(args);
 }
 
@@ -72,11 +72,11 @@ gbDebug(const char* fmt, ...)
 {
   va_list args;
   va_start(args, fmt);
-  gbVLegacyLog(QtDebugMsg, fmt, args);
+  gbVLegacyLog(fmt, args);
   va_end(args);
 }
 
-void gbVLegacyLog(QtMsgType, const char* fmt, va_list args)
+void gbVLegacyLog(const char* fmt, va_list args)
 {
   va_list args_copy;
   va_copy(args_copy, args);

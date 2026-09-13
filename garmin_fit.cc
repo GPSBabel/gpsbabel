@@ -26,6 +26,7 @@
 #include <cstdio>              // for EOF, SEEK_SET, snprintf
 #include <deque>               // for deque, _Deque_iterator, operator!=
 #include <filesystem>
+#include <iomanip>
 #include <string>              // for operator+, to_string, char_traits
 #include <utility>             // for pair
 #include <vector>              // for vector
@@ -326,8 +327,8 @@ GarminFitFormat::fit_read_field(const fit_field_t& f)
 
   if (global_opts.debug_level >= 8) {
     Debug(8) << "fit_read_field: read data field with f.type=0x" <<
-             Qt::hex << f.type << " and f.size=" <<
-             Qt::dec << f.size << " fit_data.len=" << fit_data.len;
+             std::hex << f.type << " and f.size=" <<
+             std::dec << f.size << " fit_data.len=" << fit_data.len;
   }
   switch (f.type) {
   case 0: // enum
@@ -790,22 +791,22 @@ GarminFitFormat::fit_parse_record()
   if (header & 0x80) {
     if (global_opts.debug_level >= 6) {
       Debug(6) << "got compressed message at file position 0x" <<
-               Qt::hex << position << ", fit_data.len=" << Qt::dec << fit_data.len
-               << " ...local message type 0x" << Qt::hex << (header & 0x0f);
+               std::hex << position << ", fit_data.len=" << std::dec << fit_data.len
+               << " ...local message type 0x" << std::hex << (header & 0x0f);
     }
     fit_parse_compressed_message(header);
   } else if (header & 0x40) {
     if (global_opts.debug_level >= 6) {
       Debug(6) << "got definition message at file position 0x" <<
-               Qt::hex << position << ", fit_data.len=" << Qt::dec << fit_data.len
-               << " ...local message type 0x" << Qt::hex << (header & 0x0f);
+               std::hex << position << ", fit_data.len=" << std::dec << fit_data.len
+               << " ...local message type 0x" << std::hex << (header & 0x0f);
     }
     fit_parse_definition_message(header);
   } else {
     if (global_opts.debug_level >= 6) {
       Debug(6) << "got data message at file position 0x" <<
-               Qt::hex << position << ", fit_data.len=" << Qt::dec << fit_data.len
-               << " ...local message type 0x" << Qt::hex << (header & 0x0f);
+               std::hex << position << ", fit_data.len=" << std::dec << fit_data.len
+               << " ...local message type 0x" << std::hex << (header & 0x0f);
     }
     fit_parse_data_message(header);
   }

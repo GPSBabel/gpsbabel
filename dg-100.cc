@@ -37,6 +37,7 @@
 #include <cstdio>                      // for size_t, va_list
 #include <cstdlib>                     // for abs
 #include <cstring>                     // for memcpy, memcmp, strcmp
+#include <vector>
 
 #include "defs.h"
 #include "gbfile.h"                    // for gbfread, gbfclose, gbfgetc, gbfopen, gbfile
@@ -127,7 +128,7 @@ Dg100Format::dg100_log(const char* fmt, ...)
   if (global_opts.debug_level > 0) {
     va_list ap;
     va_start(ap, fmt);
-    gbVLegacyLog(QtDebugMsg, fmt, ap);
+    gbVLegacyLog(fmt, ap);
     va_end(ap);
   }
 }
@@ -286,7 +287,7 @@ Dg100Format::dg100_send(uint8_t cmd, const void* payload, size_t param_len)
 
   int n;
   if (isfile) {
-    QScopedArrayPointer<uint8_t> buf(new uint8_t[framelen]);
+    std::vector<uint8_t> buf(framelen);
     if (gbfread(buf.data(), 1, framelen, fin) != framelen) {
       gbFatal("failed to get data to compare to sent data.\n");
     }
@@ -564,9 +565,9 @@ Dg100Format::dg100_getfileheaders()
         int time   = be_read32(answer + offset) & 0x7FFFFFFF;
         int date   = be_read32(answer + offset + 4);
         gb::DateTime ti = bintime2utc(date, time);
-        QByteArray datetime = QByteArray(ti.toLocalTime().toString("%c").c_str());
+        std::string datetime = ti.toLocalTime().toString("%c");
         dg100_log("Header #%d: Seq: %d Time: %s\n",
-                  i, seqnum, datetime.constData());
+                  i, seqnum, datetime.c_str());
       }
     }
   } while (nextheader != 0);

@@ -67,7 +67,7 @@ SkytraqBase::dbg(int l, const char* msg, ...)
   if (global_opts.debug_level >= l) {
     va_list ap;
     va_start(ap, msg);
-    gbVLegacyLog(QtDebugMsg, msg, ap);
+    gbVLegacyLog(msg, ap);
     va_end(ap);
   }
 }

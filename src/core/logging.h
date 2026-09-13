@@ -123,9 +123,13 @@ public:
     return *this;
   }
 
-  LogStream& operator<<(const gb::string& s) {
-    maybeSpace();
-    oss_ << s;
+  LogStream& operator<<(std::ios_base& (*manip)(std::ios_base&)) {
+    manip(oss_);
+    return *this;
+  }
+
+  LogStream& operator<<(std::ostream& (*manip)(std::ostream&)) {
+    manip(oss_);
     return *this;
   }
 
