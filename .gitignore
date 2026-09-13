@@ -34,9 +34,7 @@
 /config.log
 /config.status
 /config.tests/
-/cscope.in.out
-/cscope.out
-/cscope.po.out
+/cscope*
 /debug/
 /docbook.css
 /empty
