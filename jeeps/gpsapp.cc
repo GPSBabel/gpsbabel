@@ -842,7 +842,7 @@ static void GPS_A001(const GPS_Packet& packet)
   GPS_User("Track:    Transfer %d Type %d\n",
            gps_trk_transfer, gps_trk_type);
   QDateTime dt = QDateTime::fromMSecsSinceEpoch(gps_save_time * 1000);
-  GPS_User("GPS Time: %s\n", CSTR(dt.toString()));
+  GPS_User("GPS Time: %s\n", gbLogCStr(dt.toString()));
 
   return;
 }

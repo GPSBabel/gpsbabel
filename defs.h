@@ -28,8 +28,6 @@
 #include <optional>                  // for optional
 #include <utility>                   // for move
 
-#include <QByteArray>                // for QByteArray
-#include <QString>                   // for QString
 #include <QTextCodec>                // for QTextCodec
 //#ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
 //#include <QTimeZone>                 // for QTimeZone
@@ -45,19 +43,21 @@
 class GbLogString
 {
 public:
-  explicit GbLogString(const QString& s) : bytes_(s.toUtf8()), ptr_(bytes_.constData()) {}
+  template <typename T>
+  requires (!std::is_same_v<std::decay_t<T>, GbLogString> &&
+            !std::is_same_v<std::decay_t<T>, std::string> &&
+            requires(const T& t) { { t.toStdString() } -> std::convertible_to<std::string>; })
+  explicit GbLogString(const T& s) : str_(s.toStdString()), ptr_(str_.c_str()) {}
+
   explicit GbLogString(const char* s) : ptr_(s ? s : "") {}
   explicit GbLogString(std::string_view s) : str_(s), ptr_(str_.c_str()) {}
   explicit GbLogString(const OptionString& s) : ptr_(s.c_str()) {}
   [[nodiscard]] const char* c_str() const { return ptr_; }
 private:
-  QByteArray bytes_;
   std::string str_;
   const char* ptr_{""};
 };
 #define gbLogCStr(s) (GbLogString(s).c_str())
-#define CSTR(qstr) ((qstr).toUtf8().constData())
-#define CSTRc(qstr) ((qstr).toLatin1().constData())
 
 
 /*
@@ -1063,7 +1063,7 @@ enum grid_type {
 #define GRID_INDEX_MIN	grid_lat_lon_ddd
 #define GRID_INDEX_MAX	grid_swiss
 
-QTextCodec* get_codec(const QByteArray& cs_name);
+QTextCodec* get_codec(std::string_view cs_name);
 void list_codecs();
 gb::string grapheme_truncate(std::string_view input, unsigned int count);
 int xstrtoi(const char* str, char** str_end, int base);

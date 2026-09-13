@@ -711,9 +711,10 @@ gb::string strip_html(const gb::string& utfstring)
   return out;
 }
 
-QTextCodec* get_codec(const QByteArray& cs_name)
+QTextCodec* get_codec(std::string_view cs_name)
 {
-  QTextCodec* codec = QTextCodec::codecForName(cs_name);
+  QByteArray cs_bytes(cs_name.data(), static_cast<int>(cs_name.size()));
+  QTextCodec* codec = QTextCodec::codecForName(cs_bytes);
   if (codec == nullptr) {
     gbFatal(FatalMsg().nospace() << "Unsupported character set " << cs_name << ".");
   }

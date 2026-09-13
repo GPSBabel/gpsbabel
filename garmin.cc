@@ -77,7 +77,7 @@ void
 GarminFormat::rw_init(std::string_view ifname)
 {
   receiver_must_upper = true;
-  QByteArray receiver_charset = "US-ASCII";
+  std::string receiver_charset = "US-ASCII";
   /* Technically, even this is a little loose as spaces aren't allowed */
   const char* valid_waypt_chars = MILITANT_VALID_WAYPT_CHARS " ";
 
@@ -288,7 +288,7 @@ GarminFormat::rw_init(std::string_view ifname)
   }
   codec = get_codec(receiver_charset);
   if (global_opts.verbose_status) {
-    gbInfo("receiver charset detected as %s.\n", receiver_charset.constData());
+    gbInfo("receiver charset detected as %s.\n", receiver_charset.c_str());
   }
 
   valid_chars = valid_waypt_chars;
