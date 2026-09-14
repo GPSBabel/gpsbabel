@@ -23,13 +23,14 @@
 
 #include <cmath>                // for round
 #include <cstdint>              // for int64_t
+#include <iomanip>
 #include <optional>             // for optional
 #include <tuple>                // for tuple, tuple_element<>::type
-#include "defs.h"               // for Waypoint, route_head, gbFatal, WaypointList, track_add_wpt, track_disp_all, RouteList, track_add_head, track_del_wpt, track_swap, UrlList, gb_color, global_options, global_opts
-#include "src/core/logging.h"   // for FatalMsg, Debug
-#include "src/core/nvector.h"   // for NVector
-#include "src/core/vector3d.h"  // for Vector3D
-#include <sstream>
+#include "defs.h"
+#include "src/core/logging.h"
+#include "src/core/nvector.h"
+#include "src/core/vector3d.h"
+
 
 static inline std::string to_string(const gpsbabel::Vector3D& v) {
   std::ostringstream oss;
@@ -109,8 +110,8 @@ void ResampleFilter::average_waypoint(Waypoint* wpt, bool zero_stuffed)
   accumulated_altitude += current_altitude;
 
   if (global_opts.debug_level >= 5) {
-    qDebug() << "position" << qSetRealNumberPrecision(12) << to_string(current_position) << to_string(accumulated_position) << accumulated_position.norm();
-    qDebug() << "altitude" << qSetRealNumberPrecision(12) << accumulated_altitude_valid_count << current_altitude << accumulated_altitude;
+    Debug() << "position " << std::setprecision(12) << to_string(current_position) << " " << to_string(accumulated_position) << " " << accumulated_position.norm();
+    Debug() << "altitude " << std::setprecision(12) << accumulated_altitude_valid_count << " " << current_altitude << " " << accumulated_altitude;
   }
 
   gpsbabel::NVector normalized_position = accumulated_position / accumulated_position.norm();
