@@ -184,7 +184,7 @@ void Kalman::process() {
         }
 
         if (global_opts.debug_level >= debugLevelInfo) {
-            qDebug().nospace() << "Using profile " << current_profile
+            Debug().nospace() << "Using profile " << current_profile
                                << " with max_speed " << max_speed_ << (max_speed_option_.isDefaulted()? "":"*")
                                << ", r_scale " << r_scale_ << (r_scale_option_.isDefaulted()? "":"*")
                                << ", q_scale_pos " << q_scale_pos_ << (q_scale_pos_option_.isDefaulted()? "":"*")
@@ -192,7 +192,7 @@ void Kalman::process() {
                                << ", interp_max_dt " << interp_max_dt_ << (interp_max_dt_option_.isDefaulted()? "":"*")
                                << ", interp_min_multiplier " << interp_min_multiplier_ << (interp_min_multiplier_option_.isDefaulted()? "":"*")
                                << " (* default overridden)";
-            qDebug().nospace() << "Using gap_factor " << gap_factor_ << (gap_factor_option_.isDefaulted()? "":"*") << " (* default overridden)";
+            Debug().nospace() << "Using gap_factor " << gap_factor_ << (gap_factor_option_.isDefaulted()? "":"*") << " (* default overridden)";
         }
 
         R_ = Matrix::identity(MEAS_SIZE) * MEASUREMENT_NOISE_SCALE * r_scale_;
@@ -241,7 +241,7 @@ void Kalman::process() {
                     current_wpt->wpt_flags.marked_for_deletion = true;
                     extra_data->is_zinger_deletion = true; // Mark as zinger deletion
                     if (global_opts.debug_level >= debugLevelTrace) {
-                        auto dbg = qDebug();
+                        auto dbg = Debug();
                         dbg << "[DEL0] deleted point at" << toString(*current_wpt)
                             << state_name_lambda(state);
                         if (dt >= gap_factor_) {
@@ -270,7 +270,7 @@ void Kalman::process() {
                     current_wpt->wpt_flags.marked_for_deletion = true;
                     extra_data->is_zinger_deletion = true; // Mark as zinger deletion
                         if (global_opts.debug_level >= debugLevelTrace) {
-                            auto dbg = qDebug();
+                            auto dbg = Debug();
                             dbg << "[DEL1] deleted point at" << toString(*current_wpt)
                                 << state_name_lambda(state);
                             if (dt_consecutive > gap_factor_) {
@@ -289,7 +289,7 @@ void Kalman::process() {
                         current_wpt->wpt_flags.marked_for_deletion = true;
                         extra_data->is_zinger_deletion = true; // Mark as zinger deletion
                         if (global_opts.debug_level >= debugLevelTrace) {
-                            qDebug() << "[DEL2] deleted point at" << toString(*current_wpt)
+                            Debug() << "[DEL2] deleted point at" << toString(*current_wpt)
                                      << state_name_lambda(state);
                         }
                         last_accepted_wpt = current_wpt;
@@ -381,7 +381,7 @@ void Kalman::process() {
 
                                 track_add_wpt(rte, new_wpt);
                                 if (global_opts.debug_level >= debugLevelTrace) {
-                                    qDebug() << "[GEN] interpolated point at" << toString(*new_wpt);
+                                    Debug() << "[GEN] interpolated point at" << toString(*new_wpt);
                                 }
                             }
                         }
@@ -465,10 +465,10 @@ void Kalman::kalman_point_cb(Waypoint* wpt) {
     }
 
     if (global_opts.debug_level >= debugLevelVerboseTrace) {
-        qDebug() << "[Q, process noise covariance]" << mat_to_str(Q_);
-        qDebug() << "[R, observation noise covariance]" << mat_to_str(R_);
-        qDebug() << "[x, a priori predicted state estimate]" << mat_to_str(x_);
-        qDebug() << "[P, a priori predicted estimate covariance]" << mat_to_str(P_);
+        Debug() << "[Q, process noise covariance]" << mat_to_str(Q_);
+        Debug() << "[R, observation noise covariance]" << mat_to_str(R_);
+        Debug() << "[x, a priori predicted state estimate]" << mat_to_str(x_);
+        Debug() << "[P, a priori predicted estimate covariance]" << mat_to_str(P_);
     }
 
     // Update
@@ -490,12 +490,12 @@ void Kalman::kalman_point_cb(Waypoint* wpt) {
     const double d_squared = d_squared_matrix(0, 0);
 
     if (global_opts.debug_level >= debugLevelVerboseTrace) {
-        qDebug().noquote() << "[t, time]" << current_timestamp.toPrettyString();
-        qDebug() << "[z, observation]" << mat_to_str(z);
-        qDebug() << "[y, Innovation]" << mat_to_str(y);
-        qDebug() << "[S, Innovation covariance]" << mat_to_str(S);
-        qDebug() << "[S^-1, inverse Innovation covariance]" << mat_to_str(S_inv);
-        qDebug() << "[NIS]" << d_squared;
+        Debug().noquote() << "[t, time]" << current_timestamp.toPrettyString();
+        Debug() << "[z, observation]" << mat_to_str(z);
+        Debug() << "[y, Innovation]" << mat_to_str(y);
+        Debug() << "[S, Innovation covariance]" << mat_to_str(S);
+        Debug() << "[S^-1, inverse Innovation covariance]" << mat_to_str(S_inv);
+        Debug() << "[NIS]" << d_squared;
     }
 
     if (d_squared < CHI_SQUARED_THRESHOLD) {
@@ -506,10 +506,10 @@ void Kalman::kalman_point_cb(Waypoint* wpt) {
     }
 
     if (global_opts.debug_level >= debugLevelVerboseTrace) {
-        qDebug() << "[x, a posteriori state estimate]" << mat_to_str(x_);
-        qDebug() << "[P, a posteriori estimate covariance]" << mat_to_str(P_);
+        Debug() << "[x, a posteriori state estimate]" << mat_to_str(x_);
+        Debug() << "[P, a posteriori estimate covariance]" << mat_to_str(P_);
         Matrix ypost = z - (H_ * x_);
-        qDebug() << "[y, measurement post-fit residual]" << mat_to_str(ypost);
+        Debug() << "[y, measurement post-fit residual]" << mat_to_str(ypost);
     }
 
     gpsbabel::Vector3D filtered_position(x_(0, 0), x_(1, 0), x_(2, 0));

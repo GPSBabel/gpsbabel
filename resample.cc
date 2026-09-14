@@ -89,9 +89,9 @@ void ResampleFilter::average_waypoint(Waypoint* wpt, bool zero_stuffed)
     counter = 0;
     if (global_opts.debug_level >= 5) {
       for (const auto& [pos, avc, alt] : std::as_const(history)) {
-        qDebug() << "initial conditions" << to_string(pos) << avc << alt;
+        Debug() << "initial conditions" << to_string(pos) << avc << alt;
       }
-      qDebug() << "initial accumulator" << to_string(accumulated_position) << accumulated_altitude_valid_count << accumulated_altitude;
+      Debug() << "initial accumulator" << to_string(accumulated_position) << accumulated_altitude_valid_count << accumulated_altitude;
     }
   }
 

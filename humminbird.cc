@@ -722,9 +722,9 @@ HumminbirdHTFormat::humminbird_track_cb(const Waypoint* wpt)
 
   int i = trk_head->num_points;
 
-  int32_t east = qRound(wpt->longitude / 180.0 * EAST_SCALE);
+  int32_t east = std::lround(wpt->longitude / 180.0 * EAST_SCALE);
   double lat = geodetic_to_geocentric_hwr(wpt->latitude);
-  int32_t north = qRound(inverse_gudermannian_i1924(lat));
+  int32_t north = std::lround(inverse_gudermannian_i1924(lat));
 
   if (wpt->creation_time.isValid()) {
     last_time = wpt->GetCreationTime().toSecsSinceEpoch();
@@ -749,7 +749,7 @@ HumminbirdHTFormat::humminbird_track_cb(const Waypoint* wpt)
     int j = i-1;
     trk_points[j].deltaeast = static_cast<int16_t>(east - last_east);
     trk_points[j].deltanorth =  static_cast<int16_t>(north - last_north);
-    trk_points[j].depth = qRound(wpt->depth_value_or(0) * 100.0);
+    trk_points[j].depth = std::lround(wpt->depth_value_or(0) * 100.0);
 
     /* BE-ify */
     be_write16(&trk_points[j].deltaeast, trk_points[j].deltaeast);

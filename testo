@@ -187,7 +187,7 @@ if [ -n "$VALGRIND" ]; then ARGS="$ARGS -v \"$VALGRIND\""; fi
 if [ -n "$DEBUG" ]; then ARGS="$ARGS -d"; fi
 
 if parallel --version 2>/dev/null | grep -q GNU; then
-  parallel --will-cite --keep-order "$0" $ARGS --worker {} ::: $TESTS
+  parallel --will-cite --line-buffer "$0" $ARGS --worker {} ::: $TESTS
   RET=$?
   if [ $RET -eq 0 ]; then
     echo "Total Errors: 0"

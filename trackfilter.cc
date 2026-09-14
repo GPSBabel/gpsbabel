@@ -105,7 +105,7 @@ int64_t TrackFilter::trackfilter_parse_time_opt(std::string_view arg)
     }
 
     if constexpr(TRACKF_DBG) {
-      qDebug() << "time option: shift =" << result / 1000.0 << "seconds";
+      Debug() << "time option: shift =" << result / 1000.0 << "seconds";
     }
   } else {
     gbFatal("time: invalid value in move option \"%s\"!\n", gbLogCStr(arg));
