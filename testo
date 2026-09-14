@@ -13,6 +13,9 @@ export LC_ALL
 PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 export PATH
 
+# Increase file descriptor limit for parallel test execution on macOS
+ulimit -n $(ulimit -Hn 2>/dev/null || echo 10240) 2>/dev/null || true
+
 while :
 do
   case "$1" in

@@ -35,43 +35,6 @@
 namespace gpsbabel
 {
 
-namespace
-{
-
-class FileDevice : public QIODevice
-{
-public:
-  explicit FileDevice(gpsbabel::File* file) : file_(file) {}
-  bool isSequential() const override { return true; }
-
-protected:
-  qint64 readData(char* data, qint64 maxlen) override
-  {
-    if (file_ == nullptr || file_->atEnd()) {
-      return -1;
-    }
-    size_t n = file_->read(data, static_cast<size_t>(maxlen));
-    if (n == 0 && file_->atEnd()) {
-      return -1;
-    }
-    return static_cast<qint64>(n);
-  }
-
-  qint64 writeData(const char* data, qint64 len) override
-  {
-    if (file_ == nullptr) {
-      return -1;
-    }
-    file_->write(data, static_cast<size_t>(len));
-    return len;
-  }
-
-private:
-  gpsbabel::File* file_{nullptr};
-};
-
-} // namespace
-
 void TextStream::open(std::string_view fname, QIODevice::OpenMode mode, const char* codec_name)
 {
   std::optional<QStringConverter::Encoding> encoding = QStringConverter::encodingForName(codec_name);
@@ -96,41 +59,23 @@ void TextStream::open(std::string_view fname, QIODevice::OpenMode mode, const ch
   if (use_stringconverter) {
     file_ = new gpsbabel::File(fname);
     file_->open(mode);
-    file_device_ = new FileDevice(file_);
-    file_device_->open(mode);
-    setDevice(file_device_);
-    setEncoding(encoding.value());
-
-    if (mode & QFile::ReadOnly) {
-      if (encoding.value() == QStringConverter::Utf8) {
-        setAutoDetectUnicode(true);
-      }
-    }
-
-    if (mode & QFile::WriteOnly) {
-      // enable bom for all UTF codecs except UTF-8
-      if (encoding.value() != QStringConverter::Utf8) {
-        setGenerateByteOrderMark(true);
-      }
-    }
   } else {
     device_ = new gpsbabel::CodecDevice(fname, codec_name);
     bool status = device_->open(mode);
     if (!status) {
       gbFatal("device not open %d\n", status);
     }
-    setDevice(device_);
-    setEncoding(QStringConverter::Utf16);
+    qtextstream_ = new QTextStream(device_);
+    qtextstream_->setEncoding(QStringConverter::Utf16);
   }
 }
 
 void TextStream::close()
 {
   flush();
-  if (file_device_ != nullptr) {
-    file_device_->close();
-    delete file_device_;
-    file_device_ = nullptr;
+  if (qtextstream_ != nullptr) {
+    delete qtextstream_;
+    qtextstream_ = nullptr;
   }
   if (file_ != nullptr) {
     file_->close();
@@ -142,6 +87,81 @@ void TextStream::close()
     delete device_;
     device_ = nullptr;
   }
+}
+
+void TextStream::flush()
+{
+  if (qtextstream_ != nullptr) {
+    qtextstream_->flush();
+  }
+}
+
+std::optional<gb::string> TextStream::readLine()
+{
+  if (qtextstream_ != nullptr) {
+    QString line = qtextstream_->readLine();
+    if (line.isNull()) {
+      return std::nullopt;
+    }
+    return gb::string(line.toStdString());
+  }
+
+  if (file_ == nullptr || file_->atEnd()) {
+    return std::nullopt;
+  }
+  gb::string line = file_->readLine();
+  if (line.empty() && file_->atEnd()) {
+    return std::nullopt;
+  }
+  // Strip trailing newline characters like QTextStream::readLine() does
+  while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) {
+    line.pop_back();
+  }
+  // Convert through QString::fromUtf8 to match QTextStream behavior of replacing
+  // invalid UTF-8 sequences with U+FFFD (0xEF 0xBF 0xBD).
+  QString qline = QString::fromUtf8(line.data(), line.size());
+  return gb::string(qline.toStdString());
+}
+
+bool TextStream::readLineInto(gb::string* line)
+{
+  auto opt = readLine();
+  if (!opt.has_value()) {
+    return false;
+  }
+  if (line != nullptr) {
+    *line = std::move(opt.value());
+  }
+  return true;
+}
+
+TextStream& TextStream::writeFormatted(std::string_view sv)
+{
+  if (qtextstream_ != nullptr) {
+    *qtextstream_ << QString::fromUtf8(sv.data(), sv.size());
+    return *this;
+  }
+
+  if (file_ != nullptr) {
+    if (field_width_ > 0 && static_cast<int>(sv.size()) < field_width_) {
+      std::string pad(field_width_ - sv.size(), ' ');
+      file_->write(pad.data(), pad.size());
+      file_->write(sv.data(), sv.size());
+    } else {
+      file_->write(sv.data(), sv.size());
+    }
+  }
+  return *this;
+}
+
+TextStream& TextStream::operator<<(const QString& qs)
+{
+  if (qtextstream_ != nullptr) {
+    *qtextstream_ << qs;
+    return *this;
+  }
+  QByteArray utf8 = qs.toUtf8();
+  return writeFormatted(std::string_view(utf8.constData(), utf8.size()));
 }
 
 } // namespace gpsbabel

@@ -21,11 +21,17 @@
 
 
 #include <concepts>
+#include <cstdio>
+#include <iomanip>
 #include <optional>
+#include <sstream>
+#include <string>
+#include <string_view>
+
 #include <QIODevice>               // for QIODevice
 #include <QIODeviceBase>           // for QIODeviceBase::OpenMode
 #include <QString>                 // for QString
-#include <QTextStream>             // for QTextStream
+#include <QTextStream>             // for QTextStream compatibility while CodecDevice transitions
 
 #include "src/core/codecdevice.h"  // for CodecDevice
 #include "src/core/file.h"         // for File
@@ -35,9 +41,23 @@
 namespace gpsbabel
 {
 
-class TextStream : public QTextStream
+struct FieldWidthManip {
+  int width;
+};
+
+struct PrecisionManip {
+  int precision;
+};
+
+inline FieldWidthManip qSetFieldWidth(int w) { return {w}; }
+inline PrecisionManip qSetRealNumberPrecision(int p) { return {p}; }
+
+class TextStream
 {
 public:
+  TextStream() = default;
+  ~TextStream() { close(); }
+
   void open(std::string_view fname, QIODevice::OpenMode mode, const char* codec = "UTF-8");
   void open_for_read(std::string_view fname, const char* codec = "UTF-8")
   {
@@ -50,7 +70,27 @@ public:
 
   void setFixedNotation()
   {
-    setRealNumberNotation(QTextStream::FixedNotation);
+    fixed_notation_ = true;
+    if (qtextstream_ != nullptr) {
+      qtextstream_->setRealNumberNotation(QTextStream::FixedNotation);
+    }
+  }
+
+  int fieldWidth() const { return field_width_; }
+  void setFieldWidth(int w)
+  {
+    field_width_ = w;
+    if (qtextstream_ != nullptr) {
+      qtextstream_->setFieldWidth(w);
+    }
+  }
+
+  void setRealNumberPrecision(int p)
+  {
+    precision_ = p;
+    if (qtextstream_ != nullptr) {
+      qtextstream_->setRealNumberPrecision(p);
+    }
   }
 
   // Poison pill: prevent bool from implicitly converting to open mode
@@ -63,50 +103,94 @@ public:
   void open(const QString&, T, const char* = nullptr) = delete;
 
   void close();
+  void flush();
 
-  std::optional<gb::string> readLine()
+  std::optional<gb::string> readLine();
+  bool readLineInto(gb::string* line);
+
+  // Manipulators
+  TextStream& operator<<(FieldWidthManip m)
   {
-    QString line = QTextStream::readLine();
-    if (line.isNull()) {
-      return std::nullopt;
-    }
-    return gb::string(line.toStdString());
+    setFieldWidth(m.width);
+    return *this;
   }
 
-  bool readLineInto(gb::string* line)
+  TextStream& operator<<(PrecisionManip m)
   {
-    QString qline;
-    if (!QTextStream::readLineInto(&qline)) {
-      return false;
-    }
-    if (line != nullptr) {
-      *line = qline.toStdString();
-    }
-    return true;
+    setRealNumberPrecision(m.precision);
+    return *this;
   }
-  using QTextStream::readLineInto;
+
+  TextStream& operator<<(const QTextStreamManipulator& m)
+  {
+    if (qtextstream_ != nullptr) {
+      *qtextstream_ << m;
+    } else {
+      struct ManipReader {
+        void (QTextStream::*mf)(int);
+        void (QTextStream::*mc)(QChar);
+        int arg;
+        QChar ch;
+      };
+      ManipReader r = *reinterpret_cast<const ManipReader*>(&m);
+      if (r.mf == &QTextStream::setFieldWidth) {
+        setFieldWidth(r.arg);
+      } else if (r.mf == &QTextStream::setRealNumberPrecision) {
+        setRealNumberPrecision(r.arg);
+      }
+    }
+    return *this;
+  }
+
+  // Arithmetic and char outputs
+  TextStream& operator<<(char c) { return writeFormatted(std::string_view(&c, 1)); }
+  TextStream& operator<<(short v) { return writeFormatted(std::to_string(v)); }
+  TextStream& operator<<(unsigned short v) { return writeFormatted(std::to_string(v)); }
+  TextStream& operator<<(int v) { return writeFormatted(std::to_string(v)); }
+  TextStream& operator<<(unsigned int v) { return writeFormatted(std::to_string(v)); }
+  TextStream& operator<<(long v) { return writeFormatted(std::to_string(v)); }
+  TextStream& operator<<(unsigned long v) { return writeFormatted(std::to_string(v)); }
+  TextStream& operator<<(long long v) { return writeFormatted(std::to_string(v)); }
+  TextStream& operator<<(unsigned long long v) { return writeFormatted(std::to_string(v)); }
+
+  TextStream& operator<<(double v)
+  {
+    if (qtextstream_ != nullptr) {
+      *qtextstream_ << v;
+      return *this;
+    }
+    QString s = QString::number(v, fixed_notation_ ? 'f' : 'g', precision_);
+    return writeFormatted(s.toStdString());
+  }
+
+  TextStream& operator<<(float v)
+  {
+    return *this << static_cast<double>(v);
+  }
+
+  // String types
+  TextStream& operator<<(const char* str)
+  {
+    if (str == nullptr) return *this;
+    return writeFormatted(str);
+  }
+
+  TextStream& operator<<(const std::string& str) { return writeFormatted(str); }
+  TextStream& operator<<(const gb::string& str) { return writeFormatted(str); }
+  TextStream& operator<<(std::string_view sv) { return writeFormatted(sv); }
+  TextStream& operator<<(const QString& qs);
 
 private:
+  TextStream& writeFormatted(std::string_view sv);
+
   gpsbabel::File* file_{nullptr};
-  QIODevice* file_device_{nullptr};
   gpsbabel::CodecDevice* device_{nullptr};
+  QTextStream* qtextstream_{nullptr};
+  int field_width_{0};
+  int precision_{6};
+  bool fixed_notation_{false};
 };
 
 } // namespace gpsbabel
-
-inline QTextStream& operator<<(QTextStream& s, const std::string& str)
-{
-  return s << QString::fromUtf8(str.data(), str.size());
-}
-
-inline QTextStream& operator<<(QTextStream& s, const gb::string& str)
-{
-  return s << QString::fromUtf8(str.data(), str.size());
-}
-
-inline QTextStream& operator<<(QTextStream& s, std::string_view sv)
-{
-  return s << QString::fromUtf8(sv.data(), sv.size());
-}
 
 #endif // SRC_CORE_TEXTSTREAM_INCLUDED_H_
