@@ -10,6 +10,8 @@ export MALLOC_CHECK_
 # Testcases are written for English/US locale (by default)
 LC_ALL=en_US.UTF-8
 export LC_ALL
+PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+export PATH
 
 while :
 do
@@ -169,7 +171,10 @@ if [ $# -ge 1 ]; then
     TESTS="$TESTS ${BASEPATH}/testo.d/$t.test"
   done
 else
-  TESTS=$(ls ${BASEPATH}/testo.d/*.test | grep -v "simulate_q_scale_pos.test")
+  # Front-load known long tests so all parallel workers remain busy
+  HEAVY_TESTS="${BASEPATH}/testo.d/gpx.test ${BASEPATH}/testo.d/kml.test ${BASEPATH}/testo.d/xcsv.test"
+  OTHER_TESTS=$(ls ${BASEPATH}/testo.d/*.test | grep -vE "(simulate_q_scale_pos\.test|/gpx\.test|/kml\.test|/xcsv\.test)")
+  TESTS="$HEAVY_TESTS $OTHER_TESTS"
 fi
 
 # Reconstruct args
@@ -180,6 +185,16 @@ if [ -n "$DEBUG" ]; then ARGS="$ARGS -d"; fi
 
 if parallel --version 2>/dev/null | grep -q GNU; then
   parallel --will-cite --keep-order "$0" $ARGS --worker {} ::: $TESTS
+  RET=$?
+  if [ $RET -eq 0 ]; then
+    echo "Total Errors: 0"
+  else
+    echo "Parallel execution returned $RET failed test scripts."
+  fi
+  exit $RET
+elif [ -z "${VALGRIND}" ] && [ $# -eq 0 ]; then
+  NCPU=$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)
+  printf "%s\n" $TESTS | xargs -n 1 -P "$NCPU" -I {} "$0" $ARGS --worker {}
   RET=$?
   if [ $RET -eq 0 ]; then
     echo "Total Errors: 0"
