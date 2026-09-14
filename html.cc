@@ -170,7 +170,7 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
         logpart = curlog->xml_findfirst("groundspeak:finder");
         if (logpart) {
           *file_out << "<span class=\"gpsbabellogfinder\">"
-                    << QString::fromStdString(logpart->cdata).toHtmlEscaped() << "</span> on ";
+                    << logpart->cdata.toHtmlEscaped() << "</span> on ";
         }
 
         logpart = curlog->xml_findfirst("groundspeak:date");
@@ -202,7 +202,7 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
             s = logpart->cdata;
           }
 
-          *file_out << QString::fromStdString(s).toHtmlEscaped();
+          *file_out << s.toHtmlEscaped();
         }
 
         *file_out << "</p>\n";
