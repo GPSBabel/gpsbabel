@@ -223,8 +223,8 @@ private:
   std::filesystem::path posnfilenametmp;
 
   route_head* gx_trk_head{nullptr};
-  QList<gb::DateTime>* gx_trk_times{nullptr};
-  QList<std::tuple<int, double, double, double>>* gx_trk_coords{nullptr};
+  std::vector<gb::DateTime>* gx_trk_times{nullptr};
+  std::vector<std::tuple<int, double, double, double>>* gx_trk_coords{nullptr};
 
   UnitsFormatter* unitsformatter{nullptr};
   gpsbabel::File* oqfile{nullptr};

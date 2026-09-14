@@ -284,9 +284,9 @@ void KmlFormat::gx_trk_s([[maybe_unused]] const gb::string& args, [[maybe_unused
   }
   track_add_head(gx_trk_head);
   delete gx_trk_times;
-  gx_trk_times = new QList<gb::DateTime>;
+  gx_trk_times = new std::vector<gb::DateTime>;
   delete gx_trk_coords;
-  gx_trk_coords = new QList<std::tuple<int, double, double, double>>;
+  gx_trk_coords = new std::vector<std::tuple<int, double, double, double>>;
 }
 
 void KmlFormat::gx_trk_e([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
@@ -300,10 +300,11 @@ void KmlFormat::gx_trk_e([[maybe_unused]] const gb::string& args, [[maybe_unused
   // In KML 2.3 kml:Track elements kml:coord and kml:when elements are not required to be in any order.
   // In gx:Track elements all kml:when elements are required to precede all gx:coord elements.
   // For both we allow any order.  Many writers using gx:Track elements don't adhere to the schema.
-  while (!gx_trk_times->isEmpty()) {
+  const size_t count = gx_trk_times->size();
+  for (size_t i = 0; i < count; ++i) {
     auto* trkpt = new Waypoint;
-    trkpt->SetCreationTime(gx_trk_times->takeFirst());
-    auto [n, lat, lon, alt] = gx_trk_coords->takeFirst();
+    trkpt->SetCreationTime((*gx_trk_times)[i]);
+    auto [n, lat, lon, alt] = (*gx_trk_coords)[i];
     // An empty kml:coord element is permitted to indicate missing position data;
     // the estimated position may be determined using some interpolation method.
     // However if we get one we will throw away the time as we don't have a location.
@@ -335,7 +336,7 @@ void KmlFormat::gx_trk_when(const gb::string& args, [[maybe_unused]] const gpsba
   if (! gx_trk_times) {
     gbFatal("gx_trk_when: invalid kml file\n");
   }
-  gx_trk_times->append(xml_parse_time(args));
+  gx_trk_times->push_back(xml_parse_time(args));
 }
 
 void KmlFormat::gx_trk_coord(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
@@ -351,7 +352,7 @@ void KmlFormat::gx_trk_coord(const gb::string& args, [[maybe_unused]] const gpsb
   if (EOF != n && 2 != n && 3 != n) {
     gbFatal("coord field decode failure on \"%s\".\n", gbLogCStr(args));
   }
-  gx_trk_coords->append(std::make_tuple(n, lat, lon, alt));
+  gx_trk_coords->emplace_back(n, lat, lon, alt);
 }
 
 void KmlFormat::rd_init(std::string_view fname)
