@@ -27,6 +27,7 @@
 #include "gtrnctr.h"
 
 #include <cmath>                 // for lround
+#include <format>
 #include <optional>              // for optional
 #include <string>                // for string
 
@@ -175,26 +176,26 @@ GtrnctrFormat::gtc_waypt_pr(const Waypoint* wpt)
   }
   if (wpt->latitude && wpt->longitude) {
     fout->writeStartElement("Position");
-    fout->writeTextElement("LatitudeDegrees", QString::number(wpt->latitude, 'f', 7));
-    fout->writeTextElement("LongitudeDegrees", QString::number(wpt->longitude, 'f', 7));
+    fout->writeTextElement("LatitudeDegrees", std::format("{:.7f}", wpt->latitude));
+    fout->writeTextElement("LongitudeDegrees", std::format("{:.7f}", wpt->longitude));
     fout->writeEndElement(); // Position
   }
   if (wpt->altitude != unknown_alt) {
-    fout->writeTextElement("AltitudeMeters", QString::number(wpt->altitude, 'f', 1));
+    fout->writeTextElement("AltitudeMeters", std::format("{:.1f}", wpt->altitude));
   }
   if (wpt->odometer_distance) {
-    fout->writeTextElement("DistanceMeters", QString::number(wpt->odometer_distance, 'f', 2));
+    fout->writeTextElement("DistanceMeters", std::format("{:.2f}", wpt->odometer_distance));
   }
   // TODO: find a schema extension to include wpt->course and wpt->temperature
   if (wpt->heartrate) {
     fout->writeStartElement("HeartRateBpm");
     // mimic gpsbabel <= 1.10.0 writing of xsi:type attribute.
     fout->writeAttribute("xsi:type", "HeartRateInBeatsPerMinute_t");
-    fout->writeTextElement("Value", QString::number(wpt->heartrate));
+    fout->writeTextElement("Value", std::to_string(wpt->heartrate));
     fout->writeEndElement(); // HeartRateBpm
   }
   if (wpt->cadence) {
-    fout->writeTextElement("Cadence", QString::number(wpt->cadence));
+    fout->writeTextElement("Cadence", std::to_string(wpt->cadence));
   }
   if (wpt->speed_has_value() || wpt->power) {
     fout->writeStartElement("Extensions");
@@ -210,16 +211,16 @@ GtrnctrFormat::gtc_waypt_pr(const Waypoint* wpt)
     /* see http://www8.garmin.com/xmlschemas/ActivityExtensionv2.xsd */
     if (wpt->speed_has_value()) {
       if (opt_global_ns) {
-        fout->writeTextElement("ns3:Speed", QString::number(wpt->speed_value(), 'f', 3));
+        fout->writeTextElement("ns3:Speed", std::format("{:.3f}", wpt->speed_value()));
       } else {
-        fout->writeTextElement("Speed", QString::number(wpt->speed_value(), 'f', 3));
+        fout->writeTextElement("Speed", std::format("{:.3f}", wpt->speed_value()));
       }
     }
     if (wpt->power) {
       if (opt_global_ns) {
-        fout->writeTextElement("ns3:Watts", QString::number(wpt->power, 'f', 0));
+        fout->writeTextElement("ns3:Watts", std::format("{:.0f}", wpt->power));
       } else {
-        fout->writeTextElement("Watts", QString::number(wpt->power, 'f', 0));
+        fout->writeTextElement("Watts", std::format("{:.0f}", wpt->power));
       }
     }
     fout->writeEndElement(); // TPX
@@ -242,21 +243,21 @@ GtrnctrFormat::gtc_fake_hdr(const computed_trkdata& tdata)
   }
 
   /* write these in either case, course or activity format */
-  fout->writeTextElement("TotalTimeSeconds", QString::number(secs));
-  fout->writeTextElement("DistanceMeters", QString::number(tdata.distance_meters, 'f', 2));
+  fout->writeTextElement("TotalTimeSeconds", std::to_string(secs));
+  fout->writeTextElement("DistanceMeters", std::format("{:.2f}", tdata.distance_meters));
   if (gtc_course_flag) { /* course format */
     fout->writeStartElement("BeginPosition");
-    fout->writeTextElement("LatitudeDegrees", QString::number(gtc_start_lat, 'f'));
-    fout->writeTextElement("LongitudeDegrees", QString::number(gtc_start_long, 'f'));
+    fout->writeTextElement("LatitudeDegrees", std::format("{:f}", gtc_start_lat));
+    fout->writeTextElement("LongitudeDegrees", std::format("{:f}", gtc_start_long));
     fout->writeEndElement(); // BeginPosition
     fout->writeStartElement("EndPosition");
-    fout->writeTextElement("LatitudeDegrees", QString::number(gtc_end_lat, 'f'));
-    fout->writeTextElement("LongitudeDegrees", QString::number(gtc_end_long, 'f'));
+    fout->writeTextElement("LatitudeDegrees", std::format("{:f}", gtc_end_lat));
+    fout->writeTextElement("LongitudeDegrees", std::format("{:f}", gtc_end_long));
     fout->writeEndElement(); // EndPosition
 
   } else {  /* activity (history) format */
     if (tdata.max_spd) {
-      fout->writeTextElement("MaximumSpeed", QString::number(*tdata.max_spd, 'f', 3));
+      fout->writeTextElement("MaximumSpeed", std::format("{:.3f}", *tdata.max_spd));
     }
     fout->writeTextElement("Calories", "0"); /* element is required */
   }
@@ -264,19 +265,19 @@ GtrnctrFormat::gtc_fake_hdr(const computed_trkdata& tdata)
     fout->writeStartElement("AverageHeartRateBpm");
     // mimic gpsbabel <= 1.10.0 writing of xsi:type attribute.
     fout->writeAttribute("xsi:type", "HeartRateInBeatsPerMinute_t");
-    fout->writeTextElement("Value", QString::number(std::lround(*tdata.avg_hrt)));
+    fout->writeTextElement("Value", std::to_string(std::lround(*tdata.avg_hrt)));
     fout->writeEndElement(); // AverageHeartRateBpm
   }
   if (tdata.max_hrt) {
     fout->writeStartElement("MaximumHeartRateBpm");
     // mimic gpsbabel <= 1.10.0 writing of xsi:type attribute.
     fout->writeAttribute("xsi:type", "HeartRateInBeatsPerMinute_t");
-    fout->writeTextElement("Value", QString::number(*tdata.max_hrt));
+    fout->writeTextElement("Value", std::to_string(*tdata.max_hrt));
     fout->writeEndElement(); // MaximumHeartRateBpm
   }
   fout->writeTextElement("Intensity", "Active");
   if (tdata.avg_cad) {
-    fout->writeTextElement("Cadence", QString::number(std::lround(*tdata.avg_cad)));
+    fout->writeTextElement("Cadence", std::to_string(std::lround(*tdata.avg_cad)));
   }
 
   if (!gtc_course_flag) { /* activity (history) format */
