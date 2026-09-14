@@ -777,7 +777,7 @@ int32_t GPS_Command_Send_Course
 {
   gpsdevh* fd;
   GPS_OCourse_Limits limits;
-  int32_t ret;
+  [[maybe_unused]] int32_t ret;
   int32_t ret_crs = 0;
   int32_t ret_clp = 0;
   int32_t ret_trk = 0;
@@ -793,7 +793,6 @@ int32_t GPS_Command_Send_Course
   switch (gps_course_limits_transfer) {
   case pA1009:
     ret = GPS_A1009_Get(port,&limits);
-    Q_UNUSED(ret);
     break;
   default:
     GPS_Error("Send_Course: Unknown course limitsprotocol");
@@ -1193,8 +1192,8 @@ int32_t GPS_Command_Send_Track_As_Course(const char* port, GPS_PTrack* trk, int3
     }
 
     crs[n_crs]->index = Unique_Course_Index(crs, n_crs);
-    qstrncpy(crs[n_crs]->course_name, trk[i]->trk_ident,
-            sizeof(crs[n_crs]->course_name));
+    snprintf(crs[n_crs]->course_name, sizeof(crs[n_crs]->course_name),
+             "%s", trk[i]->trk_ident);
 
     crs[n_crs]->track_index = Unique_Track_Index(crs, n_crs);
 
@@ -1267,8 +1266,8 @@ int32_t GPS_Command_Send_Track_As_Course(const char* port, GPS_PTrack* trk, int3
       gbFatal("Internal error in GPS_Command_Send_Track_As_Course: no wpt\n");
     }
     cpt[i+n_cpt] = GPS_Course_Point_New();
-    qstrncpy(cpt[i+n_cpt]->name, wpt[i]->cmnt,
-            sizeof(cpt[i+n_cpt]->name));
+    snprintf(cpt[i+n_cpt]->name, sizeof(cpt[i+n_cpt]->name),
+             "%s", wpt[i]->cmnt);
     for (j=0; j<n_crs; j++)
       if (crs[j]->track_index == min_dist_trk_idx) {
         cpt[i+n_cpt]->course_index = crs[j]->index;

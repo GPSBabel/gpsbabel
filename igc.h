@@ -79,13 +79,6 @@ public:
     ext_rec_acz = 10,  // Z Acceleration
   };
 
-  // Qt5 doesn't have a qHash function for scoped enumerations.
-  // Qt6 falls back to std::hash, but it may not use the seed.
-  friend size_t qHash(const igc_ext_type_t& key, size_t seed = 0) noexcept
-  {
-    return qHash(static_cast<std::underlying_type_t<igc_ext_type_t>>(key), seed);
-  }
-
   std::vector<arglist_t>* get_args() override
   {
     return &igc_args;

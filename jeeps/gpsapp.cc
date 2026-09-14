@@ -2038,7 +2038,7 @@ void GPS_D120_Get(int cat_num, char* s)
   }
 
   if (*s) {
-    qstrncpy(gps_categories[cat_num], s, sizeof(gps_categories[0]));
+    snprintf(gps_categories[cat_num], sizeof(gps_categories[0]), "%s", s);
   } else {
     snprintf(gps_categories[cat_num], sizeof(gps_categories[0]),
              "Category %hd", static_cast<short>(cat_num+1));
