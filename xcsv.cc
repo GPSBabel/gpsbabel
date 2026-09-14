@@ -1376,7 +1376,7 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       break;
     case XcsvStyle::XT_NET_TIME:
       if (wpt->GetCreationTime().isValid()) {
-        buff = QString::number(datetime_to_dotnet_time(wpt->GetCreationTime()));
+        buff = std::to_string(datetime_to_dotnet_time(wpt->GetCreationTime()));
       }
       break;
     case XcsvStyle::XT_GEOCACHE_LAST_FOUND:
