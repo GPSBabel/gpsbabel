@@ -28,10 +28,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <ctime>
-
-#include <QByteArray>
-#include <QDateTime>
+#include "src/core/gbtypes.h"
 
 /*
  * This violates the layering design, but is needed for device discovery.
@@ -841,7 +838,7 @@ static void GPS_A001(const GPS_Packet& packet)
            gps_route_transfer, gps_rte_hdr_type, gps_rte_type);
   GPS_User("Track:    Transfer %d Type %d\n",
            gps_trk_transfer, gps_trk_type);
-  QDateTime dt = QDateTime::fromMSecsSinceEpoch(gps_save_time * 1000);
+  gb::DateTime dt = gb::DateTime::fromSecsSinceEpoch(gps_save_time);
   GPS_User("GPS Time: %s\n", gbLogCStr(dt.toString()));
 
   return;
