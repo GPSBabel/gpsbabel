@@ -34,10 +34,8 @@
 #include <regex>
 #include <utility>                      // for as_const
 
-#include <QByteArray>                   // for QByteArray
-#include <QTextCodec>                   // for QTextCodec
-
 #include "defs.h"
+#include "src/core/codec.h"
 #include "src/core/logging.h"           // for Warning
 
 
@@ -710,45 +708,16 @@ gb::string strip_html(const gb::string& utfstring)
   return out;
 }
 
-QTextCodec* get_codec(std::string_view cs_name)
+const gb::Codec* get_codec(std::string_view cs_name)
 {
-  QByteArray cs_bytes(cs_name.data(), static_cast<int>(cs_name.size()));
-  QTextCodec* codec = QTextCodec::codecForName(cs_bytes);
-  if (codec == nullptr) {
-    gbFatal(FatalMsg().nospace() << "Unsupported character set " << cs_name << ".");
-  }
-  return codec;
+  return gb::get_codec(cs_name);
 }
 
-void
-list_codecs()
+void list_codecs()
 {
-  const auto mibs = QTextCodec::availableMibs();
-  int maxlen = 0;
-  for (auto mib : mibs) {
-    auto* codec = QTextCodec::codecForMib(mib);
-    if (codec->name().size() > maxlen) {
-      maxlen = codec->name().size();
-    }
-  }
-  std::cerr << "Available Codecs:\n";
-  std::cerr << std::left << std::setw(8) << "MIBenum" << std::setw(maxlen + 1) << "Name" << "Aliases\n";
-  for (auto mib : mibs) {
-    auto* codec = QTextCodec::codecForMib(mib);
-    std::cerr << std::left << std::setw(8) << mib << std::setw(maxlen + 1) << codec->name().constData();
-    bool first = true;
-    const auto aliases = codec->aliases();
-    for (const auto& alias : aliases) {
-      if (first) {
-        first = false;
-      } else {
-        std::cerr << ", ";
-      }
-      std::cerr << alias.constData();
-    }
-    std::cerr << '\n';
-  }
+  gb::list_codecs();
 }
+
 
 static inline bool is_grapheme_extend(uint32_t cp)
 {

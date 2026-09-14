@@ -223,7 +223,7 @@ void PolygonFilter::process()
   int last = 0;
 
   gpsbabel::TextStream stream;
-  stream.open(polyfileopt.get_view(), QIODevice::ReadOnly);
+  stream.open_for_read(polyfileopt.get_view());
 
   double olat = BADVAL;
   double olon = BADVAL;

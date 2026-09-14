@@ -27,8 +27,7 @@
 #include <numbers>                   // for inv_pi, pi
 #include <optional>                  // for optional
 #include <utility>                   // for move
-
-class QTextCodec;
+namespace gb { class Codec; }
 
 #include "geocache.h"                // for Geocache
 #include "formspec.h"                // for FormatSpecificData
@@ -1060,7 +1059,7 @@ enum grid_type {
 #define GRID_INDEX_MIN	grid_lat_lon_ddd
 #define GRID_INDEX_MAX	grid_swiss
 
-QTextCodec* get_codec(std::string_view cs_name);
+const gb::Codec* get_codec(std::string_view cs_name);
 void list_codecs();
 gb::string grapheme_truncate(std::string_view input, unsigned int count);
 int xstrtoi(const char* str, char** str_end, int base);

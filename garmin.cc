@@ -29,9 +29,6 @@
 #include <ctime>                 // for time_t
 #include <utility>               // for as_const
 
-#include <QByteArray>            // for QByteArray
-#include <QTextCodec>            // for QTextCodec
-
 #include "defs.h"
 #include "formspec.h"            // for FormatSpecificDataList
 #include "garmin_fs.h"           // for garmin_fs_garmin_after_read, garmin_fs_garmin_before_write
@@ -45,6 +42,7 @@
 #include "jeeps/gpsserial.h"     // for DEFAULT_BAUD
 #include "jeeps/gpsutil.h"       // for GPS_User, GPS_Enable_Diagnose, GPS_E...
 #include "mkshort.h"             // for MakeShort
+#include "src/core/codec.h"
 
 
 #define MILITANT_VALID_WAYPT_CHARS "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
@@ -55,14 +53,15 @@ std::string GarminFormat::str_from_unicode(std::string_view str)
   if (!codec || codec->name() == "UTF-8") {
     return std::string(str);
   }
-  // QTextCodec::fromUnicode converts from UTF-16 (QString/QStringView) to the target charset (e.g. windows-1252).
-  QByteArray ba = codec->fromUnicode(QString::fromUtf8(str.data(), str.size()));
-  return std::string(ba.constData(), ba.size());
+  return codec->from_utf8(str);
 }
 
 gb::string GarminFormat::str_to_unicode(std::string_view cstr)
 {
-  return codec->toUnicode(cstr.data(), cstr.size());
+  if (!codec || codec->name() == "UTF-8") {
+    return gb::string(cstr);
+  }
+  return codec->to_utf8(cstr);
 }
 
 void

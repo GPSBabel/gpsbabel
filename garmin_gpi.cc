@@ -23,9 +23,6 @@
 
 #include "garmin_gpi.h"
 
-#include <QByteArray>              // for QByteArray, operator==
-#include <QTextCodec>              // for QTextCodec
-
 #include <algorithm>               // for stable_sort
 #include <cctype>                  // for tolower
 #include <cstdint>                 // for uint32_t, int32_t
@@ -104,16 +101,14 @@ std::string
 GarminGPIFormat::str_from_unicode(std::string_view sv) const
 {
   if (!codec || codec->name() == "UTF-8") return std::string(sv);
-  // QTextCodec::fromUnicode converts from UTF-16 (QString/QStringView) to the target charset (e.g. windows-1252).
-  QByteArray qbytes = codec->fromUnicode(QString::fromUtf8(sv.data(), sv.size()));
-  return std::string(qbytes.constData(), qbytes.size());
+  return codec->from_utf8(sv);
 }
 
 gb::string
 GarminGPIFormat::str_to_unicode(std::string_view cstr) const
 {
-  if (!codec) return gb::string(cstr);
-  return codec->toUnicode(cstr.data(), cstr.size());
+  if (!codec || codec->name() == "UTF-8") return gb::string(cstr);
+  return codec->to_utf8(cstr);
 }
 
 /* read a standard string with or without 'EN' (or whatever) header */

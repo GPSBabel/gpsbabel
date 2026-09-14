@@ -106,7 +106,7 @@ void ArcDistanceFilter::process()
     int fileline = 0;
 
     gpsbabel::TextStream stream;
-    stream.open(arcfileopt.get_view(), QIODevice::ReadOnly);
+    stream.open_for_read(arcfileopt.get_view());
 
     auto* arcpt1 = new Waypoint;
     auto* arcpt2 = new Waypoint;

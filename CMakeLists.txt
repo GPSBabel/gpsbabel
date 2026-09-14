@@ -204,13 +204,12 @@ set(SUPPORT
   rgbcolors.cc
   route.cc
   session.cc
-  src/core/codecdevice.cc
+  src/core/codec.cc
   src/core/json_shim.cc
   src/core/logging.cc
   src/core/matrix.cc
   src/core/nvector.cc
   src/core/textstream.cc
-  src/core/usasciicodec.cc
   src/core/vector3d.cc
   src/core/xmlstreamreader.cc
   src/core/xmlstreamwriter.cc
@@ -302,14 +301,13 @@ set(HEADERS
   jeeps/gpsusbcommon.h
   jeeps/gpsusbint.h
   jeeps/gpsutil.h
-  src/core/codecdevice.h
+  src/core/codec.h
   src/core/file.h
   src/core/json_shim.h
   src/core/logging.h
   src/core/matrix.h
   src/core/nvector.h
   src/core/textstream.h
-  src/core/usasciicodec.h
   src/core/vector3d.h
   src/core/xmlstreamreader.h
   src/core/xmlstreamwriter.h

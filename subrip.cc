@@ -234,7 +234,7 @@ void SubripFormat::wr_init(std::string_view fname) {
   video_datetime = gb::DateTime();
 
   fout = new gpsbabel::TextStream;
-  fout->open(fname, QIODevice::WriteOnly);
+  fout->open_for_write(fname);
 }
 
 void SubripFormat::wr_deinit() {

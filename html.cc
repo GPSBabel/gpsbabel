@@ -38,7 +38,7 @@ void
 HtmlFormat::wr_init(std::string_view fname)
 {
   file_out = new gpsbabel::TextStream;
-  file_out->open(fname, QIODevice::WriteOnly);
+  file_out->open_for_write(fname);
   mkshort_handle = new MakeShort;
 
   static const std::regex re("^(?:ddd|dmm|dms)$");

@@ -32,9 +32,8 @@
 #include "jeeps/gpssend.h"    // for GPS_PWay, GPS_SWay, GPS_PTrack, GPS_PPvt_Data, GPS_SLap
 #include "mkshort.h"          // for MakeShort
 #include "option.h"           // for OptionString, OptionBool
+#include "src/core/codec.h"   // for Codec
 #include "src/core/gbtypes.h" // for gb::string
-
-class QTextCodec;
 
 
 class GarminFormat : public Format
@@ -135,7 +134,7 @@ private:
   int category{};
   int categorybits{};
   bool receiver_must_upper = true;
-  QTextCodec* codec{nullptr};
+  const gb::Codec* codec{nullptr};
 
   std::string valid_chars;
 

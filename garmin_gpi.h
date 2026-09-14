@@ -57,9 +57,8 @@
 #include "gbfile.h"     // for gbfile
 #include "mkshort.h"    // for MakeShort
 #include "option.h"     // for OptionString, OptionBool
+#include "src/core/codec.h"
 #include "src/core/gbtypes.h"
-
-class QTextCodec;
 
 
 class GarminGPIFormat : public Format
@@ -396,7 +395,7 @@ private:
   MakeShort* short_h{};
   char units{};
   time_t gpi_timestamp = 0;
-  QTextCodec* codec{nullptr};
+  const gb::Codec* codec{nullptr};
 };
 
 #endif // GARMIN_GPI_H_INCLUDED_

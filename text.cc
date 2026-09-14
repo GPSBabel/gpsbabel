@@ -41,7 +41,7 @@ TextFormat::wr_init(std::string_view fname)
   output_name = fname;
   if (!split_output) {
     file_out = new gpsbabel::TextStream;
-    file_out->open(output_name, QIODevice::WriteOnly);
+    file_out->open_for_write(output_name);
   }
   mkshort_handle = new MakeShort;
 
@@ -87,7 +87,7 @@ TextFormat::text_disp(const Waypoint* wpt)
   if (split_output) {
     gb::string thisfname = output_name + std::to_string(waypoint_count);
     file_out = new gpsbabel::TextStream;
-    file_out->open(thisfname, QIODevice::WriteOnly);
+    file_out->open_for_write(thisfname);
   }
 
   GPS_Math_WGS84_To_UTM_EN(wpt->latitude, wpt->longitude,
