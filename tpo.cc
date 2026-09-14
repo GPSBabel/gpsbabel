@@ -455,7 +455,7 @@ void TpoFormatBase::tpo_process_tracks()
     gbDebug("Unpacking %u track styles...\n",track_style_count);
   }
 
-  QScopedArrayPointer<StyleInfo> styles(new StyleInfo[track_style_count]);
+  std::vector<StyleInfo> styles(track_style_count);
 
   for (unsigned ii = 0; ii < track_style_count; ii++) {
 
@@ -673,8 +673,8 @@ void TpoFormatBase::tpo_process_tracks()
     */
 
     // Read the track bytes into a buffer
-    QScopedArrayPointer<unsigned char> buf(new unsigned char[track_byte_count]);
-    gbfread(buf.get(), 1, track_byte_count, tpo_file_in);
+    std::vector<unsigned char> buf(track_byte_count);
+    gbfread(buf.data(), 1, track_byte_count, tpo_file_in);
 
     // these can be set repeatedly, and retain their value between settings
     //  (even if not used for every trackpoint)
