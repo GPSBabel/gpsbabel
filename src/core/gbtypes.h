@@ -110,6 +110,14 @@ public:
     }
   }
 
+  string remove(size_t pos, size_t n) const {
+    string res = *this;
+    if (pos < res.size()) {
+      res.erase(pos, n);
+    }
+    return res;
+  }
+
   static constexpr bool is_ascii_space(unsigned char c) {
     return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\v' || c == '\f';
   }
@@ -580,6 +588,7 @@ public:
     is_utc_ = true;
   }
 
+
   static DateTime make_datetime(const Date& date, const Time& time, bool is_localtime, bool force_utc, int utc_offset) {
     if (!date.isValid() && !time.isValid()) {
       return {};
@@ -870,7 +879,7 @@ public:
   }
 
   // Parse using strptime
-  static DateTime fromString(const gb::string& s, const gb::string& format) {
+  static DateTime fromString(const gb::string& s, const gb::string& format = "%Y-%m-%dT%H:%M:%SZ") {
     DateTime dt;
     struct tm stm{};
     stm.tm_sec = -1;

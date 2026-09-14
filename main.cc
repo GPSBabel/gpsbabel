@@ -25,19 +25,20 @@
 #include <cstring>                    // for strcmp
 #include <format>
 #include <stack>
+#include <string>
+#include <vector>
 
-#include <QCoreApplication>           // for QCoreApplication
-#include <QDateTime>                  // for QDateTime
-#include <QDebug>                     // for QDebug
-#include <QIODevice>                  // for QIODevice::ReadOnly
-#include <QLocale>                    // for QLocale
-#include <QMessageLogContext>         // for qSetMessagePattern, qFormatLogMessage, qInstallMessageHandler, QMessageLogContext, QtMsgType
-#include <QString>                    // for QString
-#include <QStringList>                // for QStringList
-#include <QSysInfo>                   // for QSysInfo
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <sys/utsname.h>
+#ifdef __APPLE__
+#include <sys/sysctl.h>
+#endif
+#endif
+
+
 #include <QTextCodec>                 // for QTextCodec
-#include <QtConfig>                   // for QT_VERSION_STR
-#include <QtGlobal>                   // for qPrintable, qVersion, QT_VERSION, QT_VERSION_CHECK
 
 #ifdef AFL_INPUT_FUZZING
 #include "argv-fuzz-inl.h"
@@ -54,13 +55,15 @@
 #include "mkshort.h"                  // for MakeShort
 #include "session.h"                  // for start_session, session_exit, session_init
 #include "src/core/file.h"            // for File
+#include "src/core/gbtypes.h"         // for DateTime, string
+#include "src/core/logging.h"         // for Debug, setLogContext
 #include "src/core/usasciicodec.h"    // for UsAsciiCodec
 #include "vecs.h"                     // for Vecs
 
 static constexpr bool DEBUG_LOCALE = false;
 
 // be careful not to advance argn passed the end of the list, i.e. ensure argn < qargs.size()
-#define FETCH_OPTARG qargs.at(argn).size() > 2 ? QString(qargs.at(argn)).remove(0,2) : qargs.size()>(argn+1) ? qargs.at(++argn) : QString()
+#define FETCH_OPTARG qargs.at(argn).size() > 2 ? qargs.at(argn).remove(0, 2) : qargs.size() > (argn + 1) ? qargs.at(++argn) : gb::string()
 
 struct ElapsedTimer {
   using clock = std::chrono::steady_clock;
@@ -82,46 +85,46 @@ class QargStackElement
 {
 public:
   int argn{0};
-  QStringList qargs;
+  std::vector<gb::string> qargs;
 
 public:
   QargStackElement() = default;
 
-  QargStackElement(int p_argn, const QStringList& p_qargs) :
+  QargStackElement(int p_argn, const std::vector<gb::string>& p_qargs) :
     argn{p_argn}, qargs{p_qargs}
   {}
 };
 
-static QStringList
-load_args(const QString& filename, const QString& arg0)
+static std::vector<gb::string>
+load_args(const gb::string& filename, const gb::string& arg0)
 {
-  QString line;
-  QString str;
-  QStringList qargs(arg0);
+  gb::string line;
+  gb::string str;
+  std::vector<gb::string> qargs;
+  qargs.push_back(arg0);
 
-// Use a QTextStream to read the batch file.
-// By default that will use codecForLocale().
-// By default Automatic Unicode detection is enabled.
   gb::File file(filename);
   file.open(gb::File::ReadOnly);
 
-  while (!file.atEnd()) { str = QString::fromStdString(file.readLine()); if (str.isEmpty()) break;
+  while (!file.atEnd()) {
+    str = gb::string(file.readLine());
+    if (str.isEmpty()) break;
     str = str.trimmed();
-    if ((str.isEmpty()) || (str.at(0).toLatin1() == '#')) {
+    if ((str.isEmpty()) || (str.at(0) == '#')) {
       continue;
     }
     if (line.isEmpty()) {
       line = str;
     } else {
-      line.append(' ');
+      line.push_back(' ');
       line.append(str);
     }
   }
   file.close();
 
-  const auto values = csv_linesplit(line.toStdString(), " ", "\"", 0);
+  const auto values = csv_linesplit(line, " ", "\"", 0);
   for (const auto& val : values) {
-    qargs.append(QString::fromStdString(val));
+    qargs.emplace_back(val);
   }
 
   return (qargs);
@@ -180,7 +183,7 @@ usage(const char* pname, bool verbose)
 }
 
 static void
-spec_usage(const QString& vec)
+spec_usage(const gb::string& vec)
 {
   printf("\n");
   Vecs::Instance().disp_vec(vec);
@@ -211,27 +214,6 @@ print_extended_info()
 static void setMessagePattern(std::string_view id = {})
 {
   gpsbabel::setLogContext(id);
-  if (id.empty()) {
-    qSetMessagePattern("%{if-category}%{category}: %{endif}main: %{message}");
-  } else {
-    qSetMessagePattern(QString::fromStdString(std::format("%{{if-category}}%{{category}}: %{{endif}}{}: %{{message}}", id)));
-  }
-}
-
-/* The GUI captures standard error and standard output for
- * display in the output window.
- * On windows the Qt supplied default message handler might send messages
- * to the debugger instead.
- * We override the default message handler to ensure that messages go to
- * standard error.  Alternatively, the GUI could set the undocumented
- * environmental variable QT_FORCE_STDERR_LOGGING. */
-static void MessageHandler(QtMsgType type, const QMessageLogContext& context, const QString& msg)
-{
-  QString message = qFormatLogMessage(type, context, msg);
-  /* flush any buffered standard output */
-  fflush(stdout);
-  fprintf(stderr, "%s\n", qPrintable(message));
-  fflush(stderr);
 }
 
 static void
@@ -300,8 +282,8 @@ run_reader(Vecs::fmtinfo_t& ivecs, const gb::string& fname)
   }
   setMessagePattern();
   if (global_opts.debug_level > 0)  {
-    qDebug().noquote() << std::format("reader {} took {:.3f} seconds.",
-                                      ivecs.fmtname, timer.elapsed_seconds());
+    Debug() << std::format("reader {} took {:.3f} seconds.",
+                           ivecs.fmtname, timer.elapsed_seconds());
   }
 }
 
@@ -334,15 +316,15 @@ run_writer(Vecs::fmtinfo_t& ovecs, const gb::string& ofname)
   }
   setMessagePattern();
   if (global_opts.debug_level > 0)  {
-    qDebug().noquote() << std::format("writer {} took {:.3f} seconds.",
-                                      ovecs.fmtname, timer.elapsed_seconds());
+    Debug() << std::format("writer {} took {:.3f} seconds.",
+                           ovecs.fmtname, timer.elapsed_seconds());
   }
 }
 
 static int
-run(const char* prog_name)
+run(const char* prog_name, std::vector<gb::string> qargs)
 {
-  int argn;
+  size_t argn;
   Vecs::fmtinfo_t ivecs;
   Vecs::fmtinfo_t ovecs;
   FilterVecs::fltinfo_t filter;
@@ -352,10 +334,6 @@ run(const char* prog_name)
   bool did_something = false;
   std::stack<QargStackElement> qargs_stack;
   FallbackOutput fbOutput;
-
-
-  // Use QCoreApplication::arguments() to process the command line.
-  QStringList qargs = QCoreApplication::arguments();
 
   if (qargs.size() < 2) {
     usage(prog_name, false);
@@ -367,26 +345,26 @@ run(const char* prog_name)
    */
   argn = 1;
   while (argn < qargs.size()) {
-    QString argument;
+    gb::string argument;
 
 //  we must check the length for afl input fuzzing to work.
 //    if (qargs.at(argn).at(0).toLatin1() != '-') {
-    if (!qargs.at(argn).isEmpty() && qargs.at(argn).at(0).toLatin1() != '-') {
+    if (!qargs.at(argn).isEmpty() && qargs.at(argn).at(0) != '-') {
       break;
     }
-    if (qargs.at(argn).size() > 1 && qargs.at(argn).at(1).toLatin1() == '-') {
+    if (qargs.at(argn).size() > 1 && qargs.at(argn).at(1) == '-') {
       break;
     }
 
-    if (qargs.at(argn).size() > 1 && qargs.at(argn).at(1).toLatin1() == 'V') {
+    if (qargs.at(argn).size() > 1 && qargs.at(argn).at(1) == 'V') {
       printf("\nGPSBabel Version %s\n\n", gpsbabel_version);
-      if (qargs.at(argn).size() > 2 && qargs.at(argn).at(2).toLatin1() == 'V') {
+      if (qargs.at(argn).size() > 2 && qargs.at(argn).at(2) == 'V') {
         print_extended_info();
       }
       return 0;
     }
 
-    if (qargs.at(argn).size() > 1 && (qargs.at(argn).at(1).toLatin1() == '?' || qargs.at(argn).at(1).toLatin1() == 'h')) {
+    if (qargs.at(argn).size() > 1 && (qargs.at(argn).at(1) == '?' || qargs.at(argn).at(1) == 'h')) {
       if (argn < qargs.size()-1) {
         spec_usage(qargs.at(argn+1));
       } else {
@@ -395,10 +373,13 @@ run(const char* prog_name)
       return 0;
     }
 
-    int c = qargs.at(argn).size() > 1 ? qargs.at(argn).at(1).toLatin1() : '\0';
+    int c = qargs.at(argn).size() > 1 ? qargs.at(argn).at(1) : '\0';
 
     if (qargs.at(argn).size() > 2) {
-      opt_version = qargs.at(argn).at(2).digitValue();
+      char digit = qargs.at(argn).at(2);
+      if (digit >= '0' && digit <= '9') {
+        opt_version = digit - '0';
+      }
     }
 
     switch (c) {
@@ -477,7 +458,7 @@ run(const char* prog_name)
       global_opts.masked_objective |= POSNDATAMASK;
       break;
     case 'S':
-      switch (qargs.at(argn).size() > 2 ? qargs.at(argn).at(2).toLatin1() : '\0') {
+      switch (qargs.at(argn).size() > 2 ? qargs.at(argn).at(2) : '\0') {
       case 'i':
         global_opts.smart_icons = true;
         break;
@@ -521,8 +502,8 @@ run(const char* prog_name)
         }
         setMessagePattern();
         if (global_opts.debug_level > 0)  {
-          qDebug().noquote() << std::format("filter {} took {:.3f} seconds.",
-                                            filter.fltname, timer.elapsed_seconds());
+          Debug() << std::format("filter {} took {:.3f} seconds.",
+                                 filter.fltname, timer.elapsed_seconds());
         }
       }  else {
         gbFatal("Unknown filter '%s'\n",gbLogCStr(argument));
@@ -546,19 +527,34 @@ run(const char* prog_name)
           gbInfo("Repository SHA: %s\n", kVersionSHA);
         }
         if(sizeof(kVersionDate) > 1) {
-          QDateTime date = QDateTime::fromString(kVersionDate, Qt::ISODate);
+          gb::DateTime date = gb::DateTime::fromString(kVersionDate);
           if (date.isValid()) {
-            gbInfo("Date: %s\n", gbLogCStr(date.toUTC().toString(Qt::ISODate)));
+            gbInfo("Date: %s\n", gbLogCStr(date.toUTC().toString()));
           }
         }
-        gbInfo("Compiled with Qt %s for architecture %s\n",
-                QT_VERSION_STR,
-                gbLogCStr(QSysInfo::buildAbi()));
-        gbInfo("Running with Qt %s on %s, %s\n", qVersion(),
-                gbLogCStr(QSysInfo::prettyProductName()),
-                gbLogCStr(QSysInfo::currentCpuArchitecture()));
-        gbInfo("QLocale::system() is %s\n", gbLogCStr(QLocale::system().name()));
-        gbInfo("QLocale() is %s\n", gbLogCStr(QLocale().name()));
+#ifdef _WIN32
+        OSVERSIONINFOEX osvi{};
+        osvi.dwOSVersionInfoSize = sizeof(osvi);
+        // Note: GetVersionEx may be deprecated on modern Windows, but is standard for version reporting
+        GetVersionEx(reinterpret_cast<OSVERSIONINFO*>(&osvi));
+        gbInfo("Running on Windows %lu.%lu (Build %lu)\n",
+               osvi.dwMajorVersion, osvi.dwMinorVersion, osvi.dwBuildNumber);
+#elif defined(__APPLE__)
+        struct utsname uts{};
+        uname(&uts);
+        char prod_ver[64]{};
+        size_t len = sizeof(prod_ver);
+        sysctlbyname("kern.osproductversion", prod_ver, &len, nullptr, 0);
+        gbInfo("Compiled for architecture %s\n", uts.machine);
+        gbInfo("Running on macOS %s (Darwin %s), %s\n", prod_ver, uts.release, uts.machine);
+#else
+        struct utsname uts{};
+        uname(&uts);
+        gbInfo("Compiled for architecture %s\n", uts.machine);
+        gbInfo("Running on %s %s, %s\n", uts.sysname, uts.release, uts.machine);
+#endif
+        const char* loc = setlocale(LC_ALL, nullptr);
+        gbInfo("Locale is %s\n", loc ? loc : "C");
         QTextCodec* defaultcodec = QTextCodec::codecForLocale();
         gbInfo("QTextCodec::codecForLocale() is %s, mib %d\n",
                 defaultcodec->name().constData(),defaultcodec->mibEnum());
@@ -578,7 +574,7 @@ run(const char* prog_name)
      * Undocumented '-vs' option for GUI wrappers.
      */
     case 'v':
-      switch (qargs.at(argn).size() > 2 ? qargs.at(argn).at(2).toLatin1() : '\0') {
+      switch (qargs.at(argn).size() > 2 ? qargs.at(argn).at(2) : '\0') {
       case 's':
         global_opts.verbose_status = 1;
         break;
@@ -643,12 +639,14 @@ run(const char* prog_name)
    * Allow input and output files to be specified positionally
    * as well.  This is the typical command line format.
    */
-  for (int i = 0; i < argn; i++) {
-    qargs.removeFirst();
+  if (argn < qargs.size()) {
+    qargs.erase(qargs.begin(), qargs.begin() + argn);
+  } else {
+    qargs.clear();
   }
   if (qargs.size() > 2) {
     gbFatal("Extra arguments on command line\n");
-  } else if ((!qargs.isEmpty()) && ivecs) {
+  } else if ((!qargs.empty()) && ivecs) {
     did_something = true;
     /* simulates the default behaviour of waypoints */
     if (doing_nothing) {
@@ -662,7 +660,7 @@ run(const char* prog_name)
       run_writer(ovecs, qargs.at(1));
 
     }
-  } else if (!qargs.isEmpty()) {
+  } else if (!qargs.empty()) {
     usage(prog_name, true);
     return 0;
   }
@@ -787,46 +785,18 @@ main(int argc, char* argv[])
   AFL_INIT_ARGV();
 #endif
   int rc = 0;
-  const char* prog_name = argv[0]; /* may not match QCoreApplication::arguments().at(0)! */
-
-// MIN_QT_VERSION in GPSBabel.pro should correspond to the QT_VERSION_CHECK
-// arguments in main.cc and gui/main.cc and the version check in
-// CMakeLists.txt, gui/CMakeLists.txt.
-#if (QT_VERSION < QT_VERSION_CHECK(6, 2, 0))
-#error This version of Qt is not supported.
-#endif
+  const char* prog_name = argv[0];
 
 #if defined(_MSC_VER) && (_MSC_VER < 1920) /* Visual Studio 2017 or earlier */
 #error Visual Studio 2017 and earlier are not supported. Please use Visual Studio 2019 or 2022.
 #endif
 
-  qInstallMessageHandler(MessageHandler);
   setMessagePattern();
 
   if constexpr (DEBUG_LOCALE) {
     gbDebug("Initial locale: %s\n",setlocale(LC_ALL, nullptr));
   }
 
-  // Create a QCoreApplication object to handle application initialization.
-  // In addition to being useful for argument decoding, the creation of a
-  // QCoreApplication object gets Qt initialized, especially locale related
-  // QTextCodec stuff.
-  // For example, this will get the QTextCodec::codecForLocale set
-  // correctly.
-  QCoreApplication app(argc, argv);
-
-  // The first invocation of QTextCodec::codecForLocale() or
-  // construction of QCoreApplication object
-  // may result in LC_ALL being set to the native environment
-  // as opposed to the initial default "C" locale.
-  // This was demonstrated with Qt5 on Mac OS X.
-  if constexpr (DEBUG_LOCALE) {
-    gbDebug("Locale after initial setup: %s\n",setlocale(LC_ALL, nullptr));
-  }
-  // As recommended in QCoreApplication reset the locale to the default.
-  // Note the documentation says to set LC_NUMERIC, but QCoreApplicationPrivate::initLocale()
-  // actually sets LC_ALL.
-  // Perhaps we should restore LC_ALL instead of only LC_NUMERIC.
   if (strcmp(setlocale(LC_NUMERIC,nullptr), "C") != 0) {
     if constexpr (DEBUG_LOCALE) {
       gbDebug("Resetting LC_NUMERIC\n");
@@ -868,7 +838,8 @@ main(int argc, char* argv[])
   waypt_init();
   route_init();
 
-  rc = run(prog_name);
+  std::vector<gb::string> args(argv, argv + argc);
+  rc = run(prog_name, std::move(args));
 
   route_deinit();
   waypt_deinit();
