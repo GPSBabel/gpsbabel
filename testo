@@ -28,7 +28,13 @@ do
 done
 
 BASEPATH=`dirname $0`
-PNAME=${PNAME:-${BASEPATH}/gpsbabel}
+if [ -z "$PNAME" ]; then
+  if [ -x "${BASEPATH}/build/gpsbabel" ]; then
+    PNAME="${BASEPATH}/build/gpsbabel"
+  else
+    PNAME="${BASEPATH}/gpsbabel"
+  fi
+fi
 DIFF=${DIFF:-diff}
 REFERENCE=${BASEPATH}/reference
 # OD=${OD:-od -Ax -txC -v}
@@ -182,7 +188,7 @@ fi
 
 # Reconstruct args
 ARGS=""
-if [ -n "$PNAME" ] && [ "$PNAME" != "${BASEPATH}/gpsbabel" ]; then ARGS="$ARGS -p $PNAME"; fi
+if [ -n "$PNAME" ]; then ARGS="$ARGS -p $PNAME"; fi
 if [ -n "$VALGRIND" ]; then ARGS="$ARGS -v \"$VALGRIND\""; fi
 if [ -n "$DEBUG" ]; then ARGS="$ARGS -d"; fi
 

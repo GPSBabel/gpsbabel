@@ -1313,9 +1313,9 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
     }
     auto fieldWidth = fout->fieldWidth();
     *fout << map << unicsv_fieldsep
-          << qSetFieldWidth(5) << qSetRealNumberPrecision(0) << east << qSetFieldWidth(fieldWidth)
+          << gpsbabel::qSetFieldWidth(5) << gpsbabel::qSetRealNumberPrecision(0) << east << gpsbabel::qSetFieldWidth(fieldWidth)
           << unicsv_fieldsep
-          << qSetFieldWidth(5) << north << qSetFieldWidth(fieldWidth);
+          << gpsbabel::qSetFieldWidth(5) << north << gpsbabel::qSetFieldWidth(fieldWidth);
     break;
   }
   case grid_utm: {
@@ -1332,7 +1332,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
     snprintf(zone_buf, sizeof(zone_buf), "%02d", zone);
     *fout << zone_buf << unicsv_fieldsep
           << zonec  << unicsv_fieldsep
-          << qSetRealNumberPrecision(0) << east << unicsv_fieldsep
+          << gpsbabel::qSetRealNumberPrecision(0) << east << unicsv_fieldsep
           << north;
     break;
   }
@@ -1343,13 +1343,13 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
     if (! GPS_Math_WGS84_To_Swiss_EN(wpt->latitude, wpt->longitude, &east, &north)) {
       unicsv_fatal_outside(wpt);
     }
-    *fout << qSetRealNumberPrecision(0) << east << unicsv_fieldsep
+    *fout << gpsbabel::qSetRealNumberPrecision(0) << east << unicsv_fieldsep
           << north;
     break;
 
   }
   default:
-    *fout << qSetRealNumberPrecision(llprec) << lat << unicsv_fieldsep
+    *fout << gpsbabel::qSetRealNumberPrecision(llprec) << lat << unicsv_fieldsep
           << lon;
     break;
   }
@@ -1360,7 +1360,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   if (unicsv_outp_flags[fld_altitude]) {
     if (wpt->altitude != unknown_alt) {
       *fout << unicsv_fieldsep
-            << qSetRealNumberPrecision(1) <<  wpt->altitude;
+            << gpsbabel::qSetRealNumberPrecision(1) << wpt->altitude;
     } else {
       *fout << unicsv_fieldsep;
     }
@@ -1377,7 +1377,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   if (unicsv_outp_flags[fld_depth]) {
     if (wpt->depth_has_value()) {
       *fout << unicsv_fieldsep
-            << qSetRealNumberPrecision(3) << wpt->depth_value();
+            << gpsbabel::qSetRealNumberPrecision(3) << wpt->depth_value();
     } else {
       *fout << unicsv_fieldsep;
     }
@@ -1385,7 +1385,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   if (unicsv_outp_flags[fld_proximity]) {
     if (wpt->proximity_has_value()) {
       *fout << unicsv_fieldsep
-            << qSetRealNumberPrecision(0) << wpt->proximity_value();
+            << gpsbabel::qSetRealNumberPrecision(0) << wpt->proximity_value();
     } else {
       *fout << unicsv_fieldsep;
     }
@@ -1393,7 +1393,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   if (unicsv_outp_flags[fld_temperature]) {
     if (wpt->temperature_has_value()) {
       *fout << unicsv_fieldsep
-            << qSetRealNumberPrecision(3) << wpt->temperature_value();
+            << gpsbabel::qSetRealNumberPrecision(3) << wpt->temperature_value();
     } else {
       *fout << unicsv_fieldsep;
     }
@@ -1401,7 +1401,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   if (unicsv_outp_flags[fld_speed]) {
     if (wpt->speed_has_value()) {
       *fout << unicsv_fieldsep
-            << qSetRealNumberPrecision(2) << wpt->speed_value();
+            << gpsbabel::qSetRealNumberPrecision(2) << wpt->speed_value();
     } else {
       *fout << unicsv_fieldsep;
     }
@@ -1409,7 +1409,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   if (unicsv_outp_flags[fld_course]) {
     if (wpt->course_has_value()) {
       *fout << unicsv_fieldsep
-            << qSetRealNumberPrecision(1) << wpt->course_value();
+            << gpsbabel::qSetRealNumberPrecision(1) << wpt->course_value();
     } else {
       *fout << unicsv_fieldsep;
     }
@@ -1444,7 +1444,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   if (unicsv_outp_flags[fld_hdop]) {
     if (wpt->hdop > 0) {
       *fout << unicsv_fieldsep
-            << qSetRealNumberPrecision(2) << wpt->hdop;
+            << gpsbabel::qSetRealNumberPrecision(2) << wpt->hdop;
     } else {
       *fout << unicsv_fieldsep;
     }
@@ -1452,7 +1452,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   if (unicsv_outp_flags[fld_vdop]) {
     if (wpt->vdop > 0) {
       *fout << unicsv_fieldsep
-            << qSetRealNumberPrecision(2) << wpt->vdop;
+            << gpsbabel::qSetRealNumberPrecision(2) << wpt->vdop;
     } else {
       *fout << unicsv_fieldsep;
     }
@@ -1460,7 +1460,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   if (unicsv_outp_flags[fld_pdop]) {
     if (wpt->pdop > 0) {
       *fout << unicsv_fieldsep
-            << qSetRealNumberPrecision(2) << wpt->pdop;
+            << gpsbabel::qSetRealNumberPrecision(2) << wpt->pdop;
     } else {
       *fout << unicsv_fieldsep;
     }
@@ -1489,7 +1489,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   if (unicsv_outp_flags[fld_power]) {
     if (wpt->power > 0) {
       *fout << unicsv_fieldsep
-            << qSetRealNumberPrecision(1) << wpt->power;
+            << gpsbabel::qSetRealNumberPrecision(1) << wpt->power;
     } else {
       *fout << unicsv_fieldsep;
     }
@@ -1599,13 +1599,13 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   if (unicsv_outp_flags[fld_gc_terr]) {
     *fout << unicsv_fieldsep;
     if (gc_data && gc_data->terr) {
-      *fout << qSetRealNumberPrecision(1) << ((double)gc_data->terr / 10);
+      *fout << gpsbabel::qSetRealNumberPrecision(1) << ((double)gc_data->terr / 10);
     }
   }
   if (unicsv_outp_flags[fld_gc_diff]) {
     *fout << unicsv_fieldsep;
     if (gc_data && gc_data->diff) {
-      *fout << qSetRealNumberPrecision(1) << ((double)gc_data->diff / 10);
+      *fout << gpsbabel::qSetRealNumberPrecision(1) << ((double)gc_data->diff / 10);
     }
   }
   if (unicsv_outp_flags[fld_gc_is_archived]) {

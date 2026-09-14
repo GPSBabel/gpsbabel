@@ -38,8 +38,6 @@ public:
   XmlStringView(const char* s) : view_(s ? s : "") {}
   XmlStringView(std::string_view sv) : view_(sv) {}
   XmlStringView(const std::string& s) : view_(s) {}
-  XmlStringView(const QString& qs)
-    : utf8_(qs.toUtf8()), view_(utf8_.constData(), utf8_.size()) {}
   template <typename OptionT>
     requires requires(const OptionT& opt) { { opt.get_view() } -> std::convertible_to<std::string_view>; }
   XmlStringView(const OptionT& opt)
@@ -49,7 +47,6 @@ public:
   operator std::string_view() const { return view_; }
 
 private:
-  QByteArray utf8_;
   std::string_view view_;
 };
 
@@ -57,7 +54,6 @@ class XmlStreamWriter
 {
 public:
   explicit XmlStreamWriter(gpsbabel::File* device);
-  explicit XmlStreamWriter(QString* string_buffer);
   explicit XmlStreamWriter(std::string* string_buffer);
   ~XmlStreamWriter();
 
@@ -173,7 +169,6 @@ private:
   xml_stack_list_entry_t& activeStack();
 
   gpsbabel::File* file_device_{nullptr};
-  QString* qstring_buffer_{nullptr};
   std::string* std_string_buffer_{nullptr};
 
   bool auto_formatting_{false};

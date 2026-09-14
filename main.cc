@@ -38,12 +38,6 @@
 #endif
 
 
-#include <QTextCodec>                 // for QTextCodec
-
-#ifdef AFL_INPUT_FUZZING
-#include "argv-fuzz-inl.h"
-#endif
-
 #include "csv_util.h"                 // for csv_linesplit
 #include "defs.h"
 #include "filter.h"                   // for Filter
@@ -54,10 +48,11 @@
 #include "jeeps/gpsmath.h"            // for GPS_Lookup_Datum_Index
 #include "mkshort.h"                  // for MakeShort
 #include "session.h"                  // for start_session, session_exit, session_init
+#include "src/core/codec.h"           // for Codec
 #include "src/core/file.h"            // for File
 #include "src/core/gbtypes.h"         // for DateTime, string
 #include "src/core/logging.h"         // for Debug, setLogContext
-#include "src/core/usasciicodec.h"    // for UsAsciiCodec
+
 #include "vecs.h"                     // for Vecs
 
 static constexpr bool DEBUG_LOCALE = false;
@@ -555,9 +550,10 @@ run(const char* prog_name, std::vector<gb::string> qargs)
 #endif
         const char* loc = setlocale(LC_ALL, nullptr);
         gbInfo("Locale is %s\n", loc ? loc : "C");
-        QTextCodec* defaultcodec = QTextCodec::codecForLocale();
-        gbInfo("QTextCodec::codecForLocale() is %s, mib %d\n",
-                defaultcodec->name().constData(),defaultcodec->mibEnum());
+        const auto* defaultcodec = gb::get_codec("");
+        gbInfo("Codec is %.*s, mib %d\n",
+               static_cast<int>(defaultcodec->name().size()), defaultcodec->name().data(),
+               defaultcodec->mibEnum());
       }
       break;
 
@@ -816,8 +812,6 @@ main(int argc, char* argv[])
       gbDebug("LC_ALL: %s\n",setlocale(LC_ALL, nullptr));
     }
   }
-
-  (void) new gpsbabel::UsAsciiCodec(); /* make sure a US-ASCII codec is available */
 
   global_opts.objective = wptdata;
   global_opts.masked_objective = NOTHINGMASK;	/* this makes the default mask behaviour slightly different */

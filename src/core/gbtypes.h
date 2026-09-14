@@ -2,10 +2,13 @@
 #define GBTYPES_H
 
 #include <algorithm>
+#include <bit>
 #include <cctype>
 #include <charconv>
 #include <cmath>
 #include <cstdarg>
+#include <cstdint>
+#include <cstring>
 #include <format>
 #include <string>
 #include <string_view>
@@ -362,12 +365,31 @@ public:
 
   static gb::string number(double val, char format = 'g', int precision = 6) {
     if (format == 'f') {
-      // QString::number used round-half-away-from-zero; std::format uses
-      // round-half-to-even. Pre-round via std::round to match historical output
-      // and keep reference files stable.
-      const double factor = std::pow(10.0, precision);
-      const double rounded = std::round(val * factor) / factor;
-      return gb::string(std::format("{:.{}f}", rounded, precision));
+      if (precision >= 0 && precision <= 18 && std::isfinite(val)) {
+        // std::format uses round-half-to-even.
+        // Qt (QString::number / double-conversion) uses round-half-away-from-zero
+        // for exact decimal ties.
+        // In base 10, val * 10^precision is an exact half (integer + 0.5)
+        // iff the reduced denominator of val in base 2 is exactly 2^(precision + 1).
+        uint64_t bits;
+        std::memcpy(&bits, &val, sizeof(bits));
+        uint64_t mantissa = (bits & 0x000FFFFFFFFFFFFFULL);
+        int exp = static_cast<int>((bits >> 52) & 0x7FF);
+
+        if (exp != 0 && exp != 0x7FF) {
+          mantissa |= (1ULL << 52);
+          int unscaled_exp = exp - 1023;
+          int tz = std::countr_zero(mantissa);
+          int denom_pow = 52 - unscaled_exp - tz;
+
+          if (denom_pow == precision + 1) {
+            double target = val > 0 ? 1e300 : -1e300;
+            double nudged = std::nextafter(val, target);
+            return gb::string(std::format("{:.{}f}", nudged, precision));
+          }
+        }
+      }
+      return gb::string(std::format("{:.{}f}", val, precision));
     }
     return gb::string(std::format("{:.{}g}", val, precision));
   }

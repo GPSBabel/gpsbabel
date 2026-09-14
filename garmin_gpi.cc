@@ -357,9 +357,8 @@ GarminGPIFormat::read_poi_group(const int sz, const int tag)
 // length field)
 /* gpi tag handler */
 int
-GarminGPIFormat::read_tag(const char* caller, const int tag, Waypoint* wpt)
+GarminGPIFormat::read_tag([[maybe_unused]] const char* caller, const int tag, Waypoint* wpt)
 {
-  Q_UNUSED(caller);
   int dist;
   double speed;
   short mask;

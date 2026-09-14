@@ -121,12 +121,7 @@ TextStream& TextStream::writeFormatted(std::string_view sv)
 
 TextStream& TextStream::operator<<(double v)
 {
-  std::ostringstream oss;
-  if (fixed_notation_) {
-    oss << std::fixed;
-  }
-  oss << std::setprecision(precision_) << v;
-  return writeFormatted(oss.str());
+  return writeFormatted(gb::string::number(v, fixed_notation_ ? 'f' : 'g', precision_));
 }
 
 } // namespace gpsbabel

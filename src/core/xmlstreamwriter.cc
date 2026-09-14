@@ -36,11 +36,6 @@ XmlStreamWriter::XmlStreamWriter(gpsbabel::File* device)
 {
 }
 
-XmlStreamWriter::XmlStreamWriter(QString* string_buffer)
-  : qstring_buffer_(string_buffer)
-{
-}
-
 XmlStreamWriter::XmlStreamWriter(std::string* string_buffer)
   : std_string_buffer_(string_buffer)
 {
@@ -64,8 +59,6 @@ void XmlStreamWriter::rawWrite(std::string_view text)
 {
   if (file_device_) {
     file_device_->write(text.data(), text.size());
-  } else if (qstring_buffer_) {
-    qstring_buffer_->append(QString::fromUtf8(text.data(), text.size()));
   } else if (std_string_buffer_) {
     std_string_buffer_->append(text.data(), text.size());
   }
