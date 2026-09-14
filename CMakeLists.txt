@@ -29,8 +29,6 @@ configure_file(gbversion.h.in gbversion.h @ONLY NEWLINE_STYLE LF)
 
 # Find includes in corresponding build directories
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
-# Handle the Qt rcc code generator automatically
-set(CMAKE_AUTORCC ON)
 
 add_executable(gpsbabel)
 
@@ -76,19 +74,20 @@ if (GPSBABEL_ENABLE_PCH)
     #"$<$<COMPILE_LANGUAGE:CXX>:<QStringView$<ANGLE-R>>"
     #"$<$<COMPILE_LANGUAGE:CXX>:<QTextCodec$<ANGLE-R>>"
   )
-  if(${Qt6Core_VERSION} VERSION_GREATER_EQUAL 6.5)
-    target_precompile_headers(gpsbabel PRIVATE
-      "$<$<COMPILE_LANGUAGE:CXX>:<QTimeZone$<ANGLE-R>>"
-    )
-  endif()
-  target_precompile_headers(gpsbabel PRIVATE
-    "$<$<COMPILE_LANGUAGE:CXX>:<Qt$<ANGLE-R>>"
-    "$<$<COMPILE_LANGUAGE:CXX>:<QtGlobal$<ANGLE-R>>"
-  )
+  #if(${Qt6Core_VERSION} VERSION_GREATER_EQUAL 6.5)
+  #  target_precompile_headers(gpsbabel PRIVATE
+  #    "$<$<COMPILE_LANGUAGE:CXX>:<QTimeZone$<ANGLE-R>>"
+  #  )
+  #endif()
+  #target_precompile_headers(gpsbabel PRIVATE
+  #  "$<$<COMPILE_LANGUAGE:CXX>:<Qt$<ANGLE-R>>"
+  #  "$<$<COMPILE_LANGUAGE:CXX>:<QtGlobal$<ANGLE-R>>"
+  #)
 endif()
 
 # RESOURCES
-set(RESOURCES gpsbabel.qrc)
+# In CLI gpsbabel, style files are read directly from disk via src/core/file.h
+set(RESOURCES)
 
 # MINIMAL_FMTS
 set(MINIMAL_FMTS
@@ -372,7 +371,7 @@ separate_arguments(GPSBABEL_EXTRA_LINK_OPTIONS)
 target_link_options(gpsbabel PRIVATE ${GPSBABEL_EXTRA_LINK_OPTIONS})
 
 set(SOURCES
-  ${SOURCES} ${ALL_FMTS} ${FILTERS} ${SUPPORT} ${SHAPE} ${ZLIB} ${JEEPS} ${RESOURCES}
+  ${SOURCES} ${ALL_FMTS} ${FILTERS} ${SUPPORT} ${SHAPE} ${ZLIB} ${JEEPS}
 )
 
 list(SORT SOURCES)
@@ -383,7 +382,7 @@ target_sources(gpsbabel PRIVATE ${SOURCES} ${HEADERS})
 # We don't care about stripping things out of the build.  Full monty, baby.
 target_compile_definitions(gpsbabel PRIVATE FILTERS_ENABLED)
 
-target_link_libraries(gpsbabel PRIVATE ${QT_LIBRARIES} ${LIBS})
+target_link_libraries(gpsbabel PRIVATE ${LIBS})
 target_link_libraries(gpsbabel PRIVATE nlohmann_json::nlohmann_json)
 
 get_target_property(Srcs gpsbabel SOURCES)
