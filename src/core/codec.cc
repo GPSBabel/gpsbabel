@@ -115,7 +115,17 @@ public:
 
   gb::string to_utf8(std::string_view bytes) const override
   {
-    return gb::string(bytes);
+    // Validate the byte stream; replace invalid sequences with U+FFFD (EF BF BD).
+    // This matches Qt QTextCodec<UTF-8> behaviour, which mkshort relies on when
+    // it strips replacement characters before shortening.
+    std::string out;
+    out.reserve(bytes.size());
+    size_t i = 0;
+    while (i < bytes.size()) {
+      uint32_t cp = next_utf8(bytes, i);
+      append_utf8(out, cp);
+    }
+    return gb::string(out);
   }
 
   std::string from_utf8(std::string_view utf8) const override

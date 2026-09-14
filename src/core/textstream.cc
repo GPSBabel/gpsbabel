@@ -80,7 +80,7 @@ std::optional<gb::string> TextStream::readLine()
     line.pop_back();
   }
 
-  if (codec_ != nullptr && codec_->name() != "UTF-8") {
+  if (codec_ != nullptr) {
     return codec_->to_utf8(line);
   }
   return line;

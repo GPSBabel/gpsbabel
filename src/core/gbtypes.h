@@ -359,6 +359,38 @@ public:
     }
     return utf8;
   }
+
+  static gb::string number(double val, char format = 'g', int precision = 6) {
+    if (format == 'f') {
+      // QString::number used round-half-away-from-zero; std::format uses
+      // round-half-to-even. Pre-round via std::round to match historical output
+      // and keep reference files stable.
+      const double factor = std::pow(10.0, precision);
+      const double rounded = std::round(val * factor) / factor;
+      return gb::string(std::format("{:.{}f}", rounded, precision));
+    }
+    return gb::string(std::format("{:.{}g}", val, precision));
+  }
+
+  static gb::string number(float val, char format = 'g', int precision = 6) {
+    return number(static_cast<double>(val), format, precision);
+  }
+
+  static gb::string number(int val) {
+    return gb::string(std::to_string(val));
+  }
+
+  static gb::string number(unsigned int val) {
+    return gb::string(std::to_string(val));
+  }
+
+  static gb::string number(int64_t val) {
+    return gb::string(std::to_string(val));
+  }
+
+  static gb::string number(uint64_t val) {
+    return gb::string(std::to_string(val));
+  }
 };
 
 } // namespace gb

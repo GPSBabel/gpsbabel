@@ -56,24 +56,12 @@ GpxFormat::gpx_add_to_global(std::vector<std::string>& ge, std::string_view s)
 // zillion reference files.
 inline gb::string GpxFormat::toString(double d)
 {
-#if 1
-  return gb::string(QString::number(d, 'f', 9).toStdString());
-#else
-  char buf[16]{};
-  std::to_chars(buf, buf + sizeof(buf)-1, d,  std::chars_format::fixed, 9);
-  return gb::string(buf);
-#endif
+  return gb::string::number(d, 'f', 9);
 }
 
 inline gb::string GpxFormat::toString(float f)
 {
-#if 1
-  return gb::string(QString::number(f, 'f', 6).toStdString());
-#else
-  char buf[16]{};
-  std::to_chars(buf, buf + sizeof(buf)-1, f,  std::chars_format::fixed, 6);
-  return gb::string(buf);
-#endif
+  return gb::string::number(f, 'f', 6);
 }
 
 
@@ -1230,14 +1218,7 @@ void
 GpxFormat::gpx_write_common_position(const Waypoint* waypointp, const gpx_point_type point_type, const gpx_wpt_fsdata* fs_gpxwpt) const
 {
   if (waypointp->altitude != unknown_alt) {
-#if 1
-    writer->writeTextElement("ele", QString::number(waypointp->altitude, 'f', elevation_precision));
-#else
-    char buf[16]{};
-    // This seems like the wrong way to handle rounding, but it makes it match bit-identical
-    std::to_chars(buf, buf + sizeof(buf)-1, waypointp->altitude + 0.000005f, std::chars_format::fixed, elevation_precision);
-    writer->writeTextElement("ele", buf);
-#endif
+    writer->writeTextElement("ele", gb::string::number(waypointp->altitude, 'f', elevation_precision));
   }
   writer->writeOptionalTextElement("time", waypointp->CreationTimeXML());
   if (gpxpt_track==point_type && gpx_1_0 == gpx_write_version) {
@@ -1253,13 +1234,7 @@ GpxFormat::gpx_write_common_position(const Waypoint* waypointp, const gpx_point_
     writer->writeOptionalTextElement("magvar", fs_gpxwpt->magvar);
   }
   if (waypointp->geoidheight_has_value()) {
-#if 1
-    writer->writeOptionalTextElement("geoidheight",QString::number(waypointp->geoidheight_value(), 'f', 1));
-#else
-    char buf[16]{};
-    std::to_chars(buf, buf + sizeof(buf)-1, waypointp->geoidheight_value(),  std::chars_format::fixed, 1);
-    writer->writeOptionalTextElement("geoidheight", buf);
-#endif
+    writer->writeOptionalTextElement("geoidheight", gb::string::number(waypointp->geoidheight_value(), 'f', 1));
   }
 }
 
