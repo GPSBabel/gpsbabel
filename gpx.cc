@@ -1294,7 +1294,7 @@ GpxFormat::gpx_write_common_extensions(const Waypoint* waypointp, const gpx_poin
         writer->stackStartElement("gpxx:Categories");
         const auto categoryList = garmin_fs_t::get_category_names(cx);
         for (const auto& text : categoryList) {
-          writer->stackTextElement("gpxx:Category", text.c_str());
+          writer->stackTextElement("gpxx:Category", text);
         }
         writer->stackEndElement(); // gpxx:Categories
       }
