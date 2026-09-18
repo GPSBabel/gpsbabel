@@ -734,8 +734,8 @@ GarminFitFormat::fit_parse_data(const fit_message_def& def, int time_offset)
     if (alt != 0xffff) {
       locpt->altitude = (alt / 5.0) - 500;
     }
-    locpt->shortname = name.c_str();
-    locpt->description = description.c_str();
+    locpt->shortname = name;
+    locpt->description = description;
     waypt_add(locpt);
   }
   break;

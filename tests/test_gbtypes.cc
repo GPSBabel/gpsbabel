@@ -248,9 +248,91 @@ int main() {
   assert(iso_z.date().year() == 2024 && iso_z.date().month() == 5 && iso_z.date().day() == 30);
   assert(iso_z.time().hour() == 14 && iso_z.time().minute() == 20 && iso_z.time().second() == 30 && iso_z.time().msec() == 500);
 
-  gb::DateTime iso_offset = gb::DateTime::fromISOString("2024-05-30T16:20:30.500+02:00");
-  assert(iso_offset.isValid());
-  assert(iso_offset.toMSecsSinceEpoch() == iso_z.toMSecsSinceEpoch());
+  // Test fromISOString negative offset and space separator
+  gb::DateTime iso_neg = gb::DateTime::fromISOString("2024-05-30T09:20:30.500-05:00");
+  assert(iso_neg.isValid());
+  assert(iso_neg.toMSecsSinceEpoch() == iso_z.toMSecsSinceEpoch());
+
+  gb::DateTime iso_space = gb::DateTime::fromISOString("2024-05-30 14:20:30.500Z");
+  assert(iso_space.isValid());
+  assert(iso_space.toMSecsSinceEpoch() == iso_z.toMSecsSinceEpoch());
+
+  // Test DateTime toString formatting with milliseconds (.zzz and %f)
+  gb::string fmt_zzz = iso_z.toString("%Y-%m-%dT%H:%M:%S.zzzZ");
+  assert(fmt_zzz == "2024-05-30T14:20:30.500Z");
+  gb::string fmt_f = iso_z.toString("%Y-%m-%dT%H:%M:%S.%fZ");
+  assert(fmt_f == "2024-05-30T14:20:30.500Z");
+
+  // Test DateTime toPrettyString with and without milliseconds
+  assert(iso_z.toPrettyString() == "2024-05-30T14:20:30.500Z");
+  gb::DateTime whole_sec = gb::DateTime::fromMSecsSinceEpoch(1600000000000LL);
+  assert(whole_sec.toPrettyString() == "2020-09-13T12:26:40Z");
+
+  // Pre-1970 negative epoch handling
+  gb::DateTime pre_epoch = gb::DateTime::fromSecsSinceEpoch(-86400); // 1969-12-31 00:00:00 UTC
+  assert(pre_epoch.isValid());
+  assert(pre_epoch.date().year() == 1969);
+  assert(pre_epoch.date().month() == 12);
+  assert(pre_epoch.date().day() == 31);
+  assert(pre_epoch.time().hour() == 0 && pre_epoch.time().minute() == 0 && pre_epoch.time().second() == 0);
+  assert(pre_epoch.toSecsSinceEpoch() == -86400);
+
+  // Test negative millisecond time parts
+  gb::DateTime neg_ms = gb::DateTime::fromMSecsSinceEpoch(-1500); // 1969-12-31 23:59:58.500 UTC
+  auto [neg_s, neg_m] = neg_ms.get_time_parts();
+  assert(neg_s == -2);
+  assert(neg_m == 500);
+
+  // Leap year boundary: Feb 29 leap year vs non-leap century (2000 was leap, 1900 was not)
+  gb::Date leap_2000(2000, 2, 28);
+  assert(leap_2000.addDays(1) == gb::Date(2000, 2, 29));
+  assert(leap_2000.addDays(2) == gb::Date(2000, 3, 1));
+  gb::Date non_leap_1900(1900, 2, 28);
+  assert(non_leap_1900.addDays(1) == gb::Date(1900, 3, 1));
+
+  // Test exact tie-breaking round-half-away-from-zero in number('f', p)
+  // In standard IEEE-754, std::format rounds half-to-even (2.5 -> 2).
+  // With round-half-away-from-zero tie breaking:
+  assert(gb::string::number(1.5, 'f', 0) == "2");
+  assert(gb::string::number(2.5, 'f', 0) == "3");
+  assert(gb::string::number(-2.5, 'f', 0) == "-3");
+  assert(gb::string::number(0.125, 'f', 2) == "0.13");   // 0.125 * 10^2 = 12.5 -> 13
+  assert(gb::string::number(0.0625, 'f', 3) == "0.063"); // 0.0625 * 10^3 = 62.5 -> 63
+
+  // Test gb::string string manipulation utilities
+  gb::string pad_str("   foo   bar   \r\n\t  ");
+  assert(pad_str.simplified() == "foo bar");
+
+  gb::string slice("The quick brown fox");
+  assert(slice.startsWith("The"));
+  assert(!slice.startsWith("the"));
+  assert(slice.endsWith("fox"));
+  assert(slice.left(3) == "The");
+  assert(slice.right(3) == "fox");
+  assert(slice.mid(4, 5) == "quick");
+  assert(slice.indexOf("quick") == 4);
+  assert(slice.indexOf("nonexistent") == -1);
+
+  gb::string chop_test("HelloWorld");
+  chop_test.chop(5);
+  assert(chop_test == "Hello");
+
+  // Test join
+  std::vector<gb::string> join_vec{"apple", "banana", "cherry"};
+  assert(gb::string::join(join_vec, ", ") == "apple, banana, cherry");
+
+  // Test Latin1 conversion roundtrip
+  gb::string utf8_in("München Übergrößen");
+  std::string latin1_out = utf8_in.toLatin1('?');
+  gb::string back_utf8 = gb::string::fromLatin1(latin1_out);
+  assert(back_utf8 == utf8_in);
+
+  // Test UTF-16 conversion (BE and LE)
+  // "Hi" in UTF-16: 'H' = 0x0048, 'i' = 0x0069
+  const uint8_t u16_be[] = {0x00, 0x48, 0x00, 0x69};
+  assert(gb::string::fromUtf16(u16_be, sizeof(u16_be), true) == "Hi");
+  const uint8_t u16_le[] = {0x48, 0x00, 0x69, 0x00};
+  assert(gb::string::fromUtf16(u16_le, sizeof(u16_le), false) == "Hi");
 
   std::cout << "All gbtypes tests passed!\n";
   return 0;

@@ -905,11 +905,11 @@ public:
 
     int year = 0, mon = 1, mday = 1, hour = 0, min = 0, sec = 0;
     int res = sscanf(timestr.c_str(), "%d-%d-%dT%d:%d:%d", &year, &mon, &mday, &hour, &min, &sec);
-    if (res <= 0) {
+    if (res < 6) {
       // Try space delimiter instead of 'T'
       res = sscanf(timestr.c_str(), "%d-%d-%d %d:%d:%d", &year, &mon, &mday, &hour, &min, &sec);
     }
-    if (res > 0) {
+    if (res >= 3) {
       Date date(year, mon, mday);
       Time time(hour, min, sec);
       DateTime dt(date, time);
