@@ -257,6 +257,17 @@ int main() {
   assert(iso_space.isValid());
   assert(iso_space.toMSecsSinceEpoch() == iso_z.toMSecsSinceEpoch());
 
+  // Test YYYY and YYYY-MM (e.g. from KML xsddatetime)
+  gb::DateTime iso_year = gb::DateTime::fromISOString("1997");
+  assert(iso_year.isValid());
+  assert(iso_year.date() == gb::Date(1997, 1, 1));
+  assert(iso_year.time() == gb::Time(0, 0, 0));
+
+  gb::DateTime iso_year_month = gb::DateTime::fromISOString("1997-07");
+  assert(iso_year_month.isValid());
+  assert(iso_year_month.date() == gb::Date(1997, 7, 1));
+  assert(iso_year_month.time() == gb::Time(0, 0, 0));
+
   // Test DateTime toString formatting with milliseconds (.zzz and %f)
   gb::string fmt_zzz = iso_z.toString("%Y-%m-%dT%H:%M:%S.zzzZ");
   assert(fmt_zzz == "2024-05-30T14:20:30.500Z");

@@ -907,9 +907,24 @@ public:
     int res = sscanf(timestr.c_str(), "%d-%d-%dT%d:%d:%d", &year, &mon, &mday, &hour, &min, &sec);
     if (res < 6) {
       // Try space delimiter instead of 'T'
-      res = sscanf(timestr.c_str(), "%d-%d-%d %d:%d:%d", &year, &mon, &mday, &hour, &min, &sec);
+      int res_space = sscanf(timestr.c_str(), "%d-%d-%d %d:%d:%d", &year, &mon, &mday, &hour, &min, &sec);
+      if (res_space > res) {
+        res = res_space;
+      }
     }
-    if (res >= 3) {
+    if (res < 3) {
+      // Try YYYY-MM or YYYY
+      res = sscanf(timestr.c_str(), "%d-%d-%d", &year, &mon, &mday);
+      if (res < 3) {
+        mday = 1;
+        res = sscanf(timestr.c_str(), "%d-%d", &year, &mon);
+        if (res < 2) {
+          mon = 1;
+          res = sscanf(timestr.c_str(), "%d", &year);
+        }
+      }
+    }
+    if (res >= 1 && year != 0) {
       Date date(year, mon, mday);
       Time time(hour, min, sec);
       DateTime dt(date, time);
