@@ -1,3 +1,24 @@
+/*
+    Canonical C++20 vocabulary types for GPSBabel.
+
+    Copyright (C) 2026 Robert Lipe, gpsbabel.org
+
+    This program is free software; you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation; either version 2 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program; if not, write to the Free Software
+    Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+
+ */
+
 #ifndef GBTYPES_H
 #define GBTYPES_H
 
@@ -13,6 +34,7 @@
 #include <string>
 #include <string_view>
 #include <time.h>
+#include <utility>
 #include <vector>
 
 namespace gb {
@@ -44,32 +66,7 @@ public:
     return result;
   }
 
-  template <typename T>
-  requires (!std::is_same_v<std::decay_t<T>, string> &&
-            !std::is_same_v<std::decay_t<T>, std::string> &&
-            requires(const T& t) { { t.toStdString() } -> std::convertible_to<std::string>; })
-  string(const T& t) : std::string(t.toStdString()) {}
 
-  template <typename T>
-  requires (!std::is_same_v<std::decay_t<T>, string> &&
-            !std::is_same_v<std::decay_t<T>, std::string> &&
-            requires(const T& t) { { t.toStdString() } -> std::convertible_to<std::string>; })
-  string& operator=(const T& t) {
-    assign(t.toStdString());
-    return *this;
-  }
-
-  using std::string::operator+=;
-  using std::string::append;
-
-  template <typename T>
-  requires (!std::is_same_v<std::decay_t<T>, string> &&
-            !std::is_same_v<std::decay_t<T>, std::string> &&
-            requires(const T& t) { { t.toStdString() } -> std::convertible_to<std::string>; })
-  string& operator+=(const T& t) {
-    append(t.toStdString());
-    return *this;
-  }
 
   [[nodiscard]] const string& toStdString() const noexcept { return *this; }
   [[nodiscard]] bool isEmpty() const noexcept { return empty(); }
@@ -675,10 +672,11 @@ public:
     return dt;
   }
 
-  void get_time_parts(time_t& secs, int& msec) const {
+  [[nodiscard]] std::pair<time_t, int> get_time_parts() const {
     int64_t ms = std::chrono::duration_cast<std::chrono::milliseconds>(tp_.time_since_epoch()).count();
-    secs = ms >= 0 ? ms / 1000 : (ms - 999) / 1000;
-    msec = ms >= 0 ? ms % 1000 : (int)((ms % 1000 + 1000) % 1000);
+    time_t secs = ms >= 0 ? ms / 1000 : (ms - 999) / 1000;
+    int msec = ms >= 0 ? static_cast<int>(ms % 1000) : static_cast<int>((ms % 1000 + 1000) % 1000);
+    return {secs, msec};
   }
 
   Date date() const {
@@ -723,9 +721,7 @@ public:
 
   int64_t toSecsSinceEpoch() const {
     if (!valid_) return 0;
-    time_t secs;
-    int msec;
-    get_time_parts(secs, msec);
+    auto [secs, msec] = get_time_parts();
     return secs;
   }
 
@@ -788,9 +784,7 @@ public:
 
   gb::string toString(const char* fmt = "%Y-%m-%dT%H:%M:%SZ") const {
     if (!valid_) return "";
-    time_t secs;
-    int msec;
-    get_time_parts(secs, msec);
+    auto [secs, msec] = get_time_parts();
     struct tm tm_buf;
 #ifdef _WIN32
     if (is_utc_) gmtime_s(&tm_buf, &secs); else localtime_s(&tm_buf, &secs);
@@ -816,9 +810,7 @@ public:
 
   gb::string toPrettyString() const {
     if (!valid_) return "";
-    time_t secs;
-    int msec;
-    get_time_parts(secs, msec);
+    auto [secs, msec] = get_time_parts();
 
     struct tm tm_buf;
 #ifdef _WIN32

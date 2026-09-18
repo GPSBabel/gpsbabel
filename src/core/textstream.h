@@ -101,24 +101,6 @@ public:
     return *this;
   }
 
-#if defined(QT_CORE_LIB) || defined(QT_VERSION)
-  TextStream& operator<<(const QTextStreamManipulator& m)
-  {
-    struct ManipReader {
-      void (QTextStream::*mf)(int);
-      void (QTextStream::*mc)(QChar);
-      int arg;
-      QChar ch;
-    };
-    ManipReader r = *reinterpret_cast<const ManipReader*>(&m);
-    if (r.mf == &QTextStream::setFieldWidth) {
-      setFieldWidth(r.arg);
-    } else if (r.mf == &QTextStream::setRealNumberPrecision) {
-      setRealNumberPrecision(r.arg);
-    }
-    return *this;
-  }
-#endif
 
   // Arithmetic and char outputs
   TextStream& operator<<(char c) { return writeFormatted(std::string_view(&c, 1)); }

@@ -48,9 +48,6 @@ public:
   };
 
   explicit File(std::string_view s) : filename_(s) {}
-  template <typename T>
-  requires requires(const T& t) { { t.toStdString() } -> std::convertible_to<std::string>; }
-  explicit File(const T& s) : filename_(s.toStdString()) {}
 
   ~File() { close(); }
 

@@ -23,7 +23,6 @@
 #include <cstddef>                   // for NULL, nullptr_t, size_t
 #include <cstdint>                   // for int32_t, uint32_t
 #include <cstdio>                    // for NULL, fprintf, FILE, stdout
-#include <ctime>                     // for time_t
 #include <numbers>                   // for inv_pi, pi
 #include <optional>                  // for optional
 #include <utility>                   // for move
@@ -39,12 +38,6 @@ namespace gb { class Codec; }
 class GbLogString
 {
 public:
-  template <typename T>
-  requires (!std::is_same_v<std::decay_t<T>, GbLogString> &&
-            !std::is_same_v<std::decay_t<T>, std::string> &&
-            requires(const T& t) { { t.toStdString() } -> std::convertible_to<std::string>; })
-  explicit GbLogString(const T& s) : str_(s.toStdString()), ptr_(str_.c_str()) {}
-
   explicit GbLogString(const char* s) : ptr_(s ? s : "") {}
   explicit GbLogString(std::string_view s) : str_(s), ptr_(str_.c_str()) {}
   explicit GbLogString(const OptionString& s) : ptr_(s.c_str()) {}
