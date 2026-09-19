@@ -369,10 +369,10 @@ gb::Time NmeaFormat::nmea_parse_hms(const gb::string& str)
           if (frac_str.empty()) {
             return retval;
           }
-          std::string frac_buf = std::format("0.{}", frac_str);
-          char* endp = nullptr;
-          double dval = strtod(frac_buf.c_str(), &endp);
-          if (endp && *endp == '\0') {
+          uint64_t val = 0;
+          auto res_fc = std::from_chars(frac_str.data(), frac_str.data() + frac_str.size(), val);
+          if (res_fc.ec == std::errc() && res_fc.ptr == frac_str.data() + frac_str.size()) {
+            double dval = static_cast<double>(val) / std::pow(10.0, frac_str.size());
             long msec = lround(1000.0 * dval);
             retval = retval.addMSecs(msec);
           } else {
