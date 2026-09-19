@@ -937,7 +937,7 @@ ExifFormat::exif_waypt_from_exif_app(ExifApp* app)
 
   if (opt_filename) {
     // No directory, no extension.
-    wpt->shortname = std::filesystem::path(fin_->name.c_str()).stem();
+    wpt->shortname = std::filesystem::path(fin_->name).stem();
   }
 
   return wpt;
@@ -1496,8 +1496,8 @@ ExifFormat::wr_deinit()
 
   if (exif_success) {
     if (opt_overwrite) {
-      std::filesystem::remove(exif_fout_name.c_str());
-      std::filesystem::rename(tmpname, exif_fout_name.c_str());
+      std::filesystem::remove(exif_fout_name);
+      std::filesystem::rename(tmpname, exif_fout_name);
     }
   } else {
     std::filesystem::remove(tmpname);

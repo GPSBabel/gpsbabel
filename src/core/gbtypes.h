@@ -30,6 +30,7 @@
 #include <cstdarg>
 #include <cstdint>
 #include <cstring>
+#include <filesystem>
 #include <format>
 #include <string>
 #include <string_view>
@@ -95,6 +96,7 @@ public:
 
 
   operator std::string_view() const noexcept { return std::string_view(data(), size()); }
+  operator std::filesystem::path() const { return std::filesystem::path(std::string_view(data(), size())); }
   [[nodiscard]] bool isEmpty() const noexcept { return empty(); }
   [[nodiscard]] bool isNull() const noexcept { return empty(); }
 

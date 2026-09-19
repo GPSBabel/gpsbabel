@@ -163,6 +163,7 @@ private:
 
   static long long int unicsv_parse_gc_code(const gb::string& str);
   static gb::Date unicsv_parse_date(const char* str, int* consumed);
+  static gb::Date unicsv_parse_date(const gb::string& str, int* consumed = nullptr);
   static gb::Time unicsv_parse_time(const char* str, gb::Date& date);
   static gb::Time unicsv_parse_time(const gb::string& str, gb::Date& date);
   static Geocache::status_t unicsv_parse_status(const gb::string& str);

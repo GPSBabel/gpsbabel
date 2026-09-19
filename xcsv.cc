@@ -1889,7 +1889,7 @@ XcsvFormat::rd_init(std::string_view fname)
   } else {
     datum_name = "WGS 84";
   }
-  xcsv_file->gps_datum_idx = GPS_Lookup_Datum_Index(datum_name.c_str());
+  xcsv_file->gps_datum_idx = GPS_Lookup_Datum_Index(datum_name);
   if (xcsv_file->gps_datum_idx < 0) {
     gbFatal(FatalMsg() << "datum \"" << datum_name << "\" is not supported.");
   }

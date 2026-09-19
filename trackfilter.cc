@@ -246,7 +246,7 @@ void TrackFilter::trackfilter_split_init_rte_name(route_head* track, const gb::D
     if (opt_title.get().contains('%')) {
       // Uggh.  strftime format exposed to user.
 
-      track->rte_name = dt.toUTC().toString(opt_title.get().c_str());
+      track->rte_name = dt.toUTC().toString(opt_title.get());
     } else {
       track->rte_name = std::format("{}-{}", opt_title.get(), datetimestring);
     }
@@ -270,7 +270,7 @@ void TrackFilter::trackfilter_pack_init_rte_name(route_head* track, const gb::Da
       const auto* wpt = track->waypoint_list.front();
       dt = wpt->GetCreationTime();
     }
-    track->rte_name = dt.toUTC().toString(opt_title.get().c_str());
+    track->rte_name = dt.toUTC().toString(opt_title.get());
   } else {
     track->rte_name = opt_title;
   }

@@ -171,7 +171,7 @@ OziFormat::ozi_track_hdr(const route_head* rte)
                      << "Altitude is in " << (altunit == 'f' ? "Feet" : "Meters") << "\r\n"
                      << "Reserved 3\r\n"
                      << "0,2,255,"
-                     << (rte->rte_name.empty() ? "ComplimentsOfGPSBabel" : rte->rte_name.c_str())
+                     << (rte->rte_name.empty() ? "ComplimentsOfGPSBabel" : rte->rte_name)
                      << ",0,0,2,8421376\r\n"
                      << "0\r\n";
   }
@@ -654,7 +654,7 @@ OziFormat::read()
         ozi_objective = wptdata;
       }
     } else if (linecount == 2) {
-      datum = GPS_Lookup_Datum_Index(buff.c_str());
+      datum = GPS_Lookup_Datum_Index(buff);
 
       if (datum < 0) {
         gbFatal(FatalMsg() << "Unsupported datum" <<  buff);

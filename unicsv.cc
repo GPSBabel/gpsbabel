@@ -261,6 +261,12 @@ UnicsvFormat::unicsv_parse_date(const char* str, int* consumed)
   return result;
 }
 
+gb::Date
+UnicsvFormat::unicsv_parse_date(const gb::string& str, int* consumed)
+{
+  return unicsv_parse_date(str.c_str(), consumed);
+}
+
 gb::Time
 UnicsvFormat::unicsv_parse_time(const char* str, gb::Date& date)
 {
@@ -675,13 +681,13 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
 
     case fld_utc_date:
       if (need_datetime && !utc_date.isValid()) {
-        utc_date = unicsv_parse_date(value.c_str(), nullptr);
+        utc_date = unicsv_parse_date(value);
       }
       break;
 
     case fld_utc_time:
       if (need_datetime && !utc_time.isValid()) {
-        utc_time = unicsv_parse_time(value.c_str(), utc_date);
+        utc_time = unicsv_parse_time(value, utc_date);
       }
       break;
 
@@ -759,13 +765,13 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
 
     case fld_time:
       if (need_datetime && !local_time.isValid()) {
-        local_time = unicsv_parse_time(value.c_str(), local_date);
+        local_time = unicsv_parse_time(value, local_date);
       }
       break;
 
     case fld_date:
       if (need_datetime && !local_date.isValid()) {
-        local_date = unicsv_parse_date(value.c_str(), nullptr);
+        local_date = unicsv_parse_date(value);
       }
       break;
 
@@ -795,7 +801,7 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
 
     case fld_datetime:
       if (need_datetime && !local_date.isValid() && !local_time.isValid()) {
-        local_time = unicsv_parse_time(value.c_str(), local_date);
+        local_time = unicsv_parse_time(value, local_date);
       }
       break;
 
@@ -908,7 +914,7 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
       case fld_gc_last_found: {
         gb::Time ftime;
         gb::Date fdate;
-        ftime = unicsv_parse_time(value.c_str(), fdate);
+        ftime = unicsv_parse_time(value, fdate);
         if (fdate.isValid() || ftime.isValid()) {
           {
           auto dt = unicsv_adjust_time(fdate, ftime, true);

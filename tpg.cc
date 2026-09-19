@@ -55,7 +55,7 @@ TpgFormat::valid_tpg_header(char* header, int len)
 void
 TpgFormat::tpg_common_init()
 {
-  tpg_datum_idx = GPS_Lookup_Datum_Index(tpg_datum_opt.c_str());
+  tpg_datum_idx = GPS_Lookup_Datum_Index(tpg_datum_opt);
   if (tpg_datum_idx < 0) {
     gbFatal(FatalMsg() << "Datum '" << tpg_datum_opt << "' is not recognized.");
   }
