@@ -35,13 +35,12 @@
  *
  */
 
+#include <charconv>
 #include <cstdint>
 #include <cstdlib>              // for free, malloc
-
-
-#include <cstdio>
 #include <ctime>
 #include <string>
+#include <string_view>
 
 #include "defs.h"
 #include "globalsat_sport.h"
@@ -56,23 +55,32 @@ int get_timezone_offset_seconds(std::string_view tz_str, time_t t)
   if (tz_str.empty()) {
     return 0;
   }
-  std::string s(tz_str);
-  if (s.rfind("UTC", 0) == 0) s = s.substr(3);
-  else if (s.rfind("GMT", 0) == 0) s = s.substr(3);
-  if (!s.empty() && (s[0] == '+' || s[0] == '-')) {
-    int sign = (s[0] == '-') ? -1 : 1;
-    s = s.substr(1);
-    int h = 0, m = 0;
-    if (sscanf(s.c_str(), "%d:%d", &h, &m) >= 1) {
+  std::string_view s = tz_str;
+  if (s.starts_with("UTC")) {
+    s.remove_prefix(3);
+  } else if (s.starts_with("GMT")) {
+    s.remove_prefix(3);
+  }
+  if (!s.empty() && (s.front() == '+' || s.front() == '-')) {
+    int sign = (s.front() == '-') ? -1 : 1;
+    s.remove_prefix(1);
+    int h = 0;
+    auto res = std::from_chars(s.data(), s.data() + s.size(), h);
+    if (res.ec == std::errc()) {
+      int m = 0;
+      if (res.ptr < s.data() + s.size() && *res.ptr == ':') {
+        std::from_chars(res.ptr + 1, s.data() + s.size(), m);
+      }
       return sign * (h * 3600 + m * 60);
     }
   }
 
+  std::string tz_name(s);
   const char* old_tz = getenv("TZ");
   std::string saved_tz = old_tz ? old_tz : "";
   bool had_tz = (old_tz != nullptr);
 
-  setenv("TZ", s.c_str(), 1);
+  setenv("TZ", tz_name.c_str(), 1);
   tzset();
 
   struct tm tm_buf;
