@@ -41,7 +41,7 @@
 #include <cctype>               // for isprint, isspace
 #include <charconv>
 #include <cfloat>               // for DBL_EPSILON
-#include <cmath>                // for fabs, modf, copysign, round, fmax
+#include <cmath>                // for fabs, modf, copysign, round, fmax, pow
 #include <cstdint>              // for uint32_t, int32_t, uint16_t, int16_t, uint8_t, INT32_MAX
 #include <cstdio>               // for SEEK_SET, SEEK_CUR, snprintf
 #include <cstdlib>              // for abs
@@ -733,11 +733,10 @@ ExifFormat::exif_get_exif_time(ExifApp* app)
     if (subsec_tag) {
       std::string subsec = exif_read_str(subsec_tag);
       if (!subsec.empty()) {
-        char frac_buf[64];
-        snprintf(frac_buf, sizeof(frac_buf), "0.%s", subsec.c_str());
-        char* endp = nullptr;
-        double ss = strtod(frac_buf, &endp);
-        if (endp && *endp == '\0') {
+        uint64_t val = 0;
+        auto res_fc = std::from_chars(subsec.data(), subsec.data() + subsec.size(), val);
+        if (res_fc.ec == std::errc() && res_fc.ptr == subsec.data() + subsec.size()) {
+          double ss = static_cast<double>(val) / std::pow(10.0, subsec.size());
           res = res.addMSecs(lround(1000.0 * ss));
         }
       }
