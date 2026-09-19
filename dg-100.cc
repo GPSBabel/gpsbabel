@@ -565,8 +565,7 @@ Dg100Format::dg100_getfileheaders()
         int date   = be_read32(answer + offset + 4);
         gb::DateTime ti = bintime2utc(date, time);
         std::string datetime = ti.toLocalTime().toString("%c");
-        dg100_log("Header #%d: Seq: %d Time: %s\n",
-                  i, seqnum, datetime.c_str());
+        Debug(1) << "Header #" << i << ": Seq: " << seqnum << " Time: " << datetime;
       }
     }
   } while (nextheader != 0);
