@@ -26,6 +26,7 @@
 #include "igc.h"
 
 #include <cassert>              // for assert
+#include <charconv>
 #include <cmath>                // for fabs, lround
 #include <cstdio>               // for sscanf, printf, snprintf, size_t
 #include <cstdlib>              // for labs, ldiv, ldiv_t, abs
@@ -33,7 +34,6 @@
 #include <format>
 #include <iterator>             // for reverse_iterator, operator==, prev, next
 #include <optional>             // for optional
-#include <charconv>
 #include <tuple>                // for std::make_tuple
 
 #include "formspec.h"           // for FormatSpecificData, kFsIGC
@@ -372,6 +372,7 @@ void IgcFormat::read()
         if (global_opts.debug_level >= 6) {
           gbDebug("Adding extension data:");
         }
+        std::string dbg_line;
         for (const auto& [name, ext, start, len, factor] : ext_types_list) {
           int raw_val = 0;
           if (start >= 0 && static_cast<size_t>(start + len) <= ibuf_sv.size()) {
@@ -381,11 +382,11 @@ void IgcFormat::read()
 
           fsdata->set_value(ext, ext_data, pres_wpt);
           if (global_opts.debug_level >= 6) {
-            gbDebug(" %s:%f", name.c_str(), ext_data);
+            dbg_line += std::format(" {}:{:f}", name, ext_data);
           }
         }
-        if (global_opts.debug_level >= 6) {
-          gbDebug("\n");
+        if (!dbg_line.empty()) {
+          Debug(6) << dbg_line;
         }
         pres_wpt->fs.FsChainAdd(fsdata);
       }
@@ -485,20 +486,20 @@ void IgcFormat::read()
         }
       }
       if (global_opts.debug_level >= 1) {
-        gbDebug("I record: %.*s\n", static_cast<int>(ibuf_sv.size()), ibuf_sv.data());
-        gbDebug("Extensions present: %s\n", gb::string::join(present_extensions, " ").c_str());
+        Debug(1) << "I record: " << ibuf_sv;
+        Debug(1) << "Extensions present: " << gb::string::join(present_extensions, " ");
       }
       if (global_opts.debug_level >= 2) {
-        gbDebug("Non-excluded extensions defined in I record:\n");
-        gbDebug("(Note: IGC records are one-initialized. Offsets are zero-initialized.)\n");
+        Debug(2) << "Non-excluded extensions defined in I record:";
+        Debug(2) << "(Note: IGC records are one-initialized. Offsets are zero-initialized.)";
         for (const auto& [name, ext, begin, len, factor] : ext_types_list) {
-          gbDebug("   Extension %s (%i): Begin: %i; Length: %i\n", name.c_str(), int(ext), begin, len);
+          Debug(2) << "   Extension " << name << " (" << int(ext) << "): Begin: " << begin << "; Length: " << len;
         }
         if (global_opts.debug_level >= 3) {
-          gbDebug("Unsupported extensions (I will not ingest these, they are unsupported):\t%s\n",
-                 gb::string::join(unsupported_extensions, " ").c_str());
-          gbDebug("Supported extensions (These are present in the I record and supported):\t%s\n",
-                 gb::string::join(supported_extensions, " ").c_str());
+          Debug(3) << "Unsupported extensions (I will not ingest these, they are unsupported):\t"
+                   << gb::string::join(unsupported_extensions, " ");
+          Debug(3) << "Supported extensions (These are present in the I record and supported):\t"
+                   << gb::string::join(supported_extensions, " ");
         }
       }
     }
@@ -688,7 +689,7 @@ void IgcFormat::wr_header()
     assert(date.isValid() || gpsbabel_testmode());
   }
 
-  gbfprintf(file_out, "HFDTE%s\r\n", date2str(date).c_str());
+  gbfputs(std::format("HFDTE{}\r\n", date2str(date)), file_out);
 
   // Other header data may have been stored in track description
   if (track && track->rte_desc.startsWith(HDRMAGIC)) {
@@ -715,7 +716,7 @@ void IgcFormat::wr_header()
     } else {
       pilot = "Unknown";
     }
-    gbfprintf(file_out, "HFPLTPILOT:%s\r\n", pilot.c_str());
+    gbfputs(std::format("HFPLTPILOT:{}\r\n", pilot), file_out);
   }
 }
 
@@ -725,8 +726,10 @@ void IgcFormat::wr_header()
 
 void IgcFormat::wr_task_wpt_name(const Waypoint* wpt, const char* alt_name)
 {
-  gbfprintf(file_out, "C%s%s\r\n", latlon2str(wpt).c_str(),
-            !wpt->description.empty() ? wpt->description.c_str() : !wpt->shortname.empty() ? wpt->shortname.c_str() : alt_name);
+  std::string_view name = !wpt->description.empty() ? std::string_view(wpt->description)
+                        : !wpt->shortname.empty()   ? std::string_view(wpt->shortname)
+                                                    : std::string_view(alt_name);
+  gbfputs(std::format("C{}{}\r\n", latlon2str(wpt), name), file_out);
 }
 
 void IgcFormat::wr_task_hdr(const route_head* rte, unsigned int task_num)
@@ -766,8 +769,8 @@ void IgcFormat::wr_task_hdr(const route_head* rte, unsigned int task_num)
     sscanf(rte->rte_desc.c_str(), DATEMAGIC "%6[0-9]: %s", flight_date, task_desc);
   }
 
-  gbfprintf(file_out, "C%s%s%s%04u%02u%s\r\n", date2str(rte_time).c_str(),
-            tod2str(rte_time).c_str(), flight_date, task_num, num_tps, task_desc);
+  gbfputs(std::format("C{}{}{}{:04d}{:02d}{}\r\n", date2str(rte_time),
+                      tod2str(rte_time), std::string_view(flight_date), task_num, num_tps, std::string_view(task_desc)), file_out);
 
   if (!have_takeoff) {
     // Generate the takeoff waypoint
@@ -822,8 +825,8 @@ void IgcFormat::wr_fix_record(const Waypoint* wpt, int pres_alt, int gnss_alt)
   if (unknown_alt == gnss_alt) {
     gnss_alt = 0;
   }
-  gbfprintf(file_out, "B%s%sA%05d%05d\r\n", tod2str(tt).c_str(),
-            latlon2str(wpt).c_str(), pres_alt, gnss_alt);
+  gbfputs(std::format("B{}{}A{:05d}{:05d}\r\n", tod2str(tt),
+                      latlon2str(wpt), pres_alt, gnss_alt), file_out);
 }
 
 /**
