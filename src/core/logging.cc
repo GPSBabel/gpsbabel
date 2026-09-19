@@ -41,10 +41,20 @@ std::string_view getLogContext()
   return current_log_context;
 }
 
+int getDebugLevel();
+
+bool is_debug_active(int level)
+{
+  return getDebugLevel() >= level;
+}
+
 void LogStream::flush()
 {
   if (!flushed_) {
     flushed_ = true;
+    if (!enabled_) {
+      return;
+    }
     std::string s = oss_.str();
     if (!s.empty()) {
       std::cerr << current_log_context << ": " << s;

@@ -31,6 +31,7 @@ namespace gpsbabel {
 
 void setLogContext(std::string_view context);
 std::string_view getLogContext();
+bool is_debug_active(int level);
 
 enum class LogLevel {
   Debug,
@@ -41,7 +42,8 @@ enum class LogLevel {
 
 class LogStream {
 public:
-  explicit LogStream(LogLevel level) : level_(level) {}
+  explicit LogStream(LogLevel level, bool enabled = true)
+      : level_(level), enabled_(enabled) {}
 
   ~LogStream() {
     flush();
@@ -54,7 +56,8 @@ public:
       : oss_(std::move(other.oss_)),
         level_(other.level_),
         space_(other.space_),
-        flushed_(other.flushed_) {
+        flushed_(other.flushed_),
+        enabled_(other.enabled_) {
     other.flushed_ = true;
   }
 
@@ -65,6 +68,7 @@ public:
       level_ = other.level_;
       space_ = other.space_;
       flushed_ = other.flushed_;
+      enabled_ = other.enabled_;
       other.flushed_ = true;
     }
     return *this;
@@ -74,6 +78,7 @@ public:
     std::swap(level_, other.level_);
     std::swap(space_, other.space_);
     std::swap(flushed_, other.flushed_);
+    std::swap(enabled_, other.enabled_);
     auto s1 = oss_.str();
     auto s2 = other.oss_.str();
     oss_.str(s2);
@@ -100,28 +105,35 @@ public:
     return *this;
   }
 
-
   template <typename T>
   requires (requires(std::ostream& os, const T& t) { os << t; })
   LogStream& operator<<(const T& val) {
-    maybeSpace();
-    oss_ << val;
+    if (enabled_) {
+      maybeSpace();
+      oss_ << val;
+    }
     return *this;
   }
 
   LogStream& operator<<(std::string_view sv) {
-    maybeSpace();
-    oss_ << sv;
+    if (enabled_) {
+      maybeSpace();
+      oss_ << sv;
+    }
     return *this;
   }
 
   LogStream& operator<<(std::ios_base& (*manip)(std::ios_base&)) {
-    manip(oss_);
+    if (enabled_) {
+      manip(oss_);
+    }
     return *this;
   }
 
   LogStream& operator<<(std::ostream& (*manip)(std::ostream&)) {
-    manip(oss_);
+    if (enabled_) {
+      manip(oss_);
+    }
     return *this;
   }
 
@@ -136,6 +148,7 @@ private:
   LogLevel level_;
   bool space_{true};
   bool flushed_{false};
+  bool enabled_{true};
 };
 
 }  // namespace gpsbabel
@@ -173,12 +186,12 @@ inline gpsbabel::LogStream& operator<<(gpsbabel::LogStream& s, const DebugIndent
 
 class Debug : public gpsbabel::LogStream {
 public:
-  Debug() : gpsbabel::LogStream(gpsbabel::LogLevel::Debug) {
+  Debug() : gpsbabel::LogStream(gpsbabel::LogLevel::Debug, gpsbabel::is_debug_active(0)) {
     nospace().noquote();
   }
-  explicit Debug(int level) : gpsbabel::LogStream(gpsbabel::LogLevel::Debug) {
+  explicit Debug(int level)
+      : gpsbabel::LogStream(gpsbabel::LogLevel::Debug, gpsbabel::is_debug_active(level)) {
     nospace().noquote();
-    *this << DebugIndent(level);
   }
 };
 

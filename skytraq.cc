@@ -1160,7 +1160,7 @@ SkytraqBase::skytraq_set_location()
   uint8_t MSG_SET_LOCATION[17] = { 0x36, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
   uint8_t MSG_GET_LOCATION = 0x35;
 
-  dbg(3, "set_location='%s'\n", opt_set_location.c_str());
+  Debug(3) << "set_location='" << opt_set_location << "'";
 
   sscanf(opt_set_location.c_str(), "%lf:%lf", &lat, &lng);
   le_write_double(&MSG_SET_LOCATION[1], lat);
@@ -1398,7 +1398,8 @@ int MinihomerFormat::miniHomer_set_poi(uint16_t poinum, const OptionString& opt_
      */
     int n = sscanf(opt_poi.c_str(), "%lf:%lf:%lf", &lat, &lng, &alt);
     if (n >= 2) {
-      dbg(3, "found %d elems '%s':poi=%s@%d, lat=%f, lng=%f, alt=%f\n", n, opt_poi.c_str(), poinames[poinum], poinum, lat, lng, alt);
+      Debug(3) << "found " << n << " elems '" << opt_poi << "':poi=" << poinames[poinum] << "@" << poinum
+               << ", lat=" << lat << ", lng=" << lng << ", alt=" << alt;
       lla2ecef(lat, lng, alt, &ecef_x, &ecef_y, &ecef_z);
       dbg(1, "set POI[%s]='%f %f %f/%f %f %f'\n", poinames[poinum], lat, lng, alt, ecef_x, ecef_y, ecef_z);
       be_write16(MSG_SET_POI+1, poinum);

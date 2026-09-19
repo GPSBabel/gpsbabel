@@ -240,7 +240,7 @@ void MtkLoggerBase::mtk_rd_init(std::string_view fname)
   port = fname;
 
   errno = 0;
-  dbg(1, "Opening port %s...\n", port.c_str());
+  Debug(1) << "Opening port " << port << "...";
   if ((fd = gbser_init(port.c_str())) == nullptr) {
     gbFatal(FatalMsg() << "Can't initialise port" << port << strerror(errno));
   }
@@ -362,12 +362,11 @@ void MtkLoggerBase::mtk_read()
   fseek(dout, 0L,SEEK_END);
   unsigned long dsize = ftell(dout);
   if (dsize > 1024) {
-    dbg(1, "Temp %s file exists. with size %lu\n", TEMP_DATA_BIN.c_str(),
-        dsize);
+    Debug(1) << "Temp " << TEMP_DATA_BIN << " file exists. with size " << dsize;
     dpos = 0;
     init_scan = 1;
   }
-  dbg(1, "Download %s -> %s\n", port.c_str(), TEMP_DATA_BIN.c_str());
+  Debug(1) << "Download " << port << " -> " << TEMP_DATA_BIN;
 
   // check log status - is logging disabled ?
   do_cmd(CMD_LOG_STATUS, "PMTK182,3,7,", &fusage, 2);
@@ -403,7 +402,8 @@ void MtkLoggerBase::mtk_read()
   dbg(1, "Download %dkB from device\n", (addr_max+1) >> 10);
 
   if (dsize > addr_max) {
-    dbg(1, "Temp %s file (%ld) is larger than data size %d. Data erased since last download !\n", TEMP_DATA_BIN.c_str(), dsize, addr_max);
+    Debug(1) << "Temp " << TEMP_DATA_BIN << " file (" << dsize << ") is larger than data size " << addr_max
+             << ". Data erased since last download !";
     fclose(dout);
     dsize = 0;
     init_scan = 0;
@@ -527,9 +527,9 @@ mtk_retry:
         fseek(dout, addr, SEEK_SET);
         if (fread(line, 1, rcvd_bsize, dout) == rcvd_bsize && memcmp(line, data, rcvd_bsize) == 0) {
           dpos = addr;
-          dbg(2, "%s same at %d\n", TEMP_DATA_BIN.c_str(), addr);
+          Debug(2) << TEMP_DATA_BIN << " same at " << addr;
         } else {
-          dbg(2, "%s differs at %d\n", TEMP_DATA_BIN.c_str(), addr);
+          Debug(2) << TEMP_DATA_BIN << " differs at " << addr;
           init_scan = 0;
           addr = dpos;
           bsize = read_bsize;
@@ -724,7 +724,7 @@ void MtkLoggerBase::mtk_csv_init(std::string_view csv_fname, unsigned long bitma
 {
   FILE* cf;
 
-  dbg(1, "Opening csv output file %s...\n", std::string(csv_fname).c_str());
+  Debug(1) << "Opening csv output file " << csv_fname << "...";
 
   // can't use gbfopen here - it will gbFatal() if file doesn't exist
   if ((cf = ufopen(csv_fname, "r")) != nullptr) {
@@ -1253,10 +1253,9 @@ void MtkLoggerBase::file_init_m241(std::string_view fname)
   file_init(fname);
 }
 
-void MtkLoggerBase::file_init(std::string_view ifname)
+void MtkLoggerBase::file_init(std::string_view fname)
 {
-  std::string fname(ifname);
-  dbg(4, "Opening file %s...\n", fname.c_str());
+  Debug(4) << "Opening file " << fname << "...";
   if (fl = ufopen(fname, "rb"), nullptr == fl) {
     gbFatal(FatalMsg() << "Can't open file" <<  fname);
   }

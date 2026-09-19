@@ -25,7 +25,14 @@
 #include <iostream>
 
 #include "defs.h"              // for gbFatal, gbDebug, gbInfo, gbVLegacyLog, gbWarning
-#include "src/core/logging.h"  // for FatalMsg
+#include "src/core/logging.h"
+
+namespace gpsbabel {
+int getDebugLevel()
+{
+  return global_opts.debug_level;
+}
+}
 
 [[noreturn]] void gbFatal(gpsbabel::LogStream& msginstance)
 {

@@ -1,14 +1,13 @@
 # GPSBabel Agent Guardrails & Operating Contract
 
 ## 1. Golden Rules
-- **Reference Files Are Sacred:** Files under `reference/` are immutable ground truth. NEVER modify a reference file to make a failing test pass. If output does not match `reference/`, your code is wrong.
-- **Formats Conform to Core, Not Core to Formats:** `src/core/gbtypes.h` defines the canonical C++20 vocabulary. If a format has archaic syntax (e.g., `t.hour` without parentheses, or homebrewed string pointer slicing), update the format call-site. Do NOT add Frankenstein overloads, dual struct/method semantics, or ambiguous operator conversions to `gbtypes.h`.
-- **Zero Warnings:** All builds must compile clean with `-Wall -Wextra -Werror` (or zero compiler warnings).
-- Never commit trailing whitespace in any source files.
-- Stay out of gui, deprecated, and no commits in reference.
-- **NO TINY/KEYHOLE READS:** For any file under 800 lines, ALWAYS view the ENTIRE file in a single shot (no `StartLine`/`EndLine` slicing). NEVER read a file in multiple tiny 10-line increments.
-- Use grown-up navigation tools: `cscope`, `ast-grep`, `ack-grep`, `tree-sitter`, ripgrep(rg)/grep (potentially with -n linenumber, --C linesofcontext, or -E regex ` instead of reading through files incrementally to discover symbol usage.
-
+## 1. Golden Rules
+  - **Reference Files Are Sacred:** Files under `reference/` are immutable ground truth. NEVER modify a reference file to make a failing test pass. If output does not match `reference/`, your code is wrong.
+  - **Zero Warnings:** All builds must compile clean with `-Wall -Wextra -Werror` (or zero compiler warnings).
+  - **Never commit trailing whitespace** in any source files.
+  - **Stay out of `gui/` and `deprecated/`**, and never modify `reference/`.
+  - **NO TINY/KEYHOLE READS:** For any file under 800 lines, ALWAYS view the ENTIRE file in a single shot.
+  - **Use grown-up code navigation tools:** `cscope`, `ast-grep`, `tree-sitter`, `ripgrep`/`grep`.
 
 ## 2. Build & Test Commands
 - **Build Core & Formats:** `cmake --build build -j$(sysctl -n hw.ncpu 2>/dev/null || nproc)`

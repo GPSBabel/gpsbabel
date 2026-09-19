@@ -94,7 +94,6 @@ public:
 
 
 
-  [[nodiscard]] const string& toStdString() const noexcept { return *this; }
   operator std::string_view() const noexcept { return std::string_view(data(), size()); }
   [[nodiscard]] bool isEmpty() const noexcept { return empty(); }
   [[nodiscard]] bool isNull() const noexcept { return empty(); }
