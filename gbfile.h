@@ -162,7 +162,11 @@ inline int gbfputuint32(uint32_t i, gbfile* file)
 int gbfputdbl(double d, gbfile* file);	// write a double value
 int gbfputflt(float f, gbfile* file);	// write a float value
 
-int gbfputcstr(const char* s, gbfile* file);	// write string including '\0'
+int gbfputcstr(std::string_view s, gbfile* file);	// write string including '\0'
+inline int gbfputcstr(const char* s, gbfile* file)
+{
+  return gbfputcstr(std::string_view(s ? s : ""), file);
+}
 int gbfputpstr(std::string_view s, gbfile* file);	// write as pascal string
 
 gbsize_t gbfcopyfrom(gbfile* file, gbfile* src, gbsize_t count);

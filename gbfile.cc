@@ -1258,15 +1258,13 @@ gbfputflt(const float f, gbfile* file)
  *             return the number of written characters
  */
 int
-gbfputcstr(const char* s, gbfile* file)
+gbfputcstr(std::string_view s, gbfile* file)
 {
-  int len = (s == nullptr) ? 0 : strlen(s);
-  if (len > 0) {
-    return gbfwrite(s, 1, len + 1, file);
-  } else {
-    gbfputc(0, file);
-    return 1;
+  if (!s.empty()) {
+    gbfwrite(s.data(), 1, s.size(), file);
   }
+  gbfputc(0, file);
+  return static_cast<int>(s.size() + 1);
 }
 
 /*

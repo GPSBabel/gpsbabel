@@ -301,9 +301,9 @@ void GdbFormat::gdb_write_cstr(std::string_view a) const
     return;
   }
   if (gdb_ver >= kGDBVerUTF8) {
-    gbfputcstr(a.data(), fout);
+    gbfputcstr(a, fout);
   } else {
-    gbfputcstr(gb::string(a).toLatin1().c_str(), fout);
+    gbfputcstr(gb::string(a).toLatin1(), fout);
   }
 }
 
