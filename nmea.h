@@ -22,6 +22,7 @@
 #ifndef NMEA_H_INCLUDED_
 #define NMEA_H_INCLUDED_
 
+#include <string_view>                 // for std::string_view
 #include <vector>                      // for std::vector
 
 #include "defs.h"
@@ -69,7 +70,7 @@ public:
   void wr_position(Waypoint* wpt) override;
   void wr_position_deinit() override;
 
-  static int nmea_cksum(const char* buf);
+  static int nmea_cksum(std::string_view buf);
 
 private:
   /* Types */
@@ -102,7 +103,7 @@ private:
   void gpgsa_parse(const gb::string& ibuf) const;
   void gpvtg_parse(const gb::string& ibuf) const;
   static double pcmpt_deg(int d);
-  void pcmpt_parse(const char* ibuf);
+  void pcmpt_parse(const gb::string& ibuf);
   void nmea_fix_timestamps(route_head* track);
   static bool notalkerid_strmatch(const gb::string& s1, const char* sentenceFormatterMnemonicCode);
   void nmea_parse_one_line(const gb::string& ibuf);

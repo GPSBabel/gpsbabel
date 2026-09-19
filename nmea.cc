@@ -24,11 +24,13 @@
 
 #include <algorithm>                   // for max, min
 #include <cassert>                     // for assert
+#include <charconv>
 #include <chrono>                      // for milliseconds
 #include <cmath>                       // for fabs, lround
 #include <cstdio>                      // for snprintf, sscanf, fprintf, fputc, stderr
 #include <cstdlib>                     // for strtol, strtod
 #include <cstring>                     // for strncmp, strchr, strlen, strstr, memset, strrchr
+#include <format>
 #include <iterator>                    // for operator!=, reverse_iterator
 #include <regex>                       // for regex, regex_replace
 #include <string>                      // for string
@@ -154,12 +156,12 @@ sentence is truncated - and missing part of the line, including the checksum.
  * Slightly different than the Magellan checksum fn.
  */
 int
-NmeaFormat::nmea_cksum(const char* const buf)
+NmeaFormat::nmea_cksum(std::string_view buf)
 {
-  int x = 0 ;
+  int x = 0;
 
-  for (const char* p = buf; *p; p++) {
-    x ^= *p;
+  for (char c : buf) {
+    x ^= static_cast<unsigned char>(c);
   }
   return x;
 }
@@ -742,7 +744,7 @@ double NmeaFormat::pcmpt_deg(int d)
 }
 
 void
-NmeaFormat::pcmpt_parse(const char* ibuf)
+NmeaFormat::pcmpt_parse(const gb::string& ibuf)
 {
   int i;
   int j1;
@@ -765,7 +767,7 @@ NmeaFormat::pcmpt_parse(const char* ibuf)
 
   dmy = hms = 0;
 
-  sscanf(ibuf,"$PCMPT,%d,%d,%d,%c,%f,%d,%19[^,],%d,%f,%d,%f,%c,%d,%c,%d",
+  sscanf(ibuf.c_str(), "$PCMPT,%d,%d,%d,%c,%f,%d,%19[^,],%d,%f,%d,%f,%c,%d,%c,%d",
          &j1, &j2, &j3, &altflag, &alt, &j4, coords,
          &j5, &f1, &j6, &f2, &u1, &dmy, &u2, &hms);
 
@@ -920,12 +922,12 @@ NmeaFormat::nmea_parse_one_line(const gb::string& ibuf)
   if (auto ckidx = tbuf.rfind('*'); ckidx != gb::string::npos) {
     bool checked = false;
     if ((ckidx + 2) < tbuf.size()) {
-      gb::string ckstring = tbuf.substr(ckidx + 1, 2);
-      char* endp = nullptr;
-      long ckcmp = strtol(ckstring.c_str(), &endp, 16);
-      if (endp == ckstring.c_str() + 2) {
-        int ckval = nmea_cksum(tbuf.substr(1, ckidx - 1).c_str());
-        if (ckval != ckcmp) {
+      std::string_view ckstring = std::string_view(tbuf).substr(ckidx + 1, 2);
+      unsigned int ckcmp = 0;
+      auto [p, ec] = std::from_chars(ckstring.data(), ckstring.data() + ckstring.size(), ckcmp, 16);
+      if (ec == std::errc{} && p == ckstring.data() + 2) {
+        int ckval = nmea_cksum(std::string_view(tbuf).substr(1, ckidx - 1));
+        if (ckval != static_cast<int>(ckcmp)) {
           Warning() << "Invalid NMEA checksum. Computed 0x" << ckval << " but found 0x" << ckcmp << ". Ignoring sentence.";
           return;
         }
@@ -986,7 +988,7 @@ NmeaFormat::nmea_parse_one_line(const gb::string& ibuf)
   } else if (notalkerid_strmatch(tbuf, "ZDA")) {
     gpzda_parse(tbuf);
   } else if (tbuf.starts_with("$PCMPT,")) {
-    pcmpt_parse(tbuf.c_str());
+    pcmpt_parse(tbuf);
   } else if (opt_gpvtg && notalkerid_strmatch(tbuf, "VTG")) {
     gpvtg_parse(tbuf); /* speed and course */
   } else if (opt_gpgsa && notalkerid_strmatch(tbuf, "GSA")) {
@@ -1200,7 +1202,6 @@ NmeaFormat::rd_position_deinit()
 void
 NmeaFormat::nmea_wayptpr(const Waypoint* wpt) const
 {
-  char obuf[200];
   gb::string s;
 
   double lat = degrees2ddmm(wpt->latitude);
@@ -1211,12 +1212,11 @@ NmeaFormat::nmea_wayptpr(const Waypoint* wpt) const
     s = mkshort_handle->mkshort(wpt->shortname);
   }
 
-  snprintf(obuf, sizeof(obuf),  "GPWPL,%08.3f,%c,%09.3f,%c,%s",
-           fabs(lat), lat < 0 ? 'S' : 'N',
-           fabs(lon), lon < 0 ? 'W' : 'E', s.c_str()
-          );
+  std::string obuf = std::format("GPWPL,{:08.3f},{},{:09.3f},{},{}",
+                                 fabs(lat), lat < 0 ? 'S' : 'N',
+                                 fabs(lon), lon < 0 ? 'W' : 'E', s);
   int cksum = nmea_cksum(obuf);
-  gbfprintf(file_out, "$%s*%02X\n", obuf, cksum);
+  gbfputs(std::format("${}*{:02X}\n", obuf, cksum), file_out);
   if (sleepms >= 0) {
     gbfflush(file_out);
     std::this_thread::sleep_for(std::chrono::milliseconds(sleepms));
@@ -1286,36 +1286,36 @@ NmeaFormat::nmea_trackpt_pr(const Waypoint* wpt)
   }
 
   if (opt_gprmc) {
-    snprintf(obuf, sizeof(obuf), "GPRMC,%s,%c,%08.3f,%c,%09.3f,%c,%.2f,%.2f,%s,,",
-             hms.c_str(),
-             fix=='0' ? 'V' : 'A',
-             fabs(lat), lat < 0 ? 'S' : 'N',
-             fabs(lon), lon < 0 ? 'W' : 'E',
-             wpt->speed_has_value() ? MPS_TO_KNOTS(wpt->speed_value()):(0),
-             wpt->course_value_or(0),
-             dmy.c_str());
-    cksum = nmea_cksum(obuf);
+    std::string rmc = std::format("GPRMC,{},{},{:08.3f},{},{:09.3f},{},{:.2f},{:.2f},{},,",
+                                  hms,
+                                  fix == '0' ? 'V' : 'A',
+                                  fabs(lat), lat < 0 ? 'S' : 'N',
+                                  fabs(lon), lon < 0 ? 'W' : 'E',
+                                  wpt->speed_has_value() ? MPS_TO_KNOTS(wpt->speed_value()) : 0.0,
+                                  wpt->course_value_or(0.0),
+                                  dmy);
+    int cksum = nmea_cksum(rmc);
 
     /* GISTeq doesn't care about the checksum, but wants this prefixed, so
      * we can write it with abandon.
      */
     if (opt_gisteq) {
-      gbfprintf(file_out, "---,");
+      gbfputs("---,", file_out);
     }
-    gbfprintf(file_out, "$%s*%02X\n", obuf, cksum);
+    gbfputs(std::format("${}*{:02X}\n", rmc, cksum), file_out);
   }
   if (opt_gpgga) {
-    snprintf(obuf, sizeof(obuf), "GPGGA,%s,%08.3f,%c,%09.3f,%c,%c,%02d,%.1f,%.3f,M,%.1f,M,,",
-             hms.c_str(),
-             fabs(lat), lat < 0 ? 'S' : 'N',
-             fabs(lon), lon < 0 ? 'W' : 'E',
-             fix,
-             (wpt->sat>0)?(wpt->sat):(0),
-             (wpt->hdop>0)?(wpt->hdop):(0.0),
-             wpt->altitude == unknown_alt ? 0 : wpt->altitude,
-             wpt->geoidheight_value_or(0)); /* TODO: we could look up the geoidheight if needed */
-    cksum = nmea_cksum(obuf);
-    gbfprintf(file_out, "$%s*%02X\n", obuf, cksum);
+    std::string gga = std::format("GPGGA,{},{:08.3f},{},{:09.3f},{},{},{:02d},{:.1f},{:.3f},M,{:.1f},M,,",
+                                  hms,
+                                  fabs(lat), lat < 0 ? 'S' : 'N',
+                                  fabs(lon), lon < 0 ? 'W' : 'E',
+                                  fix,
+                                  (wpt->sat > 0) ? (wpt->sat) : 0,
+                                  (wpt->hdop > 0) ? (wpt->hdop) : 0.0,
+                                  wpt->altitude == unknown_alt ? 0.0 : wpt->altitude,
+                                  wpt->geoidheight_value_or(0.0));
+    int cksum = nmea_cksum(gga);
+    gbfputs(std::format("${}*{:02X}\n", gga, cksum), file_out);
   }
   if ((opt_gpvtg) && (wpt->course_has_value() || wpt->speed_has_value())) {
     snprintf(obuf,sizeof(obuf),"GPVTG,%.3f,T,0,M,%.3f,N,%.3f,K",
