@@ -23,6 +23,9 @@
 #include "jeeps/garminusb.h"
 #include "jeeps/gpsusbcommon.h"
 
+#include <format>
+#include <iostream>
+
 /*
  * This receive logic is a little convoluted as we go to some efforts here
  * to hide most of the differences between the bulk only and bulk-interrupt
@@ -194,15 +197,12 @@ gusb_cmd_send(const garmin_usb_packet* opkt, size_t sz)
 void
 gusb_list_units()
 {
-  int i;
-
-  for (i = 0; i < GUSB_MAX_UNITS; i++) {
+  for (int i = 0; i < GUSB_MAX_UNITS; i++) {
     if (garmin_unit_info[i].serial_number) {
-      printf("%d %lu %lu %s\n", i,
-             garmin_unit_info[i].serial_number,
-             garmin_unit_info[i].unit_id,
-             garmin_unit_info[i].product_identifier.c_str()
-            );
+      std::cout << std::format("{} {} {} {}\n", i,
+                               garmin_unit_info[i].serial_number,
+                               garmin_unit_info[i].unit_id,
+                               garmin_unit_info[i].product_identifier);
     }
   }
 }
