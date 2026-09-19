@@ -22,7 +22,6 @@
 #include "text.h"
 
 #include <cstdint>                 // for int32_t
-#include <cstdio>                  // for snprintf, sscanf
 #include <format>
 #include <string>                  // for to_string
 
@@ -170,10 +169,8 @@ TextFormat::text_disp(const Waypoint* wpt)
 
         logpart = curlog->xml_findfirst("groundspeak:log_wpt");
         if (logpart) {
-          double lat = 0.0;
-          double lon = 0.0;
-          sscanf(logpart->xml_attribute("lat").c_str(), "%lf", &lat);
-          sscanf(logpart->xml_attribute("lon").c_str(), "%lf", &lon);
+          double lat = logpart->xml_attribute("lat").toDouble();
+          double lon = logpart->xml_attribute("lon").toDouble();
           *file_out << pretty_deg_format(lat, lon, degformat, " ", false) << "\n";
         }
 
