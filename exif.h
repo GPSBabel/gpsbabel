@@ -38,6 +38,7 @@
 
 #include <cstdint>     // for uint32_t, uint16_t, uint8_t, int16_t, int32_t
 #include <string>      // for string
+#include <string_view>
 #include <variant>     // for variant
 #include <vector>      // for vector
 
@@ -192,7 +193,7 @@ private:
   static Rational<int> exif_dec2frac(double val, double tolerance);
   ExifTag* exif_put_value(int ifd_nr, uint16_t tag_id, uint16_t type, int count, int index, const void* data);
   void exif_put_double(int ifd_nr, int tag_id, int index, double val);
-  void exif_put_str(int ifd_nr, int tag_id, const char* val);
+  void exif_put_str(int ifd_nr, int tag_id, std::string_view val);
   void exif_put_coord(int ifd_nr, int tag_id, double val);
   void exif_put_long(int ifd_nr, int tag_id, int index, int32_t val);
   void exif_put_short(int ifd_nr, int tag_id, int index, int16_t val);

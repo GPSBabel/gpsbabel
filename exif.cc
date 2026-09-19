@@ -39,6 +39,7 @@
 #include <algorithm>            // for sort, min
 #include <cassert>              // for assert
 #include <cctype>               // for isprint, isspace
+#include <charconv>
 #include <cfloat>               // for DBL_EPSILON
 #include <cmath>                // for fabs, modf, copysign, round, fmax
 #include <cstdint>              // for uint32_t, int32_t, uint16_t, int16_t, uint8_t, INT32_MAX
@@ -799,9 +800,15 @@ ExifFormat::exif_waypt_from_exif_app(ExifApp* app)
     case GPS_IFD_TAG_TIMESTAMP:
       timestamp = exif_read_timestamp(tag);
       break;
-    case GPS_IFD_TAG_SAT:
-      if (!tag->get_bytes().empty()) wpt->sat = std::atoi(tag->get_bytes().c_str());
+    case GPS_IFD_TAG_SAT: {
+      const std::string bytes = tag->get_bytes();
+      if (!bytes.empty()) {
+        int sat = 0;
+        std::from_chars(bytes.data(), bytes.data() + bytes.size(), sat);
+        wpt->sat = sat;
+      }
       break;
+    }
     case GPS_IFD_TAG_MODE:
       if (!tag->get_bytes().empty()) mode = tag->get_bytes()[0];
       break;
@@ -1107,10 +1114,11 @@ ExifFormat::exif_put_double(const int ifd_nr, const int tag_id, const int index,
 
 
 void
-ExifFormat::exif_put_str(const int ifd_nr, const int tag_id, const char* val)
+ExifFormat::exif_put_str(const int ifd_nr, const int tag_id, std::string_view val)
 {
-  int len = (val) ? strlen(val) + 1 : 0;
-  exif_put_value(ifd_nr, tag_id, EXIF_TYPE_ASCII, len, 0, val);
+  std::string s(val);
+  s.push_back('\0');
+  exif_put_value(ifd_nr, tag_id, EXIF_TYPE_ASCII, s.size(), 0, s.data());
 }
 
 void
@@ -1545,8 +1553,7 @@ ExifFormat::write()
         if (exif_wpt_ref != nullptr) {
           gb::DateTime wpt_dt = gb::DateTime::fromMSecsSinceEpoch(exif_wpt_ref->GetCreationTime().toMSecsSinceEpoch());
           gb::string str = exif_time_str(wpt_dt);
-          gbWarning("Best is from %s, %lld second(s) away.\n",
-                  str.c_str(), static_cast<long long>(diff));
+          Warning() << "Best is from " << str << ", " << static_cast<long long>(diff) << " second(s) away.";
         }
         exif_wpt_ref = nullptr;
       }
@@ -1583,7 +1590,7 @@ ExifFormat::write()
                       static_cast<double>(dt.time().second()) +
                       static_cast<double>(dt.time().msec())/1000.0);
 
-      exif_put_str(GPS_IFD, GPS_IFD_TAG_DATESTAMP, dt.toString("%Y:%m:%d").c_str());
+      exif_put_str(GPS_IFD, GPS_IFD_TAG_DATESTAMP, dt.toString("%Y:%m:%d"));
     } else {
       exif_remove_tag(GPS_IFD, GPS_IFD_TAG_TIMESTAMP);
       exif_remove_tag(GPS_IFD, GPS_IFD_TAG_DATESTAMP);
