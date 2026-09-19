@@ -357,25 +357,27 @@ gb::Time NmeaFormat::nmea_parse_hms(const gb::string& str)
   gb::Time retval; /* invalid time */
   const std::vector<gb::string> parts = str.trimmed().split('.');
   if ((parts.size() == 1) || (parts.size() == 2)) {
-    int h = 0, m = 0, s = 0;
-    if (sscanf(parts[0].c_str(), "%02d%02d%02d", &h, &m, &s) == 3 &&
-        parts[0].size() == 6 &&
-        h >= 0 && h < 24 && m >= 0 && m < 60 && s >= 0 && s < 60) {
-      retval = gb::Time(h, m, s, 0);
-      if (parts.size() == 2 && !parts[1].empty()) {
-        gb::string frac_str = parts[1].trimmed();
-        if (frac_str.empty()) {
-          return retval;
-        }
-        char frac_buf[64];
-        snprintf(frac_buf, sizeof(frac_buf), "0.%s", frac_str.c_str());
-        char* endp = nullptr;
-        double dval = strtod(frac_buf, &endp);
-        if (endp && *endp == '\0') {
-          long msec = lround(1000.0 * dval);
-          retval = retval.addMSecs(msec);
-        } else {
-          retval = gb::Time(); /* invalid time */
+    if (parts[0].size() == 6 &&
+        std::all_of(parts[0].begin(), parts[0].end(), ::isdigit)) {
+      int h = (parts[0][0] - '0') * 10 + (parts[0][1] - '0');
+      int m = (parts[0][2] - '0') * 10 + (parts[0][3] - '0');
+      int s = (parts[0][4] - '0') * 10 + (parts[0][5] - '0');
+      if (h < 24 && m < 60 && s < 60) {
+        retval = gb::Time(h, m, s, 0);
+        if (parts.size() == 2 && !parts[1].empty()) {
+          gb::string frac_str = parts[1].trimmed();
+          if (frac_str.empty()) {
+            return retval;
+          }
+          std::string frac_buf = std::format("0.{}", frac_str);
+          char* endp = nullptr;
+          double dval = strtod(frac_buf.c_str(), &endp);
+          if (endp && *endp == '\0') {
+            long msec = lround(1000.0 * dval);
+            retval = retval.addMSecs(msec);
+          } else {
+            retval = gb::Time(); /* invalid time */
+          }
         }
       }
     }
@@ -546,8 +548,11 @@ NmeaFormat::gprmc_parse(const gb::string& ibuf)
   if (fields.size() > 8) course = fields[8].toDouble();
   gb::Date dmy;
   if (fields.size() > 9 && !fields[9].empty()) {
-    int day = 0, mon = 0, yr = 0;
-    if (sscanf(fields[9].c_str(), "%02d%02d%02d", &day, &mon, &yr) == 3) {
+    if (fields[9].size() == 6 &&
+        std::all_of(fields[9].begin(), fields[9].end(), ::isdigit)) {
+      int day = (fields[9][0] - '0') * 10 + (fields[9][1] - '0');
+      int mon = (fields[9][2] - '0') * 10 + (fields[9][3] - '0');
+      int yr  = (fields[9][4] - '0') * 10 + (fields[9][5] - '0');
       dmy = gb::Date(2000 + yr, mon, day);
     }
   }
