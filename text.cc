@@ -23,6 +23,7 @@
 
 #include <cstdint>                 // for int32_t
 #include <cstdio>                  // for snprintf, sscanf
+#include <format>
 #include <string>                  // for to_string
 
 #include "defs.h"
@@ -92,15 +93,15 @@ TextFormat::text_disp(const Waypoint* wpt)
 
   GPS_Math_WGS84_To_UTM_EN(wpt->latitude, wpt->longitude,
                            &utme, &utmn, &utmz, &utmzc);
-  char pos_buf[128];
   gb::string deg_str = pretty_deg_format(wpt->latitude, wpt->longitude, degformat, " ", false);
+  std::string pos_buf;
   if (wpt->altitude != unknown_alt) {
     int alt_val = static_cast<int>((altunits == 'f') ? METERS_TO_FEET(wpt->altitude) : wpt->altitude);
-    snprintf(pos_buf, sizeof(pos_buf), "%s (%d%c %6.0f %7.0f) alt:%d",
-             deg_str.c_str(), utmz, utmzc, utme, utmn, alt_val);
+    pos_buf = std::format("{} ({}{} {:6.0f} {:7.0f}) alt:{}",
+                          deg_str, utmz, utmzc, utme, utmn, alt_val);
   } else {
-    snprintf(pos_buf, sizeof(pos_buf), "%s (%d%c %6.0f %7.0f)",
-             deg_str.c_str(), utmz, utmzc, utme, utmn);
+    pos_buf = std::format("{} ({}{} {:6.0f} {:7.0f})",
+                          deg_str, utmz, utmzc, utme, utmn);
   }
   gb::string sn;
   if (global_opts.synthesize_shortnames) {
@@ -108,9 +109,7 @@ TextFormat::text_disp(const Waypoint* wpt)
   } else {
     sn = wpt->shortname;
   }
-  char line_buf[128];
-  snprintf(line_buf, sizeof(line_buf), "%-16s  %59s\n", sn.c_str(), pos_buf);
-  *file_out << line_buf;
+  *file_out << std::format("{:<16}  {:>59}\n", sn, pos_buf);
 
   if (wpt->description != wpt->shortname) {
     *file_out << wpt->description;
@@ -119,15 +118,13 @@ TextFormat::text_disp(const Waypoint* wpt)
     }
   }
   if (wpt->gc_data->terr) {
-    char gc_buf[128];
-    snprintf(gc_buf, sizeof(gc_buf), " - %s / %s - (%d%s / %d%s)\n",
-             wpt->gc_data->get_type().c_str(),
-             wpt->gc_data->get_container().c_str(),
-             static_cast<int>(wpt->gc_data->diff / 10),
-             (wpt->gc_data->diff % 10) ? ".5" : "",
-             static_cast<int>(wpt->gc_data->terr / 10),
-             (wpt->gc_data->terr % 10) ? ".5" : "");
-    *file_out << gc_buf;
+    *file_out << std::format(" - {} / {} - ({}{} / {}{})\n",
+                             wpt->gc_data->get_type(),
+                             wpt->gc_data->get_container(),
+                             static_cast<int>(wpt->gc_data->diff / 10),
+                             (wpt->gc_data->diff % 10) ? ".5" : "",
+                             static_cast<int>(wpt->gc_data->terr / 10),
+                             (wpt->gc_data->terr % 10) ? ".5" : "");
     if (!wpt->gc_data->desc_short.utf_string.empty()) {
       *file_out << "\n" << wpt->gc_data->desc_short.strip_html() << "\n";
     }
