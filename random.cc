@@ -21,7 +21,6 @@
 #include "random.h"
 
 #include <chrono>               // for milliseconds
-#include <cstdio>               // for snprintf
 #include <random>               // for mt19937
 #include <string>               // for string
 #include <thread>               // for sleep_for
@@ -71,9 +70,13 @@ RandomFormat::rand_str(const int maxlen, const char* fmt)
     res[i] = static_cast<char>(c);
   }
   if (fmt != nullptr) {
-    char buf[256];
-    snprintf(buf, sizeof(buf), fmt, res.c_str());
-    return gb::string(buf);
+    std::string_view f(fmt);
+    if (auto pos = f.find("%s"); pos != std::string_view::npos) {
+      std::string out(f.substr(0, pos));
+      out += res;
+      out += f.substr(pos + 2);
+      return gb::string(out);
+    }
   }
   return gb::string(res);
 }
