@@ -241,7 +241,7 @@ void MtkLoggerBase::mtk_rd_init(std::string_view fname)
 
   errno = 0;
   Debug(1) << "Opening port " << port << "...";
-  if ((fd = gbser_init(port.c_str())) == nullptr) {
+  if ((fd = gbser_init(port)) == nullptr) {
     gbFatal(FatalMsg() << "Can't initialise port" << port << strerror(errno));
   }
 
