@@ -156,9 +156,9 @@ void MakeShort::set_repeating_whitespace_ok(bool ok)
  * Set default name given to a waypoint if no valid is possible
  * because it was filtered by charsets or null or whatever.
  */
-void MakeShort::set_defname(const char* s)
+void MakeShort::set_defname(std::string_view s)
 {
-  if (s == nullptr) {
+  if (s.empty()) {
     gbFatal("set_defname called without a valid name.\n");
   }
   defname_ = s;
@@ -166,25 +166,25 @@ void MakeShort::set_defname(const char* s)
 
 /*
  * Externally callable function to set the string of characters
- * that must never appear in a string returned by mkshort.  NULL
- * resets to default.
+ * that must never appear in a string returned by mkshort.
  */
-void MakeShort::set_badchars(const char* s)
+void MakeShort::set_badchars(std::string_view s)
 {
-  badchars_ = (s  == nullptr)? default_badchars : s;
+  badchars_ = s;
+}
+
+void MakeShort::set_badchars(std::nullptr_t)
+{
+  badchars_ = default_badchars;
 }
 
 /*
- * Only characters that appear in *s are "whitelisted" to appear
+ * Only characters that appear in s are "whitelisted" to appear
  * in generated names.
  */
-void MakeShort::set_goodchars(const char* s)
+void MakeShort::set_goodchars(std::string_view s)
 {
-  if (s == nullptr) {
-    goodchars_.clear();
-  } else {
-    goodchars_ = s;
-  }
+  goodchars_ = s;
 }
 
 /*

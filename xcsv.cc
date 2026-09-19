@@ -25,9 +25,10 @@
 
 #include "xcsv.h"
 
+#include <charconv>
 #include <cmath>                   // for fabs, pow, lround
-#include <cstdio>                  // for snprintf, sscanf
 #include <cstdint>                 // for uint32_t
+#include <cstdio>                  // for snprintf, sscanf
 #include <cstdlib>                 // for strtod
 #include <cstring>                 // for strlen, strncmp, strcmp
 #include <ctime>                   // for gmtime, localtime, time_t, mktime, strftime
@@ -1030,9 +1031,12 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       /* IGNORE -- Write the char printf conversion */
       buff = gb::string::asprintf(fmp.printfc, "");
       break;
-    case XcsvStyle::XT_INDEX:
-      buff = gb::string::asprintf(fmp.printfc, waypt_out_count + xstrtoi(fmp.val.c_str(), nullptr, 10));
+    case XcsvStyle::XT_INDEX: {
+      int offset = 0;
+      std::from_chars(fmp.val.data(), fmp.val.data() + fmp.val.size(), offset);
+      buff = gb::string::asprintf(fmp.printfc, waypt_out_count + offset);
       break;
+    }
     case XcsvStyle::XT_CONSTANT: {
       auto cp = XcsvStyle::xcsv_get_char_from_constant_table(fmp.val);
       if (!cp.empty()) {
@@ -1955,7 +1959,7 @@ XcsvFormat::wr_init(std::string_view fname)
       xcsv_file->mkshort_handle.set_mustuniq(snuniqueopt);
     }
 
-    xcsv_file->mkshort_handle.set_badchars(xcsv_style->badchars.c_str());
+    xcsv_file->mkshort_handle.set_badchars(xcsv_style->badchars);
 
   }
 

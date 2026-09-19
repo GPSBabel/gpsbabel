@@ -40,9 +40,10 @@ public:
   void set_length(int l);
   void set_whitespace_ok(bool ok);
   void set_repeating_whitespace_ok(bool ok);
-  void set_defname(const char* s);
-  void set_badchars(const char* s);
-  void set_goodchars(const char* s);
+  void set_defname(std::string_view s);
+  void set_badchars(std::string_view s);
+  void set_badchars(std::nullptr_t);
+  void set_goodchars(std::string_view s);
   void set_mustupper(bool must);
   void set_mustuniq(bool must);
   gb::string mkshort(std::string_view istring, bool is_utf8);
