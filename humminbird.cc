@@ -654,7 +654,7 @@ HumminbirdFormat::humminbird_write_waypoint(const Waypoint* wpt)
   gb::string name = (global_opts.synthesize_shortnames)
                  ? wptname_sh->mkshort_from_wpt(wpt)
                  : wptname_sh->mkshort(wpt->shortname);
-  strncpy(hum.name, name.c_str(), sizeof(hum.name)-1);
+  name.copy(hum.name, sizeof(hum.name) - 1);
 
   gbfputuint32(WPT_MAGIC, fout_);
   gbfwrite(&hum, sizeof(hum), 1, fout_);
@@ -671,7 +671,7 @@ HumminbirdHTFormat::humminbird_track_head(const route_head* trk)
     trk_head = new humminbird_trk_header_t();
     trk_points = new humminbird_trk_point_t[max_points]();
     gb::string name = trkname_sh->mkshort(trk->rte_name);
-    strncpy(trk_head->name, name.c_str(), sizeof(trk_head->name)-1);
+    name.copy(trk_head->name, sizeof(trk_head->name) - 1);
     be_write16(&trk_head->trk_num, trk->rte_num);
   }
 }
@@ -820,7 +820,7 @@ HumminbirdFormat::humminbird_rte_tail(const route_head* rte)
     be_write32(&humrte->time, humrte->time);
 
     gb::string name = rtename_sh->mkshort(rte->rte_name);
-    strncpy(humrte->name, name.c_str(), sizeof(humrte->name)-1);
+    name.copy(humrte->name, sizeof(humrte->name) - 1);
 
     gbfputuint32(RTE_MAGIC, fout_);
     gbfwrite(humrte, sizeof(*humrte), 1, fout_);
