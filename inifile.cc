@@ -149,8 +149,7 @@ inifile_load_file(gb::File* file, inifile_t* inifile)
       current_section = &it->second;
     } else {
       if (current_section == nullptr || current_section->name.empty()) {
-        gbFatal("missing section header in '%s'.\n",
-              inifile->source.c_str());
+        gbFatal(FatalMsg() << "missing section header in '" << inifile->source << "'.");
       }
 
       // Store key in lower case to implement CaseInsensitive matching.
