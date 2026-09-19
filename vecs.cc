@@ -26,6 +26,8 @@
 #include <cassert>             // for assert
 #include <cctype>              // for isdigit
 #include <cstdio>              // for printf, putchar
+#include <format>
+#include <iostream>
 #include <optional>            // for optional
 #include <string_view>         // for string_view
 #include <type_traits>         // for is_base_of
@@ -914,16 +916,16 @@ void Vecs::disp_vec(const gb::string& vecname) const
       continue;
     }
 
-    printf("	%-20.20s  %-.50s\n", vec.name.c_str(), vec.desc.c_str());
+    std::cout << std::format("\t{:<20.20}  {:<.50}\n", vec.name, vec.desc);
     const std::vector<arginfo_t> args = vec.arginfo;
     for (const auto& arg : args) {
       if (!(arg.argtype & ARGTYPE_HIDDEN)) {
-        printf("	  %-18.18s    %s%-.50s%s\n",
-               arg.argstring.c_str(),
-               (arg.argtype & ARGTYPE_TYPEMASK) ==
-               ARGTYPE_BOOL ? "(0/1) " : "",
-               arg.helpstring.c_str(),
-               (arg.argtype & ARGTYPE_REQUIRED) ? " (required)" : "");
+        std::cout << std::format("\t  {:<18.18}    {}{:<.50}{}\n",
+                                 arg.argstring,
+                                 (arg.argtype & ARGTYPE_TYPEMASK) ==
+                                 ARGTYPE_BOOL ? "(0/1) " : "",
+                                 arg.helpstring,
+                                 (arg.argtype & ARGTYPE_REQUIRED) ? " (required)" : "");
       }
     }
   }
@@ -983,11 +985,11 @@ const char* Vecs::name_option(uint32_t type)
 
 void Vecs::disp_help_url(const vecinfo_t& vec, const gb::string& argstring)
 {
-  printf("\t" WEB_DOC_DIR "/fmt_%s.html", vec.name.c_str());
+  std::cout << std::format("\t" WEB_DOC_DIR "/fmt_{}.html", vec.name);
   if (!argstring.empty()) {
-    printf("#fmt_%s_o_%s", vec.name.c_str(), argstring.c_str());
+    std::cout << std::format("#fmt_{}_o_{}", vec.name, argstring);
   }
-  printf("\n");
+  std::cout << '\n';
 }
 
 void Vecs::disp_v3(const vecinfo_t& vec)
@@ -996,17 +998,17 @@ void Vecs::disp_v3(const vecinfo_t& vec)
   const std::vector<arginfo_t> args = vec.arginfo;
   for (const auto& arg : args) {
     if (!(arg.argtype & ARGTYPE_HIDDEN)) {
-      printf("option\t%s\t%s\t%s\t%s\t%s\t%s\t%s",
-             vec.name.c_str(),
-             arg.argstring.c_str(),
-             arg.helpstring.c_str(),
-             name_option(arg.argtype),
-             arg.defaultvalue.c_str(),
-             arg.minvalue.c_str(),
-             arg.maxvalue.c_str());
+      std::cout << std::format("option\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                               vec.name,
+                               arg.argstring,
+                               arg.helpstring,
+                               name_option(arg.argtype),
+                               arg.defaultvalue,
+                               arg.minvalue,
+                               arg.maxvalue);
     }
     disp_help_url(vec, arg.argstring);
-    printf("\n");
+    std::cout << '\n';
   }
 }
 
@@ -1037,11 +1039,12 @@ void Vecs::disp_formats(int version) const
       if (version >= 2) {
         disp_v2(vec);
       }
-      printf("%s\t%s\t%s%s%s\n", vec.name.c_str(),
-             !vec.extensions.empty() ? vec.extensions.c_str() : "",
-             vec.desc.c_str(),
-             version >= 3 ? "\t" : "",
-             version >= 3 ? vec.parent.c_str() : "");
+      std::cout << std::format("{}\t{}\t{}{}{}\n",
+                               vec.name,
+                               !vec.extensions.empty() ? vec.extensions : "",
+                               vec.desc,
+                               version >= 3 ? "\t" : "",
+                               version >= 3 ? vec.parent : "");
       if (version >= 3) {
         disp_v3(vec);
       }

@@ -24,6 +24,8 @@
 #include <algorithm>        // for sort
 #include <cassert>          // for assert
 #include <cstdio>           // for printf
+#include <format>
+#include <iostream>
 #include <string_view>      // for string_view
 #include <type_traits>      // for is_base_of
 #include <vector>           // for vector
@@ -326,16 +328,16 @@ void FilterVecs::disp_filter_vec(const gb::string& vecname) const
       continue;
     }
     Filter* flt = (vec.factory != nullptr)? vec.factory() : vec.vec;
-    printf("	%-20.20s  %-50.50s\n",
-           vec.name.c_str(), vec.desc.c_str());
+    std::cout << std::format("\t{:<20.20}  {:<50.50}\n",
+                             vec.name, vec.desc);
     const std::vector<arglist_t>* args = flt->get_args();
     if (args) {
       for (const auto& arg : *args) {
         if (!(arg.argtype & ARGTYPE_HIDDEN)) {
-          printf("	  %-18.18s    %-.50s %s\n",
-                 arg.argstring ? arg.argstring : "",
-                 arg.helpstring ? arg.helpstring : "",
-                 (arg.argtype & ARGTYPE_REQUIRED) ? "(required)" : "");
+          std::cout << std::format("\t  {:<18.18}    {:<.50} {}\n",
+                                   arg.argstring ? arg.argstring : "",
+                                   arg.helpstring ? arg.helpstring : "",
+                                   (arg.argtype & ARGTYPE_REQUIRED) ? "(required)" : "");
         }
       }
     }
@@ -347,9 +349,9 @@ void FilterVecs::disp_filter_vec(const gb::string& vecname) const
 
 void FilterVecs::disp_help_url(const fl_vecs_t& vec, const arglist_t* arg)
 {
-  printf("\t" WEB_DOC_DIR "/filter_%s.html", vec.name.c_str());
+  std::cout << std::format("\t" WEB_DOC_DIR "/filter_{}.html", vec.name);
   if (arg) {
-    printf("#fmt_%s_o_%s", vec.name.c_str(), arg->argstring ? arg->argstring : "");
+    std::cout << std::format("#fmt_{}_o_{}", vec.name, arg->argstring ? arg->argstring : "");
   }
 }
 
@@ -357,21 +359,21 @@ void FilterVecs::disp_v1(const fl_vecs_t& vec)
 {
   Filter* flt = (vec.factory != nullptr)? vec.factory() : vec.vec;
   disp_help_url(vec, nullptr);
-  printf("\n");
+  std::cout << '\n';
   const std::vector<arglist_t>* args = flt->get_args();
   if (args) {
     for (const auto& arg : *args) {
       if (!(arg.argtype & ARGTYPE_HIDDEN)) {
-        printf("option\t%s\t%s\t%s\t%s\t%s\t%s\t%s",
-               vec.name.c_str(),
-               arg.argstring ? arg.argstring : "",
-               arg.helpstring ? arg.helpstring : "",
-               Vecs::name_option(arg.argtype),
-               arg.defaultvalue ? arg.defaultvalue : "",
-               arg.minvalue ? arg.minvalue : "",
-               arg.maxvalue ? arg.maxvalue : "");
+        std::cout << std::format("option\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                                 vec.name,
+                                 arg.argstring ? arg.argstring : "",
+                                 arg.helpstring ? arg.helpstring : "",
+                                 Vecs::name_option(arg.argtype),
+                                 arg.defaultvalue ? arg.defaultvalue : "",
+                                 arg.minvalue ? arg.minvalue : "",
+                                 arg.maxvalue ? arg.maxvalue : "");
         disp_help_url(vec, &arg);
-        printf("\n");
+        std::cout << '\n';
       }
     }
   }
@@ -400,9 +402,9 @@ void FilterVecs::disp_filters(int version) const
   case 1:
     for (const auto& vec : sorted_filter_vec_list) {
       if (version == 0) {
-        printf("%s\t%s\n", vec.name.c_str(), vec.desc.c_str());
+        std::cout << std::format("{}\t{}\n", vec.name, vec.desc);
       } else {
-        printf("%s\t%s", vec.name.c_str(), vec.desc.c_str());
+        std::cout << std::format("{}\t{}", vec.name, vec.desc);
         disp_v1(vec);
       }
     }

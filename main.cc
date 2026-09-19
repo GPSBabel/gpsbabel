@@ -24,6 +24,7 @@
 #include <cstdio>                     // for printf, fflush, fgetc, fprintf, stderr, stdin, stdout
 #include <cstring>                    // for strcmp
 #include <format>
+#include <iostream>
 #include <stack>
 #include <string>
 #include <vector>
@@ -225,16 +226,15 @@ public:
   void waypt_disp(const Waypoint* wpt)
   {
     if (wpt->GetCreationTime().isValid()) {
-      printf("%s ", wpt->creation_time.toPrettyString().c_str());
+      std::cout << wpt->creation_time.toPrettyString() << ' ';
     }
     printposn(wpt->latitude, true);
     printposn(wpt->longitude, false);
     if (!wpt->description.empty()) {
-      printf("%s/%s",
-             global_opts.synthesize_shortnames ?
-             mkshort_handle.mkshort(wpt->description).c_str() :
-             wpt->shortname.c_str(),
-             wpt->description.c_str());
+      std::cout << (global_opts.synthesize_shortnames ?
+                    mkshort_handle.mkshort(wpt->description) :
+                    wpt->shortname)
+                << '/' << wpt->description;
     }
 
     if (wpt->altitude != unknown_alt) {
