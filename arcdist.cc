@@ -185,8 +185,8 @@ void ArcDistanceFilter::process()
           }
         }
         if (global_opts.debug_level >= 1) {
-          gbWarning("Including waypoint %s at dist:%f lat:%f lon:%f\n",
-                  gbLogCStr(wp->shortname), ed->distance, wp->latitude, wp->longitude);
+          Warning() << "Including waypoint" << wp->shortname << "at dist:" << ed->distance
+                    << "lat:" << wp->latitude << "lon:" << wp->longitude;
         }
       }
       delete ed;
@@ -194,7 +194,7 @@ void ArcDistanceFilter::process()
   }
   del_marked_wpts();
   if (global_opts.verbose_status > 0) {
-    gbInfo("%u waypoint(s) removed.\n", removed);
+    Info() << removed << "waypoint(s) removed.";
   }
 }
 
@@ -203,14 +203,14 @@ void ArcDistanceFilter::init()
   if ((!arcfileopt && !rteopt && !trkopt) ||
       (arcfileopt && (rteopt || trkopt)) ||
       (rteopt && trkopt)) {
-    gbFatal("Incompatible or incomplete option values!\n");
+    gbFatal(FatalMsg() << "Incompatible or incomplete option values!");
   }
 
   pos_dist = 0.0;
 
   if (distopt) {
     if (parse_distance(distopt, &pos_dist, kMetersPerMile) == 0) {
-      gbFatal("No distance specified with distance option.\n");
+      gbFatal(FatalMsg() << "No distance specified with distance option.");
     }
   }
 }

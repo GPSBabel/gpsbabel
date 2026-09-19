@@ -844,9 +844,9 @@ ExifFormat::exif_waypt_from_exif_app(ExifApp* app)
     gbDebug("GPSLongitude = %12.7f\n", wpt->longitude);
   }
   if (!datum.empty()) {
-    int idatum = gt_lookup_datum_index(datum.c_str());
+    int idatum = gt_lookup_datum_index(datum);
     if (idatum < 0) {
-      gbFatal(FatalMsg() << "Unknown GPSMapDatum \" << datum << \"!\n");
+      gbFatal(FatalMsg() << "Unknown GPSMapDatum \"" << datum << "\"!");
     }
     if (idatum != kDatumWGS84) {
       GPS_Math_WGS84_To_Known_Datum_M(wpt->latitude, wpt->longitude, 0.0,
@@ -912,7 +912,7 @@ ExifFormat::exif_waypt_from_exif_app(ExifApp* app)
   gps_datetime = gb::DateTime(datestamp, timestamp);
   if (gps_datetime.isValid()) {
     if (global_opts.debug_level >= 3) {
-      gbDebug("GPSTimeStamp =   %s\n", gps_datetime.toPrettyString().c_str());
+      Debug(3) << "GPSTimeStamp =  " << gps_datetime.toPrettyString();
     }
     wpt->SetCreationTime(gps_datetime);
   } else {
@@ -1442,7 +1442,7 @@ ExifFormat::read()
 
   exif_app_ = exif_load_apps();
   if (exif_app_ == nullptr) {
-    gbFatal("No EXIF header in source file \"%s\".\n", gbLogCStr(fin_->name));
+    gbFatal(FatalMsg() << "No EXIF header in source file \"" << fin_->name << "\".");
   }
 
   exif_examine_app(exif_app_);
@@ -1471,7 +1471,7 @@ ExifFormat::wr_init(std::string_view fname)
   }
   exif_app_ = exif_load_apps();
   if (exif_app_ == nullptr) {
-    gbFatal("No EXIF header found in source file \"%s\".\n", gbLogCStr(fin_->name));
+    gbFatal(FatalMsg() << "No EXIF header found in source file \"" << fin_->name << "\".");
   }
   exif_examine_app(exif_app_);
   gbfclose(fin_);
@@ -1491,16 +1491,16 @@ ExifFormat::wr_deinit()
 {
 
   exif_release_apps();
-  std::string tmpname = fout_->name.toStdString();
+  std::string tmpname = fout_->name;
   gbfclose(fout_);
 
   if (exif_success) {
     if (opt_overwrite) {
-      std::filesystem::remove(std::filesystem::path(exif_fout_name.c_str()));
-      std::filesystem::rename(std::filesystem::path(tmpname), std::filesystem::path(exif_fout_name.c_str()));
+      std::filesystem::remove(exif_fout_name.c_str());
+      std::filesystem::rename(tmpname, exif_fout_name.c_str());
     }
   } else {
-    std::filesystem::remove(std::filesystem::path(tmpname));
+    std::filesystem::remove(tmpname);
   }
 
   exif_fout_name.clear();
@@ -1523,7 +1523,7 @@ ExifFormat::write()
       track_disp_all(nullptr, nullptr, exif_find_wpt_by_name_lambda);
     }
     if (exif_wpt_ref == nullptr) {
-      gbWarning("No matching point with name \"%s\" found.\n", gbLogCStr(opt_name));
+      gbWarning(Warning() << "No matching point with name \"" << opt_name << "\" found.");
     }
   } else {
     auto exif_find_wpt_by_time_lambda = [this](const Waypoint* waypointp)->void {

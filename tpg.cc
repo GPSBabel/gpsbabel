@@ -31,6 +31,7 @@
 #include "gbfile.h"         // for gbfwrite, gbfgetint16, gbfputint16, gbfclose, gbfgetdbl, gbfgetpstr, gbfopen_le, gbfputdbl, gbfgetint32, gbfputc, gbfputpstr, gbfread
 #include "jeeps/gpsmath.h"  // for GPS_Lookup_Datum_Index, GPS_Math_Known_Datum_To_WGS84_M, GPS_Math_WGS84_To_Known_Datum_M
 #include "mkshort.h"        // for MakeShort
+#include "src/core/logging.h"
 
 
 #define MAXTPGSTRINGSIZE	256
@@ -56,7 +57,7 @@ TpgFormat::tpg_common_init()
 {
   tpg_datum_idx = GPS_Lookup_Datum_Index(tpg_datum_opt.c_str());
   if (tpg_datum_idx < 0) {
-    gbFatal("Datum '%s' is not recognized.\n", gbLogCStr(tpg_datum_opt));
+    gbFatal(FatalMsg() << "Datum '" << tpg_datum_opt << "' is not recognized.");
   }
 }
 

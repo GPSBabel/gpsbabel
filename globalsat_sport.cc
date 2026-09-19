@@ -47,15 +47,16 @@
 #include "globalsat_sport.h"
 #include "gbfile.h"             // for gbfclose, gbfopen, gbfread, gbfwrite, gbfile
 #include "gbser.h"              // for gbser_deinit, gbser_flush, gbser_init, gbser_readc_wait, gbser_set_speed, gbser_writec, gbser_ERROR, gbser_NOTHING, gbser_OK
+#include "src/core/logging.h"
 
 namespace {
 
-int get_timezone_offset_seconds(const std::string& tz_str, time_t t)
+int get_timezone_offset_seconds(std::string_view tz_str, time_t t)
 {
   if (tz_str.empty()) {
     return 0;
   }
-  std::string s = tz_str;
+  std::string s(tz_str);
   if (s.rfind("UTC", 0) == 0) s = s.substr(3);
   else if (s.rfind("GMT", 0) == 0) s = s.substr(3);
   if (!s.empty() && (s[0] == '+' || s[0] == '-')) {
@@ -71,7 +72,7 @@ int get_timezone_offset_seconds(const std::string& tz_str, time_t t)
   std::string saved_tz = old_tz ? old_tz : "";
   bool had_tz = (old_tz != nullptr);
 
-  setenv("TZ", tz_str.c_str(), 1);
+  setenv("TZ", s.c_str(), 1);
   tzset();
 
   struct tm tm_buf;
@@ -98,13 +99,13 @@ int get_timezone_offset_seconds(const std::string& tz_str, time_t t)
 
 
 void
-GlobalsatSportFormat::serial_init(const char* fname)
+GlobalsatSportFormat::serial_init(std::string_view fname)
 {
   if (serial_handle = gbser_init(fname), nullptr == serial_handle) {
-    gbFatal("Can't open port '%s'\n", fname);
+    gbFatal(FatalMsg() << "Can't open port '" << fname << "'");
   }
   if (gbser_set_speed(serial_handle, 115200) != gbser_OK) {
-    gbFatal("Can't configure port '%s'\n", fname);
+    gbFatal(FatalMsg() << "Can't configure port '" << fname << "'");
   }
   // Toss anything that came in before our speed was set
   gbser_flush(serial_handle);
@@ -310,22 +311,21 @@ GlobalsatSportFormat::rd_init(std::string_view fname)
   if (opt_dump_file) {
     dumpfile = gbfopen(opt_dump_file, "wb");
     if (!dumpfile) {
-      gbWarning("rd_init() creating dumpfile %s FAILED continue anyway\n", gbLogCStr(opt_dump_file));
+      Warning() << "rd_init() creating dumpfile" << opt_dump_file << "FAILED continue anyway";
     } else {
       if (global_opts.debug_level > 1) {
-        gbDebug("rd_init() creating dumpfile %s for writing binary copy of serial stream\n", gbLogCStr(opt_dump_file));
+        Debug() << "rd_init() creating dumpfile" << opt_dump_file << "for writing binary copy of serial stream";
       }
     }
   }
   if (!opt_input_dump_file) {
-    serial_init(std::string(fname).c_str());
+    serial_init(fname);
   } else {
     // read from dump-file instead of serial
     in_file = gbfopen(fname, "rb");
     if (!in_file) {
-      gbFatal("Could not open dumpfile for input: %s\n", gbLogCStr(fname));
+      gbFatal(FatalMsg() << "Could not open dumpfile for input:" << fname);
     }
-
   }
   globalsat_probe_device();
 }
@@ -554,7 +554,7 @@ GlobalsatSportFormat::track_read()
           gb::Time gpsTime(header.timeStart.Hour, header.timeStart.Minute, header.timeStart.Second);
           gb::DateTime raw_dt(gpsDate, gpsTime);
           if (opt_timezone) {
-            int offset_sec = get_timezone_offset_seconds(opt_timezone.c_str(), raw_dt.toSecsSinceEpoch());
+            int offset_sec = get_timezone_offset_seconds(opt_timezone, raw_dt.toSecsSinceEpoch());
             gpsDateTime = raw_dt.addSecs(-offset_sec);
           } else {
             gpsDateTime = gb::DateTime::make_datetime(gpsDate, gpsTime, true, false, 0);

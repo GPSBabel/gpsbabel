@@ -172,14 +172,14 @@ void SubripFormat::subrip_trkpt_pr(const Waypoint *waypointp) {
     }
     video_datetime = gps_datetime.addMSecs(-video_offset_ms).toUTC();
     if (global_opts.debug_level >= 2) {
-      gbDebug("GPS track start is           %s\n",
-              waypointp->GetCreationTime().toUTC().toPrettyString().c_str());
+      Debug() << "GPS track start is          "
+              << waypointp->GetCreationTime().toUTC().toPrettyString();
       gb::Time vt = video_time(gps_datetime);
-      gbDebug("Synchronizing %02d:%02d:%02d,%03d to %s\n",
-              vt.hour(), vt.minute(), vt.second(), vt.msec(),
-              gps_datetime.toPrettyString().c_str());
-      gbDebug("Video start   00:00:00,000 is %s\n",
-              video_datetime.toPrettyString().c_str());
+      Debug() << std::format("Synchronizing {:02d}:{:02d}:{:02d},{:03d} to {}",
+                             vt.hour(), vt.minute(), vt.second(), vt.msec(),
+                             gps_datetime.toPrettyString());
+      Debug() << "Video start   00:00:00,000 is"
+              << video_datetime.toPrettyString();
     }
   }
 

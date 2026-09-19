@@ -630,7 +630,7 @@ NmeaFormat::gpwpl_parse(const gb::string& ibuf)
   Waypoint* waypt = nmea_new_wpt();
   waypt->latitude = ddmm2degrees(latdeg);
   waypt->longitude = ddmm2degrees(lngdeg);
-  waypt->shortname = sname.c_str();
+  waypt->shortname = sname;
 
   curr_waypt = nullptr; /* waypoints won't be updated with GPS fixes */
   nmea_add_wpt(waypt, nullptr);
@@ -1021,7 +1021,7 @@ NmeaFormat::read()
     int d = val % 100;
     opt_tm = gb::Date(y, m, d);
     if (!opt_tm.isValid()) {
-      gbFatal("Invalid date \"%s\"!\n", gbLogCStr(optdate.get()));
+      gbFatal(FatalMsg() << "Invalid date \"" << optdate.get() << "\"!");
     }
   }
 
@@ -1073,18 +1073,18 @@ NmeaFormat::read()
 void
 NmeaFormat::rd_position_init(std::string_view fname)
 {
-  if ((gbser_handle = gbser_init(gbLogCStr(fname))) != nullptr) {
+  if ((gbser_handle = gbser_init(fname)) != nullptr) {
     read_mode = rm_serial;
     gbser_set_speed(gbser_handle, 4800);
   } else {
-    gbFatal("Could not open '%s' for position tracking.\n", gbLogCStr(fname));
+    gbFatal(FatalMsg() << "Could not open '" << fname << "' for position tracking.");
   }
 
   gbser_flush(gbser_handle);
 
   if (opt_baud) {
     if (!gbser_set_speed(gbser_handle, opt_baud.get_result())) {
-      gbFatal("Unable to set baud rate %s\n", gbLogCStr(opt_baud));
+      gbFatal(FatalMsg() << "Unable to set baud rate " << opt_baud);
     }
   }
   posn_fname = fname;
@@ -1096,7 +1096,7 @@ NmeaFormat::safe_print(const gb::string& b)
   static const std::regex re("[^[:print:]]");
   std::string s = b;
   s = std::regex_replace(s, re, ".");
-  gbDebug("%s\n", s.c_str());
+  Debug() << s;
 }
 
 int NmeaFormat::hunt_sirf()
@@ -1174,7 +1174,7 @@ NmeaFormat::rd_position(posn_status* /*unused*/)
           continue;
         }
       }
-      gbFatal("No data received on %s.\n", gbLogCStr(posn_fname));
+      gbFatal(FatalMsg() << "No data received on " << posn_fname << ".");
     }
     nmea_parse_one_line(ibuf);
     if (lt != last_read_time) {

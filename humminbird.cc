@@ -238,7 +238,7 @@ HumminbirdBase::humminbird_read_wpt(gbfile* fin)
 
   auto* wpt = new Waypoint;
 
-  wpt->shortname = std::string(w.name, strnlen(w.name, sizeof(w.name))).c_str();
+  wpt->shortname = std::string_view(w.name, strnlen(w.name, sizeof(w.name)));
   wpt->SetCreationTime(w.time);
 
   double guder = gudermannian_i1924(w.north);
@@ -304,7 +304,7 @@ HumminbirdBase::humminbird_read_route(gbfile* fin) const
         if (rte == nullptr) {
           rte = new route_head;
           route_add_head(rte);
-          rte->rte_name = std::string(hrte.name, strnlen(hrte.name, sizeof(hrte.name))).c_str();
+          rte->rte_name = std::string_view(hrte.name, strnlen(hrte.name, sizeof(hrte.name)));
         }
         route_add_wpt(rte, new Waypoint(*wpt));
       }
@@ -360,7 +360,7 @@ HumminbirdBase::humminbird_read_track(gbfile* fin)
   auto* trk = new route_head;
   track_add_head(trk);
 
-  trk->rte_name = std::string(th.name, strnlen(th.name, sizeof(th.name))).c_str();
+  trk->rte_name = std::string_view(th.name, strnlen(th.name, sizeof(th.name)));
   trk->rte_num  = th.trk_num;
 
   /* We create one wpt for the info in the header */
@@ -468,7 +468,7 @@ HumminbirdBase::humminbird_read_track_old(gbfile* fin)
   gbfseek(fin, file_len-TRK_NAME_LEN, SEEK_SET);
   gbfread(&namebuf, 1, TRK_NAME_LEN, fin);
 
-  trk->rte_name = std::string(namebuf, strnlen(namebuf, sizeof(namebuf))).c_str();
+  trk->rte_name = std::string_view(namebuf, strnlen(namebuf, sizeof(namebuf)));
   trk->rte_num  = th.trk_num;
 
   /* We create one wpt for the info in the header */

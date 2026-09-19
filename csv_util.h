@@ -21,7 +21,8 @@
 #ifndef CSV_UTIL_H_INCLUDED_
 #define CSV_UTIL_H_INCLUDED_
 
-#include <vector>                      // for vector
+#include <string_view>                  // for std::string_view
+#include <vector>                       // for vector
 
 #include "defs.h"
 #include "src/core/gbtypes.h"          // for gb::string"
@@ -62,7 +63,7 @@ void
 human_to_dec(const gb::string& instr, double* outlat, double* outlon, int which);
 
 gb::string
-dec_to_human(const char* format, const char* dirs, double val);
+dec_to_human(std::string_view format, std::string_view dirs, double val);
 
 
 

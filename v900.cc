@@ -206,8 +206,8 @@ V900Format::read()
   const std::vector<field_id_t> ids = parse_header(*first_line);
 
   auto* track = new route_head;
-  track->rte_name = ("Columbus tracklog " + fileName).c_str();
-  track->rte_desc = ("Columbus GPS tracklog data " + fileName).c_str();
+  track->rte_name = "Columbus tracklog " + fileName;
+  track->rte_desc = "Columbus GPS tracklog data " + fileName;
   track_add_head(track);
 
   V900Map prev;
@@ -363,9 +363,9 @@ V900Format::read()
           gb::string vox = get_map_val(field_id_t::vox);
           if (!vox.empty()) {
             vox.append(".WAV");
-            wpt2->shortname = vox.c_str();
-            wpt2->description = vox.c_str();
-            waypt_add_url(wpt2.get(), vox.c_str(), vox.c_str());
+            wpt2->shortname = vox;
+            wpt2->description = vox;
+            waypt_add_url(wpt2.get(), vox, vox);
           }
         }
         waypt_add(wpt2.release());

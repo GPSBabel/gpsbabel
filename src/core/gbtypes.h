@@ -47,7 +47,17 @@ public:
   string(const char* c) : std::string(c ? c : "") {}
   string(const std::string& s) : std::string(s) {}
 
-  static string asprintf(const char* fmt, ...) {
+private:
+  template <typename T>
+  static decltype(auto) unwrap_arg(const T& val) {
+    if constexpr (requires { val.c_str(); }) {
+      return val.c_str();
+    } else {
+      return val;
+    }
+  }
+
+  static string asprintf_c(const char* fmt, ...) {
     char buf[1024];
     va_list args;
     va_start(args, fmt);
@@ -66,9 +76,26 @@ public:
     return result;
   }
 
+public:
+  template <typename... Args>
+  static string asprintf(std::string_view fmt, const Args&... args) {
+    std::string fmt_str(fmt);
+    return asprintf_c(fmt_str.c_str(), unwrap_arg(args)...);
+  }
+
+  template <typename... Args>
+  static string asprintf(const char* fmt, const Args&... args) {
+    if constexpr (sizeof...(Args) == 0) {
+      return string(fmt ? fmt : "");
+    } else {
+      return asprintf_c(fmt, unwrap_arg(args)...);
+    }
+  }
+
 
 
   [[nodiscard]] const string& toStdString() const noexcept { return *this; }
+  operator std::string_view() const noexcept { return std::string_view(data(), size()); }
   [[nodiscard]] bool isEmpty() const noexcept { return empty(); }
   [[nodiscard]] bool isNull() const noexcept { return empty(); }
 
@@ -504,14 +531,15 @@ public:
     return fromJulianDay(toJulianDay() + days);
   }
 
-  gb::string toString(const char* fmt = "%Y-%m-%d") const {
+  gb::string toString(std::string_view fmt = "%Y-%m-%d") const {
     if (!isValid()) return "";
     char buf[64];
     struct tm tm_buf{};
     tm_buf.tm_year = year_ - 1900;
     tm_buf.tm_mon = month_ - 1;
     tm_buf.tm_mday = day_;
-    strftime(buf, sizeof(buf), fmt, &tm_buf);
+    std::string fmt_str(fmt);
+    strftime(buf, sizeof(buf), fmt_str.c_str(), &tm_buf);
     return gb::string(buf);
   }
 
@@ -782,7 +810,7 @@ public:
   }
   // Mimic QDateTime's toPrettyString with trailing .000 stripped
 
-  gb::string toString(const char* fmt = "%Y-%m-%dT%H:%M:%SZ") const {
+  gb::string toString(std::string_view fmt = "%Y-%m-%dT%H:%M:%SZ") const {
     if (!valid_) return "";
     auto [secs, msec] = get_time_parts();
     struct tm tm_buf;
@@ -791,20 +819,19 @@ public:
 #else
     if (is_utc_) gmtime_r(&secs, &tm_buf); else localtime_r(&secs, &tm_buf);
 #endif
-    // If fmt contains milliseconds placeholder (.zzz or %f), format and substitute
-    std::string_view fmt_sv(fmt);
-    if (fmt_sv.find(".zzz") != std::string_view::npos || fmt_sv.find("%f") != std::string_view::npos) {
+    std::string fmt_str(fmt);
+    if (fmt.find(".zzz") != std::string_view::npos || fmt.find("%f") != std::string_view::npos) {
       char ms_buf[16];
       snprintf(ms_buf, sizeof(ms_buf), "%03d", msec);
-      gb::string fmt_str(fmt);
-      fmt_str = fmt_str.replace(".zzz", std::string(".") + ms_buf);
-      fmt_str = fmt_str.replace("%f", ms_buf);
+      gb::string s = fmt_str;
+      s = s.replace(".zzz", std::string(".") + ms_buf);
+      s = s.replace("%f", ms_buf);
       char buf[128];
-      strftime(buf, sizeof(buf), fmt_str.c_str(), &tm_buf);
+      strftime(buf, sizeof(buf), s.c_str(), &tm_buf);
       return gb::string(buf);
     }
     char buf[64];
-    strftime(buf, sizeof(buf), fmt, &tm_buf);
+    strftime(buf, sizeof(buf), fmt_str.c_str(), &tm_buf);
     return gb::string(buf);
   }
 

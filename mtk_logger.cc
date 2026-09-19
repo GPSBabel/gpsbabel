@@ -362,12 +362,12 @@ void MtkLoggerBase::mtk_read()
   fseek(dout, 0L,SEEK_END);
   unsigned long dsize = ftell(dout);
   if (dsize > 1024) {
-    dbg(1, "Temp %s file exists. with size %lu\n", gbLogCStr(TEMP_DATA_BIN),
+    dbg(1, "Temp %s file exists. with size %lu\n", TEMP_DATA_BIN.c_str(),
         dsize);
     dpos = 0;
     init_scan = 1;
   }
-  dbg(1, "Download %s -> %s\n", port.c_str(), gbLogCStr(TEMP_DATA_BIN));
+  dbg(1, "Download %s -> %s\n", port.c_str(), TEMP_DATA_BIN.c_str());
 
   // check log status - is logging disabled ?
   do_cmd(CMD_LOG_STATUS, "PMTK182,3,7,", &fusage, 2);
@@ -403,7 +403,7 @@ void MtkLoggerBase::mtk_read()
   dbg(1, "Download %dkB from device\n", (addr_max+1) >> 10);
 
   if (dsize > addr_max) {
-    dbg(1, "Temp %s file (%ld) is larger than data size %d. Data erased since last download !\n", gbLogCStr(TEMP_DATA_BIN), dsize, addr_max);
+    dbg(1, "Temp %s file (%ld) is larger than data size %d. Data erased since last download !\n", TEMP_DATA_BIN.c_str(), dsize, addr_max);
     fclose(dout);
     dsize = 0;
     init_scan = 0;
@@ -527,9 +527,9 @@ mtk_retry:
         fseek(dout, addr, SEEK_SET);
         if (fread(line, 1, rcvd_bsize, dout) == rcvd_bsize && memcmp(line, data, rcvd_bsize) == 0) {
           dpos = addr;
-          dbg(2, "%s same at %d\n", gbLogCStr(TEMP_DATA_BIN), addr);
+          dbg(2, "%s same at %d\n", TEMP_DATA_BIN.c_str(), addr);
         } else {
-          dbg(2, "%s differs at %d\n", gbLogCStr(TEMP_DATA_BIN), addr);
+          dbg(2, "%s differs at %d\n", TEMP_DATA_BIN.c_str(), addr);
           init_scan = 0;
           addr = dpos;
           bsize = read_bsize;
@@ -724,13 +724,12 @@ void MtkLoggerBase::mtk_csv_init(std::string_view csv_fname, unsigned long bitma
 {
   FILE* cf;
 
-  dbg(1, "Opening csv output file %s...\n", gbLogCStr(csv_fname));
+  dbg(1, "Opening csv output file %s...\n", std::string(csv_fname).c_str());
 
   // can't use gbfopen here - it will gbFatal() if file doesn't exist
   if ((cf = ufopen(csv_fname, "r")) != nullptr) {
     fclose(cf);
-    Warning() << "CSV file " << gbLogCStr(csv_fname) <<
-                 "already exists ! Cowardly refusing to overwrite";
+    Warning() << "CSV file" << csv_fname << "already exists ! Cowardly refusing to overwrite";
     return;
   }
 

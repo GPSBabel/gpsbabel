@@ -201,7 +201,7 @@ gusb_list_units()
       printf("%d %lu %lu %s\n", i,
              garmin_unit_info[i].serial_number,
              garmin_unit_info[i].unit_id,
-             garmin_unit_info[i].product_identifier
+             garmin_unit_info[i].product_identifier.c_str()
             );
     }
   }
@@ -223,7 +223,7 @@ gusb_id_unit(garmin_unit_info_t* gu)
       return;
     }
     if (le_read16(iresp.gusb_pkt.pkt_id) == 0xff) {
-      gu->product_identifier = xstrdup((char*) iresp.gusb_pkt.databuf+4);
+      gu->product_identifier = (char*) iresp.gusb_pkt.databuf+4;
       gu->unit_id = le_read16(iresp.gusb_pkt.databuf+0);
       gu->unit_version = le_read16(iresp.gusb_pkt.databuf+2);
     }

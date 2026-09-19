@@ -143,7 +143,7 @@ void Kalman::process() {
         double median_speed = speed_samples_for_stats.empty()? 0.0 : median(speed_samples_for_stats);
 
         // Auto-profile inference logic (moved here)
-        gb::string current_profile = profile_option_.get().toStdString(); // Use a new variable to avoid confusion
+        gb::string current_profile = profile_option_.get(); // Use a new variable to avoid confusion
         if (current_profile == "auto") {
             if (median_speed <= 2.0) { // Walking speed
                 current_profile = "walking";

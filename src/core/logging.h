@@ -1,5 +1,5 @@
 /*
-    Copyright (C) 2014 Robert Lipe, robertlipe+source@gpsbabel.org
+    Copyright (C) 2014-2026 Robert Lipe, gpsbabel.org
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -34,6 +34,7 @@ std::string_view getLogContext();
 
 enum class LogLevel {
   Debug,
+  Info,
   Warning,
   Fatal,
 };
@@ -99,15 +100,6 @@ public:
     return *this;
   }
 
-  template <typename T>
-  requires (!std::is_same_v<std::decay_t<T>, LogStream> &&
-            !requires(std::ostream& os, const T& t) { os << t; } &&
-            requires(const T& t) { { t.toStdString() } -> std::convertible_to<std::string>; })
-  LogStream& operator<<(const T& val) {
-    maybeSpace();
-    oss_ << val.toStdString();
-    return *this;
-  }
 
   template <typename T>
   requires (requires(std::ostream& os, const T& t) { os << t; })
@@ -151,6 +143,11 @@ private:
 class Warning : public gpsbabel::LogStream {
 public:
   Warning() : gpsbabel::LogStream(gpsbabel::LogLevel::Warning) {}
+};
+
+class Info : public gpsbabel::LogStream {
+public:
+  Info() : gpsbabel::LogStream(gpsbabel::LogLevel::Info) {}
 };
 
 class FatalMsg : public gpsbabel::LogStream {

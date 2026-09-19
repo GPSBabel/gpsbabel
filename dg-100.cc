@@ -43,6 +43,7 @@
 #include "gbfile.h"                    // for gbfread, gbfclose, gbfgetc, gbfopen, gbfile
 #include "gbser.h"                     // for gbser_deinit, gbser_flush, gbser_init, gbser_read_wait, gbser_readc_wait, gbser_set_speed, gbser_write, gbser_ERROR, gbser_OK, gbser_NOTHING
 #include "src/core/gbtypes.h"          // for gb::Date, gb::Time
+#include "src/core/logging.h"
 
 
 const Dg100Format::dg100_command Dg100Format::dg100_commands[] = {
@@ -194,9 +195,7 @@ Dg100Format::process_gpsfile(uint8_t data[], route_head** track)
       gb::DateTime creation_time = bintime2utc(bindate, bintime);
       gb::string datetime = creation_time.toString("%Y/%m/%d %H:%M:%S");
       *track = new route_head;
-      char track_name[256];
-      snprintf(track_name, sizeof(track_name), "%s tracklog (%s)", model->name, datetime.c_str());
-      (*track)->rte_name = track_name;
+      (*track)->rte_name = std::format("{} tracklog ({})", model->name, datetime);
       (*track)->rte_desc = "GPS tracklog data";
       track_add_head(*track);
     }
@@ -641,11 +640,11 @@ Dg100Format::common_rd_init(std::string_view fname)
   if (isfile) {
     fin = gbfopen(fname, "rb");
   } else {
-    if (serial_handle = gbser_init(gbLogCStr(fname)), nullptr == serial_handle) {
-      gbFatal("Can't open port '%s'\n", gbLogCStr(fname));
+    if (serial_handle = gbser_init(fname), nullptr == serial_handle) {
+      gbFatal(FatalMsg() << "Can't open port '" << fname << "'");
     }
     if (gbser_set_speed(serial_handle, model->speed) != gbser_OK) {
-      gbFatal("Can't configure port '%s'\n", gbLogCStr(fname));
+      gbFatal(FatalMsg() << "Can't configure port '" << fname << "'");
     }
     // Toss anything that came in before our speed was set, particularly
     // for the bluetooth BT-335 product.

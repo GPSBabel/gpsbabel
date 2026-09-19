@@ -24,6 +24,7 @@
 
 #include "defs.h"
 #include "transform.h"
+#include "src/core/logging.h"
 
 
 #if FILTERS_ENABLED
@@ -140,7 +141,7 @@ void TransformFilter::process()
 
   if (opt_waypts && !opt_waypts.empty()) {
     current_target = 'W';
-    char first_char = std::toupper(static_cast<unsigned char>(opt_waypts.c_str()[0]));
+    char first_char = std::toupper(static_cast<unsigned char>(opt_waypts[0]));
     if (first_char == 'R') {
       transform_routes();
       if (delete_after) {
@@ -152,12 +153,12 @@ void TransformFilter::process()
         route_flush_all_tracks();
       }
     } else {
-      gbFatal("Invalid option value (%s)!\n", gbLogCStr(opt_waypts));
+      gbFatal(FatalMsg() << "Invalid option value (" << opt_waypts << ")!");
     }
   }
   if (opt_routes && !opt_routes.empty()) {
     current_target = 'R';
-    char first_char = std::toupper(static_cast<unsigned char>(opt_routes.c_str()[0]));
+    char first_char = std::toupper(static_cast<unsigned char>(opt_routes[0]));
     if (first_char == 'W') {
       transform_waypoints();
       if (delete_after) {
@@ -169,12 +170,12 @@ void TransformFilter::process()
         route_flush_all_tracks();
       }
     } else {
-      gbFatal("Invalid option value (%s)!\n", gbLogCStr(opt_routes));
+      gbFatal(FatalMsg() << "Invalid option value (" << opt_routes << ")!");
     }
   }
   if (opt_tracks && !opt_tracks.empty()) {
     current_target = 'T';
-    char first_char = std::toupper(static_cast<unsigned char>(opt_tracks.c_str()[0]));
+    char first_char = std::toupper(static_cast<unsigned char>(opt_tracks[0]));
     if (first_char == 'W') {
       transform_waypoints();
       if (delete_after) {
@@ -186,7 +187,7 @@ void TransformFilter::process()
         route_flush_all_routes();
       }
     } else {
-      gbFatal("Invalid option value (%s)!\n", gbLogCStr(opt_tracks));
+      gbFatal(FatalMsg() << "Invalid option value (" << opt_tracks << ")!");
     }
   }
 }

@@ -529,7 +529,7 @@ void Vecs::init_vec(Format* fmt, const gb::string& fmtname)
     for (auto& arg : *args) {
       if (arg.argval != nullptr) {
         arg.argval->reset();
-        gb::string id = gb::string::asprintf("%s(%s)", fmtname.c_str(), arg.argstring);
+        gb::string id = std::format("{}({})", fmtname, arg.argstring);
         arg.argval->init(id);
       }
     }
@@ -586,13 +586,13 @@ void Vecs::exit_vecs()
 // Assigns a value to a registered module option.
 //
 // Three-state value semantics:
-// 1. val == nullptr : Unset / no value supplied (leaves option in its reset/null state).
-// 2. val == ""      : Flag specified on command line without RHS (e.g. "-o unicsv,utc").
-//                     Numeric options default to "0", boolean options default to "1".
-// 3. val == "xyz"   : Explicit value provided.
-void Vecs::assign_option(const gb::string& module, arglist_t& arg, const char* val, bool isDefault)
+// 1. !val.has_value() : Unset / no value supplied (leaves option in its reset/null state).
+// 2. val == ""        : Flag specified on command line without RHS (e.g. "-o unicsv,utc").
+//                       Numeric options default to "0", boolean options default to "1".
+// 3. val == "xyz"     : Explicit value provided.
+void Vecs::assign_option(const gb::string& module, arglist_t& arg, std::optional<std::string_view> val, bool isDefault)
 {
-  gb::string id = gb::string::asprintf("%s(%s)", module.c_str(), arg.argstring);
+  gb::string id = std::format("{}({})", module, arg.argstring);
 
   if (arg.argval == nullptr) {
     gbFatal(FatalMsg() << id << ": Program error - No local variable defined for option.");
@@ -601,11 +601,12 @@ void Vecs::assign_option(const gb::string& module, arglist_t& arg, const char* v
   arg.argval->reset();
   arg.argval->setDefaulted(isDefault);
 
-  if (val == nullptr) {
+  if (!val.has_value()) {
     return;
   }
 
-  gb::string rval(val);
+  std::string_view sv = *val;
+  gb::string rval(sv);
 
   if (auto* int_option = dynamic_cast<OptionInt*>(arg.argval); int_option != nullptr) {
     if (rval.empty()) {
@@ -627,7 +628,7 @@ void Vecs::assign_option(const gb::string& module, arglist_t& arg, const char* v
       } else if (std::isdigit(static_cast<unsigned char>(c))) {
         rval = (c == '0') ? "0" : "1";
       } else {
-        Warning() << id << ": Invalid logical value" << val;
+        Warning() << id << ": Invalid logical value" << sv;
         rval = "0";
       }
     }
@@ -680,7 +681,7 @@ void Vecs::prepare_format(const fmtinfo_t& fmtdata)
       if (!fmtdata.options.empty()) {
         const auto opt = get_option(fmtdata.options, arg.argstring);
         if (opt.has_value()) {
-          assign_option(fmtdata.fmtname, arg, opt->c_str(), false);
+          assign_option(fmtdata.fmtname, arg, *opt, false);
           continue;
         }
       }
@@ -689,9 +690,9 @@ void Vecs::prepare_format(const fmtinfo_t& fmtdata)
         opt = inifile_readstr(global_opts.inifile, "Common format settings", std::string_view(arg.argstring ? arg.argstring : ""));
       }
       if (!opt.has_value()) {
-        assign_option(fmtdata.fmtname, arg, arg.defaultvalue, true);
+        assign_option(fmtdata.fmtname, arg, arg.defaultvalue ? std::optional<std::string_view>(arg.defaultvalue) : std::nullopt, true);
       } else {
-        assign_option(fmtdata.fmtname, arg, opt->c_str(), true);
+        assign_option(fmtdata.fmtname, arg, *opt, true);
       }
     }
   }

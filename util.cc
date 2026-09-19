@@ -119,18 +119,6 @@ xfree(const void* mem)
   free(const_cast<void*>(mem));
 }
 
-char*
-xstrdup(const char* s)
-{
-  char* o = s ? strdup(s) : strdup("");
-
-  if (!o) {
-    gbFatal("gpsbabel: Unable to allocate %zu bytes of memory.\n", strlen(s));
-  }
-
-  return o;
-}
-
 void*
 xrealloc(void* p, size_t s)
 {
@@ -161,10 +149,9 @@ xfopen(std::string_view fname, const char* type)
   }
   FILE* f = ufopen(fname, type);
   if (nullptr == f) {
-    gbFatal("cannot open '%s' for %s.  Error was '%s'.\n",
-          std::filesystem::absolute(fname).string().c_str(),
-          am_writing ? "write" : "read",
-          strerror(errno));
+    gbFatal(FatalMsg() << "cannot open '" << std::filesystem::absolute(fname).string()
+                       << "' for" << (am_writing ? "write." : "read.")
+                       << "Error was '" << strerror(errno) << "'.");
   }
   return f;
 }

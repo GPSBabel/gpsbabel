@@ -22,8 +22,11 @@
 
 #include "kml.h"
 
+#include <cctype>                      // for isspace
+#include <clocale>                     // for newlocale, LC_ALL_MASK
 #include <cmath>                       // for fabs
-#include <cstdio>                      // for sscanf, EOF
+#include <cstdio>                      // for EOF
+#include <cstdlib>                     // for strtod_l
 #include <filesystem>
 #include <format>
 #include <optional>                    // for optional
@@ -194,16 +197,127 @@ void KmlFormat::wpt_ts_end(const gb::string& args, [[maybe_unused]] const gpsbab
   wpt_timespan_end = xml_parse_time(args);
 }
 
+namespace {
+
+#ifdef _WIN32
+static _locale_t get_c_locale()
+{
+  static _locale_t loc = _create_locale(LC_ALL, "C");
+  return loc;
+}
+#define gb_strtod_l _strtod_l
+#else
+static locale_t get_c_locale()
+{
+  static locale_t loc = newlocale(LC_ALL_MASK, "C", nullptr);
+  return loc;
+}
+#define gb_strtod_l strtod_l
+#endif
+
+// Parse KML coordinates "lon,lat[,alt]" using locale-independent strtod_l
+int parse_kml_coord_tuple(std::string_view sv, double& lon, double& lat, double& alt)
+{
+  auto skip_ws = [](const char*& p) {
+    while (*p && std::isspace(static_cast<unsigned char>(*p))) {
+      ++p;
+    }
+  };
+
+  std::string s(sv);
+  const char* p = s.c_str();
+  char* end = nullptr;
+  locale_t loc = get_c_locale();
+
+  skip_ws(p);
+  lon = gb_strtod_l(p, &end, loc);
+  if (end == p) {
+    return 0;
+  }
+  p = end;
+  skip_ws(p);
+  if (*p != ',') {
+    return 0;
+  }
+  ++p;
+  skip_ws(p);
+  lat = gb_strtod_l(p, &end, loc);
+  if (end == p) {
+    return 0;
+  }
+  p = end;
+  skip_ws(p);
+
+  int count = 2;
+  if (*p == ',') {
+    ++p;
+    skip_ws(p);
+    alt = gb_strtod_l(p, &end, loc);
+    if (end != p) {
+      count = 3;
+    }
+  }
+  return count;
+}
+
+// Parse gx:coord "lon lat [alt]" using locale-independent strtod_l
+int parse_gx_coord_tuple(std::string_view sv, double& lon, double& lat, double& alt)
+{
+  auto skip_ws = [](const char*& p) {
+    while (*p && std::isspace(static_cast<unsigned char>(*p))) {
+      ++p;
+    }
+  };
+
+  std::string s(sv);
+  const char* p = s.c_str();
+  char* end = nullptr;
+  locale_t loc = get_c_locale();
+
+  skip_ws(p);
+  if (!*p) {
+    return EOF;
+  }
+  lon = gb_strtod_l(p, &end, loc);
+  if (end == p) {
+    return 0;
+  }
+  p = end;
+  skip_ws(p);
+  lat = gb_strtod_l(p, &end, loc);
+  if (end == p) {
+    return 1;
+  }
+  p = end;
+  skip_ws(p);
+
+  int count = 2;
+  if (*p) {
+    alt = gb_strtod_l(p, &end, loc);
+    if (end != p) {
+      count = 3;
+      p = end;
+      skip_ws(p);
+    }
+  }
+  if (*p) {
+    return 0; // extra unparsed junk
+  }
+  return count;
+}
+
+}  // namespace
+
 void KmlFormat::wpt_coord(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
-  double lat;
-  double lon;
-  double alt;
-  if (! wpt_tmp) {
+  double lat = 0.0;
+  double lon = 0.0;
+  double alt = 0.0;
+  if (!wpt_tmp) {
     return;
   }
   // Alt is actually optional.
-  int n = sscanf(args.c_str(), "%lf,%lf,%lf", &lon, &lat, &alt);
+  int n = parse_kml_coord_tuple(args, lon, lat, alt);
   if (n >= 2) {
     wpt_tmp->latitude = lat;
     wpt_tmp->longitude = lon;
@@ -225,26 +339,27 @@ void KmlFormat::trk_coord(const gb::string& args, [[maybe_unused]] const gpsbabe
 {
   auto* trk_head = new route_head;
   if (wpt_tmp && !wpt_tmp->shortname.empty()) {
-    trk_head->rte_name  = wpt_tmp->shortname;
+    trk_head->rte_name = wpt_tmp->shortname;
   }
   track_add_head(trk_head);
 
   const auto vecs = args.simplified().split(' ');
   for (const auto& vec : vecs) {
-    const auto coords = vec.split(',');
-    auto csize = coords.size();
-    auto* trkpt = new Waypoint;
-
-    if (csize == 3) {
-      trkpt->altitude = coords[2].toDouble();
-    }
-    if (csize == 2 || csize == 3) {
-      trkpt->latitude = coords[1].toDouble();
-      trkpt->longitude = coords[0].toDouble();
+    double lat = 0.0;
+    double lon = 0.0;
+    double alt = 0.0;
+    int count = parse_kml_coord_tuple(vec, lon, lat, alt);
+    if (count >= 2) {
+      auto* trkpt = new Waypoint;
+      trkpt->latitude = lat;
+      trkpt->longitude = lon;
+      if (count == 3) {
+        trkpt->altitude = alt;
+      }
+      track_add_wpt(trk_head, trkpt);
     } else {
       Warning() << "malformed coordinates " << vec;
     }
-    track_add_wpt(trk_head, trkpt);
   }
 
   /* The track coordinates do not have a time associated with them. This is specified by using:
@@ -345,12 +460,12 @@ void KmlFormat::gx_trk_coord(const gb::string& args, [[maybe_unused]] const gpsb
     gbFatal("gx_trk_coord: invalid kml file\n");
   }
 
-  double lat;
-  double lon;
-  double alt;
-  int n = sscanf(args.c_str(), "%lf %lf %lf", &lon, &lat, &alt);
+  double lat = 0.0;
+  double lon = 0.0;
+  double alt = 0.0;
+  int n = parse_gx_coord_tuple(args, lon, lat, alt);
   if (EOF != n && 2 != n && 3 != n) {
-    gbFatal("coord field decode failure on \"%s\".\n", gbLogCStr(args));
+    gbFatal(FatalMsg() << "coord field decode failure on \"" << args << "\".");
   }
   gx_trk_coords->emplace_back(n, lat, lon, alt);
 }
@@ -395,7 +510,8 @@ void KmlFormat::wr_init(std::string_view fname)
     unitsformatter->setunits(UnitsFormatter::units_t::aviation);
     break;
   default:
-    gbFatal("Units argument '%s' should be 's' for statute units, 'm' for metric, 'n' for nautical or 'a' for aviation.\n", gbLogCStr(opt_units));
+    gbFatal(FatalMsg() << "Units argument '" << opt_units
+                       << "' should be 's' for statute units, 'm' for metric, 'n' for nautical or 'a' for aviation.");
     break;
   }
   /*
@@ -798,7 +914,7 @@ void KmlFormat::kml_output_description(const Waypoint* pt) const
   if (pt->GetCreationTime().isValid()) {
     gb::string time_string = pt->CreationTimeXML();
     if (!time_string.empty()) {
-      kml_td(hwriter, std::format("Time: {}", time_string.c_str()));
+      kml_td(hwriter, std::format("Time: {}", time_string));
     }
   }
 
@@ -1472,7 +1588,7 @@ void KmlFormat::kml_mt_simple_array(const route_head* header,
   writer->writeStartElement("gx:SimpleArrayData");
   writer->writeAttribute("name", name);
   if (global_opts.debug_level >= 3) {
-    gbDebug("New KML SimpleArray: %s\n", gbLogCStr(name));
+    Debug() << "New KML SimpleArray:" << name;
   }
   for (const Waypoint* wpt : header->waypoint_list) {
     const auto* fs_igc = reinterpret_cast<igc_fsdata*>(wpt->fs.FsChainFind(kFsIGC));
@@ -1514,14 +1630,14 @@ void KmlFormat::kml_mt_simple_array(const route_head* header,
       if (fs_igc && fs_igc->get_value(member).has_value()) {
         double value = fs_igc->get_value(member).value();
         if (global_opts.debug_level >= 6) {
-          gbDebug("Writing KML SimpleArray data: %s of %f\n", gbLogCStr(name), value);
+          Debug() << "Writing KML SimpleArray data:" << name << "of" << value;
         }
         writer->writeTextElement("gx:value", std::format("{}", value));
         // No igc_fsdata present, but we still need to write out the SimpleArray.
         // This can happen when merging tracks with different sets of IGC extensions.
       } else {
         if (global_opts.debug_level >= 7) {
-          gbDebug("Writing empty KML SimpleArray data for %s\n", gbLogCStr(name));
+          Debug() << "Writing empty KML SimpleArray data for" << name;
         }
         writer->writeTextElement("gx:value", "");
       }

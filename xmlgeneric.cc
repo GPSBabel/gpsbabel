@@ -117,7 +117,7 @@ XmlGenericReader::xml_run_parser(gpsbabel::XmlStreamReader& reader)
       if (cb) {
         auto c = reader.readElementText(gpsbabel::XmlStreamReader::IncludeChildElements);
         const auto& attrs = reader.attributes();
-        (*cb)(c.toStdString(), attrs);
+        (*cb)(c, attrs);
         current_tag.chop(reader.qualifiedName().length() + 1);
       }
       break;
@@ -157,11 +157,10 @@ void XmlGenericReader::xml_read()
 
   xml_run_parser(reader);
   if (reader.hasError())  {
-    gbFatal("Read error: %s (%s, line %d, col %d)\n",
-          gbLogCStr(reader.errorString()),
-          gbLogCStr(file.fileName()),
-          reader.lineNumber(),
-          reader.columnNumber());
+    gbFatal(FatalMsg() << "Read error:" << reader.errorString()
+                       << "(" << file.fileName() << ", line"
+                       << reader.lineNumber() << ", col"
+                       << reader.columnNumber() << ")");
   }
 }
 
@@ -182,11 +181,10 @@ void XmlGenericReader::xml_readstring(const char* str)
 
   xml_run_parser(reader);
   if (reader.hasError())  {
-    gbFatal("Read error: %s (%s, line %d, col %d)\n",
-          gbLogCStr(reader.errorString()),
-          "unknown",
-          reader.lineNumber(),
-          reader.columnNumber());
+    gbFatal(FatalMsg() << "Read error:" << reader.errorString()
+                       << "(unknown, line"
+                       << reader.lineNumber() << ", col"
+                       << reader.columnNumber() << ")");
   }
 }
 

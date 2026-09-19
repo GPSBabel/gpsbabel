@@ -81,7 +81,7 @@ private:
 
   std::string str_from_unicode(std::string_view str);
   gb::string str_to_unicode(std::string_view cstr);
-  static void write_char_string(char* dest, const char* source, size_t destsize);
+  static void write_char_string(char* dest, std::string_view source, size_t destsize);
   void rw_init(std::string_view fname);
   void rw_deinit();
   static int waypt_read_cb(int total_ct, GPS_SWay** /* unused */);
@@ -111,7 +111,7 @@ private:
 
   /* Data Members */
 
-  const char* portname{};
+  char* portname{};
   MakeShort* mkshort_handle{};
   GPS_PWay* tx_waylist{};
   GPS_PWay* tx_routelist{};

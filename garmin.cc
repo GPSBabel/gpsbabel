@@ -43,6 +43,7 @@
 #include "jeeps/gpsutil.h"       // for GPS_User, GPS_Enable_Diagnose, GPS_E...
 #include "mkshort.h"             // for MakeShort
 #include "src/core/codec.h"
+#include "src/core/logging.h"    // for FatalMsg, Info, Warning
 
 
 #define MILITANT_VALID_WAYPT_CHARS "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
@@ -65,11 +66,12 @@ gb::string GarminFormat::str_to_unicode(std::string_view cstr)
 }
 
 void
-GarminFormat::write_char_string(char* dest, const char* source, size_t destsize)
+GarminFormat::write_char_string(char* dest, std::string_view source, size_t destsize)
 {
   // we zero fill and always terminate within the dest buffer.
-  strncpy(dest, source, destsize - 1);
-  dest[destsize-1] = 0;
+  size_t count = std::min(source.size(), destsize - 1);
+  std::memcpy(dest, source.data(), count);
+  std::memset(dest + count, 0, destsize - count);
 }
 
 void
@@ -117,7 +119,7 @@ GarminFormat::rw_init(std::string_view ifname)
   }
 
   if (GPS_Init(fname.c_str()) < 0) {
-    gbFatal("Can't init %s\n", gbLogCStr(fname));
+    gbFatal(FatalMsg() << "Can't init" << fname);
   }
 
   /*
@@ -131,7 +133,7 @@ GarminFormat::rw_init(std::string_view ifname)
     GPS_User("done.\n");
   }
 
-  portname = xstrdup(fname.c_str());
+  portname = strdup(fname.c_str());
 
   if (baud && baud != DEFAULT_BAUD) {
     if (0 == GPS_Set_Baud_Rate(portname, baud)) {
@@ -283,11 +285,11 @@ GarminFormat::rw_init(std::string_view ifname)
    */
   if (opt_codec) {
     // override expected codec with user supplied choice.
-    receiver_charset = opt_codec.c_str();
+    receiver_charset = opt_codec;
   }
   codec = get_codec(receiver_charset);
   if (global_opts.verbose_status) {
-    gbInfo("receiver charset detected as %s.\n", receiver_charset.c_str());
+    Info() << "receiver charset detected as" << receiver_charset << ".";
   }
 
   valid_chars = valid_waypt_chars;
@@ -791,8 +793,6 @@ GarminFormat::waypoint_prepare()
 
   // Iterate with waypt_disp_all?
   for (const Waypoint* wpt : std::as_const(*global_waypoint_list)) {
-    char obuf[256];
-
     std::string_view src;
     if (!wpt->description.empty()) {
       src = wpt->description;
@@ -814,27 +814,27 @@ GarminFormat::waypoint_prepare()
      * but rather a garmin "fixed length" buffer that's padded
      * to the end with spaces.  So this is NOT (strlen+1).
      */
-    write_char_string(tx_waylist[i]->ident, ident.data(), sizeof(tx_waylist[i]->ident));
+    write_char_string(tx_waylist[i]->ident, ident, sizeof(tx_waylist[i]->ident));
 
     // If we were explicitly given a comment from GPX, use that.
     //  This logic really is horrible and needs to be untangled.
     if (!wpt->description.empty() &&
         global_opts.smart_names && !wpt->gc_data->diff) {
       write_char_string(tx_waylist[i]->cmnt,
-                        str_from_unicode(wpt->description).c_str(),
+                        str_from_unicode(wpt->description),
                         sizeof(tx_waylist[i]->cmnt));
     } else {
       if (global_opts.smart_names &&
           wpt->gc_data->diff && wpt->gc_data->terr) {
-        static_assert(sizeof(obuf) >= sizeof(tx_waylist[i]->cmnt));
-        snprintf(obuf, sizeof(obuf), "%s%u/%u %s",
-                 get_gc_info(wpt),
-                 wpt->gc_data->diff, wpt->gc_data->terr,
-                 str_from_unicode(src).c_str());
-        write_char_string(tx_waylist[i]->cmnt, obuf, sizeof(tx_waylist[i]->cmnt));
+        std::string cmnt_str = std::format("{}{}/{} {}",
+                                           get_gc_info(wpt),
+                                           static_cast<unsigned>(wpt->gc_data->diff),
+                                           static_cast<unsigned>(wpt->gc_data->terr),
+                                           str_from_unicode(src));
+        write_char_string(tx_waylist[i]->cmnt, cmnt_str, sizeof(tx_waylist[i]->cmnt));
       } else  {
         write_char_string(tx_waylist[i]->cmnt,
-                          str_from_unicode(src).c_str(),
+                          str_from_unicode(src),
                           sizeof(tx_waylist[i]->cmnt));
       }
     }
@@ -911,11 +911,11 @@ GarminFormat::route_hdr_pr(const route_head* rte)
   if (!rte->rte_name.empty()) {
     /* for devices that use D201_Rte_Hdr_Type */
     write_char_string((*cur_tx_routelist_entry)->rte_cmnt,
-                      str_from_unicode(rte->rte_name).c_str(),
+                      str_from_unicode(rte->rte_name),
                       sizeof((*cur_tx_routelist_entry)->rte_cmnt));
     /* for devices that use D202_Rte_Hdr_Type */
     write_char_string((*cur_tx_routelist_entry)->rte_ident,
-                      str_from_unicode(rte->rte_name).c_str(),
+                      str_from_unicode(rte->rte_name),
                       sizeof((*cur_tx_routelist_entry)->rte_ident));
   }
 }
@@ -969,14 +969,14 @@ GarminFormat::route_waypt_pr(const Waypoint* wpt)
     });
   }
   write_char_string(rte->ident,
-                    str_from_unicode(cleanname).c_str(),
+                    str_from_unicode(cleanname),
                     sizeof(rte->ident));
 
   if (wpt->description.empty()) {
     rte->cmnt[0] = 0;
   } else {
     write_char_string(rte->cmnt,
-                      str_from_unicode(wpt->description).c_str(),
+                      str_from_unicode(wpt->description),
                       sizeof(rte->cmnt));
   }
   cur_tx_routelist_entry++;
@@ -1016,7 +1016,7 @@ GarminFormat::track_hdr_pr(const route_head* trk_head)
   (*cur_tx_tracklist_entry)->ishdr = true;
   if (!trk_head->rte_name.empty()) {
     write_char_string((*cur_tx_tracklist_entry)->trk_ident,
-                      str_from_unicode(trk_head->rte_name).c_str(),
+                      str_from_unicode(trk_head->rte_name),
                       sizeof((*cur_tx_tracklist_entry)->trk_ident));
   } else {
     snprintf((*cur_tx_tracklist_entry)->trk_ident, sizeof((*cur_tx_tracklist_entry)->trk_ident), "TRACK%02d", my_track_count);
@@ -1034,7 +1034,7 @@ GarminFormat::track_waypt_pr(const Waypoint* wpt)
   (*cur_tx_tracklist_entry)->Time = wpt->GetCreationTime().toSecsSinceEpoch();
   if (!wpt->shortname.empty()) {
     write_char_string((*cur_tx_tracklist_entry)->trk_ident,
-                      str_from_unicode(wpt->shortname).c_str(),
+                      str_from_unicode(wpt->shortname),
                       sizeof((*cur_tx_tracklist_entry)->trk_ident));
   }
   (*cur_tx_tracklist_entry)->tnew = wpt->wpt_flags.new_trkseg;
@@ -1214,10 +1214,10 @@ GarminFormat::garmin_fs_garmin_before_write(const Waypoint* wpt, GPS_PWay way, c
   }
 
   /* destination may not be null terminated, but we will fill with nulls if necessary */
-  strncpy(way->cc, str_from_unicode(gmsd->cc.value_or("")).c_str(), sizeof(way->cc));
-  strncpy(way->city, str_from_unicode(gmsd->city.value_or("")).c_str(), sizeof(way->city));
-  strncpy(way->state, str_from_unicode(gmsd->state.value_or("")).c_str(), sizeof(way->state));
-  strncpy(way->facility, str_from_unicode(gmsd->facility.value_or("")).c_str(), sizeof(way->facility));
-  strncpy(way->cross_road, str_from_unicode(gmsd->cross_road.value_or("")).c_str(), sizeof(way->cross_road));
-  strncpy(way->addr, str_from_unicode(gmsd->addr.value_or("")).c_str(), sizeof(way->addr));
+  write_char_string(way->cc, gmsd->cc ? str_from_unicode(*gmsd->cc) : "", sizeof(way->cc));
+  write_char_string(way->city, gmsd->city ? str_from_unicode(*gmsd->city) : "", sizeof(way->city));
+  write_char_string(way->state, gmsd->state ? str_from_unicode(*gmsd->state) : "", sizeof(way->state));
+  write_char_string(way->facility, gmsd->facility ? str_from_unicode(*gmsd->facility) : "", sizeof(way->facility));
+  write_char_string(way->cross_road, gmsd->cross_road ? str_from_unicode(*gmsd->cross_road) : "", sizeof(way->cross_road));
+  write_char_string(way->addr, gmsd->addr ? str_from_unicode(*gmsd->addr) : "", sizeof(way->addr));
 }

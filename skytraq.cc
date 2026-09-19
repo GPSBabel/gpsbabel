@@ -39,6 +39,7 @@
 #include "defs.h"
 #include "gbfile.h"        // for gbfclose, gbfopen, gbfread, gbfseek, gbfwrite
 #include "gbser.h"         // for gbser_set_speed, gbser_OK, gbser_deinit
+#include "src/core/logging.h"  // for Debug, FatalMsg, Warning
 
 
 #define TIMEOUT			5000
@@ -1159,7 +1160,7 @@ SkytraqBase::skytraq_set_location()
   uint8_t MSG_SET_LOCATION[17] = { 0x36, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
   uint8_t MSG_GET_LOCATION = 0x35;
 
-  dbg(3, "set_location='%s'\n", gbLogCStr(opt_set_location));
+  dbg(3, "set_location='%s'\n", opt_set_location.c_str());
 
   sscanf(opt_set_location.c_str(), "%lf:%lf", &lat, &lng);
   le_write_double(&MSG_SET_LOCATION[1], lat);
@@ -1185,12 +1186,11 @@ SkytraqBase::skytraq_set_location()
 void
 SkytraqBase::skytraq_rd_init(std::string_view ifname)
 {
-  gb::string fname = gb::string(ifname);
-  if ((serial_handle = gbser_init(fname.c_str())) == nullptr) {
-    gbFatal("Can't open port '%s'\n", gbLogCStr(fname));
+  if ((serial_handle = gbser_init(ifname)) == nullptr) {
+    gbFatal(FatalMsg() << "Can't open port '" << ifname << "'");
   }
   if ((skytraq_baud = skytraq_probe()) <= 0) {
-    gbFatal("Can't find skytraq device on '%s'\n", gbLogCStr(fname));
+    gbFatal(FatalMsg() << "Can't find skytraq device on '" << ifname << "'");
   }
 }
 
@@ -1240,7 +1240,7 @@ SkytraqfileFormat::rd_init(std::string_view ifname)
   dbg(1, "Opening file...\n");
   gb::string fname = gb::string(ifname);
   if ((file_handle = gbfopen(fname, "rb")) == nullptr) {
-    gbFatal("Can't open file '%s'\n", gbLogCStr(fname));
+    gbFatal(FatalMsg() << "Can't open file '" << fname << "'");
   }
 }
 
@@ -1398,7 +1398,7 @@ int MinihomerFormat::miniHomer_set_poi(uint16_t poinum, const OptionString& opt_
      */
     int n = sscanf(opt_poi.c_str(), "%lf:%lf:%lf", &lat, &lng, &alt);
     if (n >= 2) {
-      dbg(3, "found %d elems '%s':poi=%s@%d, lat=%f, lng=%f, alt=%f\n", n, gbLogCStr(opt_poi), poinames[poinum], poinum, lat, lng, alt);
+      dbg(3, "found %d elems '%s':poi=%s@%d, lat=%f, lng=%f, alt=%f\n", n, opt_poi.c_str(), poinames[poinum], poinum, lat, lng, alt);
       lla2ecef(lat, lng, alt, &ecef_x, &ecef_y, &ecef_z);
       dbg(1, "set POI[%s]='%f %f %f/%f %f %f'\n", poinames[poinum], lat, lng, alt, ecef_x, ecef_y, ecef_z);
       be_write16(MSG_SET_POI+1, poinum);

@@ -30,6 +30,7 @@
 #include "geocache.h"              // for Geocache, Geocache::UtfString
 #include "jeeps/gpsmath.h"         // for GPS_Math_WGS84_To_UTM_EN
 #include "mkshort.h"               // for MakeShort
+#include "parse.h"                 // for parse_double
 #include "src/core/textstream.h"   // for TextStream
 #include "src/core/xmltag.h"       // for xml_findfirst, xml_tag, xml_attribute, fs_xml, xml_findnext
 
@@ -45,7 +46,7 @@ HtmlFormat::wr_init(std::string_view fname)
   if (std::regex_match(opt_degformat.get(), re)) {
     degformat = opt_degformat.get().at(2);
   } else {
-    gbFatal("Unrecognized degformat %s, expected 'ddd', 'dmm' or 'dms'.\n", gbLogCStr(opt_degformat));
+    gbFatal(FatalMsg() << "Unrecognized degformat" << opt_degformat << ", expected 'ddd', 'dmm' or 'dms'.");
   }
 
   if (opt_altunits.get_view().starts_with('f')) {
@@ -53,7 +54,7 @@ HtmlFormat::wr_init(std::string_view fname)
   } else if (opt_altunits.get_view().starts_with('m')) {
     altunits = 'm';
   } else {
-    gbFatal("Unrecognized altunits %s, expected 'f' for feet or 'm' for meters.\n", gbLogCStr(opt_altunits));
+    gbFatal(FatalMsg() << "Unrecognized altunits" << opt_altunits << ", expected 'f' for feet or 'm' for meters.");
   }
 
 }
@@ -134,11 +135,11 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
   *file_out << "        <td colspan=\"2\">\n";
   if (!wpt->gc_data->desc_short.utf_string.empty()) {
     *file_out << "          <div><p class=\"gpsbabeldescshort\">"
-              << strip_nastyhtml(wpt->gc_data->desc_short.utf_string).c_str() << "</div>\n";
+              << strip_nastyhtml(wpt->gc_data->desc_short.utf_string) << "</div>\n";
   }
   if (!wpt->gc_data->desc_long.utf_string.empty()) {
     *file_out << "          <div><p class=\"gpsbabeldesclong\">"
-              << strip_nastyhtml(wpt->gc_data->desc_long.utf_string).c_str() << "</div>\n";
+              << strip_nastyhtml(wpt->gc_data->desc_long.utf_string) << "</div>\n";
   }
   if (!wpt->gc_data->hint.empty()) {
     gb::string hint;
@@ -148,9 +149,9 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
       hint = wpt->gc_data->hint;
     }
     *file_out << "          <p class=\"gpsbabelhint\"><strong>Hint:</strong> "
-              << hint.c_str() << "</p>\n";
+              << hint << "</p>\n";
   } else if (!wpt->notes.empty() && (wpt->description.empty() || wpt->notes != wpt->description)) {
-    *file_out << "          <p class=\"gpsbabelnotes\">" << wpt->notes.c_str() << "</p>\n";
+    *file_out << "          <p class=\"gpsbabelnotes\">" << wpt->notes << "</p>\n";
   }
 
   if (includelogs) {
@@ -164,7 +165,7 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
         XmlTag* logpart = curlog->xml_findfirst("groundspeak:type");
         if (logpart) {
           *file_out << "<span class=\"gpsbabellogtype\">"
-                    << logpart->cdata.c_str() << "</span> by ";
+                    << logpart->cdata << "</span> by ";
         }
 
         logpart = curlog->xml_findfirst("groundspeak:finder");
@@ -182,12 +183,10 @@ HtmlFormat::html_disp(const Waypoint* wpt) const
 
         logpart = curlog->xml_findfirst("groundspeak:log_wpt");
         if (logpart) {
-          double lat = 0.0;
-          double lon = 0.0;
-          sscanf(logpart->xml_attribute("lat").c_str(), "%lf", &lat);
-          sscanf(logpart->xml_attribute("lon").c_str(), "%lf", &lon);
+          double lat = parse_double(logpart->xml_attribute("lat"), "");
+          double lon = parse_double(logpart->xml_attribute("lon"), "");
           *file_out << "<span class=\"gpsbabellogcoords\">"
-                    << pretty_deg_format(lat, lon, degformat, " ", true).c_str() << "</span><br>\n";
+                    << pretty_deg_format(lat, lon, degformat, " ", true) << "</span><br>\n";
         }
 
         logpart = curlog->xml_findfirst("groundspeak:text");
@@ -220,7 +219,7 @@ void
 HtmlFormat::html_index(const Waypoint* wpt) const
 {
   *file_out << "    <a href=\"#" << create_id(waypoint_number) << "\">"
-            << wpt->shortname.toHtmlEscaped().c_str() << " - " << wpt->description.toHtmlEscaped().c_str()
+            << wpt->shortname.toHtmlEscaped() << " - " << wpt->description.toHtmlEscaped()
             << "</a><br>\n";
 }
 

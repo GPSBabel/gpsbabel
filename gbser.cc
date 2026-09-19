@@ -140,3 +140,9 @@ int gbser_writec(void* handle, int c)
 {
   return gbser_write(handle, &c, 1);
 }
+
+void* gbser_init(std::string_view port_name)
+{
+  std::string p(port_name);
+  return gbser_init(p.c_str());
+}

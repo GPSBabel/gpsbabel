@@ -38,6 +38,7 @@
 #include "garmin_fs.h"             // for garmin_fs_t
 #include "gbfile.h"                // for gbfputint32, gbfgetint32, gbfgetint16, gbfputint16, gbfgetc, gbfputc, gbfread, gbftell, gbfwrite, gbfseek, gbfclose, gbfopen_le, gbfgetuint16, gbsize_t, gbfile
 #include "jeeps/gpsmath.h"         // for GPS_Math_Deg_To_Semi, GPS_Math_Semi_To_Deg
+#include "src/core/logging.h"
 
 
 #define DEFAULT_ICON  "Waypoint"
@@ -83,7 +84,7 @@ GarminGPIFormat::gpi_read_lc_string()
   gbfread(result.lc.data(), 1, 2, fin);
   if ((result.lc.at(0) < 'A') || (result.lc.at(0) > 'Z') ||
       (result.lc.at(1) < 'A') || (result.lc.at(1) > 'Z')) {
-    gbFatal("Invalid language code %s!\n", result.lc.c_str());
+    gbFatal(FatalMsg() << "Invalid language code" << result.lc << "!");
   }
 
   result.strlen = gbfgetint16(fin);
@@ -137,7 +138,7 @@ GarminGPIFormat::gpi_read_string(const char* field)
         } else if (opt_lang && (opt_lang.get_view() == res2.lc)) {
           string = res2.str;
         } else {
-          gbFatal("Must select language code, %s and %s found.\n", res1.lc.c_str(), res2.lc.c_str());
+          gbFatal(FatalMsg() << "Must select language code," << res1.lc << "and" << res2.lc << "found.");
         }
       } else { // normal case, single language
         if (res1.strlen + 4 != l0) {
@@ -157,7 +158,7 @@ GarminGPIFormat::gpi_read_string(const char* field)
 
   gb::string result = str_to_unicode(string).trimmed();
   if (GPI_DBG) {
-    gbDebug("%s: \"%s\"\n", field, result.empty() ? "<NULL>" : gbLogCStr(result));
+    Debug() << field << ": \"" << (result.empty() ? "<NULL>" : result) << "\"";
   }
   return result;
 }
@@ -183,8 +184,8 @@ GarminGPIFormat::read_header()
   rdata->crdate = gbfgetint32(fin);
   if (GPI_DBG) {
     time_t crdate = GPS_Math_Gtime_To_Utime(rdata->crdate);
-    gbDebug("\ncrdate = %lld (%s)\n", (long long) rdata->crdate,
-            gb::DateTime::fromSecsSinceEpoch(crdate).toPrettyString().c_str());
+    Debug() << "crdate =" << (long long) rdata->crdate
+            << "(" << gb::DateTime::fromSecsSinceEpoch(crdate).toPrettyString() << ")";
   }
 
   (void) gbfgetint16(fin);  /* 0 */
@@ -1236,7 +1237,7 @@ char GarminGPIFormat::parse_units(std::string_view str)
   } else if (gb::case_ignore_starts_with(str, "s")) {
     result = 's';
   } else {
-    gbFatal("Unknown units parameter (%s).\n", gbLogCStr(str));
+    gbFatal(FatalMsg() << "Unknown units parameter (" << str << ").");
   }
   return result;
 }
@@ -1254,7 +1255,7 @@ GarminGPIFormat::rd_init(std::string_view fname)
   read_header();
   if ((codepage >= 1250) && (codepage <= 1257)) {
     const std::string qCodecName = "windows-" + std::to_string(codepage);
-    codec = get_codec(qCodecName.c_str());
+    codec = get_codec(qCodecName);
   } else if (codepage == 65001) {
     codec = get_codec("utf8");
   } else {
@@ -1306,11 +1307,11 @@ GarminGPIFormat::wr_init(std::string_view fname)
   }
 
   if (! codepage) {
-    gbWarning("Unsupported character set (%s)!\n", gbLogCStr(opt_writecodec));
-    gbFatal("Valid values are windows-1250 to windows-1257 and utf8.\n");
+    gbWarning(Warning() << "Unsupported character set (" << opt_writecodec << ")!");
+    gbFatal(FatalMsg() << "Valid values are windows-1250 to windows-1257 and utf8.");
   }
 
-  codec = get_codec(opt_writecodec.c_str());
+  codec = get_codec(opt_writecodec.get_view());
 
   units = parse_units(opt_units.get_view());
 

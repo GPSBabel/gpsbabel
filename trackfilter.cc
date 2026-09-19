@@ -76,7 +76,7 @@ int64_t TrackFilter::trackfilter_parse_time_opt(std::string_view arg)
       bool ok = true;
       int64_t partial = 0;
       try { partial = std::stoll(match[idx].str()); } catch(...) { ok = false; }
-      if (!ok) gbFatal("time: invalid quantity in move option \"%s\"!\n", gbLogCStr(match[idx].str()));
+      if (!ok) gbFatal(FatalMsg() << "time: invalid quantity in move option \"" << match[idx].str() << "\"!");
 
       switch (std::tolower(static_cast<unsigned char>(match[idx+1].str().front()))) {
       case 'w':
@@ -97,7 +97,7 @@ int64_t TrackFilter::trackfilter_parse_time_opt(std::string_view arg)
       case 'z':
         break;
       default:
-        gbFatal("time: invalid unit in move option \"%s\"!\n", gbLogCStr(match[idx+1].str()));
+        gbFatal(FatalMsg() << "time: invalid unit in move option \"" << match[idx+1].str() << "\"!");
       }
 
       result += partial;
@@ -108,7 +108,7 @@ int64_t TrackFilter::trackfilter_parse_time_opt(std::string_view arg)
       Debug() << "time option: shift =" << result / 1000.0 << "seconds";
     }
   } else {
-    gbFatal("time: invalid value in move option \"%s\"!\n", gbLogCStr(arg));
+    gbFatal(FatalMsg() << "time: invalid value in move option \"" << arg << "\"!");
   }
 
   return result;
@@ -129,7 +129,7 @@ fix_type TrackFilter::trackfilter_parse_fix(int* nsats)
   if (!opt_fix) {
     return fix_unknown;
   }
-  std::string option_fix = opt_fix.get().toStdString();
+  std::string option_fix = opt_fix.get();
   if (gb::case_ignore_equal(option_fix, "pps")) {
     *nsats = 4;
     return fix_pps;
@@ -193,7 +193,7 @@ void TrackFilter::trackfilter_fill_track_list_cb(const route_head* track) 	/* ca
     try { regex = std::regex(rx, std::regex::icase); } catch (...) {
       gbFatal(FatalMsg() << "track: name option is an invalid expression.");
     }
-    if (!std::regex_search(track->rte_name.toStdString(), regex)) {
+    if (!std::regex_search(track->rte_name, regex)) {
       track_del_head(const_cast<route_head*>(track));
       return;
     }
@@ -211,7 +211,7 @@ void TrackFilter::trackfilter_fill_track_list_cb(const route_head* track) 	/* ca
       if (!opt_merge) {
         gb::string t1 = prev->CreationTimeXML();
         gb::string t2 = wpt->CreationTimeXML();
-        gbFatal("init: Track points badly ordered (timestamp %s > %s)!\n", gbLogCStr(t1), gbLogCStr(t2));
+        gbFatal(FatalMsg() << "init: Track points badly ordered (timestamp " << t1 << " > " << t2 << ")!");
       }
     }
     prev = wpt;
@@ -246,7 +246,7 @@ void TrackFilter::trackfilter_split_init_rte_name(route_head* track, const gb::D
     if (opt_title.get().contains('%')) {
       // Uggh.  strftime format exposed to user.
 
-      track->rte_name = dt.toUTC().toString(opt_title.get().toStdString().c_str());
+      track->rte_name = dt.toUTC().toString(opt_title.get().c_str());
     } else {
       track->rte_name = std::format("{}-{}", opt_title.get(), datetimestring);
     }
@@ -270,7 +270,7 @@ void TrackFilter::trackfilter_pack_init_rte_name(route_head* track, const gb::Da
       const auto* wpt = track->waypoint_list.front();
       dt = wpt->GetCreationTime();
     }
-    track->rte_name = dt.toUTC().toString(opt_title.get().toStdString().c_str());
+    track->rte_name = dt.toUTC().toString(opt_title.get().c_str());
   } else {
     track->rte_name = opt_title;
   }
@@ -308,9 +308,8 @@ void TrackFilter::trackfilter_pack()
       auto prev_last_time = trackfilter_get_last_time(track_list.at(j));
       auto curr_first_time = trackfilter_get_first_time(track_list.at(i));
       if (prev_last_time >= curr_first_time) {
-        gbFatal("pack: Tracks overlap in time! %s >= %s at %d\n",
-              gbLogCStr(prev_last_time.toString()),
-              gbLogCStr(curr_first_time.toString()), i);
+        gbFatal(FatalMsg() << "pack: Tracks overlap in time! " << prev_last_time.toString()
+                           << " >= " << curr_first_time.toString() << " at " << i);
       }
     }
 
@@ -440,7 +439,7 @@ void TrackFilter::trackfilter_split()
         bool ok = true;
         try { interval = std::stod(match[1].str()); } catch (...) { ok = false; }
         if (!ok || interval <= 0.0) {
-          gbFatal("invalid time interval specified \"%s\", must be a positive number.\n", gbLogCStr(match[1].str()));
+          gbFatal(FatalMsg() << "invalid time interval specified \"" << match[1].str() << "\", must be a positive number.");
         }
 
         switch (std::tolower(static_cast<unsigned char>(match[2].str().front()))) {
@@ -463,7 +462,8 @@ void TrackFilter::trackfilter_split()
           gbDebug("interval %f seconds\n", interval);
         }
       } else {
-        gbFatal("invalid timer interval specified \"%s\", must be a positive number, followed by 'd' for days, 'h' for hours, 'm' for minutes or 's' for seconds.\n", gbLogCStr(opt_split));
+        gbFatal(FatalMsg() << "invalid timer interval specified \"" << opt_split
+                           << "\", must be a positive number, followed by 'd' for days, 'h' for hours, 'm' for minutes or 's' for seconds.");
       }
     }
 
@@ -476,7 +476,7 @@ void TrackFilter::trackfilter_split()
         bool ok = true;
         try { distance = std::stod(match[1].str()); } catch (...) { ok = false; }
         if (!ok || distance <= 0.0) {
-          gbFatal("invalid time distance specified \"%s\", must be a positive number.\n", gbLogCStr(match[1].str()));
+          gbFatal(FatalMsg() << "invalid time distance specified \"" << match[1].str() << "\", must be a positive number.");
         }
 
         switch (std::tolower(static_cast<unsigned char>(match[2].str().front()))) {
@@ -494,7 +494,8 @@ void TrackFilter::trackfilter_split()
           gbDebug("distance %f meters\n", distance);
         }
       } else {
-        gbFatal("invalid distance specified \"%s\", must be a positive number followed by 'k' for kilometers or 'm' for miles.\n", gbLogCStr(opt_sdistance.get()));
+        gbFatal(FatalMsg() << "invalid distance specified \"" << opt_sdistance.get()
+                           << "\", must be a positive number followed by 'k' for kilometers or 'm' for miles.");
       }
     }
 
@@ -522,7 +523,7 @@ void TrackFilter::trackfilter_split()
                          wpt->GetCreationTime().toLocalTime().date();
         if constexpr(TRACKF_DBG) {
           if (new_track_flag) {
-            gbDebug("new day %s\n", wpt->GetCreationTime().toLocalTime().date().toString().c_str());
+            Debug() << "new day" << wpt->GetCreationTime().toLocalTime().date().toString();
           }
         }
       } else {
@@ -683,10 +684,10 @@ gb::DateTime TrackFilter::trackfilter_range_check(std::string_view timestr)
       }
     }
     if (!result.isValid()) {
-      gbFatal("range-check: Invalid timestamp \"%s\"!\n", gbLogCStr(timestr));
+      gbFatal(FatalMsg() << "range-check: Invalid timestamp \"" << timestr << "\"!");
     }
   } else {
-    gbFatal("range-check: Invalid value for option \"%s\"!\n", gbLogCStr(timestr));
+    gbFatal(FatalMsg() << "range-check: Invalid value for option \"" << timestr << "\"!");
   }
 
   return result;
@@ -845,25 +846,25 @@ TrackFilter::faketime_t TrackFilter::trackfilter_faketime_check(std::string_view
       }
     }
     if (!result.start.isValid()) {
-      gbFatal("faketime-check: Invalid timestamp \"%s\"!\n", gbLogCStr(start));
+      gbFatal(FatalMsg() << "faketime-check: Invalid timestamp \"" << start << "\"!");
     }
 
     if (match[3].length() > 0) {
       bool ok = true;
       try { result.step = llround(1000.0 * std::stod(match[3].str())); } catch (...) { ok = false; }
       if (!ok) {
-        gbFatal("faketime-check: Invalid step \"%s\"!\n", gbLogCStr(match[3].str()));
+        gbFatal(FatalMsg() << "faketime-check: Invalid step \"" << match[3].str() << "\"!");
       }
     } else {
       result.step = 0;
     }
 
     if constexpr(TRACKF_DBG) {
-      gbDebug("faketime option: force = %d, timestamp = %s, step = %lld milliseconds\n",
-              result.force, gbLogCStr(result.start.toPrettyString()), result.step);
+      Debug() << "faketime option: force =" << result.force << ", timestamp ="
+              << result.start.toPrettyString() << ", step =" << result.step << "milliseconds";
     }
   } else {
-    gbFatal("faketime-check: Invalid value for faketime option \"%s\"!\n", gbLogCStr(timestr));
+    gbFatal(FatalMsg() << "faketime-check: Invalid value for faketime option \"" << timestr << "\"!");
   }
 
   return result;

@@ -226,10 +226,10 @@ GarminTxtFormat::print_position(const Waypoint* wpt)
 
   if (! valid) {
     *fout << "#####\n";
-    gbFatal("%s (%s) is outside of convertible area \"%s\"!\n",
-          wpt->shortname.empty() ? "Waypoint" : gbLogCStr(wpt->shortname),
-          gbLogCStr(pretty_deg_format(wpt->latitude, wpt->longitude, 'd', nullptr, false)),
-          gbLogCStr(gt_get_mps_grid_longname(grid_index)));
+    gbFatal(FatalMsg() << (wpt->shortname.empty() ? "Waypoint" : wpt->shortname)
+                       << "(" << pretty_deg_format(wpt->latitude, wpt->longitude, 'd', nullptr, false)
+                       << ") is outside of convertible area \""
+                       << gt_get_mps_grid_longname(grid_index) << "\"!");
   }
 }
 
@@ -357,15 +357,8 @@ GarminTxtFormat::print_string(const char* fmt, const gb::string& string)
       cleanstring.push_back(' ');
     }
   }
-  *fout << gb::string::asprintf(fmt, cleanstring.c_str());
+  *fout << gb::string::asprintf(fmt, cleanstring);
 }
-
-void
-GarminTxtFormat::print_string(const char* fmt, const char* string)
-{
-  print_string(fmt, gb::string(string ? string : ""));
-}
-
 
 /* main cb's */
 
@@ -389,12 +382,12 @@ GarminTxtFormat::write_waypt(const Waypoint* wpt)
     wpt_type = gt_waypt_class_names[0];
   }
 
-  *fout << "Waypoint\t" << wpt->shortname.c_str() << "\t";
+  *fout << "Waypoint\t" << wpt->shortname << "\t";
   if (wpt_class <= gt_waypt_class_airport_ndb) {
     gb::string temp = wpt->notes;
     if (temp.empty()) {
       if (wpt->description != wpt->shortname) {
-        temp = wpt->description.toStdString();
+        temp = wpt->description;
       } else {
         temp = "";
       }
@@ -457,7 +450,7 @@ GarminTxtFormat::write_waypt(const Waypoint* wpt)
       if (i > 0) {
         *fout << ',';
       }
-      *fout << categories[i].c_str();
+      *fout << categories[i];
     }
   }
 
@@ -476,7 +469,7 @@ GarminTxtFormat::route_disp_hdr_cb(const route_head* rte)
 
   if (!gtxt_flags.route_header_written) {
     gtxt_flags.route_header_written = 1;
-    *fout << "\r\n\r\nHeader\t" << headers[route_header].c_str() << "\r\n";
+    *fout << "\r\n\r\nHeader\t" << headers[route_header] << "\r\n";
   }
   print_string("\r\nRoute\t%s\t", rte->rte_name);
   print_distance(cur_info->length, false, true, 0);
@@ -489,7 +482,7 @@ GarminTxtFormat::route_disp_hdr_cb(const route_head* rte)
   } else {
     print_string("%s\r\n", "");
   }
-  *fout << "\r\nHeader\t" << headers[rtept_header].c_str() << "\r\n\r\n";
+  *fout << "\r\nHeader\t" << headers[rtept_header] << "\r\n\r\n";
 }
 
 void
@@ -503,7 +496,7 @@ GarminTxtFormat::route_disp_wpt_cb(const Waypoint* wpt)
 {
   const Waypoint* prev = cur_info->prev_wpt;
 
-  *fout << "Route Waypoint\t" << wpt->shortname.c_str() << "\t";
+  *fout << "Route Waypoint\t" << wpt->shortname << "\t";
 
   if (prev != nullptr) {
     double dist = waypt_distance_ex(prev, wpt);
@@ -532,7 +525,7 @@ GarminTxtFormat::track_disp_hdr_cb(const route_head* track)
 
   if (!gtxt_flags.track_header_written) {
     gtxt_flags.track_header_written = 1;
-    *fout << "\r\n\r\nHeader\t" << headers[track_header].c_str() << "\r\n";
+    *fout << "\r\n\r\nHeader\t" << headers[track_header] << "\r\n";
   }
   print_string("\r\nTrack\t%s\t", track->rte_name);
   print_date_and_time(cur_info->start, false);
@@ -544,7 +537,7 @@ GarminTxtFormat::track_disp_hdr_cb(const route_head* track)
   } else {
     print_string("%s", "");
   }
-  *fout << "\r\n\r\nHeader\t" << headers[trkpt_header].c_str() << "\r\n\r\n";
+  *fout << "\r\n\r\nHeader\t" << headers[trkpt_header] << "\r\n\r\n";
 }
 
 void
@@ -644,7 +637,7 @@ GarminTxtFormat::wr_init(std::string_view fname)
   if (opt_precision) {
     precision = opt_precision.get_result();
     if (precision < 0) {
-      gbFatal("Invalid precision (%s)!\n", gbLogCStr(opt_precision));
+      gbFatal(FatalMsg() << "Invalid precision (" << opt_precision << ")!");
     }
   }
 
@@ -742,7 +735,7 @@ GarminTxtFormat::write()
     };
     std::sort(wpt_a, wpt_a + waypoints, sort_waypt_lambda);
 
-    *fout << "Header\t" << headers[waypt_header].c_str() << "\r\n\r\n";
+    *fout << "Header\t" << headers[waypt_header] << "\r\n\r\n";
     for (int i = 0; i < waypoints; i++) {
       write_waypt(wpt_a[i]);
     }
@@ -801,7 +794,7 @@ GarminTxtFormat::parse_categories(const gb::string& str) const
   for (const auto& catstring : catstrings) {
     gb::string cin = catstring.trimmed();
     if (!cin.empty()) {
-      if (std::optional<uint16_t> cat = garmin_fs_t::convert_category(cin.c_str()); !cat.has_value()) {
+      if (std::optional<uint16_t> cat = garmin_fs_t::convert_category(cin); !cat.has_value()) {
         Warning() << "Unable to convert category \"" << cin << "\" at line " << current_line;
       } else {
         res = res | *cat;
@@ -890,7 +883,7 @@ GarminTxtFormat::bind_fields(const header_type ht)
       int field_no = std::distance(altheader.begin(), it) + 1;
       header_mapping_info[ht].push_back(std::make_pair(name, field_no));
       if (global_opts.debug_level >= 2) {
-        gbDebug("Binding field \"%s\" to internal number %d (%d,%d)\n", name.c_str(), field_no, ht, i);
+        Debug() << "Binding field \"" << name << "\" to internal number" << field_no << "(" << ht << "," << i << ")";
       }
     } else {
       Warning() << "Field" << name <<  "is not recognized!";
@@ -914,7 +907,7 @@ GarminTxtFormat::parse_grid(const std::vector<gb::string>& lineparts)
   } else if (str.contains("mm'ss.s")) {
     grid_index = grid_lat_lon_dms;
   } else {
-    grid_index = gt_lookup_grid_type(str.c_str());
+    grid_index = gt_lookup_grid_type(str);
   }
 }
 
@@ -926,7 +919,7 @@ GarminTxtFormat::parse_datum(const std::vector<gb::string>& lineparts)
   }
 
   const auto& str = lineparts.at(0);
-  datum_index = gt_lookup_datum_index(str.c_str());
+  datum_index = gt_lookup_datum_index(str);
 }
 
 void
@@ -952,12 +945,12 @@ GarminTxtFormat::parse_waypoint(const std::vector<gb::string>& lineparts)
     switch (field_no) {
     case  1:
       if (!str.empty()) {
-        wpt->shortname = str.c_str();
+        wpt->shortname = str;
       }
       break;
     case  2:
       if (!str.empty()) {
-        wpt->notes = str.c_str();
+        wpt->notes = str;
       }
       break;
     case  3:
@@ -1000,7 +993,7 @@ GarminTxtFormat::parse_waypoint(const std::vector<gb::string>& lineparts)
     case 10:
       break;	/* skip color */
     case 11:
-      i = gt_find_icon_number_from_desc(str.c_str(), GDB);
+      i = gt_find_icon_number_from_desc(str, GDB);
       gmsd->icon = i;
       wpt->icon_descr = gt_find_desc_from_icon_number(i, GDB);
       break;
@@ -1032,7 +1025,7 @@ GarminTxtFormat::parse_waypoint(const std::vector<gb::string>& lineparts)
       }
     break;
     case 17: {
-      wpt->AddUrlLink(UrlLink(str.c_str()));
+      wpt->AddUrlLink(UrlLink(str));
     }
     break;
     case 18:
@@ -1062,11 +1055,11 @@ GarminTxtFormat::parse_route_header(const std::vector<gb::string>& lineparts)
     switch (field_no) {
     case 1:
       if (!str.empty()) {
-        rte->rte_name = str.c_str();
+        rte->rte_name = str;
       }
       break;
     case 5:
-      rte->rte_urls.AddUrlLink(UrlLink(str.c_str()));
+      rte->rte_urls.AddUrlLink(UrlLink(str));
       break;
     }
   }
@@ -1090,11 +1083,11 @@ GarminTxtFormat::parse_track_header(const std::vector<gb::string>& lineparts)
     switch (field_no) {
     case 1:
       if (!str.empty()) {
-        trk->rte_name = str.c_str();
+        trk->rte_name = str;
       }
       break;
     case 6:
-      trk->rte_urls.AddUrlLink(UrlLink(str.c_str()));
+      trk->rte_urls.AddUrlLink(UrlLink(str));
       break;
     }
   }
@@ -1188,7 +1181,7 @@ GarminTxtFormat::parse_track_waypoint(const std::vector<gb::string>& lineparts)
       }
       break;
     case 9:
-      wpt->set_course(xstrtoi(str.c_str(), nullptr, 10));
+      wpt->set_course(str.toInt());
       break;
     }
   }

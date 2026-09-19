@@ -382,7 +382,7 @@ run(const char* prog_name, std::vector<gb::string> qargs)
       argument = FETCH_OPTARG;
       ivecs = Vecs::Instance().find_vec(argument);
       if (!ivecs) {
-        gbFatal("Input type '%s' not recognized\n", gbLogCStr(argument));
+        gbFatal(FatalMsg() << "Input type '" << argument << "' not recognized");
       }
       break;
     case 'o':
@@ -392,7 +392,7 @@ run(const char* prog_name, std::vector<gb::string> qargs)
       argument = FETCH_OPTARG;
       ovecs = Vecs::Instance().find_vec(argument);
       if (!ovecs) {
-        gbFatal("Output type '%s' not recognized\n", gbLogCStr(argument));
+        gbFatal(FatalMsg() << "Output type '" << argument << "' not recognized");
       }
       break;
     case 'f':
@@ -501,7 +501,7 @@ run(const char* prog_name, std::vector<gb::string> qargs)
                                  filter.fltname, timer.elapsed_seconds());
         }
       }  else {
-        gbFatal("Unknown filter '%s'\n",gbLogCStr(argument));
+        gbFatal(FatalMsg() << "Unknown filter '" << argument << "'");
       }
       break;
     case 'D':
@@ -524,7 +524,7 @@ run(const char* prog_name, std::vector<gb::string> qargs)
         if(sizeof(kVersionDate) > 1) {
           gb::DateTime date = gb::DateTime::fromString(kVersionDate);
           if (date.isValid()) {
-            gbInfo("Date: %s\n", gbLogCStr(date.toUTC().toString()));
+            Info() << "Date:" << date.toUTC().toString();
           }
         }
 #ifdef _WIN32
@@ -600,7 +600,7 @@ run(const char* prog_name, std::vector<gb::string> qargs)
       if (argument.isEmpty()) {	/* from GUI to preserve inconsistent options */
         global_opts.inifile = nullptr;
       } else {
-        global_opts.inifile = inifile_init(argument.toStdString());
+        global_opts.inifile = inifile_init(argument);
       }
       break;
     case 'b':
@@ -618,7 +618,7 @@ run(const char* prog_name, std::vector<gb::string> qargs)
       break;
 
     default:
-      gbFatal("Unknown option '%s'.\n", gbLogCStr(qargs.at(argn)));
+      gbFatal(FatalMsg() << "Unknown option '" << qargs.at(argn) << "'.");
       break;
     }
 

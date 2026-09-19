@@ -46,17 +46,17 @@ TextFormat::wr_init(std::string_view fname)
   mkshort_handle = new MakeShort;
 
   if (opt_degformat.get_view() == "ddd" || opt_degformat.get_view() == "dmm" || opt_degformat.get_view() == "dms") {
-    degformat = opt_degformat.c_str()[2];
+    degformat = opt_degformat[2];
   } else {
-    gbFatal("Unrecognized degformat %s, expected 'ddd', 'dmm' or 'dms'.\n", gbLogCStr(opt_degformat));
+    gbFatal(FatalMsg() << "Unrecognized degformat" << opt_degformat << ", expected 'ddd', 'dmm' or 'dms'.");
   }
 
-  if (!opt_altunits.empty() && opt_altunits.c_str()[0] == 'f') {
+  if (!opt_altunits.empty() && opt_altunits[0] == 'f') {
     altunits = 'f';
-  } else if (!opt_altunits.empty() && opt_altunits.c_str()[0] == 'm') {
+  } else if (!opt_altunits.empty() && opt_altunits[0] == 'm') {
     altunits = 'm';
   } else {
-    gbFatal("Unrecognized altunits %s, expected 'f' for feet or 'm' for meters.\n", gbLogCStr(opt_altunits));
+    gbFatal(FatalMsg() << "Unrecognized altunits" << opt_altunits << ", expected 'f' for feet or 'm' for meters.");
   }
 
 }
@@ -104,7 +104,7 @@ TextFormat::text_disp(const Waypoint* wpt)
   }
   gb::string sn;
   if (global_opts.synthesize_shortnames) {
-    sn = mkshort_handle->mkshort_from_wpt(wpt).toStdString();
+    sn = mkshort_handle->mkshort_from_wpt(wpt);
   } else {
     sn = wpt->shortname;
   }
@@ -113,9 +113,9 @@ TextFormat::text_disp(const Waypoint* wpt)
   *file_out << line_buf;
 
   if (wpt->description != wpt->shortname) {
-    *file_out << wpt->description.c_str();
+    *file_out << wpt->description;
     if (!wpt->gc_data->placer.empty()) {
-      *file_out << " by " << wpt->gc_data->placer.c_str();
+      *file_out << " by " << wpt->gc_data->placer;
     }
   }
   if (wpt->gc_data->terr) {
@@ -129,10 +129,10 @@ TextFormat::text_disp(const Waypoint* wpt)
              (wpt->gc_data->terr % 10) ? ".5" : "");
     *file_out << gc_buf;
     if (!wpt->gc_data->desc_short.utf_string.empty()) {
-      *file_out << "\n" << wpt->gc_data->desc_short.strip_html().c_str() << "\n";
+      *file_out << "\n" << wpt->gc_data->desc_short.strip_html() << "\n";
     }
     if (!wpt->gc_data->desc_long.utf_string.empty()) {
-      *file_out << "\n" << wpt->gc_data->desc_long.strip_html().c_str() << "\n";
+      *file_out << "\n" << wpt->gc_data->desc_long.strip_html() << "\n";
     }
     if (!wpt->gc_data->hint.empty()) {
       gb::string hint;
@@ -141,10 +141,10 @@ TextFormat::text_disp(const Waypoint* wpt)
       } else {
         hint = wpt->gc_data->hint;
       }
-      *file_out << "\nHint: " << hint.c_str() << "\n";
+      *file_out << "\nHint: " << hint << "\n";
     }
   } else if (!wpt->notes.empty() && (wpt->description.empty() || wpt->notes != wpt->description)) {
-    *file_out << "\n" << wpt->notes.c_str() << "\n";
+    *file_out << "\n" << wpt->notes << "\n";
   }
 
   if (includelogs) {

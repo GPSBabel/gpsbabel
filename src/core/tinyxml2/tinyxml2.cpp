@@ -197,6 +197,21 @@ void StrPair::SetStr( const char* str, int flags )
 }
 
 
+void StrPair::SetStr( std::string_view str, int flags )
+{
+    Reset();
+    size_t len = str.size();
+    TIXMLASSERT( _start == 0 );
+    _start = new char[ len+1 ];
+    if ( len > 0 ) {
+        memcpy( _start, str.data(), len );
+    }
+    _start[len] = '\0';
+    _end = _start + len;
+    _flags = flags | NEEDS_DELETE;
+}
+
+
 char* StrPair::ParseText( char* p, const char* endTag, int strFlags, int* curLineNumPtr )
 {
     TIXMLASSERT( p );
@@ -866,6 +881,11 @@ void XMLNode::SetValue( const char* str, bool staticMem )
     else {
         _value.SetStr( str );
     }
+}
+
+void XMLNode::SetValue( std::string_view str )
+{
+    _value.SetStr( str );
 }
 
 XMLNode* XMLNode::DeepClone(XMLDocument* target) const
@@ -1548,6 +1568,12 @@ void XMLAttribute::SetAttribute( const char* v )
 }
 
 
+void XMLAttribute::SetAttribute( std::string_view v )
+{
+    _value.SetStr( v );
+}
+
+
 void XMLAttribute::SetAttribute( int v )
 {
     char buf[BUF_SIZE];
@@ -1711,6 +1737,17 @@ const char* XMLElement::GetText() const
 
 
 void	XMLElement::SetText( const char* inText )
+{
+	if ( FirstChild() && FirstChild()->ToText() )
+		FirstChild()->SetValue( inText );
+	else {
+		XMLText*	theText = GetDocument()->NewText( inText );
+		InsertFirstChild( theText );
+	}
+}
+
+
+void	XMLElement::SetText( std::string_view inText )
 {
 	if ( FirstChild() && FirstChild()->ToText() )
 		FirstChild()->SetValue( inText );
@@ -2060,6 +2097,12 @@ XMLText* XMLElement::InsertNewText(const char* text)
     return InsertEndChild(node) ? node : 0;
 }
 
+XMLText* XMLElement::InsertNewText(std::string_view text)
+{
+    XMLText* node = _document->NewText(text);
+    return InsertEndChild(node) ? node : 0;
+}
+
 XMLDeclaration* XMLElement::InsertNewDeclaration(const char* text)
 {
     XMLDeclaration* node = _document->NewDeclaration(text);
@@ -2291,6 +2334,14 @@ XMLComment* XMLDocument::NewComment( const char* str )
 
 
 XMLText* XMLDocument::NewText( const char* str )
+{
+    XMLText* text = CreateUnlinkedNode<XMLText>( _textPool );
+    text->SetValue( str );
+    return text;
+}
+
+
+XMLText* XMLDocument::NewText( std::string_view str )
 {
     XMLText* text = CreateUnlinkedNode<XMLText>( _textPool );
     text->SetValue( str );

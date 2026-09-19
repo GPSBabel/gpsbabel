@@ -36,10 +36,10 @@
 #include <charconv>
 #include <tuple>                // for std::make_tuple
 
-#include "defs.h"
+#include "formspec.h"           // for FormatSpecificData, kFsIGC
 #include "gbfile.h"             // for gbfprintf, gbfclose, gbfopen, gbfputs, gbfgetstr, gbfile
 #include "grtcirc.h"            // for RAD, gcdist, radtometers
-#include "formspec.h"           // for FormatSpecificData, kFsIGC
+#include "src/core/logging.h"
 
 
 
@@ -100,7 +100,7 @@ void IgcFormat::rd_init(std::string_view fname)
   file_in = gbfopen(fname, "r");
   // File must begin with a manufacturer/ID record
   if (get_record(&ibuf) != rec_manuf_id || sscanf(ibuf, "A%3[A-Z]", manufacturer) != 1) {
-    gbFatal("%s is not an IGC file\n", gbLogCStr(fname));
+    gbFatal(FatalMsg() << fname << " is not an IGC file");
   }
 }
 
@@ -367,7 +367,7 @@ void IgcFormat::read()
       if (!ext_types_list.empty()) {
         auto* fsdata = new igc_fsdata;
         if (global_opts.debug_level >= 7) {
-          gbDebug("Record: %s\n", gbLogCStr(ibuf_sv));
+          gbDebug("Record: %.*s\n", static_cast<int>(ibuf_sv.size()), ibuf_sv.data());
         }
         if (global_opts.debug_level >= 6) {
           gbDebug("Adding extension data:");
@@ -381,7 +381,7 @@ void IgcFormat::read()
 
           fsdata->set_value(ext, ext_data, pres_wpt);
           if (global_opts.debug_level >= 6) {
-            gbDebug(" %s:%f", gbLogCStr(name), ext_data);
+            gbDebug(" %s:%f", name.c_str(), ext_data);
           }
         }
         if (global_opts.debug_level >= 6) {
@@ -485,20 +485,20 @@ void IgcFormat::read()
         }
       }
       if (global_opts.debug_level >= 1) {
-        gbDebug("I record: %s\n", gbLogCStr(ibuf_sv));
-        gbDebug("Extensions present: %s\n", gbLogCStr(gb::string::join(present_extensions, " ")));
+        gbDebug("I record: %.*s\n", static_cast<int>(ibuf_sv.size()), ibuf_sv.data());
+        gbDebug("Extensions present: %s\n", gb::string::join(present_extensions, " ").c_str());
       }
       if (global_opts.debug_level >= 2) {
         gbDebug("Non-excluded extensions defined in I record:\n");
         gbDebug("(Note: IGC records are one-initialized. Offsets are zero-initialized.)\n");
         for (const auto& [name, ext, begin, len, factor] : ext_types_list) {
-          gbDebug("   Extension %s (%i): Begin: %i; Length: %i\n", gbLogCStr(name), int(ext), begin, len);
+          gbDebug("   Extension %s (%i): Begin: %i; Length: %i\n", name.c_str(), int(ext), begin, len);
         }
         if (global_opts.debug_level >= 3) {
           gbDebug("Unsupported extensions (I will not ingest these, they are unsupported):\t%s\n",
-                 gbLogCStr(gb::string::join(unsupported_extensions, " ")));
+                 gb::string::join(unsupported_extensions, " ").c_str());
           gbDebug("Supported extensions (These are present in the I record and supported):\t%s\n",
-                 gbLogCStr(gb::string::join(supported_extensions, " ")));
+                 gb::string::join(supported_extensions, " ").c_str());
         }
       }
     }
@@ -645,7 +645,7 @@ gb::string IgcFormat::date2str(const gb::DateTime& dt)
 {
   gb::string str = dt.toUTC().toString("%d%m%y");
   if (str.size() != 6) {
-    gbFatal("Bad date format '%s'\n", str.c_str());
+    gbFatal(FatalMsg() << "Bad date format '" << str << "'");
   }
   return str;
 }
@@ -654,7 +654,7 @@ gb::string IgcFormat::tod2str(const gb::DateTime& tod)
 {
   gb::string str = tod.toUTC().toString("%H%M%S");
   if (str.size() != 6) {
-    gbFatal("Bad time of day format '%s'\n", str.c_str());
+    gbFatal(FatalMsg() << "Bad time of day format '" << str << "'");
   }
   return str;
 }
@@ -857,7 +857,7 @@ int IgcFormat::correlate_tracks(const route_head* pres_track, const route_head* 
   } while (alt_diff > -10.0);
   gb::DateTime pres_time = (*std::prev(wpt_rit))->GetCreationTime();
   if (global_opts.debug_level >= 1) {
-    gbDebug("pressure landing time %s\n", pres_time.toPrettyString().c_str());
+    gbDebug(Debug() << "pressure landing time " << pres_time.toPrettyString() << "\n");
   }
 
   // Deduce the landing time from the GNSS altitude track based on
@@ -881,7 +881,7 @@ int IgcFormat::correlate_tracks(const route_head* pres_track, const route_head* 
   } while (speed < 2.5);
   gb::DateTime gnss_time = (*std::prev(wpt_rit))->GetCreationTime();
   if (global_opts.debug_level >= 1) {
-    gbDebug("gnss landing time %s\n", gnss_time.toPrettyString().c_str());
+    gbDebug(Debug() << "gnss landing time " << gnss_time.toPrettyString() << "\n");
   }
   // Time adjustment is difference between the two estimated landing times
   int time_diff = gnss_time.secsTo(pres_time);

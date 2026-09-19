@@ -109,7 +109,7 @@ private:
         speed(wpt.speed_value_or(-1)),
         odometer_distance(wpt.odometer_distance),
         creation_time(wpt.creation_time),
-        shortname(wpt.shortname.toStdString()),
+        shortname(wpt.shortname),
         is_course_point(is_course_point),
         course_point_type(course_point_type) {}
     double lat, lon, altitude;

@@ -73,7 +73,7 @@ VcfFormat::vcf_print_utf(const Geocache::UtfString& s)
     }
   }
 
-  *file_out << result.c_str();
+  *file_out << result;
 }
 
 void
@@ -94,7 +94,7 @@ VcfFormat::vcf_print(std::string_view s)
     }
   }
 
-  *file_out << cleaned.c_str();
+  *file_out << cleaned;
 }
 
 void
@@ -104,7 +104,7 @@ VcfFormat::vcf_disp(const Waypoint* wpt)
   int latint = abs(static_cast<int>(wpt->latitude));
 
   *file_out << "BEGIN:VCARD\nVERSION:3.0\n";
-  *file_out << "N:" << wpt->description.c_str() << ";" << wpt->shortname.c_str() << ";;;\n";
+  *file_out << "N:" << wpt->description << ";" << wpt->shortname << ";;;\n";
   char adr_buf[128];
   snprintf(adr_buf, sizeof(adr_buf), "ADR:%c%d %06.3f %c%d %06.3f\n",
            wpt->latitude < 0 ? 'S' : 'N', abs(latint), 60.0 * (std::fabs(wpt->latitude) - latint),
@@ -113,7 +113,7 @@ VcfFormat::vcf_disp(const Waypoint* wpt)
 
   if (wpt->HasUrlLink()) {
     const UrlLink& link = wpt->GetUrlLink();
-    *file_out << "URL:" << link.url_.c_str() << "\n";
+    *file_out << "URL:" << link.url_ << "\n";
   }
 
   *file_out << "NOTE:";

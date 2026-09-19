@@ -298,7 +298,7 @@ void GeoJsonFormat::geojson_route_disp(const Waypoint* routepoint) const
   gb::JsonObject pt_obj;
   pt_obj["lat"] = routepoint->latitude;
   pt_obj["lng"] = routepoint->longitude;
-  pt_obj["name"] = routepoint->shortname.c_str();
+  pt_obj["name"] = routepoint->shortname;
   routepoints_array.append(pt_obj);
   props["routepoints"] = routepoints_array;
   (*route_object)[PROPERTIES] = props;

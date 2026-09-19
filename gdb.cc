@@ -41,6 +41,7 @@
 #include "grtcirc.h"                // for RAD, gcdist, radtometers
 #include "jeeps/gpsmath.h"          // for GPS_Math_Deg_To_Semi, GPS_Math_Semi_To_Deg
 #include "mkshort.h"                // for MakeShort
+#include "src/core/logging.h"
 
 
 #define GDB_DEF_CLASS		gt_waypt_class_user_waypoint
@@ -78,21 +79,21 @@ void
 GdbFormat::disp_summary([[maybe_unused]] const gbfile* f) const
 {
   if constexpr(GDB_DEBUG) {
-    int len = strlen(gbLogCStr(f->name));
+    int len = f->name.size();
 
-    gbWarning("%s\n", std::string(len + 21, '=').c_str());
+    Warning() << std::string(len + 21, '=');
 
-    gbWarning("%s summary for \"%s\"\n",
-              (f->mode == 'r') ? "Reader" : "Writer", gbLogCStr(f->name));
+    Warning() << ((f->mode == 'r') ? "Reader" : "Writer")
+              << "summary for \"" << f->name << "\"";
 
-    gbWarning("%s\n", std::string(len + 21, '-').c_str());
+    Warning() << std::string(len + 21, '-');
 
-    gbWarning("%d waypoint(s)\n", waypt_ct - waypth_ct);
-    gbWarning("%d hidden waypoint(s)\n", waypth_ct);
-    gbWarning("%d route(s) with total %d point(s)\n", rte_ct, rtept_ct);
-    gbWarning("%d track(s) with total %d point(s)\n", trk_ct, trkpt_ct);
+    Warning() << waypt_ct - waypth_ct << "waypoint(s)";
+    Warning() << waypth_ct << "hidden waypoint(s)";
+    Warning() << rte_ct << "route(s) with total" << rtept_ct << "point(s)";
+    Warning() << trk_ct << "track(s) with total" << trkpt_ct << "point(s)";
 
-    gbWarning("%s\n", std::string(len + 21, '-').c_str());
+    Warning() << std::string(len + 21, '-');
   }
 }
 
@@ -231,10 +232,10 @@ GdbFormat::gdb_add_route_waypt(route_head* rte, Waypoint* ref, const int wpt_cla
     double dist = radtometers(gcdist(ref->position(), tmp->position()));
 
     if (fabs(dist) > 100) {
-      gbFatal("Route point mismatch!\n" \
-              "  \"%s\" from waypoints differs to \"%s\"\n" \
-              "  from route table by more than %0.1f meters!\n", \
-              gbLogCStr(tmp->shortname), gbLogCStr(ref->shortname), dist);
+      gbFatal(FatalMsg() << "Route point mismatch!\n"
+                         << "  \"" << tmp->shortname << "\" from waypoints differs to \""
+                         << ref->shortname << "\"\n"
+                         << "  from route table by more than" << dist << "meters!");
     }
   }
   Waypoint* res = nullptr;
@@ -380,13 +381,13 @@ GdbFormat::read_file_header()
   	misinterpreted.
   */
   if (strcmp(buf, "MsRcf") != 0) {
-    gbFatal("Invalid file \"%s\"!\n", gbLogCStr(fin->name));
+    gbFatal(FatalMsg() << "Invalid file \"" << fin->name << "\"!");
   }
 
   [[maybe_unused]] int reclen = FREAD_i32;
   std::string drec = FREAD_STR();
   if (drec.empty() || drec[0] != 'D') {
-    gbFatal("Invalid file \"%s\"!\n", gbLogCStr(fin->name));
+    gbFatal(FatalMsg() << "Invalid file \"" << fin->name << "\"!");
   }
 
   gdb_ver = drec[1] - 'k' + 1;
@@ -465,40 +466,36 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
       res->altitude = alt;
       if constexpr(GDB_DEBUG) {
         DBG(GDB_DBG_WPTe, true)
-        gbDebug("wpt \"%s\" (%d): Altitude = %.1f\n",
-                gbLogCStr(res->shortname), wpt_class, alt);
+        Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class << "): Altitude =" << alt;
       }
     }
   }
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_WPT, true)
-    gbDebug("wpt \"%s\": coordinates = %c%0.6f %c%0.6f\n",
-            gbLogCStr(res->shortname),
-            res->latitude < 0 ? 'S' : 'N', res->latitude,
-            res->longitude < 0 ? 'W' : 'E', res->longitude);
+    Debug() << "wpt \"" << res->shortname << "\": coordinates ="
+            << (res->latitude < 0 ? 'S' : 'N') << res->latitude
+            << (res->longitude < 0 ? 'W' : 'E') << res->longitude;
   }
   res->notes = fread_cstr();
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_WPTe, !res->notes.isNull())
-    gbDebug("wpt \"%s\" (%d): notes = %s\n",
-             gbLogCStr(res->shortname), wpt_class,
-             res->notes.replace("\r\n", ", ").c_str());
+    Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
+            << "): notes =" << res->notes.replace("\r\n", ", ");
   }
   if (FREAD_C == 1) {
     res->set_proximity(FREAD_DBL);
     if constexpr(GDB_DEBUG) {
       DBG(GDB_DBG_WPTe, res->proximity_has_value())
-      gbDebug("wpt \"%s\" (%d): Proximity = %.1f\n",
-              gbLogCStr(res->shortname), wpt_class, res->proximity_value() / 1000);
+      Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
+              << "): Proximity =" << res->proximity_value() / 1000;
     }
   }
   int display = FREAD_i32;
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_WPTe, true)
-    gbDebug("wpt \"%s\" (%d): display = %d\n",
-            gbLogCStr(res->shortname), wpt_class, display);
+    Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class << "): display =" << display;
   }
-  switch (display) {			/* display value */
+  switch (display) {		/* display value */
   case gt_gdb_display_mode_symbol:
     display = gt_display_mode_symbol;
     break;
@@ -530,8 +527,8 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
     res->set_depth(FREAD_DBL);
     if constexpr(GDB_DEBUG) {
       DBG(GDB_DBG_WPTe, res->depth_has_value())
-      gbDebug("wpt \"%s\" (%d): Depth = %.1f\n",
-              gbLogCStr(res->shortname), wpt_class, res->depth_value());
+      Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
+              << "): Depth =" << res->depth_value();
     }
   }
 
@@ -550,8 +547,8 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
     if constexpr(GDB_DEBUG) {
       gb::string temp = FREAD_CSTR_AS_QSTR;				/* undocumented & unused string */
       DBG(GDB_DBG_WPTe, !temp.empty())
-      gbDebug("wpt \"%s\" (%d): Unknown string = %s\n",
-              gbLogCStr(res->shortname), wpt_class, gbLogCStr(temp));
+      Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
+              << "): Unknown string =" << temp;
     } else {
       (void) FREAD_CSTR_AS_QSTR;				/* undocumented & unused string */
     }
@@ -581,8 +578,7 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
       res->notes = std::format("[{}]", gdb_to_ISO8601_duration(duration));
       if constexpr(GDB_DEBUG) {
         DBG(GDB_DBG_WPTe, true)
-        gbDebug("wpt \"%s\" (%d): duration = %u\n",
-                gbLogCStr(res->shortname), wpt_class, duration);
+        Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class << "): duration =" << duration;
       }
     }
     int url_ct = FREAD_i32;
@@ -592,8 +588,8 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
         waypt_add_url(res, str, nullptr);
         if constexpr(GDB_DEBUG) {
           DBG(GDB_DBG_WPTe, true)
-          gbDebug("wpt \"%s\" (%d): url(%d) = %s\n",
-                  gbLogCStr(res->shortname), wpt_class, url_ct - i, gbLogCStr(str));
+          Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
+                  << "): url(" << url_ct - i << ") =" << str;
         }
       }
     }
@@ -601,11 +597,11 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
 
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_WPTe, !res->description.isNull())
-    gbDebug("wpt \"%s\" (%d): description = %s\n",
-            gbLogCStr(res->shortname), wpt_class, gbLogCStr(res->description));
+    Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
+            << "): description =" << res->description;
     DBG(GDB_DBG_WPTe, res->urls.HasUrlLink())
-    gbDebug("wpt \"%s\" (%d): url = %s\n",
-            gbLogCStr(res->shortname), wpt_class, res->urls.GetUrlLink().url_.c_str());
+    Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
+            << "): url =" << res->urls.GetUrlLink().url_;
   }
   int category = FREAD_i16;
   if (category != 0) {
@@ -613,16 +609,15 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
   }
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_WPTe, category)
-    gbDebug("wpt \"%s\" (%d): category = %d\n",
-            gbLogCStr(res->shortname), wpt_class, category);
+    Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class << "): category =" << category;
   }
 
   if (FREAD_C == 1) {
     res->set_temperature(FREAD_DBL);
     if constexpr(GDB_DEBUG) {
       DBG(GDB_DBG_WPTe, res->temperature_has_value())
-      gbDebug("wpt \"%s\" (%d): temperature = %.1f\n",
-              gbLogCStr(res->shortname), wpt_class, res->temperature_value());
+      Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
+              << "): temperature =" << res->temperature_value();
     }
   }
 
@@ -656,8 +651,8 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
 
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_WPTe, icon != kGDBDefIcon)
-    gbDebug("wpt \"%s\" (%d): icon = \"%s\" (MapSource symbol %d)\n",
-            gbLogCStr(res->shortname), wpt_class, gbLogCStr(res->icon_descr), icon);
+    Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
+            << "): icon = \"" << res->icon_descr << "\" (MapSource symbol " << icon << ")";
   }
   if (gmsd && gmsd->cc && !gmsd->cc->empty()) {
     if (!gmsd->country || gmsd->country->empty()) {
@@ -711,8 +706,7 @@ GdbFormat::read_route()
 
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_RTE, true)
-    gbDebug("rte \"%s\": loading route with %d point(s)...\n",
-            rte->rte_name.c_str(), points);
+    Debug() << "rte \"" << rte->rte_name << "\": loading route with" << points << "point(s)...";
   }
 
   for (int i = 0; i < points; i++) {
@@ -739,9 +733,9 @@ GdbFormat::read_route()
     if ((buf[0] != 0x00) && (buf[0] != 0x01) && (buf[0] != 0x03)) {
       warnings++;
       if (warnings > 3) {
-        gbFatal("rte_pt \"%s\": too many warnings!\n", gbLogCStr(wpt->shortname));
+        gbFatal(FatalMsg() << "rte_pt \"" << wpt->shortname << "\": too many warnings!");
       }
-      gbWarning("rte_pt \"%s\" (class %d): possible error in route.\n", gbLogCStr(wpt->shortname), wpt_class);
+      Warning() << "rte_pt \"" << wpt->shortname << "\" (class" << wpt_class << "): possible error in route.";
       gbWarning("rte_pt (dump):");
       for (int idx = 0; idx < 18; idx++) {
         gbWarning(" %02x", (unsigned char)buf[idx]);
@@ -753,8 +747,8 @@ GdbFormat::read_route()
     std::vector<garmin_ilink_t> il_list;
     if constexpr(GDB_DEBUG) {
       DBG(GDB_DBG_RTE, links)
-      gbDebug("rte_pt \"%s\" (%d): %d interlink step(s)\n",
-              gbLogCStr(wpt->shortname), wpt_class, links);
+      Debug() << "rte_pt \"" << wpt->shortname << "\" (" << wpt_class << "):"
+              << links << "interlink step(s)";
     }
     for (int j = 0; j < links; j++) {
       garmin_ilink_t il_step;
@@ -777,10 +771,9 @@ GdbFormat::read_route()
 
       if constexpr(GDB_DEBUG) {
         DBG(GDB_DBG_RTEe, true) {
-          gbDebug("rte_il \"%s\" (%d of %d): %c%0.6f %c%0.6f\n",
-                  gbLogCStr(wpt->shortname), j + 1, links,
-                  il_step.lat < 0 ? 'S' : 'N', il_step.lat,
-                  il_step.lon < 0 ? 'W' : 'E', il_step.lon);
+          Debug() << "rte_il \"" << wpt->shortname << "\" (" << j + 1 << "of" << links << "):"
+                  << (il_step.lat < 0 ? 'S' : 'N') << il_step.lat
+                  << (il_step.lon < 0 ? 'W' : 'E') << il_step.lon;
         }
       }
     }
@@ -809,10 +802,10 @@ GdbFormat::read_route()
         wpt = new Waypoint(*tmp);
       } else {
         if (waypt_bounds_valid(&bounds)) {
-          gbWarning("(has bounds)\n");
+          Warning() << "(has bounds)";
         }
 
-        gbWarning("Data corruption detected!\n");
+        Warning() << "Data corruption detected!";
         gbFatal("Sleeping route point without coordinates!\n");
       }
     }
@@ -826,10 +819,9 @@ GdbFormat::read_route()
     }
     if constexpr(GDB_DEBUG) {
       DBG(GDB_DBG_RTE, true)
-      gbDebug("rte_pt \"%s\": coordinates = %c%0.6f, %c%0.6f\n",
-              gbLogCStr(wpt->shortname),
-              wpt->latitude < 0 ? 'S' : 'N', wpt->latitude,
-              wpt->longitude < 0 ? 'W' : 'E', wpt->longitude);
+      Debug() << "rte_pt \"" << wpt->shortname << "\": coordinates ="
+              << (wpt->latitude < 0 ? 'S' : 'N') << wpt->latitude << ","
+              << (wpt->longitude < 0 ? 'W' : 'E') << wpt->longitude;
     }
     wpt = gdb_add_route_waypt(rte, wpt, wpt_class);
     if (wpt != nullptr) {
@@ -943,8 +935,7 @@ GdbFormat::read_track()
   }
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_TRK, res->rte_urls.HasUrlLink())
-    gbDebug("trk \"%s\": url = %s\n",
-            res->rte_name.c_str(), res->rte_urls.GetUrlLink().url_.c_str());
+    Debug() << "trk \"" << res->rte_name << "\": url =" << res->rte_urls.GetUrlLink().url_;
   }
   return res;
 }
@@ -1089,7 +1080,7 @@ GdbFormat::read()
 
   if (incomplete) {
     gbWarning("------------------------------------------\n");
-    gbWarning("\"%s\"\n", gbLogCStr(fin->name));
+    Warning() << "\"" << fin->name << "\"";
     gbWarning("------------------------------------------\n");
     gbWarning("Please mail this information\n");
     gbWarning("and, if you can, the used GDB file\n");
@@ -1600,7 +1591,7 @@ GdbFormat::write_route_cb(const route_head* rte)
 
   gbfile* fsave = fout;
   fout = ftmp;
-  write_route(rte, name.c_str());
+  write_route(rte, name);
   finalize_item(fsave, 'R');
 }
 
@@ -1622,7 +1613,7 @@ GdbFormat::write_track_cb(const route_head* trk)
 
   gbfile* fsave = fout;
   fout = ftmp;
-  write_track(trk, name.c_str());
+  write_track(trk, name);
 
   finalize_item(fsave, 'T');
 }

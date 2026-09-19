@@ -83,6 +83,7 @@
 #include "defs.h"               // for Waypoint, gbFatal, route_head, le_read32, waypt_add, track_add_wpt, track_add_head, doing_rtes, doing_wpts, gb_color, route_add_head, route_add_wpt, unknown_alt, doing_trks
 #include "gbfile.h"             // for gbfread, gbfgetc, gbfgetint32, gbfreadbuf, gbfseek, gbfgetdbl, gbfgetint16, gbfclose, gbfgetnativecstr, gbfgetuint16, gbfopen_le
 #include "jeeps/gpsmath.h"      // for GPS_Math_Known_Datum_To_WGS84_M
+#include "src/core/logging.h"   // for Debug, Warning
 
 
 /*******************************************************************************/
@@ -514,8 +515,9 @@ void TpoFormatBase::tpo_process_tracks()
     }
 
     if constexpr(debug) {
-      gbDebug("Track style %u: color=#%02x%02x%02x, width=%d, dashed=%d, name=%s\n",
-             ii, styles[ii].color[0], styles[ii].color[1], styles[ii].color[2], styles[ii].wide, styles[ii].dash, gbLogCStr(styles[ii].name));
+      Debug() << "Track style" << ii << ": color=#"
+              << std::format("{:02x}{:02x}{:02x}", styles[ii].color[0], styles[ii].color[1], styles[ii].color[2])
+              << ", width=" << styles[ii].wide << ", dashed=" << styles[ii].dash << ", name=" << styles[ii].name;
     }
   }
 
@@ -571,13 +573,13 @@ void TpoFormatBase::tpo_process_tracks()
     if (name_length) {
       track_name = gbfreadbuf(name_length, tpo_file_in);
       if constexpr(debug > 2) {
-        gbDebug(", length %.0fm?, named %s\n", track_length, gbLogCStr(track_name));
+        Debug() << ", length" << track_length << "m?, named" << track_name;
       }
     } else { // Assign a generic track name
       track_name = "TRK ";
       track_name += std::to_string(ii + 1);
       if constexpr(debug > 2) {
-        gbDebug(", length %.0fm?, inventing name %s\n", track_length, gbLogCStr(track_name));
+        Debug() << ", length" << track_length << "m?, inventing name" << track_name;
       }
     }
     track_temp->rte_name = track_name;
@@ -604,11 +606,11 @@ void TpoFormatBase::tpo_process_tracks()
     track_temp->line_width = styles[track_style].wide;
 
     if constexpr(debug) {
-      gbDebug("Track Name: %s, ?Type?: %u, Style Name: %s, Width: %d, Dashed: %d, Color: #%s\n",
-             gbLogCStr(track_name), line_type,
-             gbLogCStr(styles[track_style].name),
-             styles[track_style].wide, styles[track_style].dash,
-             rgb_buf);
+      Debug() << "Track Name:" << track_name << ", ?Type?:" << line_type
+              << ", Style Name:" << styles[track_style].name
+              << ", Width:" << styles[track_style].wide
+              << ", Dashed:" << styles[track_style].dash
+              << ", Color: #" << rgb_buf;
     }
 
     // Track description
@@ -722,7 +724,8 @@ void TpoFormatBase::tpo_process_tracks()
         track_add_wpt(track_temp, waypoint_temp);
         cnttp++;
         if (((abs(waypoint_temp->latitude - lastlat) > 1.0) && lastlat) || ((abs(waypoint_temp->longitude - lastlon) > 1.0) && lastlon)) {
-          gbWarning("WARNING! Track '%s' point #%d is more than 1 degree from the last track point!\n  (probably corrupt - try splitting in two at sharp corners)\n", gbLogCStr(track_name), cnttp);
+          Warning() << "WARNING! Track '" << track_name << "' point #" << cnttp
+                    << "is more than 1 degree from the last track point!\n  (probably corrupt - try splitting in two at sharp corners)";
         }
         lastlat = waypoint_temp->latitude;
         lastlon = waypoint_temp->longitude;
@@ -849,7 +852,8 @@ void TpoFormatBase::tpo_process_tracks()
         }
 
         if (((abs(waypoint_temp->latitude - lastlat) > 1) && lastlat) || ((abs(waypoint_temp->longitude - lastlon) > 1) && lastlon)) {
-          gbWarning("WARNING! Track '%s' point #%i is more than 1 degree from the last track point!\n  (probably corrupt - try splitting in two at sharp corners)\n", gbLogCStr(track_name), cnttp);
+          Warning() << "WARNING! Track '" << track_name << "' point #" << cnttp
+                    << "is more than 1 degree from the last track point!\n  (probably corrupt - try splitting in two at sharp corners)";
         }
         lastlat = waypoint_temp->latitude;
         lastlon = waypoint_temp->longitude;

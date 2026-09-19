@@ -25,6 +25,7 @@
 
 #include "defs.h"
 #include "shape.h"
+#include "src/core/logging.h"  // for FatalMsg, Warning
 #if SHAPELIB_ENABLED
 #if HAVE_LIBSHAPE
 #  include <shapefil.h>
@@ -151,8 +152,8 @@ void ShapeFormat::check_field_index(const int fieldIdx) const
 {
   const int maxFields = DBFGetFieldCount(ihandledb);
   if (fieldIdx < 0 || fieldIdx >= maxFields) {
-    gbWarning("dbf file for %s doesn't have a field index number %d.\n", gbLogCStr(ifname), fieldIdx);
-    gbWarning("the minimum field number is 0 and the maximum field number is %d.\n",maxFields-1);
+    Warning() << "dbf file for" << ifname << "doesn't have a field index number" << fieldIdx;
+    Warning() << "the minimum field number is 0 and the maximum field number is" << maxFields-1;
     dump_fields();
   }
 }
@@ -162,7 +163,7 @@ int ShapeFormat::get_field_index(std::string_view fieldName) const
   const std::string name_str(fieldName);
   const int fieldIdx = DBFGetFieldIndex(ihandledb, name_str.c_str());
   if (fieldIdx < 0) {
-    gbWarning("dbf file for %s doesn't have a field named '%s'.\n", gbLogCStr(ifname), gbLogCStr(name_str));
+    Warning() << "dbf file for" << ifname << "doesn't have a field named '" << name_str << "'";
     dump_fields();
   }
   return fieldIdx;
@@ -175,20 +176,21 @@ ShapeFormat::rd_init(std::string_view fname)
   // TODO: The .prj file can define the the coordinate system and projection information.
   ihandle = SHPOpenGpsbabel(std::string(fname), "rb");
   if (ihandle == nullptr) {
-    gbFatal("Cannot open shp file %s for reading\n", gbLogCStr(ifname));
+    gbFatal(FatalMsg() << "Cannot open shp file" << ifname << "for reading");
   }
 
   ihandledb = DBFOpenGpsbabel(std::string(fname), "rb");
   if (ihandledb == nullptr) {
-    gbFatal("Cannot open dbf file %s for reading\n", gbLogCStr(ifname));
+    gbFatal(FatalMsg() << "Cannot open dbf file" << ifname << "for reading");
   }
   const char* codepage = DBFGetCodePage(ihandledb);
   if (codepage) {
     if (!gb::case_ignore_equal(codepage, "UTF-8")) {
-      gbWarning("dbf file %s is in code page %s, but we always process dbf files as UTF-8.\n",gbLogCStr(ifname),codepage);
+      Warning() << "dbf file" << ifname << "is in code page" << codepage
+                << ", but we always process dbf files as UTF-8.";
     }
   } else {
-    gbWarning("dbf file %s uses unknown code page, assuming UTF-8.\n", gbLogCStr(ifname));
+    Warning() << "dbf file" << ifname << "uses unknown code page, assuming UTF-8.";
   }
 }
 
@@ -471,13 +473,11 @@ ShapeFormat::write()
     ohandle = SHPCreateGpsbabel(ofname, SHPT_POINT);
 
     if (ohandle == nullptr) {
-      gbFatal("Cannot open shp file %s for writing\n",
-            gbLogCStr(ofname));
+      gbFatal(FatalMsg() << "Cannot open shp file" << ofname << "for writing");
     }
     ohandledb = DBFCreateExGpsbabel(ofname, "UTF-8\n");
     if (ohandledb == nullptr) {
-      gbFatal("Cannot open dbf file %s for writing\n",
-            gbLogCStr(ofname));
+      gbFatal(FatalMsg() << "Cannot open dbf file" << ofname << "for writing");
     }
     nameFieldIdx=DBFAddField(ohandledb,"name",FTString,100,0);
     auto write_wpt_lambda = [this](const Waypoint* wpt)->void {
@@ -491,13 +491,11 @@ ShapeFormat::write()
     ohandle = SHPCreateGpsbabel(ofname, SHPT_ARC);
 
     if (ohandle == nullptr) {
-      gbFatal("Cannot open shp file %s for writing\n",
-            gbLogCStr(ofname));
+      gbFatal(FatalMsg() << "Cannot open shp file" << ofname << "for writing");
     }
     ohandledb = DBFCreateExGpsbabel(ofname, "UTF-8\n");
     if (ohandledb == nullptr) {
-      gbFatal("Cannot open dbf file %s for writing\n",
-            gbLogCStr(ofname));
+      gbFatal(FatalMsg() << "Cannot open dbf file" << ofname << "for writing");
     }
     nameFieldIdx=DBFAddField(ohandledb,"name",FTString,100,0);
     auto poly_init_lambda = [this](const route_head* rte)->void {

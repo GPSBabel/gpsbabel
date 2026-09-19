@@ -94,6 +94,11 @@ public:
     return value_.c_str();
   }
 
+  [[nodiscard]] char operator[](size_t idx) const noexcept
+  {
+    return value_[idx];
+  }
+
   [[nodiscard]] const gb::string& get() const override
   {
     return value_;
@@ -138,6 +143,11 @@ private:
   bool is_null_{true};
   bool isDefaulted_{true};
 };
+
+inline std::ostream& operator<<(std::ostream& os, const OptionString& opt)
+{
+  return os << opt.get_view();
+}
 
 class OptionInt : public Option
 {

@@ -206,7 +206,7 @@ private:
 
   /* Member Functions */
 
-  void serial_init(const char* fname);
+  void serial_init(std::string_view fname);
   void serial_deinit();
   int serial_recv_byte() const;
   void serial_write_byte(uint8_t byte);

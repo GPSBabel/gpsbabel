@@ -26,6 +26,7 @@
 #include "defs.h"
 #include "geocache.h"            // for Geocache, Geocache::container_t
 #include "src/core/file.h"       // for File
+#include "src/core/logging.h"
 #include "tinyxml2.h"            // for XMLDocument, XMLElement, XMLDeclaration, etc.
 
 
@@ -102,10 +103,8 @@ void GeoFormat::read()
   tinyxml2::XMLDocument doc;
   tinyxml2::XMLError err = doc.Parse(data.data(), data.size());
   if (err != tinyxml2::XML_SUCCESS) {
-    gbFatal("Read error: %s (%s, line %d)\n",
-            doc.ErrorStr(),
-            gbLogCStr(ifile.fileName()),
-            doc.ErrorLineNum());
+    gbFatal(FatalMsg() << "Read error: " << doc.ErrorStr() << " ("
+                       << ifile.fileName() << ", line " << doc.ErrorLineNum() << ")");
   }
 
   GeoReadLoc(doc);
@@ -144,8 +143,8 @@ void GeoFormat::geo_waypt_pr(const Waypoint* waypointp, tinyxml2::XMLElement* pa
   parent->InsertEndChild(wpt);
 
   tinyxml2::XMLElement* name = doc.NewElement("name");
-  name->SetAttribute("id", waypointp->shortname.c_str());
-  tinyxml2::XMLText* cdata = doc.NewText(waypointp->description.c_str());
+  name->SetAttribute("id", waypointp->shortname);
+  tinyxml2::XMLText* cdata = doc.NewText(waypointp->description);
   cdata->SetCData(true);
   name->InsertEndChild(cdata);
   wpt->InsertEndChild(name);
@@ -160,14 +159,14 @@ void GeoFormat::geo_waypt_pr(const Waypoint* waypointp, tinyxml2::XMLElement* pa
   wpt->InsertEndChild(coord);
 
   tinyxml2::XMLElement* type_elem = doc.NewElement("type");
-  type_elem->SetText(deficon ? deficon.c_str() : waypointp->icon_descr.c_str());
+  type_elem->SetText(deficon ? std::string_view(deficon) : std::string_view(waypointp->icon_descr));
   wpt->InsertEndChild(type_elem);
 
   if (waypointp->HasUrlLink()) {
     tinyxml2::XMLElement* link = doc.NewElement("link");
     link->SetAttribute("text ", "Cache Details");
     const UrlLink& url_link = waypointp->GetUrlLink();
-    link->SetText(url_link.url_.c_str());
+    link->SetText(url_link.url_);
     wpt->InsertEndChild(link);
   }
 

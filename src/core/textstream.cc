@@ -29,15 +29,16 @@
 #include "defs.h"
 #include "src/core/codec.h"
 #include "src/core/file.h"
+#include "src/core/logging.h"
 
 namespace gpsbabel
 {
 
-void TextStream::open(std::string_view fname, int mode, const char* codec_name)
+void TextStream::open(std::string_view fname, int mode, std::string_view codec_name)
 {
   close();
 
-  if (codec_name != nullptr && *codec_name != '\0') {
+  if (!codec_name.empty()) {
     codec_ = gb::get_codec(codec_name);
   } else {
     codec_ = gb::get_codec("UTF-8");
@@ -46,7 +47,7 @@ void TextStream::open(std::string_view fname, int mode, const char* codec_name)
   file_ = new gpsbabel::File(fname);
   bool status = file_->open(mode);
   if (!status) {
-    gbFatal("Cannot open file %s\n", gbLogCStr(fname));
+    gbFatal(FatalMsg() << "Cannot open file " << fname);
   }
 }
 

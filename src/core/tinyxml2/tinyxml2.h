@@ -36,6 +36,8 @@ distribution.
 #   include <cstdio>
 #   include <cstdlib>
 #   include <cstring>
+#   include <string>
+#   include <string_view>
 #endif
 #include <stdint.h>
 
@@ -167,6 +169,7 @@ public:
     }
 
     void SetStr( const char* str, int flags=0 );
+    void SetStr( std::string_view str, int flags=0 );
 
     char* ParseText( char* in, const char* endTag, int strFlags, int* curLineNumPtr );
     char* ParseName( char* in );
@@ -745,6 +748,7 @@ public:
     	@sa Value()
     */
     void SetValue( const char* val, bool staticMem=false );
+    void SetValue( std::string_view val );
 
     /// Gets the line number the node is in, if the document was parsed from a file.
     int GetLineNum() const { return _parseLineNum; }
@@ -1220,6 +1224,7 @@ public:
 
     /// Set the attribute to a string value.
     void SetAttribute( const char* value );
+    void SetAttribute( std::string_view value );
     /// Set the attribute to value.
     void SetAttribute( int value );
     /// Set the attribute to value.
@@ -1465,6 +1470,11 @@ public:
         a->SetAttribute( value );
     }
     /// Sets the named attribute to value.
+    void SetAttribute( const char* name, std::string_view value ) {
+        XMLAttribute* a = FindOrCreateAttribute( name );
+        a->SetAttribute( value );
+    }
+    /// Sets the named attribute to value.
     void SetAttribute( const char* name, int value )			{
         XMLAttribute* a = FindOrCreateAttribute( name );
         a->SetAttribute( value );
@@ -1580,6 +1590,7 @@ public:
     	@endverbatim
     */
 	void SetText( const char* inText );
+	void SetText( std::string_view inText );
     /// Convenience method for setting text inside an element. See SetText() for important limitations.
     void SetText( int value );
     /// Convenience method for setting text inside an element. See SetText() for important limitations.
@@ -1659,6 +1670,7 @@ public:
     XMLComment* InsertNewComment(const char* comment);
     /// See InsertNewChildElement()
     XMLText* InsertNewText(const char* text);
+    XMLText* InsertNewText(std::string_view text);
     /// See InsertNewChildElement()
     XMLDeclaration* InsertNewDeclaration(const char* text);
     /// See InsertNewChildElement()
@@ -1848,6 +1860,7 @@ public:
     	is managed by the Document.
     */
     XMLText* NewText( const char* text );
+    XMLText* NewText( std::string_view text );
     /**
     	Create a new Declaration associated with
     	this Document. The memory for the object

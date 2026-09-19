@@ -143,12 +143,12 @@ std::vector<gb::string> GoogleTakeoutFormat::GoogleTakeoutInputStream::readDir(
       "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"
     };
     for (auto&& month : takeout_month_names) {
-      const gb::string path = (std::filesystem::path(source) / (baseName + "_" + month + ".json")).string();
-      if (std::filesystem::exists(path.c_str())) {
+      const std::filesystem::path path = std::filesystem::path(source) / (baseName + "_" + month + ".json");
+      if (std::filesystem::exists(path)) {
         if (global_opts.debug_level >= 3) {
-          Debug(3) << "Adding file " << path;
+          Debug(3) << "Adding file " << path.string();
         }
-        paths.push_back(path);
+        paths.push_back(path.string());
       } else {
         if (global_opts.debug_level >= 4) {
           Debug(4) << "Did not find " << path;

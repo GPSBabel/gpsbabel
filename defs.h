@@ -1,5 +1,5 @@
 /*
-    Copyright (C) 2002-2014 Robert Lipe, robertlipe+source@gpsbabel.org
+    Copyright (C) 2002-2026 Robert Lipe, gpsbabel.org
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -35,18 +35,6 @@ namespace gb { class Codec; }
 #include "session.h"                 // for session_t
 
 
-class GbLogString
-{
-public:
-  explicit GbLogString(const char* s) : ptr_(s ? s : "") {}
-  explicit GbLogString(std::string_view s) : str_(s), ptr_(str_.c_str()) {}
-  explicit GbLogString(const OptionString& s) : ptr_(s.c_str()) {}
-  [[nodiscard]] const char* c_str() const { return ptr_; }
-private:
-  std::string str_;
-  const char* ptr_{""};
-};
-#define gbLogCStr(s) (GbLogString(s).c_str())
 
 
 /*
@@ -925,6 +913,12 @@ enum ff_cap {
 namespace gpsbabel { class LogStream; }
 [[noreturn]] void gbFatal(gpsbabel::LogStream& msginstance);
 [[noreturn]] void gbFatal(gpsbabel::LogStream&& msginstance);
+void gbWarning(gpsbabel::LogStream& msginstance);
+void gbWarning(gpsbabel::LogStream&& msginstance);
+void gbInfo(gpsbabel::LogStream& msginstance);
+void gbInfo(gpsbabel::LogStream&& msginstance);
+void gbDebug(gpsbabel::LogStream& msginstance);
+void gbDebug(gpsbabel::LogStream&& msginstance);
 // cppcheck 2.10.3 fails to assign noreturn attribute to gbFatal if
 // the noreturn attribute is listed before the gnu::format attribute.
 // A PR to resolve this is https://github.com/danmar/cppcheck/pull/4971,
@@ -946,41 +940,27 @@ void* xcalloc(size_t nmemb, size_t size);
 void* xmalloc(size_t size);
 void* xrealloc(void* p, size_t s);
 void xfree(const void* mem);
-char* xstrdup(const char* s);
 
 FILE* xfopen(std::string_view fname, const char* type);
 
 // Thin wrapper around fopen() that supports Unicode fname on all platforms.
 FILE* ufopen(std::string_view fname, const char* mode);
 
-// FIXME: case_ignore_strcmp() and case_ignore_strncmp() should probably
-inline int
-case_ignore_strcmp(std::string_view s1, std::string_view s2)
+inline int case_ignore_strcmp(std::string_view s1, std::string_view s2)
 {
-  auto it1 = s1.begin();
-  auto it2 = s2.begin();
-  while (it1 != s1.end() && it2 != s2.end()) {
-    int c1 = std::tolower(static_cast<unsigned char>(*it1));
-    int c2 = std::tolower(static_cast<unsigned char>(*it2));
-    if (c1 != c2) {
-      return c1 - c2;
-    }
-    ++it1;
-    ++it2;
-  }
-  if (it1 != s1.end()) return 1;
-  if (it2 != s2.end()) return -1;
-  return 0;
+  return gb::case_ignore_compare(s1, s2);
 }
-inline int
-case_ignore_strcmp(const char* s1, const char* s2)
+
+inline int case_ignore_strcmp(const char* s1, const char* s2)
 {
-  return case_ignore_strcmp(std::string_view(s1 ? s1 : ""), std::string_view(s2 ? s2 : ""));
+  return gb::case_ignore_compare(s1 ? s1 : "", s2 ? s2 : "");
 }
+
 inline int case_ignore_strncmp(std::string_view s1, std::string_view s2, size_t n)
 {
-  return case_ignore_strcmp(s1.substr(0, std::min(n, s1.size())), s2.substr(0, std::min(n, s2.size())));
+  return gb::case_ignore_compare(s1.substr(0, std::min(n, s1.size())), s2.substr(0, std::min(n, s2.size())));
 }
+
 inline int case_ignore_strncmp(const char* s1, const char* s2, size_t n)
 {
   return case_ignore_strncmp(std::string_view(s1 ? s1 : ""), std::string_view(s2 ? s2 : ""), n);

@@ -28,7 +28,7 @@
 #include "parse.h"                 // for parse_double, parse_integer
 #include "defs.h"                  // for gbFatal, grid_type, KPH_TO_MPS, MPH_TO_MPS, gbWarning, FEET_TO_METERS, KNOTS_TO_MPS, kDatumWGS84, FATHOMS_TO_METERS, MILES_TO_METERS, NMILES_TO_METERS, parse_coordinates, CSTR, parse_distance, parse_speed
 #include "jeeps/gpsmath.h"         // for GPS_Math_Known_Datum_To_WGS84_M, GPS_Math_Swiss_EN_To_WGS84, GPS_Math_UKOSMap_To_WGS84_H, GPS_Math_UTM_EN_To_Known_Datum
-#include "src/core/logging.h"      // for Warning
+#include "src/core/logging.h"      // for FatalMsg, Warning
 
 
 /*
@@ -52,24 +52,21 @@ int parse_integer(std::string_view str, std::string_view id, bool* ok, std::stri
     result = std::stoi(ss, &pos, base);
   } catch (const std::invalid_argument&) {
     if (ok == nullptr) {
-      gbFatal("%s: conversion to integer failed: invalid argument \"%s\".\n",
-            std::string(id).c_str(), ss.c_str());
+      gbFatal(FatalMsg() << id << ": conversion to integer failed: invalid argument \"" << ss << "\".");
     } else {
       *ok = false;
       return 0;
     }
   } catch (const std::out_of_range&) {
     if (ok == nullptr) {
-      gbFatal("%s: conversion to integer failed: out of range \"%s\".\n",
-            std::string(id).c_str(), ss.c_str());
+      gbFatal(FatalMsg() << id << ": conversion to integer failed: out of range \"" << ss << "\".");
     } else {
       *ok = false;
       return 0;
     }
   } catch (...) {
     if (ok == nullptr) {
-      gbFatal("%s: conversion to integer failed: unknown exception \"%s\".\n",
-            std::string(id).c_str(), ss.c_str());
+      gbFatal(FatalMsg() << id << ": conversion to integer failed: unknown exception \"" << ss << "\".");
     } else {
       *ok = false;
       return 0;
@@ -86,8 +83,8 @@ int parse_integer(std::string_view str, std::string_view id, bool* ok, std::stri
   }
   if ((end == nullptr) && non_space) {
     if (ok == nullptr) {
-      gbFatal("%s: conversion to integer failed: conversion of \"%s\" failed due to unexpected trailing data \"%s\".\n",
-            std::string(id).c_str(), ss.c_str(), remainder.c_str());
+      gbFatal(FatalMsg() << id << ": conversion to integer failed: conversion of \"" << ss
+                         << "\" failed due to unexpected trailing data \"" << remainder << "\".");
     } else {
       *ok = false;
       return 0;
@@ -126,24 +123,21 @@ double parse_double(std::string_view str, std::string_view id, bool* ok, std::st
     result = std::stod(ss, &pos);
   } catch (const std::invalid_argument&) {
     if (ok == nullptr) {
-      gbFatal("%s: conversion to double failed: invalid argument \"%s\".\n",
-            std::string(id).c_str(), ss.c_str());
+      gbFatal(FatalMsg() << id << ": conversion to double failed: invalid argument \"" << ss << "\".");
     } else {
       *ok = false;
       return 0.0;
     }
   } catch (const std::out_of_range&) {
     if (ok == nullptr) {
-      gbFatal("%s: conversion to double failed: out of range \"%s\".\n",
-            std::string(id).c_str(), ss.c_str());
+      gbFatal(FatalMsg() << id << ": conversion to double failed: out of range \"" << ss << "\".");
     } else {
       *ok = false;
       return 0.0;
     }
   } catch (...) {
     if (ok == nullptr) {
-      gbFatal("%s: conversion to double failed: unknown exception \"%s\".\n",
-            std::string(id).c_str(), ss.c_str());
+      gbFatal(FatalMsg() << id << ": conversion to double failed: unknown exception \"" << ss << "\".");
     } else {
       *ok = false;
       return 0.0;
@@ -160,8 +154,8 @@ double parse_double(std::string_view str, std::string_view id, bool* ok, std::st
   }
   if ((end == nullptr) && non_space) {
     if (ok == nullptr) {
-      gbFatal("%s: conversion to double failed: conversion of \"%s\" failed due to unexpected trailing data \"%s\".\n",
-            std::string(id).c_str(), ss.c_str(), remainder.c_str());
+      gbFatal(FatalMsg() << id << ": conversion to double failed: conversion of \"" << ss
+                         << "\" failed due to unexpected trailing data \"" << remainder << "\".");
     } else {
       *ok = false;
       return 0.0;

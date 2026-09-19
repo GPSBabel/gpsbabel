@@ -340,8 +340,8 @@ private:
   static gb::Date yyyymmdd_to_time(const gb::string& s);
   gb::DateTime xcsv_adjust_time(gb::Date date, gb::Time time, bool is_localtime) const;
   static void sscanftime(const char* s, const char* format, gb::Date& date, gb::Time& time);
-  static gb::string writetime(const char* format, time_t t, bool gmt);
-  static gb::string writetime(const char* format, const gb::DateTime& t, bool gmt);
+  static gb::string writetime(std::string_view format, time_t t, bool gmt);
+  static gb::string writetime(std::string_view format, const gb::DateTime& t, bool gmt);
   static long int time_to_yyyymmdd(const gb::DateTime& t);
   static garmin_fs_t* gmsd_init(Waypoint* wpt);
   static void xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvStyle::field_map& fmp, xcsv_parse_data* parse_data, int line_no);

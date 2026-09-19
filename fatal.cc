@@ -39,6 +39,36 @@
   exit(1);
 }
 
+void gbWarning(gpsbabel::LogStream& msginstance)
+{
+  msginstance.flush();
+}
+
+void gbWarning(gpsbabel::LogStream&& msginstance)
+{
+  msginstance.flush();
+}
+
+void gbInfo(gpsbabel::LogStream& msginstance)
+{
+  msginstance.flush();
+}
+
+void gbInfo(gpsbabel::LogStream&& msginstance)
+{
+  msginstance.flush();
+}
+
+void gbDebug(gpsbabel::LogStream& msginstance)
+{
+  msginstance.flush();
+}
+
+void gbDebug(gpsbabel::LogStream&& msginstance)
+{
+  msginstance.flush();
+}
+
 [[noreturn]] void
 gbFatal(const char* fmt, ...)
 {

@@ -447,7 +447,7 @@ UnicsvFormat::rd_init(std::string_view fname)
   unicsv_datum_idx = gt_lookup_datum_index(opt_datum);
 
   fin = new gpsbabel::TextStream;
-  fin->open_for_read(fname, opt_codec.c_str());
+  fin->open_for_read(fname, opt_codec);
   unicsv_lineno = 0;
   if (opt_fields) {
     gb::string fields = opt_fields.get_string();
@@ -583,7 +583,7 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
       break;
 
     case fld_utm:
-      parse_coordinates(value.c_str(), unicsv_datum_idx, grid_utm,
+      parse_coordinates(value, unicsv_datum_idx, grid_utm,
                         &wpt->latitude, &wpt->longitude);
       /* coordinates from parse_coordinates are in WGS84
          don't convert a second time */
@@ -591,7 +591,7 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
       break;
 
     case fld_bng:
-      parse_coordinates(value.c_str(), kDatumOSGB36, grid_bng,
+      parse_coordinates(value, kDatumOSGB36, grid_bng,
                         &wpt->latitude, &wpt->longitude);
       /* coordinates from parse_coordinates are in WGS84
          don't convert a second time */
@@ -611,7 +611,7 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
       break;
 
     case fld_swiss:
-      parse_coordinates(value.c_str(), kDatumWGS84, grid_swiss,
+      parse_coordinates(value, kDatumWGS84, grid_swiss,
                         &wpt->latitude, &wpt->longitude);
       /* coordinates from parse_coordinates are in WGS84
          don't convert a second time */
@@ -681,7 +681,7 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
 
     case fld_utc_time:
       if (need_datetime && !utc_time.isValid()) {
-        utc_time = unicsv_parse_time(value, utc_date);
+        utc_time = unicsv_parse_time(value.c_str(), utc_date);
       }
       break;
 
@@ -759,7 +759,7 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
 
     case fld_time:
       if (need_datetime && !local_time.isValid()) {
-        local_time = unicsv_parse_time(value, local_date);
+        local_time = unicsv_parse_time(value.c_str(), local_date);
       }
       break;
 
@@ -795,7 +795,7 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
 
     case fld_datetime:
       if (need_datetime && !local_date.isValid() && !local_time.isValid()) {
-        local_time = unicsv_parse_time(value, local_date);
+        local_time = unicsv_parse_time(value.c_str(), local_date);
       }
       break;
 
@@ -908,7 +908,7 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
       case fld_gc_last_found: {
         gb::Time ftime;
         gb::Date fdate;
-        ftime = unicsv_parse_time(value, fdate);
+        ftime = unicsv_parse_time(value.c_str(), fdate);
         if (fdate.isValid() || ftime.isValid()) {
           {
           auto dt = unicsv_adjust_time(fdate, ftime, true);
@@ -1073,10 +1073,10 @@ UnicsvFormat::read()
 [[noreturn]] void UnicsvFormat::unicsv_fatal_outside(const Waypoint* wpt) const
 {
   *fout << "#####\n";
-  gbFatal("%s (%s) is outside of convertible area of grid \"%s\"!\n",
-        wpt->shortname.empty() ? "Waypoint" : wpt->shortname.c_str(),
-        gbLogCStr(pretty_deg_format(wpt->latitude, wpt->longitude, 'd', nullptr, false)),
-        gbLogCStr(gt_get_mps_grid_longname(unicsv_grid_idx)));
+  gbFatal(FatalMsg() << (wpt->shortname.empty() ? "Waypoint" : wpt->shortname)
+                     << "(" << pretty_deg_format(wpt->latitude, wpt->longitude, 'd', nullptr, false)
+                     << ") is outside of convertible area of grid \""
+                     << gt_get_mps_grid_longname(unicsv_grid_idx) << "\"!");
 }
 
 void
@@ -1093,7 +1093,7 @@ UnicsvFormat::unicsv_print_str(const gb::string& s) const
     }
     t = t.replace('\r', ',').replace('\n', ',');
   }
-  *fout << t.trimmed().c_str();
+  *fout << t.trimmed();
 }
 
 void
@@ -1297,9 +1297,9 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
     gb::string position = pretty_deg_format(lat, lon, 's', unicsv_fieldsep, false);
     auto sep = position.find(unicsv_fieldsep);
     gb::string tmp = csv_enquote(position.substr(0, sep), kUnicsvQuoteChar);
-    *fout << tmp.c_str() << unicsv_fieldsep;
+    *fout << tmp << unicsv_fieldsep;
     tmp = csv_enquote(position.substr(sep + 1), kUnicsvQuoteChar);
-    *fout << tmp.c_str();
+    *fout << tmp;
   }
   break;
 
@@ -1366,13 +1366,13 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
     }
   }
   if (unicsv_outp_flags[fld_description]) {
-    unicsv_print_str(wpt->description.toStdString());
+    unicsv_print_str(wpt->description);
   }
   if (unicsv_outp_flags[fld_notes]) {
-    unicsv_print_str(wpt->notes.toStdString());
+    unicsv_print_str(wpt->notes);
   }
   if (unicsv_outp_flags[fld_symbol]) {
-    unicsv_print_str(wpt->icon_descr.isNull() ? "Waypoint" : wpt->icon_descr.toStdString());
+    unicsv_print_str(wpt->icon_descr.isNull() ? "Waypoint" : wpt->icon_descr);
   }
   if (unicsv_outp_flags[fld_depth]) {
     if (wpt->depth_has_value()) {
@@ -1504,7 +1504,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
         dt = dt.toLocalTime();
       }
       gb::string date = dt.toString("%Y/%m/%d");
-      *fout << unicsv_fieldsep << date.c_str();
+      *fout << unicsv_fieldsep << date;
     } else {
       *fout << unicsv_fieldsep;
     }
@@ -1519,13 +1519,11 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
       }
       gb::string out;
       if (dt.time().msec() > 0) {
-        char buf[32];
-        snprintf(buf, sizeof(buf), "%s.%03d", dt.toString("%H:%M:%S").c_str(), dt.time().msec());
-        out = buf;
+        out = std::format("{}.{:03d}", dt.toString("%H:%M:%S"), dt.time().msec());
       } else {
         out = dt.toString("%H:%M:%S");
       }
-      *fout << unicsv_fieldsep << out.c_str();
+      *fout << unicsv_fieldsep << out;
     } else {
       *fout << unicsv_fieldsep;
     }
@@ -1584,14 +1582,14 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   }
   if (unicsv_outp_flags[fld_gc_type]) {
     if (gc_data) {
-      unicsv_print_str(gc_data->get_type().toStdString());
+      unicsv_print_str(gc_data->get_type());
     } else {
       *fout << unicsv_fieldsep;
     }
   }
   if (unicsv_outp_flags[fld_gc_container]) {
     if (gc_data) {
-      unicsv_print_str(gc_data->get_container().toStdString());
+      unicsv_print_str(gc_data->get_container());
     } else {
       *fout << unicsv_fieldsep;
     }
@@ -1650,10 +1648,10 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
     }
   }
   if (opt_format) {
-    unicsv_print_str(wpt->session->name.toStdString());
+    unicsv_print_str(wpt->session->name);
   }
   if (opt_filename) {
-    unicsv_print_str(wpt->session->filename.toStdString());
+    unicsv_print_str(wpt->session->filename);
   }
 
   *fout << kUnicsvLineSep;
@@ -1670,7 +1668,7 @@ UnicsvFormat::wr_init(std::string_view fname)
           "option 'fields' is not supported on output");
   }
   fout = new gpsbabel::TextStream;
-  fout->open_for_write(fname, opt_codec.c_str());
+  fout->open_for_write(fname, opt_codec);
   fout->setFixedNotation();
 
   unicsv_outp_flags.reset();

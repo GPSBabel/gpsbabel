@@ -220,9 +220,9 @@ void FilterVecs::prepare_filter(const fltinfo_t& fltdata)
         temp = inifile_readstr(global_opts.inifile, "Common filter settings", std::string_view(arg.argstring ? arg.argstring : ""));
       }
       if (!temp.has_value()) {
-        Vecs::assign_option(fltdata.fltname, arg, arg.defaultvalue, true);
+        Vecs::assign_option(fltdata.fltname, arg, arg.defaultvalue ? std::optional<std::string_view>(arg.defaultvalue) : std::nullopt, true);
       } else {
-        Vecs::assign_option(fltdata.fltname, arg, temp->c_str(), true);
+        Vecs::assign_option(fltdata.fltname, arg, *temp, true);
       }
     }
   }
@@ -233,7 +233,7 @@ void FilterVecs::prepare_filter(const fltinfo_t& fltdata)
       for (auto& arg : *args) {
         const auto opt = Vecs::get_option(fltdata.options, arg.argstring);
         if (opt.has_value()) {
-          Vecs::assign_option(fltdata.fltname, arg, opt->c_str(), false);
+          Vecs::assign_option(fltdata.fltname, arg, *opt, false);
         }
       }
     }
@@ -280,7 +280,7 @@ void FilterVecs::init_filter_vec(Filter* flt, const gb::string& fltname)
     for (auto& arg : *args) {
       if (arg.argval != nullptr) {
         arg.argval->reset();
-        gb::string id = gb::string::asprintf("%s(%s)", fltname.c_str(), arg.argstring);
+        gb::string id = gb::string::asprintf("%s(%s)", fltname, arg.argstring);
         arg.argval->init(id);
       }
     }

@@ -75,7 +75,7 @@ public:
   static void free_options(std::vector<arglist_t>* args);
   static void exit_vec(Format* fmt);
   void exit_vecs();
-  static void assign_option(const gb::string& module, arglist_t& arg, const char* val, bool isDefault);
+  static void assign_option(const gb::string& module, arglist_t& arg, std::optional<std::string_view> val, bool isDefault);
   static void disp_vec_options(const gb::string& vecname, const std::vector<arglist_t>* args);
   static void validate_options(const std::vector<gb::string>& options, const std::vector<arglist_t>* args, const gb::string& name);
   static std::optional<gb::string> get_option(const std::vector<gb::string>& options, const gb::string& argname);

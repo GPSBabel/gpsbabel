@@ -839,7 +839,7 @@ static void GPS_A001(const GPS_Packet& packet)
   GPS_User("Track:    Transfer %d Type %d\n",
            gps_trk_transfer, gps_trk_type);
   gb::DateTime dt = gb::DateTime::fromSecsSinceEpoch(gps_save_time);
-  GPS_User("GPS Time: %s\n", gbLogCStr(dt.toString()));
+  GPS_User("GPS Time: %s\n", dt.toString().c_str());
 
   return;
 }

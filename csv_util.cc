@@ -29,6 +29,7 @@
 #include <cstdio>                      // for vsnprintf
 #include <cstdlib>                     // for strtod
 #include <cstring>                     // for strlen, strchr, strncmp, strcmp, memmove, strcpy, strcspn, strncpy
+#include <string_view>                 // for string_view
 #include <vector>                      // for vector
 
 #include "defs.h"
@@ -512,7 +513,7 @@ human_to_dec(const gb::string& instr, double* outlat, double* outlon, int which)
  */
 
 gb::string
-dec_to_human(const char* format, const char* dirs, double val)
+dec_to_human(std::string_view format, std::string_view dirs, double val)
 {
   int  index = 0;
   int  intvals[3] = {0,0,0};
@@ -527,58 +528,69 @@ dec_to_human(const char* format, const char* dirs, double val)
   dblvals[2] = 60*(dblvals[1]-intvals[1]);
   intvals[2] = (int)dblvals[2];
 
-  char* subformat = (char*) xmalloc(strlen(format)+2);
-  const char* formatptr = format;
+  char dir_char = (sign < static_cast<int>(dirs.size())) ? dirs[sign] : '\0';
 
   gb::string buff;
+  std::string_view remaining = format;
 
-  while (formatptr && *formatptr) {
-    strcpy(subformat, formatptr);
-    char* percent = strchr(subformat, '%');
-    if (percent) {
-      char* type = percent+1+strcspn(percent+1, "cdiouxXeEfgG%");
-      *(type+1) = '\0';
-      switch (*type) {
-      case 'c':
-        buff += gb_string_asprintf(subformat, dirs[sign]);
-        break;
-      case 'd':
-      case 'i':
-      case 'o':
-      case 'u':
-      case 'x':
-      case 'X':
-        if (index>2) {
-          gbFatal("too many format specifiers\n");
-        }
-        buff += gb_string_asprintf(subformat, intvals[index]);
-        index++;
-        break;
-      case 'e':
-      case 'E':
-      case 'f':
-      case 'g':
-      case 'G':
-        if (index>2) {
-          gbFatal("too many format specifiers\n");
-        }
-        buff += gb_string_asprintf(subformat, dblvals[index]);
-        index++;
-        break;
-      case '%':
-        buff += subformat;
-        break;
-      default:
-        gbFatal("invalid format specifier\n");
-        break;
-
-      }
-    } else {
-      buff += subformat;
+  while (!remaining.empty()) {
+    auto percent_pos = remaining.find('%');
+    if (percent_pos == std::string_view::npos) {
+      buff += remaining;
+      break;
     }
-    formatptr += strlen(subformat);
+
+    if (percent_pos > 0) {
+      buff += remaining.substr(0, percent_pos);
+      remaining.remove_prefix(percent_pos);
+    }
+
+    // remaining starts with '%'
+    static constexpr std::string_view specifiers = "cdiouxXeEfgG%";
+    auto spec_pos = remaining.find_first_of(specifiers, 1);
+    if (spec_pos == std::string_view::npos) {
+      gbFatal("invalid format specifier\n");
+    }
+
+    char type = remaining[spec_pos];
+    std::string subformat(remaining.substr(0, spec_pos + 1));
+    remaining.remove_prefix(spec_pos + 1);
+
+    switch (type) {
+    case 'c':
+      buff += gb_string_asprintf(subformat.c_str(), dir_char);
+      break;
+    case 'd':
+    case 'i':
+    case 'o':
+    case 'u':
+    case 'x':
+    case 'X':
+      if (index > 2) {
+        gbFatal("too many format specifiers\n");
+      }
+      buff += gb_string_asprintf(subformat.c_str(), intvals[index]);
+      index++;
+      break;
+    case 'e':
+    case 'E':
+    case 'f':
+    case 'g':
+    case 'G':
+      if (index > 2) {
+        gbFatal("too many format specifiers\n");
+      }
+      buff += gb_string_asprintf(subformat.c_str(), dblvals[index]);
+      index++;
+      break;
+    case '%':
+      buff += subformat;
+      break;
+    default:
+      gbFatal("invalid format specifier\n");
+      break;
+    }
   }
 
-  xfree(subformat);
   return buff;
 }

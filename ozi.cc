@@ -62,9 +62,9 @@ OziFormat::ozi_open_io(std::string_view fname, bool for_write)
 {
   stream = new gpsbabel::TextStream;
   if (for_write) {
-    stream->open_for_write(fname, opt_codec.c_str());
+    stream->open_for_write(fname, opt_codec);
   } else {
-    stream->open_for_read(fname, opt_codec.c_str());
+    stream->open_for_read(fname, opt_codec);
   }
 }
 
@@ -198,7 +198,7 @@ OziFormat::ozi_track_disp(const Waypoint* waypointp)
                          waypointp->longitude,
                          new_track,
                          alt,
-                         ozi_time.c_str());
+                         ozi_time);
 
   new_track = 0;
 }
@@ -242,8 +242,8 @@ OziFormat::ozi_route_hdr(const route_head* rte)
    */
 
   *stream << "R," << route_out_count << ','
-          << rte->rte_name.c_str() << ','
-          << rte->rte_desc.c_str() << ",\r\n";
+          << rte->rte_name << ','
+          << rte->rte_desc << ",\r\n";
 }
 
 void
@@ -285,11 +285,11 @@ OziFormat::ozi_route_disp(const Waypoint* waypointp)
   *stream << std::format("W,{},,{},{},{:.6f},{:.6f},{},0,1,3,0,65535,{},0,0\r\n",
                          route_out_count,
                          route_wpt_count,
-                         waypointp->shortname.c_str(),
+                         waypointp->shortname,
                          waypointp->latitude,
                          waypointp->longitude,
-                         ozi_time.c_str(),
-                         waypointp->description.c_str());
+                         ozi_time,
+                         waypointp->description);
 
 }
 
@@ -315,7 +315,7 @@ OziFormat::ozi_init_units(const int direction)	/* 0 = in; 1 = out */
     altunit = 'f';
     alt_scale = FEET_TO_METERS(1.0); /* feet */
   } else {
-    gbFatal("Unknown value (%s) for option 'altunit'!\n", gbLogCStr(altunit_opt));
+    gbFatal(FatalMsg() << "Unknown value (" << altunit_opt << ") for option 'altunit'!");
   }
   if (direction != 0) {
     alt_scale = 1.0 / alt_scale;
@@ -331,7 +331,7 @@ OziFormat::ozi_init_units(const int direction)	/* 0 = in; 1 = out */
     proxunit = 'k';
     prox_scale = 1000.0; /* kilometers */
   } else {
-    gbFatal("Unknown value (%s) for option 'proxunit'!\n", gbLogCStr(proxunit_opt));
+    gbFatal(FatalMsg() << "Unknown value (" << proxunit_opt << ") for option 'proxunit'!");
   }
   if (direction != 0) {
     prox_scale = 1.0 / prox_scale;
@@ -414,7 +414,7 @@ OziFormat::ozi_parse_waypt(int field, const gb::string& str, Waypoint* wpt_tmp, 
     break;
   case 1:
     /* waypoint name */
-    wpt_tmp->shortname = str.trimmed().c_str();
+    wpt_tmp->shortname = str.trimmed();
     break;
   case 2:
     /* degrees latitude */
@@ -435,7 +435,7 @@ OziFormat::ozi_parse_waypt(int field, const gb::string& str, Waypoint* wpt_tmp, 
        other types, but it at least maintains fidelity for an ozi->ozi
        operation. */
     if (str.toInt() > 0) {
-      wpt_tmp->icon_descr = str.c_str();
+      wpt_tmp->icon_descr = str;
     }
     break;
   case 6:
@@ -454,7 +454,7 @@ OziFormat::ozi_parse_waypt(int field, const gb::string& str, Waypoint* wpt_tmp, 
     break;
   case 10:
     /* Description */
-    wpt_tmp->description = str.trimmed().c_str();
+    wpt_tmp->description = str.trimmed();
     break;
   case 11:
     /* pointer direction 0,1,2,3 bottom,top,left,right */
@@ -561,7 +561,7 @@ OziFormat::ozi_parse_routepoint(int field, const gb::string& str, Waypoint* wpt_
     break;
   case 4:
     /* waypoint name */
-    wpt_tmp->shortname = csv_stringclean(str, ",").c_str();
+    wpt_tmp->shortname = csv_stringclean(str, ",");
     break;
   case 5:
     /* latitude */
@@ -592,7 +592,7 @@ OziFormat::ozi_parse_routepoint(int field, const gb::string& str, Waypoint* wpt_
     break;
   case 13:
     /* description */
-    wpt_tmp->description = csv_stringclean(str, ",").c_str();
+    wpt_tmp->description = csv_stringclean(str, ",");
     break;
   default:
     break;
@@ -615,11 +615,11 @@ OziFormat::ozi_parse_routeheader(int field, const gb::string& str)
     break;
   case 2:
     /* route name */
-    rte_head->rte_name = csv_stringclean(str, ",").c_str();
+    rte_head->rte_name = csv_stringclean(str, ",");
     break;
   case 3:
     /* route description */
-    rte_head->rte_desc = csv_stringclean(str, ",").c_str();
+    rte_head->rte_desc = csv_stringclean(str, ",");
     break;
   case 4:
     /* route color */
@@ -675,7 +675,7 @@ OziFormat::read()
     } else if ((linecount == 5) && (ozi_objective == trkdata)) {
       const std::vector<gb::string> parts = buff.split(',');
       if (parts.size() >= 4) {
-          trk_head->rte_name = parts[3].trimmed().c_str();
+          trk_head->rte_name = parts[3].trimmed();
       }
     }
 
@@ -783,7 +783,7 @@ OziFormat::ozi_waypt_pr(const Waypoint* wpt, int index)
   if (wpt->shortname.empty() || global_opts.synthesize_shortnames) {
     if (!wpt->description.empty()) {
       if (global_opts.synthesize_shortnames) {
-        shortname = mkshort_handle->mkshort_from_wpt(wpt).toStdString();
+        shortname = mkshort_handle->mkshort_from_wpt(wpt);
       } else {
         shortname = csv_stringclean(wpt->description, BADCHARS);
       }
@@ -817,14 +817,14 @@ OziFormat::ozi_waypt_pr(const Waypoint* wpt, int index)
 
   *stream << std::format("{},{},{:.6f},{:.6f},{},{},1,3,{},{},{},0,0,{},{:.0f},6,0,17\r\n",
                          index,
-                         shortname.c_str(),
+                         shortname,
                          wpt->latitude,
                          wpt->longitude,
-                         ozi_time.c_str(),
+                         ozi_time,
                          icon,
                          fs->fgcolor,
                          fs->bgcolor,
-                         description.c_str(),
+                         description,
                          prox_str,
                          alt);
 

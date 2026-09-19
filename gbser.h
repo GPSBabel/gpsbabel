@@ -41,6 +41,7 @@
  * WIN32
  */
 void* gbser_init(const char* port_name);
+void* gbser_init(std::string_view port_name);
 
 /* Close a serial port
  */

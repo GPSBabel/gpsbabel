@@ -426,7 +426,7 @@ OsmFormat::osm_node([[maybe_unused]] const gb::string& args, const gpsbabel::Xml
     gb::string atstr = attrv.value("id").view();
     wpt->description =  "osm-id " + atstr;
     if (waypoints.find(atstr) != waypoints.end()) {
-      gbWarning("Duplicate osm-id %s!\n", gbLogCStr(atstr));
+      Warning() << "Duplicate osm-id" << atstr << "!";
     } else {
       waypoints[atstr] = wpt;
       wpt->wpt_flags.fmt_use = 1;
@@ -523,7 +523,7 @@ OsmFormat::osm_way_nd([[maybe_unused]] const gb::string& args, const gpsbabel::X
       auto* tmp = new Waypoint(*ctmp);
       route_add_wpt(rte, tmp);
     } else {
-      gbWarning("Way reference id \"%s\" wasn't listed under nodes!\n", gbLogCStr(atstr));
+      Warning() << "Way reference id \"" << atstr << "\" wasn't listed under nodes!";
     }
   }
 }

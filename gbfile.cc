@@ -96,9 +96,8 @@ gzapi_open(gbfile* self, const char* mode)
   }
 
   if (self->handle.gz == nullptr) {
-    gbFatal("Cannot %s file '%s'!\n",
-          (self->mode == 'r') ? "open" : "create",
-          gbLogCStr(self->name));
+    gbFatal(FatalMsg() << "Cannot" << ((self->mode == 'r') ? "open" : "create")
+                       << "file '" << self->name << "'!");
   }
 
   return self;
@@ -287,11 +286,9 @@ stdapi_seek(gbfile* self, int32_t offset, int whence)
       pos = offset;
       break;
     default:
-      gbFatal("Unknown seek operation (%d) for file %s!\n",
-            whence, gbLogCStr(self->name));
+      gbFatal(FatalMsg() << "Unknown seek operation (" << whence << ") for file " << self->name << "!");
     }
-    gbFatal("Unable to set file (%s) to position (%llu)!\n",
-          gbLogCStr(self->name), (long long unsigned) pos);
+    gbFatal(FatalMsg() << "Unable to set file (" << self->name << ") to position (" << pos << ")!");
   }
   return 0;
 }
@@ -303,8 +300,7 @@ stdapi_read(void* buf, const gbsize_t size, const gbsize_t members, gbfile* self
   gbsize_t result = fread(buf, size, members, self->handle.std);
 
   if ((result < members) && (error_number = ferror(self->handle.std))) {
-    gbFatal("Error %d occurred during read of file '%s'!\n",
-          error_number, gbLogCStr(self->name));
+    gbFatal(FatalMsg() << "Error" << error_number << "occurred during read of file '" << self->name << "'!");
   }
   return result;
 }
@@ -784,10 +780,8 @@ gbfwrite(const void* buf, const gbsize_t size, const gbsize_t members, gbfile* f
 {
   unsigned int result = file->filewrite(buf, size, members, file);
   if (result != members) {
-    gbFatal("Could not write %lld bytes to %s (result %d)!\n",
-          (long long int)(members - result) * size,
-          gbLogCStr(file->name),
-          result);
+    gbFatal(FatalMsg() << "Could not write" << (long long int)(members - result) * size
+                       << "bytes to" << file->name << "(result" << result << ")!");
   }
 
   return result;
@@ -853,8 +847,7 @@ gbftell(gbfile* file)
 {
   gbsize_t result = file->filetell(file);
   if ((signed) result == -1)
-    gbFatal("Could not determine position of file '%s'!\n",
-          gbLogCStr(file->name));
+    gbFatal(FatalMsg() << "Could not determine position of file '" << file->name << "'!");
   return result;
 }
 
@@ -890,7 +883,7 @@ gbfgetint32(gbfile* file)
   char buf[4];
 
   if (gbfread(&buf, 1, sizeof(buf), file) != sizeof(buf)) {
-    gbFatal("Unexpected end of file (%s)!\n", gbLogCStr(file->name));
+    gbFatal(FatalMsg() << "Unexpected end of file (" << file->name << ")!");
   }
 
   if (file->big_endian) {
@@ -910,7 +903,7 @@ gbfgetint16(gbfile* file)
   char buf[2];
 
   if (gbfread(&buf, 1, sizeof(buf), file) != sizeof(buf)) {
-    gbFatal("Unexpected end of file (%s)!\n", gbLogCStr(file->name));
+    gbFatal(FatalMsg() << "Unexpected end of file (" << file->name << ")!");
   }
 
   if (file->big_endian) {
@@ -930,7 +923,7 @@ gbfgetdbl(gbfile* file)
   char buf[8];
 
   if (gbfread(&buf, 1, sizeof(buf), file) != sizeof(buf)) {
-    gbFatal("Unexpected end of file (%s)!\n", gbLogCStr(file->name));
+    gbFatal(FatalMsg() << "Unexpected end of file (" << file->name << ")!");
   }
 
   return endian_read_double(buf, ! file->big_endian);
@@ -946,7 +939,7 @@ gbfgetflt(gbfile* file)
   char buf[4];
 
   if (gbfread(&buf, 1, sizeof(buf), file) != sizeof(buf)) {
-    gbFatal("Unexpected end of file (%s)!\n", gbLogCStr(file->name));
+    gbFatal(FatalMsg() << "Unexpected end of file (" << file->name << ")!");
   }
 
   return endian_read_float(buf, ! file->big_endian);
@@ -971,7 +964,7 @@ gbfgetcstr_old(gbfile* file)
     }
 
     if (c == EOF) {
-      gbFatal("Unexpected end of file (%s)!\n", gbLogCStr(file->name));
+      gbFatal(FatalMsg() << "Unexpected end of file (" << file->name << ")!");
     }
 
     if (len == file->buffsz) {
@@ -1018,12 +1011,12 @@ gbfgetpstr(gbfile* file)
 {
   int len = gbfgetc(file);
   if (len == EOF) {
-    gbFatal("Unexpected end of file (%s)!\n", gbLogCStr(file->name));
+    gbFatal(FatalMsg() << "Unexpected end of file (" << file->name << ")!");
   }
   std::string ba;
   ba.resize(len);
   if (gbfread(ba.data(), 1, len, file) != (gbsize_t) len) {
-    gbFatal("Unexpected end of file (%s)!\n", gbLogCStr(file->name));
+    gbFatal(FatalMsg() << "Unexpected end of file (" << file->name << ")!");
   }
 
   return ba;

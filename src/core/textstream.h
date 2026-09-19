@@ -51,12 +51,12 @@ public:
   TextStream() = default;
   ~TextStream() { close(); }
 
-  void open(std::string_view fname, int mode, const char* codec = "UTF-8");
-  void open_for_read(std::string_view fname, const char* codec = "UTF-8")
+  void open(std::string_view fname, int mode, std::string_view codec = "UTF-8");
+  void open_for_read(std::string_view fname, std::string_view codec = "UTF-8")
   {
     open(fname, gb::File::ReadOnly, codec);
   }
-  void open_for_write(std::string_view fname, const char* codec = "UTF-8")
+  void open_for_write(std::string_view fname, std::string_view codec = "UTF-8")
   {
     open(fname, gb::File::WriteOnly | gb::File::Text, codec);
   }
