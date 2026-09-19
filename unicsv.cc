@@ -1017,10 +1017,10 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
                 bngz, bnge, bngn);
       } else { // traditional zone easting northing
         if (! GPS_Math_UKOSMap_To_WGS84_H(
-              bng_zone.c_str(), bng_easting, bng_northing,
+              bng_zone, bng_easting, bng_northing,
               &wpt->latitude, &wpt->longitude))
-          gbFatal("Unable to convert BNG coordinates (%s %.f %.f)!\n",
-                bng_zone.c_str(), bng_easting, bng_northing);
+          gbFatal(FatalMsg() << "Unable to convert BNG coordinates ("
+                  << bng_zone << " " << bng_easting << " " << bng_northing << ")!");
       }
       src_datum = kDatumWGS84;	/* don't convert afterwards */
     } else if ((swiss_easting != kUnicsvUnknown) && (swiss_northing != kUnicsvUnknown)) {

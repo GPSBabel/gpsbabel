@@ -111,6 +111,11 @@ int32_t GPS_Math_WGS84_To_UKOSMap_H(double lat, double lon, double* mE,
                                     double* mN, char* map);
 int32_t GPS_Math_UKOSMap_To_WGS84_H(const char* map, double mE, double mN,
                                     double* lat, double* lon);
+inline int32_t GPS_Math_UKOSMap_To_WGS84_H(const gb::string& map, double mE, double mN,
+                                           double* lat, double* lon)
+{
+  return GPS_Math_UKOSMap_To_WGS84_H(map.c_str(), mE, mN, lat, lon);
+}
 int32_t GPS_Math_WGS84_To_UKOSMap_C(double lat, double lon, double* mE,
                                     double* mN, char* map);
 int32_t GPS_Math_UKOSMap_To_WGS84_C(const char* map, double mE, double mN,
