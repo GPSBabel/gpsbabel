@@ -898,12 +898,6 @@ enum ff_cap {
 namespace gpsbabel { class LogStream; }
 [[noreturn]] void gbFatal(gpsbabel::LogStream& msginstance);
 [[noreturn]] void gbFatal(gpsbabel::LogStream&& msginstance);
-void gbWarning(gpsbabel::LogStream& msginstance);
-void gbWarning(gpsbabel::LogStream&& msginstance);
-void gbInfo(gpsbabel::LogStream& msginstance);
-void gbInfo(gpsbabel::LogStream&& msginstance);
-void gbDebug(gpsbabel::LogStream& msginstance);
-void gbDebug(gpsbabel::LogStream&& msginstance);
 // cppcheck 2.10.3 fails to assign noreturn attribute to gbFatal if
 // the noreturn attribute is listed before the gnu::format attribute.
 // A PR to resolve this is https://github.com/danmar/cppcheck/pull/4971,
@@ -936,19 +930,9 @@ inline int case_ignore_strcmp(std::string_view s1, std::string_view s2)
   return gb::case_ignore_compare(s1, s2);
 }
 
-inline int case_ignore_strcmp(const char* s1, const char* s2)
-{
-  return gb::case_ignore_compare(s1 ? s1 : "", s2 ? s2 : "");
-}
-
 inline int case_ignore_strncmp(std::string_view s1, std::string_view s2, size_t n)
 {
   return gb::case_ignore_compare(s1.substr(0, std::min(n, s1.size())), s2.substr(0, std::min(n, s2.size())));
-}
-
-inline int case_ignore_strncmp(const char* s1, const char* s2, size_t n)
-{
-  return case_ignore_strncmp(std::string_view(s1 ? s1 : ""), std::string_view(s2 ? s2 : ""), n);
 }
 
 bool gpsbabel_testmode();
@@ -1027,10 +1011,6 @@ int parse_coordinates(const char* str, int datum, grid_type grid,
 inline int parse_coordinates(const gb::string& str, int datum, grid_type grid,
                              double* latitude, double* longitude) {
   return parse_coordinates(str.c_str(), datum, grid, latitude, longitude);
-}
-inline int parse_coordinates(std::string_view str, int datum, grid_type grid,
-                             double* latitude, double* longitude) {
-  return parse_coordinates(std::string(str).c_str(), datum, grid, latitude, longitude);
 }
 
 int parse_distance(std::string_view str, double* val, double scale);

@@ -859,9 +859,7 @@ int IgcFormat::correlate_tracks(const route_head* pres_track, const route_head* 
     }
   } while (alt_diff > -10.0);
   gb::DateTime pres_time = (*std::prev(wpt_rit))->GetCreationTime();
-  if (global_opts.debug_level >= 1) {
-    gbDebug(Debug() << "pressure landing time " << pres_time.toPrettyString() << "\n");
-  }
+  Debug(1) << "pressure landing time " << pres_time.toPrettyString() << "\n";
 
   // Deduce the landing time from the GNSS altitude track based on
   // when the groundspeed last dropped below a certain level.
@@ -883,9 +881,7 @@ int IgcFormat::correlate_tracks(const route_head* pres_track, const route_head* 
     }
   } while (speed < 2.5);
   gb::DateTime gnss_time = (*std::prev(wpt_rit))->GetCreationTime();
-  if (global_opts.debug_level >= 1) {
-    gbDebug(Debug() << "gnss landing time " << gnss_time.toPrettyString() << "\n");
-  }
+  Debug(1) << "gnss landing time " << gnss_time.toPrettyString() << "\n";
   // Time adjustment is difference between the two estimated landing times
   int time_diff = gnss_time.secsTo(pres_time);
   if (15 * 60 < abs(time_diff)) {

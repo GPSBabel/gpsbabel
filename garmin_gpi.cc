@@ -1307,7 +1307,7 @@ GarminGPIFormat::wr_init(std::string_view fname)
   }
 
   if (! codepage) {
-    gbWarning(Warning() << "Unsupported character set (" << opt_writecodec << ")!");
+    Warning() << "Unsupported character set (" << opt_writecodec << ")!";
     gbFatal(FatalMsg() << "Valid values are windows-1250 to windows-1257 and utf8.");
   }
 

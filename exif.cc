@@ -1530,7 +1530,7 @@ ExifFormat::write()
       track_disp_all(nullptr, nullptr, exif_find_wpt_by_name_lambda);
     }
     if (exif_wpt_ref == nullptr) {
-      gbWarning(Warning() << "No matching point with name \"" << opt_name << "\" found.");
+      Warning() << "No matching point with name \"" << opt_name << "\" found.";
     }
   } else {
     auto exif_find_wpt_by_time_lambda = [this](const Waypoint* waypointp)->void {
