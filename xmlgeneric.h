@@ -149,7 +149,9 @@ private:
   struct xg_tag_map_entry {
     std::shared_ptr<XgCallbackBase> tag_cb{nullptr};
     xg_cb_type cb_type{xg_cb_type::cb_unknown};
+    std::string exact_pattern;
     std::regex tag_re;
+    bool is_regex{false};
   };
 
   enum class xg_shortcut {
@@ -179,9 +181,15 @@ private:
       } else {
         tme.tag_cb = std::make_shared<XgFunctionPtrCallback>(entry.tag_fp_cb);
       }
-      std::regex re(std::string("^") + entry.tag_pattern + "$");
       tme.cb_type = entry.cb_type;
-      tme.tag_re = re;
+      std::string_view pat(entry.tag_pattern);
+      if (pat.find_first_of("()[]?*+^$|\\") == std::string_view::npos) {
+        tme.is_regex = false;
+        tme.exact_pattern = entry.tag_pattern;
+      } else {
+        tme.is_regex = true;
+        tme.tag_re = std::regex(std::string("^") + entry.tag_pattern + "$");
+      }
       xg_tag_tbl.push_back(tme);
     }
   }
