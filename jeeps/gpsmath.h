@@ -25,7 +25,6 @@ time_t GPS_Math_Gtime_To_Utime(time_t v);
 
 void   GPS_Math_Deg_To_DegMin(double v, int32_t* d, double* m);
 void   GPS_Math_DegMin_To_Deg(int32_t d, double m, double* deg);
-void   GPS_Math_Deg_To_DegMinSec(double v, int32_t* d, int32_t* m, double* s);
 void   GPS_Math_DegMinSec_To_Deg(int32_t d, int32_t m, double s, double* deg);
 
 
@@ -73,11 +72,13 @@ void GPS_Math_Molodensky(double Sphi, double Slam, double SH, double Sa,
                          double Sif, double* Dphi, double* Dlam,
                          double* DH, double Da, double Dif, double dx,
                          double dy, double dz);
+#if LATER
 void GPS_Math_Helmert(double Sx, double Sy, double Sz,
                       double* Dx, double* Dy, double* Dz,
                       double tX, double tY, double tZ,
                       double sppm,
                       double rXs, double rYs, double rZs);
+#endif
 void GPS_Math_Inverse_Helmert(double Sx, double Sy, double Sz,
                               double* Dx, double* Dy, double* Dz,
                               double tX, double tY, double tZ,
@@ -151,9 +152,11 @@ void GPS_Math_Cassini_EN_To_LatLon(double E, double N, double* phi,
                                    double* lambda, double phi0, double M0,
                                    double E0, double N0, double a, double b);
 
+#if UNUSED
 int32_t GPS_Math_WGS84_To_ICS_EN(double lat, double lon, double* E,
                                  double* N);
 void GPS_Math_ICS_EN_To_WGS84(double E, double N, double* lat, double* lon);
+#endif
 
 int32_t GPS_Math_WGS84_To_Swiss_EN(double lat, double lon, double* E, double* N);
 void GPS_Math_Swiss_EN_To_WGS84(double E, double N, double* lat, double* lon);

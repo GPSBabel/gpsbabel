@@ -411,7 +411,6 @@ int32_t GPS_Command_Send_Almanac(const char* port, GPS_PAlmanac* alm, int32_t n)
 }
 #endif // UNUSED
 
-
 /* @func GPS_Command_Get_Time ******************************************
 **
 ** Get time from GPS
@@ -472,8 +471,6 @@ int32_t GPS_Command_Send_Time(const char* port, time_t Time)
 }
 
 
-
-
 /* @func GPS_Command_Get_Position ***************************************
 **
 ** Get position from GPS
@@ -508,8 +505,7 @@ int32_t GPS_Command_Get_Position(const char* port, double* lat, double* lon)
   return ret;
 }
 
-
-
+#if LATER
 /* @func GPS_Command_Send_Position ******************************************
 **
 ** Set GPS position
@@ -536,7 +532,7 @@ int32_t GPS_Command_Send_Position(const char* port, double lat, double lon)
 
   return ret;
 }
-
+#endif // LATER
 
 /* @func GPS_Command_Pvt_On ********************************************
 **

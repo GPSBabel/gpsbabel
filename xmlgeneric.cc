@@ -168,37 +168,4 @@ void XmlGenericReader::xml_read()
   }
 }
 
-// Chucks some bytes into the global QByteArray buffer and waits for
-// xml_readstring() to parse.
-void XmlGenericReader::xml_readprefixstring(const char* str)
-{
-  reader_data.append(str);
-}
-
-// Parses a bytestream as if it were a file. Looks for an <?xml encoding= to
-// determine file encoding, falls back to UTF-8 if unspecified.
-void XmlGenericReader::xml_readstring(const char* str)
-{
-  reader_data.append(str);
-
-  gpsbabel::XmlStreamReader reader(reader_data);
-
-  xml_run_parser(reader);
-  if (reader.hasError())  {
-    gbFatal(FatalMsg() << "Read error:" << reader.errorString()
-                       << "(unknown, line"
-                       << reader.lineNumber() << ", col"
-                       << reader.columnNumber() << ")");
-  }
-}
-
-// This is quite different from xml_readstring(). It doesn't have to interpret
-// encoding because the source is already Qt's internal UTF-16.
-void XmlGenericReader::xml_readunicode(std::string_view str)
-{
-  gpsbabel::XmlStreamReader reader(str);
-
-  xml_run_parser(reader);
-}
-
 /******************************************/

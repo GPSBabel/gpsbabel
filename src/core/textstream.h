@@ -86,7 +86,6 @@ public:
   void flush();
 
   std::optional<gb::string> readLine();
-  bool readLineInto(gb::string* line);
 
   // Manipulators
   TextStream& operator<<(FieldWidthManip m)

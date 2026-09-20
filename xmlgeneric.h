@@ -95,9 +95,6 @@ public:
   }
 
   void xml_read();
-  void xml_readstring(const char* str);
-  void xml_readprefixstring(const char* str);
-  void xml_readunicode(std::string_view str);
 
 private:
   /* Types */
@@ -200,7 +197,6 @@ private:
   std::unordered_map<gb::string, xg_shortcut> xg_shortcut_taglist;
 
   std::string rd_fname;
-  gb::string reader_data;
 
 };
 

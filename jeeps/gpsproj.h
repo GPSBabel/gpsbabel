@@ -35,12 +35,14 @@ void GPS_Math_Bonne_EN_To_LatLon(double E, double N, double* phi,
                                  double* lambda, double phi0, double M0,
                                  double E0, double N0, double a, double b);
 
+#if UNUSED
 void GPS_Math_Cassini_LatLon_To_EN(double phi, double lambda, double* E,
                                    double* N, double phi0, double M0,
                                    double E0, double N0, double a, double b);
 void GPS_Math_Cassini_EN_To_LatLon(double E, double N, double* phi,
                                    double* lambda, double phi0, double M0,
                                    double E0, double N0, double a, double b);
+#endif
 
 void GPS_Math_Cylea_LatLon_To_EN(double phi, double lambda, double* E,
                                  double* N, double phi0, double M0,

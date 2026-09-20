@@ -137,57 +137,6 @@ void GPS_Math_DegMin_To_Deg(int32_t d, double m, double* deg)
 
 
 
-/* @func GPS_Math_Deg_To_DegMinSec *************************************
-**
-** Convert degrees to degrees, minutes and seconds
-**
-** @param [r] v [double] degrees
-** @param [w] d [int32 *]  whole degrees
-** @param [w] m [int32 *]  whole minutes
-** @param [w] s [double *] seconds
-**
-** @return [void]
-************************************************************************/
-
-void GPS_Math_Deg_To_DegMinSec(double v, int32_t* d, int32_t* m, double* s)
-{
-	int32_t sign;
-  double t;
-
-  if (v<0.) {
-    v *= -1.;
-    sign = 1;
-  } else {
-    sign = 0;
-  }
-
-  *d = (int32_t)v;
-  t  = (v -(double)*d) * 60.0;
-  *m = (v-(double)*d) * 60.0;
-  *s = (t - (int32_t)t) * 60.0;
-
-  if (*s>59.999) {
-    ++t;
-    *s = 0.0;
-  }
-
-
-  if (t>59.999) {
-    ++*d;
-    t = 0;
-  }
-
-  *m = (int32_t)t;
-
-  if (sign) {
-    *d = -*d;
-  }
-
-  return;
-}
-
-
-
 /* @func GPS_Math_DegMinSec_To_Deg *****************************************
 **
 ** Convert degrees, minutes and seconds to degrees
@@ -749,6 +698,7 @@ void GPS_Math_Swiss_EN_To_WGS84(double E, double N, double* lat, double* lon)
   GPS_Math_Known_Datum_To_WGS84_M(phi, lambda, 0, lat, lon, &alt, 123);
 }
 
+#if LATER
 /* @func GPS_Math_Cassini_LatLon_To_EN **********************************
 **
 ** Convert latitude and longitude to Cassini transverse cylindrical projection
@@ -896,7 +846,9 @@ void GPS_Math_Cassini_LatLon_To_EN(double phi, double lambda, double* E,
                        WW4/24.) + N0;
   return;
 }
+#endif
 
+#if UNUSED
 /* @func GPS_Math_Cassini_EN_To_LatLon **********************************
 **
 ** Convert Cassini transverse cylindrical easting and northing projection
@@ -1071,6 +1023,9 @@ void GPS_Math_Cassini_EN_To_LatLon(double E, double N, double* phi,
 
   return;
 }
+#endif // UNUSED
+
+#if UNUSED
 
 /* @func int32 GPS_Math_WGS84_To_ICS_EN ******************************
 **
@@ -1145,7 +1100,7 @@ void GPS_Math_ICS_EN_To_WGS84(double E, double N, double* lat, double* lon)
   GPS_Math_Known_Datum_To_WGS84_M(phi, lambda, 0, lat, lon, &alt, datum);
 }
 
-
+#endif // UNUSED
 
 /* @func  GPS_Math_EN_To_LatLon **************************************
 **
@@ -1545,6 +1500,7 @@ void GPS_Math_Helmert(double Sx, double Sy, double Sz,
   *Dz = tZ + -rY*Sx + rX*Sy + (1 + s)*Sz;
 }
 
+#if UNUSED
 /* @func GPS_Math_Inverse_Helmert ***********************************
 **
 ** Transform from source to coverted datum.
@@ -1597,6 +1553,7 @@ void GPS_Math_Inverse_Helmert(double Sx, double Sy, double Sz,
   *Dy = gain * ((r21 * (Sx-tX)) + (r22 * (Sy-tY)) + (r23 * (Sz-tZ)));
   *Dz = gain * ((r31 * (Sx-tX)) + (r32 * (Sy-tY)) + (r33 * (Sz-tZ)));
 }
+#endif  // UNUSED
 
 /* @func GPS_Math_Known_Datum_To_WGS84_M **********************************
 **
@@ -1785,7 +1742,7 @@ void GPS_Math_WGS84_To_Known_Datum_C(double Sphi, double Slam, double SH,
 }
 
 
-
+#if UNUSED
 /* @func GPS_Math_Known_Datum_To_Known_Datum_M *************************
 **
 ** Transform WGS84 to other datum using Molodensky
@@ -1845,7 +1802,7 @@ void GPS_Math_Known_Datum_To_Known_Datum_M(double Sphi, double Slam, double SH,
 
   return;
 }
-
+#endif // UNUSED
 
 #if UNUSED
 /* @func GPS_Math_Known_Datum_To_Known_Datum_C *************************
@@ -1910,7 +1867,7 @@ void GPS_Math_Known_Datum_To_Known_Datum_C(double Sphi, double Slam, double SH,
 
   return;
 }
-#endif
+#endif // UNUSED
 
 
 /* @func GPS_Math_WGS84_To_UKOSMap_M ***********************************

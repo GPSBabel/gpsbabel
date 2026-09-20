@@ -57,7 +57,7 @@ NVector::NVector(const Vector3D& v)
   y_ = v.gety();
   z_ = v.getz();
 }
-
+#if UNUSED
 std::pair<NVector, double> PVector::toNVectorAndHeight() const
 {
   // This implements equation 23.
@@ -90,6 +90,7 @@ std::pair<NVector, double> PVector::toNVectorAndHeight() const
 
   return {Vector3D(nx, ny, nz), height};
 }
+#endif
 
 double NVector::latitude() const
 {

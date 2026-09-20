@@ -87,17 +87,6 @@ std::optional<gb::string> TextStream::readLine()
   return line;
 }
 
-bool TextStream::readLineInto(gb::string* line)
-{
-  auto opt = readLine();
-  if (!opt.has_value()) {
-    return false;
-  }
-  if (line != nullptr) {
-    *line = std::move(opt.value());
-  }
-  return true;
-}
 
 TextStream& TextStream::writeFormatted(std::string_view sv)
 {

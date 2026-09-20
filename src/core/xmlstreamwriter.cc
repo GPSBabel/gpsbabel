@@ -310,11 +310,6 @@ void XmlStreamWriter::stackAttribute(XmlStringView name, XmlStringView value)
   activeStack().append(xml_command(xml_wrt_cmd_t::attribute, gb::string(name.view()), gb::string(value.view())));
 }
 
-void XmlStreamWriter::stackNamespace(XmlStringView namespaceUri, XmlStringView prefix)
-{
-  activeStack().append(xml_command(xml_wrt_cmd_t::name_space, gb::string(namespaceUri.view()), gb::string(prefix.view())));
-}
-
 void XmlStreamWriter::stackOptionalStartElement(XmlStringView name)
 {
   stack_list_.emplace_back();
@@ -359,9 +354,6 @@ void XmlStreamWriter::stackEndElement()
             break;
           case xml_wrt_cmd_t::attribute:
             writeAttribute(command.name, command.value);
-            break;
-          case xml_wrt_cmd_t::name_space:
-            writeNamespace(command.name, command.value);
             break;
           case xml_wrt_cmd_t::text_element:
             writeTextElement(command.name, command.value);

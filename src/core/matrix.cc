@@ -163,6 +163,7 @@ Matrix Matrix::operator*(double scalar) const {
     return result;
 }
 
+#if UNUSED
 Matrix& Matrix::operator+=(const Matrix& other) {
     if (rows_ != other.rows_ || cols_ != other.cols_) {
         gbFatal("Matrix dimensions must match for addition.");
@@ -182,6 +183,7 @@ Matrix& Matrix::operator-=(const Matrix& other) {
     }
     return *this;
 }
+#endif  // UNUSED
 
 Matrix& Matrix::operator*=(double scalar) {
     for (auto& value : data_) {

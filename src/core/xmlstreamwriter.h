@@ -98,7 +98,6 @@ public:
   void stackOptionalStartElement(XmlStringView name);
   void stackEndElement();
   void stackAttribute(XmlStringView name, XmlStringView value);
-  void stackNamespace(XmlStringView namespaceUri, XmlStringView prefix = "");
   void stackTextElement(XmlStringView name, XmlStringView text);
   void stackOptionalTextElement(XmlStringView name, XmlStringView text);
 
@@ -120,7 +119,6 @@ private:
   enum class xml_wrt_cmd_t {
     start_element,
     attribute,
-    name_space,
     text_element,
     end_element
   };
@@ -155,7 +153,6 @@ private:
         --element_depth;
         break;
       case xml_wrt_cmd_t::attribute:
-      case xml_wrt_cmd_t::name_space:
         break;
       }
       stack.push_back(std::move(cmd));
