@@ -23,6 +23,7 @@
 
 #include <bitset>                      // for bitset
 #include <cstdint>                     // for uint32_t
+#include <string_view>                 // for string_view
 #include <vector>                      // for vector
 
 #include "defs.h"
@@ -162,10 +163,8 @@ private:
   /* Member Functions */
 
   static long long int unicsv_parse_gc_code(const gb::string& str);
-  static gb::Date unicsv_parse_date(const char* str, int* consumed);
-  static gb::Date unicsv_parse_date(const gb::string& str, int* consumed = nullptr);
-  static gb::Time unicsv_parse_time(const char* str, gb::Date& date);
-  static gb::Time unicsv_parse_time(const gb::string& str, gb::Date& date);
+  static gb::Date unicsv_parse_date(std::string_view str, int* consumed = nullptr);
+  static gb::Time unicsv_parse_time(std::string_view str, gb::Date& date);
   static Geocache::status_t unicsv_parse_status(const gb::string& str);
   gb::DateTime unicsv_adjust_time(gb::Date date, gb::Time time, bool is_localtime) const;
   static bool unicsv_compare_fields(const gb::string& s, const field_t& f);

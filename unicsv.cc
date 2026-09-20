@@ -25,6 +25,8 @@
 #include <cmath>                       // for fabs, lround
 #include <cstdio>                      // for NULL, sscanf, snprintf
 #include <ctime>                       // for tm
+#include <string>                      // for string
+#include <string_view>                 // for string_view
 #include <utility>                     // for as_const
 #include <vector>                      // for vector
 
@@ -204,7 +206,7 @@ UnicsvFormat::unicsv_parse_gc_code(const gb::string& str)
 }
 
 gb::Date
-UnicsvFormat::unicsv_parse_date(const char* str, int* consumed)
+UnicsvFormat::unicsv_parse_date(std::string_view str, int* consumed)
 {
   int p1;
   int p2;
@@ -213,7 +215,8 @@ UnicsvFormat::unicsv_parse_date(const char* str, int* consumed)
   std::tm tm{};
   int lconsumed = 0;
 
-  int ct = sscanf(str, "%d%1[-.//]%d%1[-.//]%d%n", &p1, sep, &p2, sep, &p3, &lconsumed);
+  std::string s(str);
+  int ct = sscanf(s.c_str(), "%d%1[-.//]%d%1[-.//]%d%n", &p1, sep, &p2, sep, &p3, &lconsumed);
   if (consumed && lconsumed) {
     *consumed = lconsumed;
   }
@@ -261,14 +264,8 @@ UnicsvFormat::unicsv_parse_date(const char* str, int* consumed)
   return result;
 }
 
-gb::Date
-UnicsvFormat::unicsv_parse_date(const gb::string& str, int* consumed)
-{
-  return unicsv_parse_date(str.c_str(), consumed);
-}
-
 gb::Time
-UnicsvFormat::unicsv_parse_time(const char* str, gb::Date& date)
+UnicsvFormat::unicsv_parse_time(std::string_view str, gb::Date& date)
 {
   int hour;
   int min;
@@ -282,10 +279,11 @@ UnicsvFormat::unicsv_parse_time(const char* str, gb::Date& date)
    */
   gb::Date ldate = unicsv_parse_date(str, &consumed);
   if (consumed && ldate.isValid()) {
-    str += consumed;
+    str.remove_prefix(consumed);
     date = ldate;
   }
-  int ct = sscanf(str, "%d%*1[.://]%d%*1[.://]%d%lf", &hour, &min, &sec, &frac_sec);
+  std::string s(str);
+  int ct = sscanf(s.c_str(), "%d%*1[.://]%d%*1[.://]%d%lf", &hour, &min, &sec, &frac_sec);
   if (ct < 3) {
     gbFatal(FatalMsg() << "Could not parse time string (" << str << ").");
   }
@@ -302,12 +300,6 @@ UnicsvFormat::unicsv_parse_time(const char* str, gb::Date& date)
     gbFatal(FatalMsg() << "Invalid time parsed from string (" << str << ").");
   }
   return result;
-}
-
-gb::Time
-UnicsvFormat::unicsv_parse_time(const gb::string& str, gb::Date& date)
-{
-  return unicsv_parse_time(str.c_str(), date);
 }
 
 Geocache::status_t
