@@ -4718,7 +4718,7 @@ static void GPS_A300_Encode(UC* s, GPS_PTrack trk)
   *p = (UC) trk->tnew;
 }
 
-
+#if UNUSED
 
 /* @func GPS_A400_Get **************************************************
 **
@@ -5727,7 +5727,7 @@ static void GPS_A500_Encode(UC* s, GPS_PAlmanac alm)
 
   GPS_Util_Put_Float(p,alm->i);
 }
-
+#endif // UNUSED
 
 /* @func GPS_A600_Get ******************************************************
 **

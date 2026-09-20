@@ -109,7 +109,6 @@ gbsize_t gbfread(void* buf, gbsize_t size, gbsize_t members, gbfile* file);
 // Convenience wrapper for above, but ignoring the possibility of endian swapping.
 std::string gbfreadbuf(gbsize_t size, gbfile* file);
 int gbfgetc(gbfile* file);
-std::string gbfgets(char* buf, int len, gbfile* file);
 
 [[gnu::format(printf, 2, 0)]] int gbvfprintf(gbfile* file, const char* format, va_list ap);
 [[gnu::format(printf, 2, 3)]] int gbfprintf(gbfile* file, const char* format, ...);

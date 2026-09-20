@@ -279,7 +279,7 @@ int32_t GPS_Command_Send_Track(const char* port, GPS_PTrack* trk, int32_t n, int
   return ret;
 }
 
-
+#if UNUSED
 /* @func GPS_Command_Get_Proximity **************************************
 **
 ** Get proximitywaypoint from GPS
@@ -409,7 +409,7 @@ int32_t GPS_Command_Send_Almanac(const char* port, GPS_PAlmanac* alm, int32_t n)
 
   return ret;
 }
-
+#endif // UNUSED
 
 
 /* @func GPS_Command_Get_Time ******************************************

@@ -630,41 +630,6 @@ gbfgetc(gbfile* file)
 }
 
 /*
- * gbfgets: (as fgets)
- */
-
-std::string
-gbfgets(char* buf, int len, gbfile* file)
-{
-  char* result = buf;
-
-  while (--len > 0) {
-    int c = gbfgetc(file);
-
-    if (c == EOF) {
-      break;
-    }
-
-    *(unsigned char*)buf = (unsigned char)c;
-    buf++;
-
-    if (c == '\r') {
-      c = gbfgetc(file);
-      if ((c != '\n') && (c != EOF)) {
-        gbfungetc(c, file);
-      }
-      break;
-    } else if (c == '\n') {
-      break;
-    }
-  }
-  *buf = '\0';
-
-  std::string rv(result);
-  return rv;
-}
-
-/*
  * gbfread: (as fread)
  */
 

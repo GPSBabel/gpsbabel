@@ -749,7 +749,6 @@ void GPS_Math_Swiss_EN_To_WGS84(double E, double N, double* lat, double* lon)
   GPS_Math_Known_Datum_To_WGS84_M(phi, lambda, 0, lat, lon, &alt, 123);
 }
 
-
 /* @func GPS_Math_Cassini_LatLon_To_EN **********************************
 **
 ** Convert latitude and longitude to Cassini transverse cylindrical projection
@@ -897,9 +896,6 @@ void GPS_Math_Cassini_LatLon_To_EN(double phi, double lambda, double* E,
                        WW4/24.) + N0;
   return;
 }
-
-
-
 
 /* @func GPS_Math_Cassini_EN_To_LatLon **********************************
 **
@@ -1075,9 +1071,6 @@ void GPS_Math_Cassini_EN_To_LatLon(double E, double N, double* phi,
 
   return;
 }
-
-
-
 
 /* @func int32 GPS_Math_WGS84_To_ICS_EN ******************************
 **
@@ -1514,7 +1507,6 @@ void GPS_Math_Molodensky(double Sphi, double Slam, double SH, double Sa,
   return;
 }
 
-
 /* @func GPS_Math_Helmert *******************************************
 **
 ** Transform one datum to another
@@ -1645,8 +1637,6 @@ void GPS_Math_Known_Datum_To_WGS84_M(double Sphi, double Slam, double SH,
 
   return;
 }
-
-
 
 /* @func GPS_Math_WGS84_To_Known_Datum_M ********************************
 **
@@ -1857,7 +1847,7 @@ void GPS_Math_Known_Datum_To_Known_Datum_M(double Sphi, double Slam, double SH,
 }
 
 
-
+#if UNUSED
 /* @func GPS_Math_Known_Datum_To_Known_Datum_C *************************
 **
 ** Transform known datum to other datum using Cartesian coordinates
@@ -1920,7 +1910,7 @@ void GPS_Math_Known_Datum_To_Known_Datum_C(double Sphi, double Slam, double SH,
 
   return;
 }
-
+#endif
 
 
 /* @func GPS_Math_WGS84_To_UKOSMap_M ***********************************
