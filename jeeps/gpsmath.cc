@@ -75,6 +75,7 @@ double GPS_Math_Rad_To_Deg(double v)
 
 
 
+#if UNUSED
 /* @func GPS_Math_Deg_To_DegMin *****************************************
 **
 ** Convert degrees to degrees and minutes
@@ -159,6 +160,7 @@ void GPS_Math_DegMinSec_To_Deg(int32_t d, int32_t m, double s, double* deg)
 
   return;
 }
+#endif // UNUSED
 
 
 
@@ -571,6 +573,7 @@ void GPS_Math_LatLon_To_EN(double* E, double* N, double phi,
 
 
 
+#if UNUSED
 /* @func GPS_Math_Airy1830MLatLonToINGEN ************************************
 **
 ** Convert Modified Airy 1830  datum latitude and longitude to Irish
@@ -598,6 +601,7 @@ void GPS_Math_Airy1830M_LatLonToINGEN(double phi, double lambda, double* E,
 
   return;
 }
+#endif // UNUSED
 
 
 
@@ -1262,6 +1266,7 @@ void GPS_Math_NGENToAiry1830LatLon(double E, double N, double* phi,
 
 
 
+#if UNUSED
 /* @func GPS_Math_INGENToAiry1830MLatLon **************************************
 **
 ** Convert Irish National Grid Eastings and Northings to modified
@@ -1285,10 +1290,11 @@ void GPS_Math_INGENToAiry1830MLatLon(double E, double N, double* phi,
   constexpr double a = Airy1830Modified_Ellipse.a;
   constexpr double b = Airy1830Modified_Ellipse.b();
 
-  GPS_Math_EN_To_LatLon(E,N,phi,lambda,N0,E0,phi0,lambda0,F0,a,b);
+  GPS_Math_LatLon_To_EN(E,N,phi,lambda,N0,E0,phi0,lambda0,F0,a,b);
 
   return;
 }
+#endif // UNUSED
 
 
 
@@ -1637,6 +1643,7 @@ void GPS_Math_WGS84_To_Known_Datum_M(double Sphi, double Slam, double SH,
 
 
 
+#if UNUSED
 /* @func GPS_Math_Known_Datum_To_WGS84_C **********************************
 **
 ** Transform datum to WGS84 using Cartesian coordinates
@@ -1742,7 +1749,6 @@ void GPS_Math_WGS84_To_Known_Datum_C(double Sphi, double Slam, double SH,
 }
 
 
-#if UNUSED
 /* @func GPS_Math_Known_Datum_To_Known_Datum_M *************************
 **
 ** Transform WGS84 to other datum using Molodensky
@@ -1802,9 +1808,6 @@ void GPS_Math_Known_Datum_To_Known_Datum_M(double Sphi, double Slam, double SH,
 
   return;
 }
-#endif // UNUSED
-
-#if UNUSED
 /* @func GPS_Math_Known_Datum_To_Known_Datum_C *************************
 **
 ** Transform known datum to other datum using Cartesian coordinates
@@ -1867,7 +1870,6 @@ void GPS_Math_Known_Datum_To_Known_Datum_C(double Sphi, double Slam, double SH,
 
   return;
 }
-#endif // UNUSED
 
 
 /* @func GPS_Math_WGS84_To_UKOSMap_M ***********************************
@@ -1938,6 +1940,7 @@ int32_t GPS_Math_UKOSMap_To_WGS84_M(const char* map, double mE, double mN,
 
   return 1;
 }
+#endif // UNUSED
 
 
 /* @func GPS_Math_WGS84_To_UKOSMap_H ***********************************
@@ -2098,6 +2101,7 @@ int32_t GPS_Math_UKOSMap_To_WGS84_H(const char* map, double mE, double mN,
 **
 ** @return [int32] success
 ************************************************************************/
+#if UNUSED
 int32_t GPS_Math_WGS84_To_UKOSMap_C(double lat, double lon, double* mE,
                                     double* mN, char* map)
 {
@@ -2153,6 +2157,7 @@ int32_t GPS_Math_UKOSMap_To_WGS84_C(const char* map, double mE, double mN,
 
   return 1;
 }
+#endif // UNUSED
 
 
 /* @funcstatic GPS_Math_LatLon_To_UTM_Param *****************************
@@ -2367,6 +2372,7 @@ static int32_t GPS_Math_UTM_Param_To_Mc(int32_t zone, char zc, double* Mc,
 
 
 
+#if UNUSED
 /* @func GPS_Math_UTM_EN_To_NAD83 **************************************
 **
 ** Transform UTM zone, easting and northing to NAD83 lat/lon
@@ -2416,6 +2422,7 @@ int32_t GPS_Math_UTM_EN_To_WGS84(double* lat, double* lon, double E,
   GPS_Math_UTM_EN_to_LatLon(GPS_Datums[118].ellipse, N, E, lat, lon, lambda0, E0, N0);
   return 1;
 }
+#endif // UNUSED
 
 
 /* @func GPS_Math_Known_Datum_To_UTM_EN *********************************
