@@ -109,6 +109,7 @@ if [ -z "${VALGRIND}" ]; then
     done
     wait
     xmllint --schema ${BASEPATH}/tools/schema/gpx/master.xsd --noout ${TMPDIR}/validcheck/*.gpx
+    rm -rf ${TMPDIR}/validcheck
   else
     echo "Skipping GPX validation phase."
   fi

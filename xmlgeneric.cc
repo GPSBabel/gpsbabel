@@ -46,14 +46,12 @@ XmlGenericReader::xml_tbl_lookup(std::string_view tag, xg_cb_type cb_type)
 {
   for (const auto& tm : std::as_const(xg_tag_tbl)) {
     if (cb_type == tm.cb_type) {
-      if (!tm.is_regex) {
-        if (tag == tm.exact_pattern) {
-          return tm.tag_cb.get();
-        }
-      } else {
+      if (tm.is_regex) {
         if (std::regex_match(tag.begin(), tag.end(), tm.tag_re)) {
           return tm.tag_cb.get();
         }
+      } else if (tag == tm.exact_pattern) {
+        return tm.tag_cb.get();
       }
     }
   }
