@@ -912,59 +912,29 @@ gbfgetflt(gbfile* file)
 
 /*
  * gbfgetcstr: Reads a string from file until either a '\0' or eof.
- *             The result is a temporary allocated entity: use it or free it!
  */
-
-char*
-gbfgetcstr_old(gbfile* file)
-{
-  int len = 0;
-  char* str = file->buff;
-
-  for (;;) {
-    int c = gbfgetc(file);
-
-    if (c == 0) {
-      break;
-    }
-
-    if (c == EOF) {
-      gbFatal(FatalMsg() << "Unexpected end of file (" << file->name << ")!");
-    }
-
-    if (len == file->buffsz) {
-      file->buffsz += 64;
-      str = file->buff = (char*) xrealloc(file->buff, file->buffsz + 1);
-    }
-    str[len] = c;
-    len++;
-  }
-
-  char* result = (char*) xmalloc(len + 1);
-  if (len > 0) {
-    memcpy(result, str, len);
-  }
-  result[len] = '\0';
-
-  return result;
-}
 
 std::string
 gbfgetcstr(gbfile* file)
 {
-  char* result = gbfgetcstr_old(file);
-  std::string rv(result);
-  xfree(result);
-  return rv;
+  std::string s;
+  for (;;) {
+    int c = gbfgetc(file);
+    if (c == 0) {
+      break;
+    }
+    if (c == EOF) {
+      gbFatal(FatalMsg() << "Unexpected end of file (" << file->name << ")!");
+    }
+    s.push_back(static_cast<char>(c));
+  }
+  return s;
 }
 
 std::string
 gbfgetnativecstr(gbfile* file)
 {
-  char* result = gbfgetcstr_old(file);
-  std::string rv(result);
-  xfree(result);
-  return rv;
+  return gbfgetcstr(file);
 }
 
 /*

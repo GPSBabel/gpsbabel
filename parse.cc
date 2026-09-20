@@ -26,7 +26,7 @@
 #include <string>                  // for stod
 
 #include "parse.h"                 // for parse_double, parse_integer
-#include "defs.h"                  // for gbFatal, grid_type, KPH_TO_MPS, MPH_TO_MPS, gbWarning, FEET_TO_METERS, KNOTS_TO_MPS, kDatumWGS84, FATHOMS_TO_METERS, MILES_TO_METERS, NMILES_TO_METERS, parse_coordinates, CSTR, parse_distance, parse_speed
+#include "defs.h"                  // for gbFatal, grid_type, KPH_TO_MPS, MPH_TO_MPS, gbWarning, FEET_TO_METERS, KNOTS_TO_MPS, kDatumWGS84, FATHOMS_TO_METERS, MILES_TO_METERS, NMILES_TO_METERS, parse_coordinates, parse_distance, parse_speed
 #include "jeeps/gpsmath.h"         // for GPS_Math_Known_Datum_To_WGS84_M, GPS_Math_Swiss_EN_To_WGS84, GPS_Math_UKOSMap_To_WGS84_H, GPS_Math_UTM_EN_To_Known_Datum
 #include "src/core/logging.h"      // for FatalMsg, Warning
 
@@ -284,9 +284,10 @@ parse_speed(std::string_view str, double* val, const double scale)
  */
 
 int
-parse_coordinates(const char* str, int datum, const grid_type grid,
+parse_coordinates(std::string_view str, int datum, const grid_type grid,
                   double* latitude, double* longitude)
 {
+  std::string s(str);
   double lat;
   double lon;
   unsigned char lathemi=0;
@@ -312,14 +313,14 @@ parse_coordinates(const char* str, int datum, const grid_type grid,
 
   case grid_lat_lon_ddd:
     format = "%c%lf %c%lf%n";
-    ct = sscanf(str, format,
+    ct = sscanf(s.c_str(), format,
                 &lathemi, &lat, &lonhemi, &lon, &result);
     valid = (ct == 4);
     break;
 
   case grid_lat_lon_dmm:
     format = "%c%d %lf %c%d %lf%n";
-    ct = sscanf(str, format,
+    ct = sscanf(s.c_str(), format,
                 &lathemi, &deg_lat, &lat, &lonhemi, &deg_lon, &lon, &result);
     valid = (ct == 6);
     if (valid) {
@@ -330,7 +331,7 @@ parse_coordinates(const char* str, int datum, const grid_type grid,
 
   case grid_lat_lon_dms:
     format = "%c%d %d %lf %c%d %d %lf%n";
-    ct = sscanf(str, format,
+    ct = sscanf(s.c_str(), format,
                 &lathemi, &deg_lat, &min_lat, &lat, &lonhemi, &deg_lon, &min_lon, &lon,
                 &result);
     valid = (ct == 8);
@@ -343,28 +344,28 @@ parse_coordinates(const char* str, int datum, const grid_type grid,
   case grid_bng:
     datum = kDatumWGS84;	/* fix */
     format = "%2s %lf %lf%n";
-    ct = sscanf(str, format,
+    ct = sscanf(s.c_str(), format,
                 map, &lx, &ly,
                 &result);
     valid = (ct == 3);
     if (valid) {
       if (! GPS_Math_UKOSMap_To_WGS84_H(map, lx, ly, &lat, &lon))
         gbFatal("Unable to convert BNG coordinates (%s)!\n",
-              str);
+              s.c_str());
     }
     lathemi = lonhemi = '\0';
     break;
 
   case grid_utm:
     format = "%d %c %lf %lf%n";
-    ct = sscanf(str, format,
+    ct = sscanf(s.c_str(), format,
                 &utmz, &utmc, &utme, &utmn,
                 &result);
     valid = (ct == 4);
     if (valid) {
       if (! GPS_Math_UTM_EN_To_Known_Datum(&lat, &lon, utme, utmn, utmz, utmc, datum))
         gbFatal("Unable to convert UTM coordinates (%s)!\n",
-              str);
+              s.c_str());
     }
     lathemi = lonhemi = '\0';
     break;
@@ -375,7 +376,7 @@ parse_coordinates(const char* str, int datum, const grid_type grid,
 
     datum = kDatumWGS84;	/* fix */
     format = "%lf %lf%n";
-    ct = sscanf(str, format,
+    ct = sscanf(s.c_str(), format,
                 &east, &north, &result);
     valid = (ct == 2);
     GPS_Math_Swiss_EN_To_WGS84(east, north, &lat, &lon);
@@ -390,7 +391,7 @@ parse_coordinates(const char* str, int datum, const grid_type grid,
   if (! valid) {
     gbWarning("sscanf error using format \"%s\"!\n", format);
     gbWarning("parsing has stopped at parameter number %d.\n", ct);
-    gbFatal("could not convert coordinates \"%s\"!\n", str);
+    gbFatal("could not convert coordinates \"%s\"!\n", s.c_str());
   }
 
   if (lathemi == 'S') {

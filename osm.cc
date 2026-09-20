@@ -399,7 +399,7 @@ OsmFormat::osm_feature_symbol(const int ikey, std::string_view value) const
 }
 
 gb::string
-OsmFormat::osm_strip_html(const gb::string& str)
+OsmFormat::osm_strip_html(std::string_view str)
 {
   return strip_html(str);	// util.cc
 }
@@ -460,7 +460,7 @@ OsmFormat::osm_node_tag([[maybe_unused]] const gb::string& args, const gpsbabel:
     value = attrv.value("v").view();
   }
 
-  gb::string str = osm_strip_html(gb::string(value));
+  gb::string str = osm_strip_html(value);
 
   if (key == "name") {
     if (wpt->shortname.empty()) {
@@ -541,7 +541,7 @@ OsmFormat::osm_way_tag([[maybe_unused]] const gb::string& args, const gpsbabel::
     value = attrv.value("v").view();
   }
 
-  gb::string str = osm_strip_html(gb::string(value));
+  gb::string str = osm_strip_html(value);
 
   if (key == "name") {
     if (rte->rte_name.empty()) {

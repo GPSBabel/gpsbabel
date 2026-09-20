@@ -145,7 +145,6 @@ char* gbfgetstr(gbfile* file);			// read until any type of line-breaks or EOF
 std::string gbfgetpstr(gbfile* file);		// read a pascal string
 std::string gbfgetcstr(gbfile* file);		// read a null terminated string
 std::string gbfgetnativecstr(gbfile* file);     // read a null terminated string
-char* gbfgetcstr_old(gbfile* file);		// read a null terminated string
 
 int gbfputint16(int16_t i, gbfile* file);
 inline int gbfputuint16(uint16_t i, gbfile* file)

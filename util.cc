@@ -193,92 +193,108 @@ printposn(const double c, bool is_lat)
 }
 
 /*
- * Read 4 bytes in big-endian.   Return as "int" in native endianness.
+ * Read 4 bytes in big-endian. Return as "int" in native endianness.
  */
 signed int
 be_read32(const void* ptr)
 {
-  const auto* i = (const unsigned char*) ptr;
-  return i[0] << 24 | i[1] << 16  | i[2] << 8 | i[3];
+  uint32_t val;
+  std::memcpy(&val, ptr, sizeof(val));
+  if constexpr (i_am_little_endian) {
+    val = byteswap(val);
+  }
+  return static_cast<signed int>(val);
 }
 
 signed int
 be_read16(const void* ptr)
 {
-  const auto* i = (const unsigned char*) ptr;
-  return i[0] << 8 | i[1];
+  return be_readu16(ptr);
 }
 
 unsigned int
 be_readu16(const void* ptr)
 {
-  const auto* i = (const unsigned char*) ptr;
-  return i[0] << 8 | i[1];
+  uint16_t val;
+  std::memcpy(&val, ptr, sizeof(val));
+  if constexpr (i_am_little_endian) {
+    val = byteswap(val);
+  }
+  return val;
 }
 
 void
 be_write16(void* ptr, const unsigned value)
 {
-  auto* p = (unsigned char*) ptr;
-  p[0] = value >> 8;
-  p[1] = value;
+  uint16_t val = static_cast<uint16_t>(value);
+  if constexpr (i_am_little_endian) {
+    val = byteswap(val);
+  }
+  std::memcpy(ptr, &val, sizeof(val));
 }
 
 void
 be_write32(void* ptr, const unsigned value)
 {
-  auto* p = (unsigned char*) ptr;
-
-  p[0] = value >> 24;
-  p[1] = value >> 16;
-  p[2] = value >> 8;
-  p[3] = value;
+  uint32_t val = static_cast<uint32_t>(value);
+  if constexpr (i_am_little_endian) {
+    val = byteswap(val);
+  }
+  std::memcpy(ptr, &val, sizeof(val));
 }
 
 signed int
 le_read16(const void* ptr)
 {
-  const auto* p = (const unsigned char*) ptr;
-  return p[0] | (p[1] << 8);
+  return le_readu16(ptr);
 }
 
 unsigned int
 le_readu16(const void* ptr)
 {
-  const auto* p = (const unsigned char*) ptr;
-  return p[0] | (p[1] << 8);
+  uint16_t val;
+  std::memcpy(&val, ptr, sizeof(val));
+  if constexpr (!i_am_little_endian) {
+    val = byteswap(val);
+  }
+  return val;
 }
 
 signed int
 le_read32(const void* ptr)
 {
-  const auto* p = (const unsigned char*) ptr;
-  return p[0] | (p[1] << 8) | (p[2] << 16) | (p[3] << 24);
+  return static_cast<signed int>(le_readu32(ptr));
 }
 
 unsigned int
 le_readu32(const void* ptr)
 {
-  const auto* p = (const unsigned char*) ptr;
-  return p[0] | (p[1] << 8) | (p[2] << 16) | (p[3] << 24);
+  uint32_t val;
+  std::memcpy(&val, ptr, sizeof(val));
+  if constexpr (!i_am_little_endian) {
+    val = byteswap(val);
+  }
+  return val;
 }
 
 void
 le_write16(void* ptr, const unsigned value)
 {
-  auto* p = (unsigned char*) ptr;
-  p[0] = value;
-  p[1] = value >> 8;
+  uint16_t val = static_cast<uint16_t>(value);
+  if constexpr (!i_am_little_endian) {
+    val = byteswap(val);
+  }
+  std::memcpy(ptr, &val, sizeof(val));
 }
 
 void
 le_write32(void* ptr, const unsigned value)
 {
-  auto* p = (unsigned char*) ptr;
-  p[0] = value;
-  p[1] = value >> 8;
-  p[2] = value >> 16;
-  p[3] = value >> 24;
+  uint32_t val = static_cast<uint32_t>(value);
+  if constexpr (!i_am_little_endian) {
+    val = byteswap(val);
+  }
+  std::memcpy(ptr, &val, sizeof(val));
 }
 
 
@@ -630,7 +646,7 @@ pretty_deg_format(double lat, double lon, char fmt, const char* sep, bool html)
  * <style> </style> - stop overriding styles for everything
  */
 gb::string
-strip_nastyhtml(const gb::string& in)
+strip_nastyhtml(std::string_view in)
 {
   static const std::regex htmlre(R"(<html[\s\S]*?>)", std::regex::icase);
   static const std::regex bodyre(R"(<body[\s\S]*?>)", std::regex::icase);
@@ -639,7 +655,7 @@ strip_nastyhtml(const gb::string& in)
   static const std::regex endhtmlre(R"(</html>)", std::regex::icase);
   static const std::regex imagere(R"(<image)", std::regex::icase);
 
-  std::string out = in;
+  std::string out(in);
   out = std::regex_replace(out, bodyre, "");
   out = std::regex_replace(out, htmlre, "");
   out = std::regex_replace(out, stylere, "");
@@ -656,12 +672,12 @@ strip_nastyhtml(const gb::string& in)
  *  pleasant for a human reader.   Yes, this falls down in all kinds of
  *  ways such as spaces within the tags, etc.
  */
-gb::string strip_html(const gb::string& utfstring)
+gb::string strip_html(std::string_view utfstring)
 {
   static const std::regex re(R"((?:<([^ >]*)(?:[\s\S]*?)>)|(?:&([\s\S]*?);)|([^<&]+)|([\s\S]+))");
   static const std::regex newlinespace_re(R"(\s*\n\s*)");
   gb::string out;
-  const std::string& s_utf = utfstring;
+  std::string s_utf(utfstring);
 
   std::sregex_iterator it(s_utf.begin(), s_utf.end(), re);
   std::sregex_iterator end;

@@ -87,7 +87,7 @@ private:
   void osm_features_init();
   int osm_feature_ikey(std::string_view key) const;
   gb::string osm_feature_symbol(int ikey, std::string_view value) const;
-  static gb::string osm_strip_html(const gb::string& str);
+  static gb::string osm_strip_html(std::string_view str);
   void osm_node_end(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
   void osm_node(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
   void osm_node_tag(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);

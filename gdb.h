@@ -134,7 +134,6 @@ private:
   static void gdb_flush_waypt_queue(WptNamePosnHash& Q);
   void disp_summary(const gbfile* f) const;
   gb::string fread_cstr() const;
-  static char* gdb_fread_cstr(gbfile* file_in);
   static std::string gdb_fread_native_str(gbfile* file_in);
   std::string gdb_fread_strlist() const;
   static Waypoint* gdb_find_wayptq(const WptNameHash& Q, const Waypoint* wpt);

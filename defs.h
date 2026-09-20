@@ -939,8 +939,8 @@ bool gpsbabel_testmode();
 gb::DateTime current_time();
 gb::DateTime dotnet_time_to_datetime(long long dotnet);
 long long datetime_to_dotnet_time(const gb::DateTime& dt);
-gb::string strip_html(const gb::string& utfstring);
-gb::string strip_nastyhtml(const gb::string& in);
+gb::string strip_html(std::string_view utfstring);
+gb::string strip_nastyhtml(std::string_view in);
 gb::string convert_human_date_format(std::string_view human_datef);	/* "MM,YYYY,DD" -> "%m,%Y,%d" */
 gb::string convert_human_time_format(std::string_view human_timef);	/* "HH+mm+ss"   -> "%H+%M+%S" */
 gb::string pretty_deg_format(double lat, double lon, char fmt, const char* sep, bool html);    /* decimal ->  dd.dddd or dd mm.mmm or dd mm ss */
@@ -1006,12 +1006,8 @@ int xstrtoi(const char* str, char** str_end, int base);
 /*
  *  From parse.cc
  */
-int parse_coordinates(const char* str, int datum, grid_type grid,
+int parse_coordinates(std::string_view str, int datum, grid_type grid,
                       double* latitude, double* longitude);
-inline int parse_coordinates(const gb::string& str, int datum, grid_type grid,
-                             double* latitude, double* longitude) {
-  return parse_coordinates(str.c_str(), datum, grid, latitude, longitude);
-}
 
 int parse_distance(std::string_view str, double* val, double scale);
 int parse_speed(std::string_view str, double* val, double scale);

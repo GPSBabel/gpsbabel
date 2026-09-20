@@ -160,11 +160,6 @@ public:
     write(std::string_view(data, size));
   }
 
-  template <typename T>
-  requires requires(const T& t) { { t.constData() } -> std::convertible_to<const char*>; { t.size() } -> std::convertible_to<size_t>; }
-  void write(const T& data) {
-    write(data.constData(), static_cast<size_t>(data.size()));
-  }
 
   bool atEnd() const {
     if (is_stdio_) return std::cin.eof();

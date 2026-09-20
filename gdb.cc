@@ -37,7 +37,7 @@
 #include "formspec.h"               // for FormatSpecificDataList
 #include "garmin_fs.h"              // for garmin_fs_t, garmin_ilink_t
 #include "garmin_tables.h"          // for gt_waypt_class_map_point, gt_color_index_by_rgb, gt_color_value, gt_waypt_classes_e, gt_find_desc_from_icon_number, gt_find_icon_number_from_desc, gt_gdb_display_mode_symbol, gt_get_icao_country, gt_waypt_class_user_waypoint, GDB, gt_display_mode_symbol
-#include "gbfile.h"                 // for gbfgetint32, gbfputint32, gbfgetc, gbfread, gbfwrite, gbfgetdbl, gbfputc, gbfgetcstr, gbfclose, gbfgetnativecstr, gbfopen_le, gbfputint16, gbfile, gbfcopyfrom, gbfputcstr, gbfrewind, gbfseek, gbftell, gbfgetcstr_old, gbfgetint16, gbfgetuint32, gbfputdbl
+#include "gbfile.h"                 // for gbfgetint32, gbfputint32, gbfgetc, gbfread, gbfwrite, gbfgetdbl, gbfputc, gbfgetcstr, gbfclose, gbfgetnativecstr, gbfopen_le, gbfputint16, gbfile, gbfcopyfrom, gbfputcstr, gbfrewind, gbfseek, gbftell, gbfgetint16, gbfgetuint32, gbfputdbl
 #include "grtcirc.h"                // for RAD, gcdist, radtometers
 #include "jeeps/gpsmath.h"          // for GPS_Math_Deg_To_Semi, GPS_Math_Semi_To_Deg
 #include "mkshort.h"                // for MakeShort
@@ -122,42 +122,22 @@ GdbFormat::disp_summary([[maybe_unused]] const gbfile* f) const
 
 std::string GdbFormat::gdb_fread_native_str(gbfile* file_in)
 {
-  char* result = gbfgetcstr_old(file_in);
-  std::string rv;
-  if (result) {
-    rv = result;
-    xfree(result);
-  }
-  return rv;
+  return gbfgetcstr(file_in);
 }
 
 gb::string GdbFormat::fread_cstr() const
 {
-  gb::string  rv;
-  char* s = gdb_fread_cstr(fin);
-  if (s) {
+  gb::string rv;
+  std::string s = gbfgetcstr(fin);
+  if (!s.empty()) {
     if (gdb_ver >= kGDBVerUTF8) {
       rv = s;
     } else {
       rv = gb::string::fromLatin1(s);
     }
-    xfree(s);
   }
 
   return rv;
-}
-
-char*
-GdbFormat::gdb_fread_cstr(gbfile* file_in)
-{
-  char* result = gbfgetcstr_old(file_in);
-
-  if (result && (*result == '\0')) {
-    xfree(result);
-    result = nullptr;
-  }
-
-  return result;
 }
 
 std::string
@@ -277,23 +257,6 @@ gb::string GdbFormat::gdb_to_ISO8601_duration(unsigned int seconds)
 }
 
 /*******************************************************************************/
-/* TOOLS AND MACROS FOR THE WRITER */
-/*-----------------------------------------------------------------------------*/
-#if 0
-void GdbFormat::gdb_write_cstr(std::string_view a) const
-{
-  if (a.empty()) {
-    gbfputc(0, fout);
-    return;
-  }
-  if (gdb_ver >= kGDBVerUTF8) {
-    gbfputcstr(a.toUtf8().constData(), fout);
-  } else {
-    gbfputcstr(a.toLatin1().constData(), fout);
-  }
-}
-#endif
-
 void GdbFormat::gdb_write_cstr(std::string_view a) const
 {
   if (a.empty()) {
@@ -314,18 +277,6 @@ void GdbFormat::gdb_write_cstr(std::string_view a) const
 #define FWRITE_DBL(a, b) gdb_write_dbl((a), (b))
 #define FWRITE_TIME(a) gdb_write_time((a))
 #define FWRITE_LATLON(a) gbfputint32(GPS_Math_Deg_To_Semi((a)), fout)
-#if 0
-void
-GdbFormat::gdb_write_cstr_list(std::string_view str) const
-{
-  if (!str.empty()) {
-    gbfputint32(1, fout);
-    gdb_write_cstr(str);
-  } else {
-    gbfputint32(0, fout);
-  }
-}
-#endif
 
 void
 GdbFormat::gdb_write_cstr_list(std::string_view str) const

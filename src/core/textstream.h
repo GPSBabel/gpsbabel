@@ -125,8 +125,6 @@ public:
     return writeFormatted(str);
   }
 
-  TextStream& operator<<(const std::string& str) { return writeFormatted(str); }
-  TextStream& operator<<(const gb::string& str) { return writeFormatted(str); }
   TextStream& operator<<(std::string_view sv) { return writeFormatted(sv); }
 
 private:
