@@ -139,7 +139,7 @@ waypt_compute_bounds(bounds* bounds)
 }
 
 Waypoint*
-find_waypt_by_name(const gb::string& name)
+find_waypt_by_name(std::string_view name)
 {
   return global_waypoint_list->find_waypt_by_name(name);
 }
@@ -179,12 +179,6 @@ void
 waypt_swap(WaypointList& other)
 {
   global_waypoint_list->swap(other);
-}
-
-void
-waypt_add_url(Waypoint* wpt, const gb::string& link, const gb::string& url_link_text)
-{
-  wpt->AddUrlLink(UrlLink(link, url_link_text));
 }
 
 void
@@ -692,7 +686,7 @@ WaypointList::waypt_compute_bounds(bounds* bounds) const
 }
 
 Waypoint*
-WaypointList::find_waypt_by_name(const gb::string& name) const
+WaypointList::find_waypt_by_name(std::string_view name) const
 {
   for (Waypoint* waypointp : *this) {
     if (waypointp->shortname == name) {

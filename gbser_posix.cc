@@ -135,7 +135,7 @@ void* gbser_init(const char* port_name)
 
   gbser_db(4, "gbser_init(\"%s\")\n", port_name);
 
-  h = (gbser_handle*) xcalloc(sizeof *h, 1);
+  h = new gbser_handle{};
   h->magic = MYMAGIC;
   h->vmin = h->vtime = 0;
 
@@ -164,7 +164,7 @@ failed:
     close(h->fd);
   }
 
-  xfree(h);
+  delete h;
 
   return nullptr;
 }
@@ -178,7 +178,7 @@ void gbser_deinit(void* handle)
   tcsetattr(h->fd, TCSAFLUSH, &h->old_tio);
   close(h->fd);
 
-  xfree(h);
+  delete h;
 }
 
 int gbser_set_port(void* handle, unsigned speed, unsigned bits, unsigned parity, unsigned stop)

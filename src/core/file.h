@@ -68,7 +68,7 @@ public:
       if (path_str.rfind(":/style/", 0) == 0) {
         path_str = path_str.substr(2); // "style/..."
       }
-      fs_.open(path_str.c_str(), m);
+      fs_.open(path_str, m);
       status_ = fs_.is_open();
     }
 
@@ -77,8 +77,8 @@ public:
       std::string err = ec.message();
       gbFatal(FatalMsg().nospace().noquote() << "Cannot open '" <<
         (gpsbabel_testmode() ?
-          std::filesystem::path(filename_.c_str()).filename().string() :
-          std::filesystem::absolute(std::filesystem::path(filename_.c_str())).lexically_normal().string()) <<
+          std::filesystem::path(filename_).filename().string() :
+          std::filesystem::absolute(std::filesystem::path(filename_)).lexically_normal().string()) <<
         "' for " <<
         (mode & WriteOnly ? "write" : "read") <<
         ".  Error was '" <<
@@ -148,16 +148,16 @@ public:
     }
   }
 
-  void write(const char* data, size_t size) {
+  void write(std::string_view data) {
     if (is_stdio_) {
-      std::cout.write(data, size);
+      std::cout.write(data.data(), data.size());
     } else {
-      fs_.write(data, size);
+      fs_.write(data.data(), data.size());
     }
   }
 
-  void write(const gb::string& data) {
-    write(data.c_str(), data.size());
+  void write(const char* data, size_t size) {
+    write(std::string_view(data, size));
   }
 
   template <typename T>

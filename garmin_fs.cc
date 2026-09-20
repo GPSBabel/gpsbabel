@@ -38,7 +38,7 @@ garmin_fs_t::convert_category(std::string_view category_name)
   std::optional<uint16_t> category;
 
   // Is the name "Category " followed by a number? Use that number.
-  if (category_name.size() >= 9 && case_ignore_strncmp(category_name.data(), "Category ", 9) == 0) {
+  if (gb::case_ignore_starts_with(category_name, "Category ")) {
     std::string_view num_str = category_name.substr(9);
     int i = 0;
     auto [ptr, ec] = std::from_chars(num_str.data(), num_str.data() + num_str.size(), i);

@@ -178,17 +178,10 @@ class UrlLink
 {
 public:
   UrlLink() = default;
-  UrlLink(gb::string url) :
-    url_(std::move(url))
-  { }
   explicit UrlLink(const char* url) :
     url_(url ? url : "")
   { }
-  UrlLink(gb::string url, gb::string url_link_text) :
-    url_(std::move(url)),
-    url_link_text_(std::move(url_link_text))
-  { }
-  UrlLink(gb::string url, gb::string url_link_text, gb::string url_link_type) :
+  UrlLink(gb::string url, gb::string url_link_text = {}, gb::string url_link_type = {}) :
     url_(std::move(url)),
     url_link_text_(std::move(url_link_text)),
     url_link_type_(std::move(url_link_type))
@@ -465,7 +458,7 @@ public:
   //        and/or implement pop_back() a.k.a. removeLast(), and/or pop_front() a.k.a. removeFirst().
   void del_rte_waypt(Waypoint* wpt);
   void waypt_compute_bounds(bounds* bounds) const;
-  Waypoint* find_waypt_by_name(const gb::string& name) const;
+  Waypoint* find_waypt_by_name(std::string_view name) const;
   void flush(); // a.k.a. clear()
   void copy(WaypointList** dst) const;
   void restore(WaypointList* src);
@@ -514,13 +507,7 @@ void waypt_init_bounds(bounds* bounds);
 bool waypt_bounds_valid(bounds* bounds);
 void waypt_add_to_bounds(bounds* bounds, const Waypoint* waypointp);
 void waypt_compute_bounds(bounds* bounds);
-Waypoint* find_waypt_by_name(const gb::string& name);
-inline Waypoint* find_waypt_by_name(std::string_view name) {
-  return find_waypt_by_name(gb::string(name));
-}
-inline Waypoint* find_waypt_by_name(const char* name) {
-  return find_waypt_by_name(gb::string(name ? name : ""));
-}
+Waypoint* find_waypt_by_name(std::string_view name);
 void waypt_flush_all();
 void waypt_deinit();
 void waypt_append(WaypointList* src);
@@ -535,10 +522,8 @@ void waypt_sort(Compare cmp)
   global_waypoint_list->sort(cmp);
 }
 void waypt_add_url(Waypoint* wpt, const gb::string& link,
-                   const gb::string& url_link_text);
-void waypt_add_url(Waypoint* wpt, const gb::string& link,
                    const gb::string& url_link_text,
-                   const gb::string& url_link_type);
+                   const gb::string& url_link_type = {});
 double gcgeodist(double lat1, double lon1, double lat2, double lon2);
 double waypt_time(const Waypoint* wpt);
 double waypt_distance_ex(const Waypoint* A, const Waypoint* B);
@@ -976,11 +961,8 @@ gb::string convert_human_date_format(std::string_view human_datef);	/* "MM,YYYY,
 gb::string convert_human_time_format(std::string_view human_timef);	/* "HH+mm+ss"   -> "%H+%M+%S" */
 gb::string pretty_deg_format(double lat, double lon, char fmt, const char* sep, bool html);    /* decimal ->  dd.dddd or dd mm.mmm or dd mm ss */
 
-/* this lives in gpx.c */
+/* this lives in gpx.cc */
 gb::DateTime xml_parse_time(std::string_view dateTimeString);
-inline gb::DateTime xml_parse_time(const char* dateTimeString) {
-  return xml_parse_time(std::string_view(dateTimeString ? dateTimeString : ""));
-}
 
 gb::string rot13(std::string_view s);
 
@@ -1038,32 +1020,26 @@ gb::string grapheme_truncate(std::string_view input, unsigned int count);
 int xstrtoi(const char* str, char** str_end, int base);
 
 /*
- *  From parse.c
+ *  From parse.cc
  */
 int parse_coordinates(const char* str, int datum, grid_type grid,
                       double* latitude, double* longitude);
+inline int parse_coordinates(const gb::string& str, int datum, grid_type grid,
+                             double* latitude, double* longitude) {
+  return parse_coordinates(str.c_str(), datum, grid, latitude, longitude);
+}
 inline int parse_coordinates(std::string_view str, int datum, grid_type grid,
                              double* latitude, double* longitude) {
   return parse_coordinates(std::string(str).c_str(), datum, grid, latitude, longitude);
 }
 
 int parse_distance(std::string_view str, double* val, double scale);
-inline int parse_distance(const char* str, double* val, double scale) {
-  return parse_distance(std::string_view(str ? str : ""), val, scale);
-}
-
 int parse_speed(std::string_view str, double* val, double scale);
-inline int parse_speed(const char* str, double* val, double scale) {
-  return parse_speed(std::string_view(str ? str : ""), val, scale);
-}
 
 /*
  * Color helpers.
  */
 int color_to_bbggrr(std::string_view cname);
-inline int color_to_bbggrr(const char* cname) {
-  return color_to_bbggrr(std::string_view(cname ? cname : ""));
-}
 
 /*
  * A constant for unknown altitude.   It's tempting to just use zero
@@ -1071,15 +1047,5 @@ inline int color_to_bbggrr(const char* cname) {
  */
 constexpr double unknown_alt = -99999999.0;
 constexpr int unknown_color = -1;
-
-#if 0
-#ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
-constexpr QTimeZone::Initialization QtLocalTime = QTimeZone::LocalTime;
-constexpr QTimeZone::Initialization QtUTC = QTimeZone::UTC;
-#else
-constexpr Qt::TimeSpec QtLocalTime = Qt::LocalTime;
-constexpr Qt::TimeSpec QtUTC = Qt::UTC;
-#endif
-#endif
 
 #endif // DEFS_H_INCLUDED_
