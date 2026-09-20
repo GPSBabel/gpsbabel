@@ -894,6 +894,64 @@ public:
   static DateTime fromISOString(std::string_view dateTimeString) {
     if (dateTimeString.empty()) return {};
 
+    // Fast path for standard ISO-8601: YYYY-MM-DDTHH:MM:SS[.sss][Z|+-HH:MM]
+    if (dateTimeString.size() >= 19 &&
+        dateTimeString[4] == '-' && dateTimeString[7] == '-' &&
+        (dateTimeString[10] == 'T' || dateTimeString[10] == ' ') &&
+        dateTimeString[13] == ':' && dateTimeString[16] == ':') {
+      int yr = 0, mo = 0, dy = 0, hr = 0, mn = 0, sc = 0;
+      const char* p = dateTimeString.data();
+      auto [p1, e1] = std::from_chars(p, p + 4, yr);
+      auto [p2, e2] = std::from_chars(p + 5, p + 7, mo);
+      auto [p3, e3] = std::from_chars(p + 8, p + 10, dy);
+      auto [p4, e4] = std::from_chars(p + 11, p + 13, hr);
+      auto [p5, e5] = std::from_chars(p + 14, p + 16, mn);
+      auto [p6, e6] = std::from_chars(p + 17, p + 19, sc);
+      if (e1 == std::errc() && e2 == std::errc() && e3 == std::errc() &&
+          e4 == std::errc() && e5 == std::errc() && e6 == std::errc()) {
+        double fsec = 0.0;
+        size_t idx = 19;
+        if (idx < dateTimeString.size() && dateTimeString[idx] == '.') {
+          size_t end_frac = idx + 1;
+          while (end_frac < dateTimeString.size() && std::isdigit(static_cast<unsigned char>(dateTimeString[end_frac]))) {
+            end_frac++;
+          }
+          double div = 10.0;
+          for (size_t k = idx + 1; k < end_frac; ++k) {
+            fsec += (dateTimeString[k] - '0') / div;
+            div *= 10.0;
+          }
+          idx = end_frac;
+        }
+        int off_sec = 0;
+        if (idx < dateTimeString.size()) {
+          if (dateTimeString[idx] == 'Z') {
+            // UTC
+          } else if (dateTimeString[idx] == '+' || dateTimeString[idx] == '-') {
+            int sign = (dateTimeString[idx] == '+') ? 1 : -1;
+            int o_hr = 0, o_mn = 0;
+            auto [op1, oe1] = std::from_chars(p + idx + 1, p + std::min(idx + 3, dateTimeString.size()), o_hr);
+            if (oe1 == std::errc()) {
+              size_t colon_pos = idx + 3;
+              if (colon_pos < dateTimeString.size() && dateTimeString[colon_pos] == ':') colon_pos++;
+              std::from_chars(p + colon_pos, p + std::min(colon_pos + 2, dateTimeString.size()), o_mn);
+              off_sec = sign * (o_hr * 3600 + o_mn * 60);
+            }
+          }
+        }
+        Date date(yr, mo, dy);
+        Time time(hr, mn, sc);
+        DateTime dt(date, time);
+        if (fsec > 0.0) {
+          dt = dt.addMSecs(lround(fsec * 1000.0));
+        }
+        if (off_sec != 0) {
+          dt = dt.addSecs(-off_sec);
+        }
+        return dt;
+      }
+    }
+
     int off_hr = 0;
     int off_min = 0;
     int off_sign = 1;

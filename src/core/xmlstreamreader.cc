@@ -62,125 +62,13 @@ XmlStreamValue XmlStreamAttributes::value(std::string_view qualifiedName) const
   return XmlStreamValue();
 }
 
-// Tree traversal event queue node
-struct StreamEvent
-{
-  XmlStreamReader::TokenType type;
-  const tinyxml2::XMLNode* node;
-  std::string name;
-  std::string qname;
-  std::string prefix;
-  std::string uri;
-  std::string text;
-  XmlStreamAttributes attrs;
-  std::vector<XmlStreamNamespaceDeclaration> ns_decls;
-};
-
+// Tree traversal implementation
 struct XmlStreamReader::Impl
 {
   std::string raw_data;
   tinyxml2::XMLDocument doc;
-  std::vector<StreamEvent> events;
-  size_t event_index{0};
-  std::unordered_map<std::string, std::string> ns_map; // prefix -> uri
-
-  void build_events(const tinyxml2::XMLNode* node);
+  const tinyxml2::XMLNode* current_node{nullptr};
 };
-
-void XmlStreamReader::Impl::build_events(const tinyxml2::XMLNode* node)
-{
-  if (!node) return;
-
-  const auto* el = node->ToElement();
-  const auto* text = node->ToText();
-  const auto* comment = node->ToComment();
-  const auto* decl = node->ToDeclaration();
-
-  if (decl) {
-    // Already extracted document encoding during parsing if present
-  } else if (el) {
-    StreamEvent ev;
-    ev.type = XmlStreamReader::StartElement;
-    ev.node = el;
-
-    std::string full_name = el->Value() ? el->Value() : "";
-    ev.qname = full_name;
-
-    auto colon = full_name.find(':');
-    if (colon != std::string::npos) {
-      ev.prefix = full_name.substr(0, colon);
-      ev.name = full_name.substr(colon + 1);
-    } else {
-      ev.name = full_name;
-    }
-
-    // Collect attributes
-    for (const auto* a = el->FirstAttribute(); a; a = a->Next()) {
-      std::string a_name = a->Name() ? a->Name() : "";
-      std::string a_val = a->Value() ? a->Value() : "";
-      std::string a_prefix;
-      auto a_colon = a_name.find(':');
-      if (a_colon != std::string::npos) {
-        a_prefix = a_name.substr(0, a_colon);
-      }
-      if (a_prefix == "xmlns") {
-        std::string ns_prefix = a_name.substr(a_colon + 1);
-        ns_map[ns_prefix] = a_val;
-        ev.ns_decls.emplace_back(ns_prefix, a_val);
-      } else if (a_name == "xmlns") {
-        ns_map[""] = a_val;
-        ev.ns_decls.emplace_back("", a_val);
-      }
-      ev.attrs.add(a_name, a_val, a_prefix, "");
-    }
-
-    if (!ev.prefix.empty()) {
-      auto it = ns_map.find(ev.prefix);
-      if (it != ns_map.end()) {
-        ev.uri = it->second;
-      }
-    } else {
-      auto it = ns_map.find("");
-      if (it != ns_map.end()) {
-        ev.uri = it->second;
-      }
-    }
-
-    events.push_back(ev);
-
-    auto prev_ns_map = ns_map;
-
-    // Recursively process children
-    for (const auto* child = node->FirstChild(); child; child = child->NextSibling()) {
-      build_events(child);
-    }
-
-    ns_map = std::move(prev_ns_map);
-
-    // End element event
-    StreamEvent end_ev;
-    end_ev.type = XmlStreamReader::EndElement;
-    end_ev.node = el;
-    end_ev.name = ev.name;
-    end_ev.qname = ev.qname;
-    end_ev.prefix = ev.prefix;
-    end_ev.uri = ev.uri;
-    events.push_back(end_ev);
-
-  } else if (text) {
-    StreamEvent ev;
-    ev.type = XmlStreamReader::Characters;
-    ev.node = text;
-    ev.text = text->Value() ? text->Value() : "";
-    events.push_back(ev);
-  } else if (comment) {
-    StreamEvent ev;
-    ev.type = XmlStreamReader::Comment;
-    ev.node = comment;
-    ev.text = comment->Value() ? comment->Value() : "";
-    events.push_back(ev);
-  }
-}
 
 XmlStreamReader::XmlStreamReader() : impl_(std::make_unique<Impl>()) {}
 
@@ -233,50 +121,152 @@ void XmlStreamReader::init_doc_from_data(std::string_view data)
     }
   }
 
-  // Build events
-  StreamEvent start_doc;
-  start_doc.type = StartDocument;
-  impl_->events.push_back(start_doc);
+  impl_->current_node = impl_->doc.FirstChild();
+  token_type_ = NoToken;
+}
 
-  for (const auto* node = impl_->doc.FirstChild(); node; node = node->NextSibling()) {
-    impl_->build_events(node);
+XmlStreamReader::TokenType XmlStreamReader::enter_node(const tinyxml2::XMLNode* node)
+{
+  impl_->current_node = node;
+  if (node->ToDeclaration()) {
+    if (node->NextSibling()) {
+      return enter_node(node->NextSibling());
+    }
+    at_end_ = true;
+    return token_type_ = EndDocument;
+  }
+  if (const auto* el = node->ToElement()) {
+    setup_element(el);
+    return token_type_ = StartElement;
+  }
+  if (const auto* text = node->ToText()) {
+    setup_text(text->Value() ? text->Value() : "");
+    return token_type_ = Characters;
+  }
+  if (const auto* comment = node->ToComment()) {
+    setup_text(comment->Value() ? comment->Value() : "");
+    return token_type_ = Comment;
+  }
+  if (node->NextSibling()) {
+    return enter_node(node->NextSibling());
+  }
+  at_end_ = true;
+  return token_type_ = EndDocument;
+}
+
+XmlStreamReader::TokenType XmlStreamReader::leave_element(const tinyxml2::XMLElement* el)
+{
+  impl_->current_node = el;
+  setup_element(el);
+  attributes_.clear();
+  ns_decls_.clear();
+  return token_type_ = EndElement;
+}
+
+void XmlStreamReader::setup_element(const tinyxml2::XMLElement* el)
+{
+  current_text_ = {};
+  std::string_view val = el->Value() ? el->Value() : "";
+  current_qname_ = val;
+  auto colon = val.find(':');
+  if (colon != std::string_view::npos) {
+    current_prefix_ = val.substr(0, colon);
+    current_name_ = val.substr(colon + 1);
+  } else {
+    current_prefix_ = {};
+    current_name_ = val;
   }
 
-  StreamEvent end_doc;
-  end_doc.type = EndDocument;
-  impl_->events.push_back(end_doc);
+  current_uri_ = resolve_prefix(el, current_prefix_);
 
-  impl_->event_index = 0;
-  token_type_ = NoToken;
+  attributes_.clear();
+  ns_decls_.clear();
+  for (const auto* a = el->FirstAttribute(); a; a = a->Next()) {
+    std::string_view aname = a->Name() ? a->Name() : "";
+    std::string_view aval = a->Value() ? a->Value() : "";
+    std::string_view aprefix;
+    auto acolon = aname.find(':');
+    if (acolon != std::string_view::npos) {
+      aprefix = aname.substr(0, acolon);
+    }
+    if (aname.rfind("xmlns:", 0) == 0) {
+      ns_decls_.emplace_back(std::string(aname.substr(6)), std::string(aval));
+    } else if (aname == "xmlns") {
+      ns_decls_.emplace_back(std::string(""), std::string(aval));
+    }
+    attributes_.add(aname, aval, aprefix, "");
+  }
+}
+
+void XmlStreamReader::setup_text(std::string_view text)
+{
+  current_text_ = text;
+  current_name_ = {};
+  current_qname_ = {};
+  current_prefix_ = {};
+  current_uri_ = {};
+  attributes_.clear();
+  ns_decls_.clear();
+}
+
+std::string_view XmlStreamReader::resolve_prefix(const tinyxml2::XMLElement* elem, std::string_view prefix)
+{
+  for (const auto* el = elem; el; el = el->Parent() ? el->Parent()->ToElement() : nullptr) {
+    for (const auto* a = el->FirstAttribute(); a; a = a->Next()) {
+      std::string_view aname = a->Name() ? a->Name() : "";
+      if (prefix.empty()) {
+        if (aname == "xmlns") {
+          return a->Value() ? a->Value() : "";
+        }
+      } else {
+        if (aname.rfind("xmlns:", 0) == 0 && aname.substr(6) == prefix) {
+          return a->Value() ? a->Value() : "";
+        }
+      }
+    }
+  }
+  return {};
 }
 
 XmlStreamReader::TokenType XmlStreamReader::readNext()
 {
-  if (has_error_) {
+  if (has_error_ || at_end_) {
     return Invalid;
   }
 
-  if (impl_->event_index >= impl_->events.size()) {
-    token_type_ = EndDocument;
-    at_end_ = true;
-    return token_type_;
+  if (token_type_ == NoToken) {
+    return token_type_ = StartDocument;
   }
 
-  const auto& ev = impl_->events[impl_->event_index++];
-  token_type_ = ev.type;
-  current_name_ = ev.name;
-  current_qname_ = ev.qname;
-  current_prefix_ = ev.prefix;
-  current_uri_ = ev.uri;
-  current_text_ = ev.text;
-  attributes_ = ev.attrs;
-  ns_decls_ = ev.ns_decls;
-
-  if (token_type_ == EndDocument) {
-    at_end_ = true;
+  if (token_type_ == StartDocument) {
+    if (!impl_->current_node) {
+      at_end_ = true;
+      return token_type_ = EndDocument;
+    }
+    return enter_node(impl_->current_node);
   }
 
-  return token_type_;
+  if (token_type_ == StartElement) {
+    if (impl_->current_node->FirstChild()) {
+      return enter_node(impl_->current_node->FirstChild());
+    } else {
+      return leave_element(impl_->current_node->ToElement());
+    }
+  }
+
+  const tinyxml2::XMLNode* n = impl_->current_node;
+  while (n) {
+    if (n->NextSibling()) {
+      return enter_node(n->NextSibling());
+    }
+    n = n->Parent();
+    if (n && n->ToElement()) {
+      return leave_element(n->ToElement());
+    }
+  }
+
+  at_end_ = true;
+  return token_type_ = EndDocument;
 }
 
 bool XmlStreamReader::readNextStartElement()
@@ -351,6 +341,9 @@ gb::string XmlStreamReader::readElementText(ReadElementTextBehaviour behaviour)
 
 int XmlStreamReader::lineNumber() const
 {
+  if (impl_ && impl_->current_node) {
+    return impl_->current_node->GetLineNum();
+  }
   return 1;
 }
 

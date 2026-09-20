@@ -109,7 +109,7 @@ GpxFormat::tag_mapping
 GpxFormat::get_tag(std::string_view t) const
 {
   // returns default constructed value if key not found.
-  auto it = hash.find(std::string(t));
+  auto it = hash.find(t);
   return (it != hash.end()) ? it->second : tag_mapping{};
 }
 
@@ -1024,17 +1024,22 @@ GpxFormat::qualifiedName() const
    * file.  So we map from the namespaceUris to the prefixes used in our
    * hash table.
    */
-  static const std::unordered_map<gb::string, gb::string> tag_ns_prefixes = {
-    {"http://www.garmin.com/xmlschemas/GpxExtensions/v3", "gpxx"},
-    {"http://www.garmin.com/xmlschemas/TrackPointExtension/v1", "gpxtpx"},
-    {"http://www.groundspeak.com/cache/1/0", "groundspeak"},
-    {"http://www.groundspeak.com/cache/1/0/1", "groundspeak"},
-    {"http://humminbird.com", "h"}
-  };
+  std::string_view ns = reader->namespaceUri_view();
+  std::string_view prefix;
+  if (!ns.empty()) {
+    if (ns == "http://www.garmin.com/xmlschemas/GpxExtensions/v3") {
+      prefix = "gpxx";
+    } else if (ns == "http://www.garmin.com/xmlschemas/TrackPointExtension/v1") {
+      prefix = "gpxtpx";
+    } else if (ns == "http://www.groundspeak.com/cache/1/0" || ns == "http://www.groundspeak.com/cache/1/0/1") {
+      prefix = "groundspeak";
+    } else if (ns == "http://humminbird.com") {
+      prefix = "h";
+    }
+  }
 
-  auto it = tag_ns_prefixes.find(std::string(reader->namespaceUri_view()));
-  if (it != tag_ns_prefixes.end()) {
-    return std::format("{}:{}", it->second, reader->name_view());
+  if (!prefix.empty()) {
+    return std::format("{}:{}", prefix, reader->name_view());
   } else {
     return gb::string(reader->qualifiedName_view());
   }
@@ -1055,7 +1060,9 @@ GpxFormat::read()
 
     case gpsbabel::XmlStreamReader::EndElement:
       gpx_end(reader->qualifiedName_view());
-      current_tag.chop(qualifiedName().length() + 1);
+      if (auto last_slash = current_tag.rfind('/'); last_slash != gb::string::npos) {
+        current_tag.resize(last_slash);
+      }
       cdatastr.clear();
       break;
 

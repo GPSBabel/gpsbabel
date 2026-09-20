@@ -22,6 +22,9 @@
 #ifndef SRC_CORE_XMLSTREAMREADER_H_
 #define SRC_CORE_XMLSTREAMREADER_H_
 
+#include <charconv>
+#include <cstdlib>
+#include <cstring>
 #include <memory>
 #include <optional>
 #include <string>
@@ -58,9 +61,6 @@ private:
 class XmlStreamAttribute
 {
 public:
-  XmlStreamAttribute(std::string name, std::string value, std::string prefix = {}, std::string uri = {})
-    : name_(std::move(name)), value_(std::move(value)), prefix_(std::move(prefix)), uri_(std::move(uri)) {}
-
   XmlStreamAttribute(std::string_view name, std::string_view value, std::string_view prefix = {}, std::string_view uri = {})
     : name_(name), value_(value), prefix_(prefix), uri_(uri) {}
 
@@ -70,10 +70,10 @@ public:
   std::string_view namespaceUri() const { return uri_; }
 
 private:
-  std::string name_;
-  std::string value_;
-  std::string prefix_;
-  std::string uri_;
+  std::string_view name_;
+  std::string_view value_;
+  std::string_view prefix_;
+  std::string_view uri_;
 };
 
 class XmlStreamValue
@@ -90,16 +90,27 @@ public:
 
   double toDouble(bool* ok = nullptr) const
   {
-    try {
-      size_t idx = 0;
-      std::string s(value_);
-      double d = std::stod(s, &idx);
-      if (ok) *ok = (idx == s.size());
-      return d;
-    } catch (...) {
+    if (value_.empty()) {
       if (ok) *ok = false;
       return 0.0;
     }
+    char buf[64];
+    const char* str = nullptr;
+    if (value_.size() < sizeof(buf)) {
+      std::memcpy(buf, value_.data(), value_.size());
+      buf[value_.size()] = '\0';
+      str = buf;
+    } else {
+      std::string s(value_);
+      char* end = nullptr;
+      double d = strtod(s.c_str(), &end);
+      if (ok) *ok = (end == s.c_str() + s.size());
+      return d;
+    }
+    char* end = nullptr;
+    double d = strtod(str, &end);
+    if (ok) *ok = (end == str + value_.size());
+    return d;
   }
 
   float toFloat(bool* ok = nullptr) const
@@ -109,30 +120,26 @@ public:
 
   int toInt(bool* ok = nullptr, int base = 10) const
   {
-    try {
-      size_t idx = 0;
-      std::string s(value_);
-      int i = std::stoi(s, &idx, base);
-      if (ok) *ok = (idx == s.size());
-      return i;
-    } catch (...) {
-      if (ok) *ok = false;
-      return 0;
+    int val = 0;
+    auto [ptr, ec] = std::from_chars(value_.data(), value_.data() + value_.size(), val, base);
+    if (ec == std::errc()) {
+      if (ok) *ok = (ptr == value_.data() + value_.size());
+      return val;
     }
+    if (ok) *ok = false;
+    return 0;
   }
 
   int64_t toLongLong(bool* ok = nullptr, int base = 10) const
   {
-    try {
-      size_t idx = 0;
-      std::string s(value_);
-      int64_t i = std::stoll(s, &idx, base);
-      if (ok) *ok = (idx == s.size());
-      return i;
-    } catch (...) {
-      if (ok) *ok = false;
-      return 0;
+    int64_t val = 0;
+    auto [ptr, ec] = std::from_chars(value_.data(), value_.data() + value_.size(), val, base);
+    if (ec == std::errc()) {
+      if (ok) *ok = (ptr == value_.data() + value_.size());
+      return val;
     }
+    if (ok) *ok = false;
+    return 0;
   }
 
   int compare(std::string_view other, bool case_sensitive = true) const
@@ -164,6 +171,7 @@ public:
     attrs_.emplace_back(name, value, prefix, uri);
   }
 
+  void clear() { attrs_.clear(); }
   bool empty() const { return attrs_.empty(); }
   size_t size() const { return attrs_.size(); }
 
@@ -258,7 +266,11 @@ public:
 
 private:
   void init_doc_from_data(std::string_view data);
-  void parse_namespaces(const tinyxml2::XMLElement* elem);
+  TokenType enter_node(const tinyxml2::XMLNode* node);
+  TokenType leave_element(const tinyxml2::XMLElement* el);
+  void setup_element(const tinyxml2::XMLElement* el);
+  void setup_text(std::string_view text);
+  std::string_view resolve_prefix(const tinyxml2::XMLElement* elem, std::string_view prefix);
 
   struct Impl;
   std::unique_ptr<Impl> impl_;
@@ -269,11 +281,11 @@ private:
   std::string error_string_;
   std::string document_encoding_{"UTF-8"};
 
-  std::string current_name_;
-  std::string current_qname_;
-  std::string current_prefix_;
-  std::string current_uri_;
-  std::string current_text_;
+  std::string_view current_name_;
+  std::string_view current_qname_;
+  std::string_view current_prefix_;
+  std::string_view current_uri_;
+  std::string_view current_text_;
   XmlStreamAttributes attributes_;
   std::vector<XmlStreamNamespaceDeclaration> ns_decls_;
 };

@@ -376,8 +376,15 @@ private:
 #define GARMIN_WPT_EXT "/gpx/wpt/extensions/gpxx:WaypointExtension"
 #define GARMIN_TRKPT_EXT "/gpx/trk/trkseg/trkpt/extensions/gpxtpx:TrackPointExtension"
 
+  struct StringViewHash {
+    using is_transparent = void;
+    size_t operator()(std::string_view sv) const {
+      return std::hash<std::string_view>{}(sv);
+    }
+  };
+
 // Maintain a fast mapping from full tag names to the struct above.
-  const std::unordered_map<gb::string, tag_mapping> hash = {
+  const std::unordered_map<std::string, tag_mapping, StringViewHash, std::equal_to<>> hash = {
     {"/gpx", {tag_type::gpx, false}},
     METATAG(tag_type::name, "name"),
     METATAG(tag_type::desc, "desc"),
