@@ -63,9 +63,10 @@ const std::vector<const char*> KmlFormat::kml_tags_to_ignore = {
 
 const std::vector<const char*> KmlFormat::kml_tags_to_skip = {
   "Camera",
+  "ExtendedData",
   "LookAt",
+  "snippet",
   "styleUrl",
-  "snippet"
 };
 
 const std::vector<KmlFormat::mt_field_t> KmlFormat::mt_fields_def = {
