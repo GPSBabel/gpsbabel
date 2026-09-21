@@ -236,33 +236,15 @@ protected:
 // Arguments for log fetch 'mtk' command..
 
   std::vector<arglist_t> mtk_sargs = {
-    {
-      "erase", &OPT_erase, "Erase device data after download",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "erase_only", &OPT_erase_only, "Only erase device data, do not download anything",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "log_enable", &OPT_log_enable, "Enable logging after download",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "csv",   &csv_file, "MTK compatible CSV output file",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "block_size_kb", &OPT_block_size_kb, "Size of blocks in KB to request from device",
-      "1", ARGTYPE_INT, "1", "64", nullptr
-    },
+    { .argstring = "erase", .argval = &OPT_erase, .helpstring = "Erase device data after download", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "erase_only", .argval = &OPT_erase_only, .helpstring = "Only erase device data, do not download anything", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "log_enable", .argval = &OPT_log_enable, .helpstring = "Enable logging after download", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "csv", .argval = &csv_file, .helpstring = "MTK compatible CSV output file", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "block_size_kb", .argval = &OPT_block_size_kb, .helpstring = "Size of blocks in KB to request from device", .defaultvalue = "1", .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = "64" },
   };
 
   std::vector<arglist_t> mtk_fargs = {
-    {
-      "csv",   &csv_file, "MTK compatible CSV output file",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "csv", .argval = &csv_file, .helpstring = "MTK compatible CSV output file", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
   };
 
   route_head* trk_head = nullptr;

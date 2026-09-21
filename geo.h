@@ -67,7 +67,7 @@ private:
   OptionString deficon;
 
   std::vector<arglist_t> geo_args = {
-    {"deficon", &deficon, "Default icon name", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
+    { .argstring = "deficon", .argval = &deficon, .helpstring = "Default icon name", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
   };
 };
 #endif // GEO_H_INCLUDED_

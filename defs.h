@@ -858,17 +858,14 @@ extern posn_status tracking_status;
 #define ARGTYPE_TYPEMASK 0x00000fffU
 #define ARGTYPE_FLAGMASK 0xfffff000U
 
-#define ARG_NOMINMAX nullptr, nullptr
-
 struct arglist_t {
-  const char* const argstring{nullptr};
-  Option* const argval{nullptr};
-  const char* const helpstring{nullptr};
-  const char* const defaultvalue{nullptr};
-  const uint32_t argtype{ARGTYPE_UNKNOWN};
-  const char* const minvalue{nullptr};    /* minimum value for numeric options */
-  const char* const maxvalue{nullptr};    /* maximum value for numeric options */
-  char* unused{nullptr};     /* TODO: delete from initialization lists */
+  const char* argstring{nullptr};
+  Option* argval{nullptr};
+  const char* helpstring{nullptr};
+  const char* defaultvalue{nullptr};
+  uint32_t argtype{ARGTYPE_UNKNOWN};
+  const char* minvalue{nullptr};    /* minimum value for numeric options */
+  const char* maxvalue{nullptr};    /* maximum value for numeric options */
 };
 
 enum ff_type {

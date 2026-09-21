@@ -29,7 +29,7 @@
 #include <unordered_map>
 #include <vector>          // for std::vector
 
-#include "defs.h"           // for arglist_t, Waypoint, route_head, ARGTYPE_BOOL, ARGTYPE_INT, ARG_NOMINMAX, bounds, FF_CAP_RW_ALL, ff_cap, ff_type, ff_type_file
+#include "defs.h"           // for arglist_t, Waypoint, route_head, ARGTYPE_BOOL, ARGTYPE_INT, bounds, FF_CAP_RW_ALL, ff_cap, ff_type, ff_type_file
 #include "format.h"         // for Format
 #include "garmin_fs.h"      // for garmin_fs_t
 #include "garmin_tables.h"  // for gt_waypt_classes_e
@@ -195,35 +195,12 @@ private:
   int trk_ct{};	/* informational: total number of tracks in/out */
 
   std::vector<arglist_t> gdb_args = {
-    {
-      "cat", &gdb_opt_category,
-      "Default category on output (1..16)",
-      nullptr, ARGTYPE_INT, "1", "16", nullptr
-    },
-    {
-      "bitscategory", &gdb_opt_bitcategory, "Bitmap of categories",
-      nullptr, ARGTYPE_INT, "1", "65535", nullptr
-    },
-    {
-      "ver", &gdb_opt_ver,
-      "Version of gdb file to generate (1..3)",
-      "2", ARGTYPE_INT, "1", "3", nullptr
-    },
-    {
-      "via", &gdb_opt_via,
-      "Drop route points that do not have an equivalent waypoint (hidden points)",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "dropwpt", &gdb_opt_drop_hidden_wpt,
-      "Don't create waypoints for non-user points",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "roadbook", &gdb_opt_roadbook,
-      "Include major turn points (with description) from calculated route",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    }
+    { .argstring = "cat", .argval = &gdb_opt_category, .helpstring = "Default category on output (1..16)", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = "16" },
+    { .argstring = "bitscategory", .argval = &gdb_opt_bitcategory, .helpstring = "Bitmap of categories", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = "65535" },
+    { .argstring = "ver", .argval = &gdb_opt_ver, .helpstring = "Version of gdb file to generate (1..3)", .defaultvalue = "2", .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = "3" },
+    { .argstring = "via", .argval = &gdb_opt_via, .helpstring = "Drop route points that do not have an equivalent waypoint (hidden points)", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "dropwpt", .argval = &gdb_opt_drop_hidden_wpt, .helpstring = "Don't create waypoints for non-user points", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "roadbook", .argval = &gdb_opt_roadbook, .helpstring = "Include major turn points (with description) from calculated route", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL }
   };
 };
 #endif // GDB_H_INCLUDED_

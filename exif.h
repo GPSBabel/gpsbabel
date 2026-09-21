@@ -42,7 +42,7 @@
 #include <variant>     // for variant
 #include <vector>      // for vector
 
-#include "defs.h"      // for arglist_t, ff_cap, Waypoint, ARG_NOMINMAX, ARGTYPE_BOOL, ff_cap_none, ARGTYPE_INT, ARGTYPE_STRING, ff_cap_read, ff_cap_write, ff_type, ff_type_file
+#include "defs.h"      // for arglist_t, ff_cap, Waypoint, ARGTYPE_BOOL, ff_cap_none, ARGTYPE_INT, ARGTYPE_STRING, ff_cap_read, ff_cap_write, ff_type, ff_type_file
 #include "format.h"    // for Format
 #include "gbfile.h"    // for gbfile, gbsize_t
 #include "option.h"    // for OptionString, OptionBool
@@ -224,11 +224,11 @@ private:
   OptionString opt_offsettime;
 
   std::vector<arglist_t> exif_args = {
-    { "filename", &opt_filename, "Set waypoint name to source filename", "Y", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr },
-    { "frame", &opt_frame, "Time-frame (in seconds)", "10", ARGTYPE_INT, "0", nullptr, nullptr },
-    { "name", &opt_name, "Locate waypoint for tagging by this name", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
-    { "overwrite", &opt_overwrite, "!OVERWRITE! the original file. Default=N", "N", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr },
-    { "offset", &opt_offsettime, "Image Offset Time (+HH:MM or -HH:MM)", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
+    { .argstring = "filename", .argval = &opt_filename, .helpstring = "Set waypoint name to source filename", .defaultvalue = "Y", .argtype = ARGTYPE_BOOL },
+    { .argstring = "frame", .argval = &opt_frame, .helpstring = "Time-frame (in seconds)", .defaultvalue = "10", .argtype = ARGTYPE_INT, .minvalue = "0", .maxvalue = nullptr },
+    { .argstring = "name", .argval = &opt_name, .helpstring = "Locate waypoint for tagging by this name", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "overwrite", .argval = &opt_overwrite, .helpstring = "!OVERWRITE! the original file. Default=N", .defaultvalue = "N", .argtype = ARGTYPE_BOOL },
+    { .argstring = "offset", .argval = &opt_offsettime, .helpstring = "Image Offset Time (+HH:MM or -HH:MM)", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
   };
 };
 #endif // EXIF_H_INCLUDED_

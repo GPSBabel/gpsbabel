@@ -27,7 +27,7 @@
 #include <cstdint>   // for int8_t in heightgrid.h
 #include <vector>   // for std::vector
 
-#include "defs.h"    // for arglist_t, ARG_NOMINMAX, ARGTYPE_BEGIN_REQ, ARGTYPE_BOOL, ARGTYPE_END_REQ, ARGTYPE_FLOAT, Waypoint
+#include "defs.h"    // for arglist_t, ARGTYPE_BEGIN_REQ, ARGTYPE_BOOL, ARGTYPE_END_REQ, ARGTYPE_FLOAT, Waypoint
 #include "filter.h"  // for Filter
 #include "option.h"  // for OptionBool, OptionString
 
@@ -51,14 +51,8 @@ private:
   #include "heightgrid.h"
 
   std::vector<arglist_t> args = {
-    {
-      "add", &addopt, "Adds a constant value to every altitude",
-      nullptr, ARGTYPE_BEGIN_REQ | ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "wgs84tomsl", &wgs84tomslopt, "Converts WGS84 ellipsoidal height to orthometric height (MSL)",
-      nullptr, ARGTYPE_END_REQ | ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "add", .argval = &addopt, .helpstring = "Adds a constant value to every altitude", .defaultvalue = nullptr, .argtype = ARGTYPE_BEGIN_REQ | ARGTYPE_STRING },
+    { .argstring = "wgs84tomsl", .argval = &wgs84tomslopt, .helpstring = "Converts WGS84 ellipsoidal height to orthometric height (MSL)", .defaultvalue = nullptr, .argtype = ARGTYPE_END_REQ | ARGTYPE_BOOL },
   };
 
   static double bilinear(double x1, double y1, double x2, double y2, double x, double y, double z11, double z12, double z21, double z22);

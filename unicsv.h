@@ -209,38 +209,14 @@ private:
   int utc_offset{};
 
   std::vector<arglist_t> unicsv_args = {
-    {
-      "datum", &opt_datum, "GPS datum (def. WGS 84)",
-      "WGS 84", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "grid",  &opt_grid,  "Write position using this grid.",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "utc",   &opt_utc,   "Write timestamps with offset x to UTC time",
-      nullptr, ARGTYPE_INT, "-14", "+14", nullptr
-    },
-    {
-      "format", &opt_format,   "Write name(s) of format(s) from input session(s)",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "filename", &opt_filename,   "Write filename(s) from input session(s)",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "prec", &opt_prec,   "Precision of numerical coordinates (no grid set)",
-      "6", ARGTYPE_INT | ARGTYPE_HIDDEN, "0", "15", nullptr
-    },
-    {
-      "fields",  &opt_fields,  "Name and order of input fields, separated by '+'",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "codec", &opt_codec, "codec to use for reading and writing strings (default UTF-8)",
-      "UTF-8", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "datum", .argval = &opt_datum, .helpstring = "GPS datum (def. WGS 84)", .defaultvalue = "WGS 84", .argtype = ARGTYPE_STRING },
+    { .argstring = "grid", .argval = &opt_grid, .helpstring = "Write position using this grid.", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "utc", .argval = &opt_utc, .helpstring = "Write timestamps with offset x to UTC time", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "-14", .maxvalue = "+14" },
+    { .argstring = "format", .argval = &opt_format, .helpstring = "Write name(s) of format(s) from input session(s)", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "filename", .argval = &opt_filename, .helpstring = "Write filename(s) from input session(s)", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "prec", .argval = &opt_prec, .helpstring = "Precision of numerical coordinates (no grid set)", .defaultvalue = "6", .argtype = ARGTYPE_INT | ARGTYPE_HIDDEN, .minvalue = "0", .maxvalue = "15" },
+    { .argstring = "fields", .argval = &opt_fields, .helpstring = "Name and order of input fields, separated by '+'", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "codec", .argval = &opt_codec, .helpstring = "codec to use for reading and writing strings (default UTF-8)", .defaultvalue = "UTF-8", .argtype = ARGTYPE_STRING },
   };
 
 };

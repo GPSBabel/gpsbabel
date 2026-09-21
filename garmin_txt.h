@@ -174,14 +174,14 @@ private:
   OptionString opt_grid;
 
   std::vector<arglist_t> garmin_txt_args = {
-    {"date",  &opt_date_format, "Read/Write date format (i.e. yyyy/mm/dd)", "dd/mm/yyyy", ARGTYPE_STRING, ARG_NOMINMAX, nullptr},
-    {"datum", &opt_datum, 	    "GPS datum (def. WGS 84)", "WGS 84", ARGTYPE_STRING, ARG_NOMINMAX, nullptr},
-    {"dist",  &opt_dist,        "Distance unit [m=metric, s=statute]", "m", ARGTYPE_STRING, ARG_NOMINMAX, nullptr},
-    {"grid",  &opt_grid,        "Write position using this grid.", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr},
-    {"prec",  &opt_precision,   "Precision of coordinates", "3", ARGTYPE_INT, ARG_NOMINMAX, nullptr},
-    {"temp",  &opt_temp,        "Temperature unit [c=Celsius, f=Fahrenheit]", "c", ARGTYPE_STRING, ARG_NOMINMAX, nullptr},
-    {"time",  &opt_time_format, "Read/Write time format (i.e. HH:mm:ss xx)", "HH:mm:ss", ARGTYPE_STRING, ARG_NOMINMAX, nullptr},
-    {"utc",   &opt_utc,         "Write timestamps with offset x to UTC time", nullptr, ARGTYPE_INT, "-23", "+23", nullptr},
+    { .argstring = "date", .argval = &opt_date_format, .helpstring = "Read/Write date format (i.e. yyyy/mm/dd)", .defaultvalue = "dd/mm/yyyy", .argtype = ARGTYPE_STRING },
+    { .argstring = "datum", .argval = &opt_datum, .helpstring = "GPS datum (def. WGS 84)", .defaultvalue = "WGS 84", .argtype = ARGTYPE_STRING },
+    { .argstring = "dist", .argval = &opt_dist, .helpstring = "Distance unit [m=metric, s=statute]", .defaultvalue = "m", .argtype = ARGTYPE_STRING },
+    { .argstring = "grid", .argval = &opt_grid, .helpstring = "Write position using this grid.", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "prec", .argval = &opt_precision, .helpstring = "Precision of coordinates", .defaultvalue = "3", .argtype = ARGTYPE_INT },
+    { .argstring = "temp", .argval = &opt_temp, .helpstring = "Temperature unit [c=Celsius, f=Fahrenheit]", .defaultvalue = "c", .argtype = ARGTYPE_STRING },
+    { .argstring = "time", .argval = &opt_time_format, .helpstring = "Read/Write time format (i.e. HH:mm:ss xx)", .defaultvalue = "HH:mm:ss", .argtype = ARGTYPE_STRING },
+    { .argstring = "utc", .argval = &opt_utc, .helpstring = "Write timestamps with offset x to UTC time", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "-23", .maxvalue = "+23" },
   };
 
   PathInfo* route_info{};

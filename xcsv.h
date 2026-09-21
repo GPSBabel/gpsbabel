@@ -374,43 +374,15 @@ private:
   gb::string intstylefile;
 
   std::vector<arglist_t> xcsv_args = {
-    {
-      "style", &styleopt, "Full path to XCSV style file", nullptr,
-      ARGTYPE_FILE | ARGTYPE_REQUIRED, ARG_NOMINMAX, nullptr
-    },
-    {
-      "snlen", &snlenopt, "Max synthesized shortname length", nullptr,
-      ARGTYPE_INT, "1", nullptr, nullptr
-    },
-    {
-      "snwhite", &snwhiteopt, "Allow whitespace synth. shortnames",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "snupper", &snupperopt, "UPPERCASE synth. shortnames",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "snunique", &snuniqueopt, "Make synth. shortnames unique",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "urlbase", &xcsv_urlbase, "Basename prepended to URL on output",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "prefer_shortnames", &prefer_shortnames,
-      "Use shortname instead of description",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "datum", &opt_datum, "GPS datum (def. WGS 84)",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "utc",   &opt_utc,   "Write timestamps with offset x to UTC time",
-      nullptr, ARGTYPE_INT, "-14", "+14", nullptr
-    },
+    { .argstring = "style", .argval = &styleopt, .helpstring = "Full path to XCSV style file", .defaultvalue = nullptr, .argtype = ARGTYPE_FILE | ARGTYPE_REQUIRED },
+    { .argstring = "snlen", .argval = &snlenopt, .helpstring = "Max synthesized shortname length", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = nullptr },
+    { .argstring = "snwhite", .argval = &snwhiteopt, .helpstring = "Allow whitespace synth. shortnames", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "snupper", .argval = &snupperopt, .helpstring = "UPPERCASE synth. shortnames", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "snunique", .argval = &snuniqueopt, .helpstring = "Make synth. shortnames unique", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "urlbase", .argval = &xcsv_urlbase, .helpstring = "Basename prepended to URL on output", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "prefer_shortnames", .argval = &prefer_shortnames, .helpstring = "Use shortname instead of description", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "datum", .argval = &opt_datum, .helpstring = "GPS datum (def. WGS 84)", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "utc", .argval = &opt_utc, .helpstring = "Write timestamps with offset x to UTC time", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "-14", .maxvalue = "+14" },
   };
 
 };

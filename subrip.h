@@ -77,10 +77,10 @@ private:
   std::optional<double> gradient;
 
   std::vector<arglist_t> subrip_args = {
-    {"video_time", &opt_videotime, "Video position for which exact GPS time is known (hhmmss[.sss], default is 00:00:00,000)", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
-    {"gps_time", &opt_gpstime, "GPS time at position video_time (hhmmss[.sss], default is first timestamp of track)", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
-    {"gps_date", &opt_gpsdate, "GPS date at position video_time (yyyymmdd, default is first timestamp of track)", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
-    {"format", &opt_format, "Format for subtitles", "%s km/h %e m\\n%t %l", ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
+    { .argstring = "video_time", .argval = &opt_videotime, .helpstring = "Video position for which exact GPS time is known (hhmmss[.sss], default is 00:00:00,000)", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "gps_time", .argval = &opt_gpstime, .helpstring = "GPS time at position video_time (hhmmss[.sss], default is first timestamp of track)", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "gps_date", .argval = &opt_gpsdate, .helpstring = "GPS date at position video_time (yyyymmdd, default is first timestamp of track)", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "format", .argval = &opt_format, .helpstring = "Format for subtitles", .defaultvalue = "%s km/h %e m\\n%t %l", .argtype = ARGTYPE_STRING },
   };
 };
 #endif // SUBRIP_H_INCLUDED_

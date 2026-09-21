@@ -96,10 +96,10 @@ private:
 // Any element in this vector will appear in command line help.
 // Values for ARGTYPE_xxx can be found in defs.h and are used to select the type of option.
 //  std::vector<arglist_t> format_skeleton_args = {
-//    {"icon", &opt_icon, "Icon name", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr},
-//    {"utc", &opt_utc, "Offset from UTC in hours", nullptr, ARGTYPE_INT, "-14", "+14", nullptr},
-//    {"white", &opt_white, "Allow whitespace synth. shortnames", nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr},
-//    {"lat", &opt_lat, "Latitude for center point (D.DDDDD)", nullptr, ARGTYPE_FLOAT | ARGTYPE_REQUIRED, ARG_NOMINMAX, nullptr},
+//    { .argstring = "icon", .argval = &opt_icon, .helpstring = "Icon name", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+//    { .argstring = "utc", .argval = &opt_utc, .helpstring = "Offset from UTC in hours", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "-14", .maxvalue = "+14" },
+//    { .argstring = "white", .argval = &opt_white, .helpstring = "Allow whitespace synth. shortnames", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+//    { .argstring = "lat", .argval = &opt_lat, .helpstring = "Latitude for center point (D.DDDDD)", .defaultvalue = nullptr, .argtype = ARGTYPE_FLOAT | ARGTYPE_REQUIRED },
 //  };
 };
 #endif // FORMAT_SKELETON_H_INCLUDED_

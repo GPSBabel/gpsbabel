@@ -234,10 +234,10 @@ private:
   gbfile* in_file{nullptr};              // used for reading from bin/RAW datadump files, useful for testing
 
   std::vector<arglist_t> globalsat_args = {
-    {"showlist", &showlist, "list tracks", nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr},
-    {"dump-file", &opt_dump_file, "Dump raw data to this file", nullptr, ARGTYPE_OUTFILE, ARG_NOMINMAX, nullptr},
-    {"input-is-dump-file", &opt_input_dump_file, "Dump raw data to this file", nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr},
-    {"timezone", &opt_timezone, "Time zone ID", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr},
+    { .argstring = "showlist", .argval = &showlist, .helpstring = "list tracks", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "dump-file", .argval = &opt_dump_file, .helpstring = "Dump raw data to this file", .defaultvalue = nullptr, .argtype = ARGTYPE_OUTFILE },
+    { .argstring = "input-is-dump-file", .argval = &opt_input_dump_file, .helpstring = "Dump raw data to this file", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "timezone", .argval = &opt_timezone, .helpstring = "Time zone ID", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
   };
 };
 #endif // GLOBALSATSPORT_H_INCLUDED_

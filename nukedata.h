@@ -25,7 +25,7 @@
 
 #include <vector>   // for std::vector
 
-#include "defs.h"    // for ARGTYPE_BOOL, ARG_NOMINMAX, arglist_t, ARG_TERMI...
+#include "defs.h"    // for ARGTYPE_BOOL, arglist_t, ARG_TERMI...
 #include "filter.h"  // for Filter
 #include "option.h"  // for OptionBool
 
@@ -46,18 +46,9 @@ private:
   OptionBool nukertes;
 
   std::vector<arglist_t> args = {
-    {
-      "waypoints", &nukewpts, "Remove all waypoints from data stream",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "tracks", &nuketrks, "Remove all tracks from data stream",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "routes", &nukertes, "Remove all routes from data stream",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "waypoints", .argval = &nukewpts, .helpstring = "Remove all waypoints from data stream", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "tracks", .argval = &nuketrks, .helpstring = "Remove all tracks from data stream", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "routes", .argval = &nukertes, .helpstring = "Remove all routes from data stream", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
   };
 
 };

@@ -85,10 +85,7 @@ private:
   int utc_offset{};
 
   std::vector<arglist_t> v900_args = {
-    {
-      "utc",   &opt_utc,   "offset from UTC in hours",
-      nullptr, ARGTYPE_INT, "-14", "+14", nullptr
-    },
+    { .argstring = "utc", .argval = &opt_utc, .helpstring = "offset from UTC in hours", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "-14", .maxvalue = "+14" },
   };
 };
 

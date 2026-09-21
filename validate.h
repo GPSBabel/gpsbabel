@@ -25,7 +25,7 @@
 
 #include <vector>   // for std::vector
 
-#include "defs.h"    // for route_head (ptr only), ARGTYPE_BOOL, ARG_NOMINMAX
+#include "defs.h"    // for route_head (ptr only), ARGTYPE_BOOL
 #include "filter.h"  // for Filter
 #include "option.h"  // for OptionBool
 
@@ -50,14 +50,8 @@ private:
   int head_ct{};
   const char* segment_type{};
   std::vector<arglist_t> args = {
-    {
-      "checkempty", &opt_checkempty, "Check for empty input",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "debug", &opt_debug, "Output debug messages instead of possibly issuing a fatal error",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "checkempty", .argval = &opt_checkempty, .helpstring = "Check for empty input", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "debug", .argval = &opt_debug, .helpstring = "Output debug messages instead of possibly issuing a fatal error", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
   };
 
   void validate_head(const route_head* /*unused*/);

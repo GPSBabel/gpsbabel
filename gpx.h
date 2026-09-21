@@ -499,43 +499,14 @@ private:
   };
 
   std::vector<arglist_t> gpx_args = {
-    {
-      "snlen", &snlen, "Length of generated shortnames",
-      "32", ARGTYPE_INT, "1", nullptr, nullptr
-    },
-    {
-      "suppresswhite", &suppresswhite,
-      "No whitespace in generated shortnames",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "logpoint", &opt_logpoint,
-      "Create waypoints from geocache log entries",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "urlbase", &urlbase, "Base URL for link tag in output",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "gpxver", &opt_gpxver, "Target GPX version for output",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "humminbirdextensions", &opt_humminbirdext,
-      "Add info (depth) as Humminbird extension",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "garminextensions", &opt_garminext,
-      "Add info (depth) as Garmin extension",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "elevprec", &opt_elevation_precision,
-      "Precision of elevations, number of decimals",
-      "3", ARGTYPE_INT, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "snlen", .argval = &snlen, .helpstring = "Length of generated shortnames", .defaultvalue = "32", .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = nullptr },
+    { .argstring = "suppresswhite", .argval = &suppresswhite, .helpstring = "No whitespace in generated shortnames", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "logpoint", .argval = &opt_logpoint, .helpstring = "Create waypoints from geocache log entries", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "urlbase", .argval = &urlbase, .helpstring = "Base URL for link tag in output", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "gpxver", .argval = &opt_gpxver, .helpstring = "Target GPX version for output", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "humminbirdextensions", .argval = &opt_humminbirdext, .helpstring = "Add info (depth) as Humminbird extension", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "garminextensions", .argval = &opt_garminext, .helpstring = "Add info (depth) as Garmin extension", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "elevprec", .argval = &opt_elevation_precision, .helpstring = "Precision of elevations, number of decimals", .defaultvalue = "3", .argtype = ARGTYPE_INT },
   };
 
 };

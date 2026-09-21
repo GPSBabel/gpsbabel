@@ -139,47 +139,17 @@ private:
   std::string valid_chars;
 
   std::vector<arglist_t> garmin_args = {
-    {
-      "snlen", &snlen, "Length of generated shortnames", nullptr,
-      ARGTYPE_INT, "1", nullptr, nullptr
-    },
-    {
-      "snwhite", &snwhiteopt, "Allow whitespace synth. shortnames",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    { "deficon", &deficon, "Default icon name", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
-    {
-      "get_posn", &getposn, "Return current position as a waypoint",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "power_off", &poweroff, "Command unit to power itself down",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "erase_t", &eraset, "Erase existing courses when writing new ones",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "resettime", &resettime, "Sync GPS time to computer time",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "category", &categoryopt, "Category number to use for written waypoints",
-      nullptr, ARGTYPE_INT, "1", "16", nullptr
-    },
-    {
-      "bitscategory", &categorybitsopt, "Bitmap of categories",
-      nullptr, ARGTYPE_INT, "1", "65535", nullptr
-    },
-    {
-      "baud", &baudopt, "Speed in bits per second of serial port (baud=9600)",
-      nullptr, ARGTYPE_INT, ARG_NOMINMAX, nullptr
-    },
-    {
-      "codec", &opt_codec, "override codec to use for device",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "snlen", .argval = &snlen, .helpstring = "Length of generated shortnames", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = nullptr },
+    { .argstring = "snwhite", .argval = &snwhiteopt, .helpstring = "Allow whitespace synth. shortnames", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "deficon", .argval = &deficon, .helpstring = "Default icon name", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "get_posn", .argval = &getposn, .helpstring = "Return current position as a waypoint", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "power_off", .argval = &poweroff, .helpstring = "Command unit to power itself down", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "erase_t", .argval = &eraset, .helpstring = "Erase existing courses when writing new ones", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "resettime", .argval = &resettime, .helpstring = "Sync GPS time to computer time", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "category", .argval = &categoryopt, .helpstring = "Category number to use for written waypoints", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = "16" },
+    { .argstring = "bitscategory", .argval = &categorybitsopt, .helpstring = "Bitmap of categories", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = "65535" },
+    { .argstring = "baud", .argval = &baudopt, .helpstring = "Speed in bits per second of serial port (baud=9600)", .defaultvalue = nullptr, .argtype = ARGTYPE_INT },
+    { .argstring = "codec", .argval = &opt_codec, .helpstring = "override codec to use for device", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
 
   };
 

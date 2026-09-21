@@ -29,7 +29,7 @@
 #include <vector>                     // for std::vector
 #include <string>                     // for std::string
 
-#include "defs.h"                      // for arglist_t, ff_cap, route_head, Waypoint, ARG_NOMINMAX, computed_trkdata, ff_type, ARGTYPE_BOOL, ARGTYPE_STRING
+#include "defs.h"                      // for arglist_t, ff_cap, route_head, Waypoint, computed_trkdata, ff_type, ARGTYPE_BOOL, ARGTYPE_STRING
 #include "format.h"                    // for Format
 #include "option.h"                    // for OptionBool, OptionString
 #include "src/core/file.h"             // for File
@@ -139,17 +139,9 @@ private:
   OptionBool opt_global_ns;
 
   std::vector<arglist_t> gtc_args = {
-    {
-      "course", &opt_course, "Write course rather than history, default yes",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "sport", &opt_sport, "Sport: Biking (deflt), Running, Other",
-      "Biking", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    { "globalns", &opt_global_ns, "Write global extension namespace declarations",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "course", .argval = &opt_course, .helpstring = "Write course rather than history, default yes", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "sport", .argval = &opt_sport, .helpstring = "Sport: Biking (deflt), Running, Other", .defaultvalue = "Biking", .argtype = ARGTYPE_STRING },
+    { .argstring = "globalns", .argval = &opt_global_ns, .helpstring = "Write global extension namespace declarations", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
   };
 
   std::vector<XmlGenericReader::xg_fmt_map_entry<GtrnctrFormat>> gtc_map = {

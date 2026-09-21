@@ -24,7 +24,7 @@
 
 #include <vector>   // for std::vector
 
-#include "defs.h"    // for ARG_NOMINMAX, arglist_t, ARGTYPE_BEGIN_EXCL, ARG...
+#include "defs.h"    // for arglist_t, ARGTYPE_BEGIN_EXCL, ARG...
 #include "filter.h"  // for Filter
 #include "option.h"  // for OptionString, OptionBool
 
@@ -54,20 +54,9 @@ private:
   OptionBool opt_route;
 
   std::vector<arglist_t> args = {
-    {
-      "time", &opt_time, "Time interval in seconds", nullptr,
-      ARGTYPE_BEGIN_EXCL | ARGTYPE_BEGIN_REQ | ARGTYPE_FLOAT,
-      "0", nullptr, nullptr
-    },
-    {
-      "distance", &opt_dist, "Distance interval",
-      nullptr, ARGTYPE_END_EXCL | ARGTYPE_END_REQ | ARGTYPE_STRING,
-      ARG_NOMINMAX, nullptr
-    },
-    {
-      "route", &opt_route, "Interpolate routes instead", nullptr,
-      ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "time", .argval = &opt_time, .helpstring = "Time interval in seconds", .defaultvalue = nullptr, .argtype = ARGTYPE_BEGIN_EXCL | ARGTYPE_BEGIN_REQ | ARGTYPE_FLOAT, .minvalue = "0", .maxvalue = nullptr },
+    { .argstring = "distance", .argval = &opt_dist, .helpstring = "Distance interval", .defaultvalue = nullptr, .argtype = ARGTYPE_END_EXCL | ARGTYPE_END_REQ | ARGTYPE_STRING },
+    { .argstring = "route", .argval = &opt_route, .helpstring = "Interpolate routes instead", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
   };
 
 };

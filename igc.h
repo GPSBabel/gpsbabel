@@ -282,51 +282,17 @@ private:
   OptionString timeadj;
 
   std::vector<arglist_t> igc_args = {
-    {
-      "timeadj", &timeadj,
-      "(integer sec or 'auto') Barograph to GPS time diff",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "ENL", &opt_enl, "Engine Noise (ENL; default=1)",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "TAS", &opt_tas, "True Airspeed (TAS; default=1)",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "VAT", &opt_vat, "Total Energy Vario (VAT; default=1)",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "OAT", &opt_oat, "Outside Air Temperature (OAT; default=1)",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "TRT", &opt_trt, "True Track (TRT; default=0)",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "GSP", &opt_gsp, "Ground Speed (GSP; default=1)",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "FXA", &opt_fxa, "Fix Accuracy (FXA; default=1)",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "SIU", &opt_siu, "# Of Sats (SIU; default=0)",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "ACZ", &opt_acz, "Z Acceleration (ACZ; default=1)",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "GFO", &opt_gfo, "G Force? (GFO; default=0)",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "timeadj", .argval = &timeadj, .helpstring = "(integer sec or 'auto') Barograph to GPS time diff", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "ENL", .argval = &opt_enl, .helpstring = "Engine Noise (ENL; default=1)", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "TAS", .argval = &opt_tas, .helpstring = "True Airspeed (TAS; default=1)", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "VAT", .argval = &opt_vat, .helpstring = "Total Energy Vario (VAT; default=1)", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "OAT", .argval = &opt_oat, .helpstring = "Outside Air Temperature (OAT; default=1)", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "TRT", .argval = &opt_trt, .helpstring = "True Track (TRT; default=0)", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "GSP", .argval = &opt_gsp, .helpstring = "Ground Speed (GSP; default=1)", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "FXA", .argval = &opt_fxa, .helpstring = "Fix Accuracy (FXA; default=1)", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "SIU", .argval = &opt_siu, .helpstring = "# Of Sats (SIU; default=0)", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "ACZ", .argval = &opt_acz, .helpstring = "Z Acceleration (ACZ; default=1)", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "GFO", .argval = &opt_gfo, .helpstring = "G Force? (GFO; default=0)", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
   };
 };
 /*

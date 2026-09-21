@@ -98,18 +98,9 @@ private:
   static constexpr std::string_view URLNAME = "urlname";
 
   std::vector<arglist_t> geojson_args = {
-    {
-      "compact", &compact_opt, "Compact Output. Default is off",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "name", &name_opt, "Property key to use for name",
-      "name", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "desc", &desc_opt, "Property key to use for description",
-      "description", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "compact", .argval = &compact_opt, .helpstring = "Compact Output. Default is off", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "name", .argval = &name_opt, .helpstring = "Property key to use for name", .defaultvalue = "name", .argtype = ARGTYPE_STRING },
+    { .argstring = "desc", .argval = &desc_opt, .helpstring = "Property key to use for description", .defaultvalue = "description", .argtype = ARGTYPE_STRING },
   };
 
   gb::JsonArray* feature_collection = nullptr;

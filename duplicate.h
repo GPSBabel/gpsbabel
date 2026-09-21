@@ -24,7 +24,7 @@
 
 #include <vector>   // for std::vector
 
-#include "defs.h"    // for ARGTYPE_BOOL, ARG_NOMINMAX, Waypoint (ptr only)
+#include "defs.h"    // for ARGTYPE_BOOL, Waypoint (ptr only)
 #include "filter.h"  // for Filter
 #include "option.h"  // for OptionBool
 
@@ -47,22 +47,10 @@ private:
   OptionBool correct_coords;
 
   std::vector<arglist_t> args = {
-    {
-      "shortname", &snopt, "Suppress duplicate waypoints based on name",
-      nullptr, ARGTYPE_BEGIN_REQ | ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "location", &lcopt, "Suppress duplicate waypoint based on coords",
-      nullptr, ARGTYPE_END_REQ | ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "all", &purge_duplicates, "Suppress all instances of duplicates",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "correct", &correct_coords, "Use coords from duplicate points",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "shortname", .argval = &snopt, .helpstring = "Suppress duplicate waypoints based on name", .defaultvalue = nullptr, .argtype = ARGTYPE_BEGIN_REQ | ARGTYPE_BOOL },
+    { .argstring = "location", .argval = &lcopt, .helpstring = "Suppress duplicate waypoint based on coords", .defaultvalue = nullptr, .argtype = ARGTYPE_END_REQ | ARGTYPE_BOOL },
+    { .argstring = "all", .argval = &purge_duplicates, .helpstring = "Suppress all instances of duplicates", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "correct", .argval = &correct_coords, .helpstring = "Use coords from duplicate points", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
   };
 
 };

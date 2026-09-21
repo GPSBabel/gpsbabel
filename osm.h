@@ -114,9 +114,9 @@ private:
   OptionString created_by;
 
   std::vector<arglist_t> osm_args = {
-    { "tag", &opt_tag, 	"Write additional way tag key/value pairs", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr},
-    { "tagnd", &opt_tagnd,	"Write additional node tag key/value pairs", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
-    { "created_by", &created_by, "Use this value as custom created_by value","GPSBabel", ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
+    { .argstring = "tag", .argval = &opt_tag, .helpstring = "Write additional way tag key/value pairs", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "tagnd", .argval = &opt_tagnd, .helpstring = "Write additional node tag key/value pairs", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "created_by", .argval = &created_by, .helpstring = "Use this value as custom created_by value", .defaultvalue = "GPSBabel", .argtype = ARGTYPE_STRING },
   };
 
   struct PairIntStringHash {

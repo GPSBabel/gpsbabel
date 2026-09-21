@@ -271,16 +271,8 @@ private:
   bool write_header_msgs = false;
 
   std::vector<arglist_t> fit_args = {
-    {
-      "allpoints", &opt_allpoints,
-      "Read all points even if latitude or longitude is missing",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "recoverymode", &opt_recoverymode,
-      "Attempt to recovery data from corrupt file",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "allpoints", .argval = &opt_allpoints, .helpstring = "Read all points even if latitude or longitude is missing", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "recoverymode", .argval = &opt_recoverymode, .helpstring = "Attempt to recovery data from corrupt file", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
   };
 
   const std::vector<std::pair<std::string, int>> kCoursePointTypeMapping = {

@@ -24,7 +24,7 @@
 
 #include <vector>   // for std::vector
 
-#include "defs.h"    // for arglist_t, ARGTYPE_BOOL, ARG_NOMINMAX, Waypoint
+#include "defs.h"    // for arglist_t, ARGTYPE_BOOL, Waypoint
 #include "filter.h"  // for Filter
 #include "option.h"  // for OptionBool
 
@@ -91,46 +91,16 @@ private:
   OptionBool opt_sm_trkdesc;
 
   std::vector<arglist_t> args = {
-    {
-      "description", &opt_sm_description, "Sort waypoints by description",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "gcid", &opt_sm_gcid, "Sort waypoints by numeric geocache ID",
-      nullptr, ARGTYPE_BEGIN_EXCL | ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "shortname", &opt_sm_shortname, "Sort waypoints by short name",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "time", &opt_sm_time, "Sort waypoints by time",
-      nullptr, ARGTYPE_END_EXCL | ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "rtedesc", &opt_sm_rtedesc, "Sort routes by description",
-      nullptr, ARGTYPE_END_EXCL | ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "rtename", &opt_sm_rtename, "Sort routes by name",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "rtenum", &opt_sm_rtenum, "Sort routes by number",
-      nullptr, ARGTYPE_BEGIN_EXCL | ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "trkdesc", &opt_sm_trkdesc, "Sort tracks by description",
-      nullptr, ARGTYPE_END_EXCL | ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "trkname", &opt_sm_trkname, "Sort tracks by name",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "trknum", &opt_sm_trknum, "Sort tracks by number",
-      nullptr, ARGTYPE_BEGIN_EXCL | ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "description", .argval = &opt_sm_description, .helpstring = "Sort waypoints by description", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "gcid", .argval = &opt_sm_gcid, .helpstring = "Sort waypoints by numeric geocache ID", .defaultvalue = nullptr, .argtype = ARGTYPE_BEGIN_EXCL | ARGTYPE_BOOL },
+    { .argstring = "shortname", .argval = &opt_sm_shortname, .helpstring = "Sort waypoints by short name", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "time", .argval = &opt_sm_time, .helpstring = "Sort waypoints by time", .defaultvalue = nullptr, .argtype = ARGTYPE_END_EXCL | ARGTYPE_BOOL },
+    { .argstring = "rtedesc", .argval = &opt_sm_rtedesc, .helpstring = "Sort routes by description", .defaultvalue = nullptr, .argtype = ARGTYPE_END_EXCL | ARGTYPE_BOOL },
+    { .argstring = "rtename", .argval = &opt_sm_rtename, .helpstring = "Sort routes by name", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "rtenum", .argval = &opt_sm_rtenum, .helpstring = "Sort routes by number", .defaultvalue = nullptr, .argtype = ARGTYPE_BEGIN_EXCL | ARGTYPE_BOOL },
+    { .argstring = "trkdesc", .argval = &opt_sm_trkdesc, .helpstring = "Sort tracks by description", .defaultvalue = nullptr, .argtype = ARGTYPE_END_EXCL | ARGTYPE_BOOL },
+    { .argstring = "trkname", .argval = &opt_sm_trkname, .helpstring = "Sort tracks by name", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "trknum", .argval = &opt_sm_trknum, .helpstring = "Sort tracks by number", .defaultvalue = nullptr, .argtype = ARGTYPE_BEGIN_EXCL | ARGTYPE_BOOL },
   };
 
 };

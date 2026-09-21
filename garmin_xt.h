@@ -96,10 +96,10 @@ private:
   OptionInt	opt_trk_header;
 
   std::vector<arglist_t> format_garmin_xt_args = {
-    {"ftype", &opt_xt_ftype, "Garmin Mobile XT ([ATRK]/STRK)", "ATRK", ARGTYPE_STRING | ARGTYPE_REQUIRED, ARG_NOMINMAX, nullptr},
+    { .argstring = "ftype", .argval = &opt_xt_ftype, .helpstring = "Garmin Mobile XT ([ATRK]/STRK)", .defaultvalue = "ATRK", .argtype = ARGTYPE_STRING | ARGTYPE_REQUIRED },
     // TODO: SHIFT - can't test behaviour, do not have appropriate files
-    //{"trk_header_opt", &opt_trk_header, "Track name processing option ([0]-nrm/1-ign/2-sht)", "0", ARGTYPE_INT, ARG_NOMINMAX},
-    {"trk_header", &opt_trk_header, "Track name processing option ([0]-nrm/1-ign)", "0", ARGTYPE_INT, ARG_NOMINMAX, nullptr},
+    // { .argstring = "trk_header_opt", .argval = &opt_trk_header, .helpstring = "Track name processing option ([0]-nrm/1-ign/2-sht)", .defaultvalue = "0", .argtype = ARGTYPE_INT },
+    { .argstring = "trk_header", .argval = &opt_trk_header, .helpstring = "Track name processing option ([0]-nrm/1-ign)", .defaultvalue = "0", .argtype = ARGTYPE_INT },
   };
 };
 #endif // GARMIN_XT_H_INCLUDED_

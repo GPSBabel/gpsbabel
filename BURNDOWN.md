@@ -50,8 +50,11 @@
 
 ## Milestone 3: Core Header & Utility Cleanup (`defs.h`, `util.cc`) (COMPLETED)
 *Goal: Vacuum dead macros, obsolete members, and maintain include hygiene.*
-- [x] **Audit `arglist_t.unused`**:
-  - Retained `char* unused{nullptr};` in `defs.h` for merge safety. Excising it would require mechanical edits to 65 format headers, creating massive unnecessary merge conflict surface with `main` for zero functional benefit.
+- [x] **Modernize `arglist_t` & Option Definitions**:
+  - Excised `char* unused;` from `struct arglist_t` in `defs.h`.
+  - Removed top-level `const` qualifiers from `arglist_t` members to restore standard regular value semantics (assignable and swappable).
+  - Modernized all 314 option definitions across 49 format and filter headers using C++20 designated initializers (`.argstring = ...`).
+  - Obsoleted `ARG_NOMINMAX` across all active format headers by relying on default member initializers (`minvalue{nullptr}`, `maxvalue{nullptr}`).
 - [x] **Vacuum Dead Helper Functions**:
   - Sarcophagized dead Cartesian and Molodensky conversion routines in `jeeps/gpsmath.cc` (`_To_WGS84_C`, `_To_Known_Datum_C`, `_To_UKOSMap_M/C`, `_To_INGEN`, degree/minute helpers) and unreferenced `nvector.cc` helpers with `#if UNUSED`.
   - Verified `util.cc` contains 0 dead functions. Total dead code dropped from ~18.5 KB down to 4.1 KB (strictly standard class APIs).

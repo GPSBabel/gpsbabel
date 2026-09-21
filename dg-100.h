@@ -143,14 +143,8 @@ protected:
   OptionBool erase_only;
 
   std::vector<arglist_t> dg100_args = {
-    {
-      "erase", &erase, "Erase device data after download",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "erase_only", &erase_only, "Only erase device data, do not download anything",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "erase", .argval = &erase, .helpstring = "Erase device data after download", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "erase_only", .argval = &erase_only, .helpstring = "Only erase device data, do not download anything", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
   };
 
 };

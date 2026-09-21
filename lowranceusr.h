@@ -514,44 +514,14 @@ private:
 // Combined arguments from previous lowranceusr and lowranceusr4 into single set.
 // Use output format specified to determine if args are ignored.
   std::vector<arglist_t> lowranceusr_args = {
-    {
-      // Ignore Event Marker ICONs in input data
-      "ignoreicons", &opt_ignoreicons, "(USR input) Ignore event marker icons on read",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      // Write Waypoint data as Event Marker ICONs
-      "writeasicons", &opt_writeasicons, "(USR output) Treat waypoints as icons on write",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "merge", &merge, "(USR output) Merge into one segmented trail",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "break", &opt_seg_break, "(USR input) Break segments into separate trails",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      // Specify the Output USR Version to be generated
-      "wversion", &opt_wversion, "(USR output) Write version",
-      "2", ARGTYPE_INT, "2", "4", nullptr
-    },
-    {
-      // Only used if Write Version is 4/5/6
-      "title", &opt_title, "(USR output) Output file title string",
-      "", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      // Only used if Write Version is 4/5/6
-      "serialnum", &opt_serialnum, "(USR output) Device serial number",
-      "0", ARGTYPE_INT, ARG_NOMINMAX, nullptr
-    },
-    {
-      // Only used if Write Version is 4/5/6
-      "description", &opt_content_descr, "(USR output) Output file content description",
-      "", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "ignoreicons", .argval = &opt_ignoreicons, .helpstring = "(USR input) Ignore event marker icons on read", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "writeasicons", .argval = &opt_writeasicons, .helpstring = "(USR output) Treat waypoints as icons on write", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "merge", .argval = &merge, .helpstring = "(USR output) Merge into one segmented trail", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "break", .argval = &opt_seg_break, .helpstring = "(USR input) Break segments into separate trails", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "wversion", .argval = &opt_wversion, .helpstring = "(USR output) Write version", .defaultvalue = "2", .argtype = ARGTYPE_INT, .minvalue = "2", .maxvalue = "4" },
+    { .argstring = "title", .argval = &opt_title, .helpstring = "(USR output) Output file title string", .defaultvalue = "", .argtype = ARGTYPE_STRING },
+    { .argstring = "serialnum", .argval = &opt_serialnum, .helpstring = "(USR output) Device serial number", .defaultvalue = "0", .argtype = ARGTYPE_INT },
+    { .argstring = "description", .argval = &opt_content_descr, .helpstring = "(USR output) Output file content description", .defaultvalue = "", .argtype = ARGTYPE_STRING },
 
   };
 };

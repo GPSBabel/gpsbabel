@@ -85,18 +85,9 @@ private:
   OptionBool opt_nodelay;
 
   std::vector<arglist_t> random_args = {
-    {
-      "points", &opt_points, "Generate # points", nullptr,
-      ARGTYPE_INT, "1", nullptr, nullptr
-    },
-    {
-      "seed", &opt_seed, "Starting seed of the internal number generator", nullptr,
-      ARGTYPE_INT, "1", nullptr, nullptr
-    },
-    {
-      "nodelay", &opt_nodelay, "Output realtime points without delay", nullptr,
-      ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "points", .argval = &opt_points, .helpstring = "Generate # points", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = nullptr },
+    { .argstring = "seed", .argval = &opt_seed, .helpstring = "Starting seed of the internal number generator", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = nullptr },
+    { .argstring = "nodelay", .argval = &opt_nodelay, .helpstring = "Output realtime points without delay", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
   };
 
 //  this generator is invariant across platforms.

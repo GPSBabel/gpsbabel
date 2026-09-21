@@ -25,7 +25,7 @@
 #include <cstdint>
 #include <vector>
 
-#include "defs.h"               // for ARG_NOMINMAX, route_head (ptr only), ARG...
+#include "defs.h"               // for route_head (ptr only), ARG...
 #include "filter.h"             // for Filter
 #include "option.h"             // for OptionString, OptionBool
 
@@ -107,92 +107,24 @@ private:
   int minimum_points{0};
 
   std::vector<arglist_t> args = {
-    {
-      "move", &opt_move,
-      "Correct trackpoint timestamps by a delta", nullptr, ARGTYPE_STRING,
-      ARG_NOMINMAX, nullptr
-    },
-    {
-      "pack", &opt_pack,
-      "Pack all tracks into one", nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "split", &opt_split,
-      "Split by date or time interval", nullptr,
-      ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "sdistance", &opt_sdistance,
-      "Split by distance", nullptr,
-      ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "merge", &opt_merge,
-      "Merge multiple tracks for the same way", nullptr, ARGTYPE_STRING,
-      ARG_NOMINMAX, nullptr
-    },
-    {
-      "name", &opt_name,
-      "Use only track(s) where title matches given name", nullptr, ARGTYPE_STRING,
-      ARG_NOMINMAX, nullptr
-    },
-    {
-      "start", &opt_start,
-      "Use only track points after or at this timestamp", nullptr, ARGTYPE_STRING,
-      ARG_NOMINMAX, nullptr
-    },
-    {
-      "stop", &opt_stop,
-      "Use only track points before or at this timestamp", nullptr, ARGTYPE_STRING,
-      ARG_NOMINMAX, nullptr
-    },
-    {
-      "title", &opt_title,
-      "Basic title for new track(s)", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "fix", &opt_fix,
-      "Synthesize GPS fixes (PPS, DGPS, 3D, 2D, NONE)", nullptr,
-      ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "course", &opt_course, "Synthesize course",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "speed", &opt_speed, "Synthesize speed",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "seg2trk", &opt_seg2trk,
-      "Split track at segment boundaries into multiple tracks",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "trk2seg", &opt_trk2seg,
-      "Merge tracks inserting segment separators at boundaries",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "segment", &opt_segment,
-      "segment tracks with abnormally long gaps",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "faketime", &opt_faketime,
-      "Add specified timestamp to each trackpoint",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "discard", &opt_discard,
-      "Discard track points without timestamps during merge",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "minimum_points", &opt_minpoints,
-      "Discard tracks with fewer than these points",
-      nullptr, ARGTYPE_INT, "0", "50", nullptr
-    },
+    { .argstring = "move", .argval = &opt_move, .helpstring = "Correct trackpoint timestamps by a delta", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "pack", .argval = &opt_pack, .helpstring = "Pack all tracks into one", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "split", .argval = &opt_split, .helpstring = "Split by date or time interval", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "sdistance", .argval = &opt_sdistance, .helpstring = "Split by distance", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "merge", .argval = &opt_merge, .helpstring = "Merge multiple tracks for the same way", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "name", .argval = &opt_name, .helpstring = "Use only track(s) where title matches given name", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "start", .argval = &opt_start, .helpstring = "Use only track points after or at this timestamp", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "stop", .argval = &opt_stop, .helpstring = "Use only track points before or at this timestamp", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "title", .argval = &opt_title, .helpstring = "Basic title for new track(s)", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "fix", .argval = &opt_fix, .helpstring = "Synthesize GPS fixes (PPS, DGPS, 3D, 2D, NONE)", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "course", .argval = &opt_course, .helpstring = "Synthesize course", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "speed", .argval = &opt_speed, .helpstring = "Synthesize speed", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "seg2trk", .argval = &opt_seg2trk, .helpstring = "Split track at segment boundaries into multiple tracks", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "trk2seg", .argval = &opt_trk2seg, .helpstring = "Merge tracks inserting segment separators at boundaries", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "segment", .argval = &opt_segment, .helpstring = "segment tracks with abnormally long gaps", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "faketime", .argval = &opt_faketime, .helpstring = "Add specified timestamp to each trackpoint", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "discard", .argval = &opt_discard, .helpstring = "Discard track points without timestamps during merge", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "minimum_points", .argval = &opt_minpoints, .helpstring = "Discard tracks with fewer than these points", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "0", .maxvalue = "50" },
   };
 
   std::vector<route_head*> track_list;

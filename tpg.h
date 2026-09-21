@@ -78,7 +78,7 @@ private:
   int waypt_out_count{};
 
   std::vector<arglist_t> tpg_args = {
-    {"datum", &tpg_datum_opt, "Datum (default=NAD27)", "N. America 1927 mean", ARGTYPE_STRING, ARG_NOMINMAX, nullptr},
+    { .argstring = "datum", .argval = &tpg_datum_opt, .helpstring = "Datum (default=NAD27)", .defaultvalue = "N. America 1927 mean", .argtype = ARGTYPE_STRING },
   };
 };
 #endif // TPG_H_INCLUDED_

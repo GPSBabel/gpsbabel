@@ -51,7 +51,7 @@
 #include <string_view>  // for std::string_view
 #include <vector>       // for std::vector
 
-#include "defs.h"       // for arglist_t, ARG_NOMINMAX, ff_cap, Waypoint, ARGTYPE_BOOL, ARGTYPE_STRING, ff_cap_none, ARGTYPE_FILE, ARGTYPE_INT, bounds, ff_cap_read, ff_cap_write, ff_type, ff_type_file
+#include "defs.h"       // for arglist_t, ff_cap, Waypoint, ARGTYPE_BOOL, ARGTYPE_STRING, ff_cap_none, ARGTYPE_FILE, ARGTYPE_INT, bounds, ff_cap_read, ff_cap_write, ff_type, ff_type_file
 #include "format.h"     // for Format
 #include "garmin_fs.h"  // for garmin_fs_t
 #include "gbfile.h"     // for gbfile
@@ -325,66 +325,21 @@ private:
   int alerts{};
 
   std::vector<arglist_t> garmin_gpi_args = {
-    {
-      "alerts", &opt_alerts, "Enable alerts on speed or proximity distance",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "bitmap", &opt_bitmap, "Use specified bitmap on output",
-      nullptr, ARGTYPE_FILE, ARG_NOMINMAX, nullptr
-    },
-    {
-      "category", &opt_cat, "Default category on output",
-      "My points", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "hide", &opt_hide_bitmap, "Don't show gpi bitmap on device",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "descr", &opt_descr, "Write description to address field",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "comment", &opt_comment, "Write description/notes to the comment record instead of the address field (multi-line on some Garmin devices)",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "notes", &opt_notes, "Write notes to address field",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "position", &opt_pos, "Write position to address field",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "proximity", &opt_proximity, "Default proximity",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "sleep", &opt_sleep, "After output job done sleep n second(s)",
-      nullptr, ARGTYPE_INT, "1", nullptr, nullptr
-    },
-    {
-      "speed", &opt_speed, "Default speed",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "unique", &opt_unique, "Create unique waypoint names (default = yes)",
-      "Y", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "units", &opt_units, "Units used for names with @speed ('s'tatute or 'm'etric)",
-      "m", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "writecodec", &opt_writecodec, "codec to use for writing strings",
-      "windows-1252", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "languagecode", &opt_lang, "language code to use for reading dual language files",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    }
+    { .argstring = "alerts", .argval = &opt_alerts, .helpstring = "Enable alerts on speed or proximity distance", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "bitmap", .argval = &opt_bitmap, .helpstring = "Use specified bitmap on output", .defaultvalue = nullptr, .argtype = ARGTYPE_FILE },
+    { .argstring = "category", .argval = &opt_cat, .helpstring = "Default category on output", .defaultvalue = "My points", .argtype = ARGTYPE_STRING },
+    { .argstring = "hide", .argval = &opt_hide_bitmap, .helpstring = "Don't show gpi bitmap on device", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "descr", .argval = &opt_descr, .helpstring = "Write description to address field", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "comment", .argval = &opt_comment, .helpstring = "Write description/notes to the comment record instead of the address field (multi-line on some Garmin devices)", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "notes", .argval = &opt_notes, .helpstring = "Write notes to address field", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "position", .argval = &opt_pos, .helpstring = "Write position to address field", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "proximity", .argval = &opt_proximity, .helpstring = "Default proximity", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "sleep", .argval = &opt_sleep, .helpstring = "After output job done sleep n second(s)", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = nullptr },
+    { .argstring = "speed", .argval = &opt_speed, .helpstring = "Default speed", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "unique", .argval = &opt_unique, .helpstring = "Create unique waypoint names (default = yes)", .defaultvalue = "Y", .argtype = ARGTYPE_BOOL },
+    { .argstring = "units", .argval = &opt_units, .helpstring = "Units used for names with @speed ('s'tatute or 'm'etric)", .defaultvalue = "m", .argtype = ARGTYPE_STRING },
+    { .argstring = "writecodec", .argval = &opt_writecodec, .helpstring = "codec to use for writing strings", .defaultvalue = "windows-1252", .argtype = ARGTYPE_STRING },
+    { .argstring = "languagecode", .argval = &opt_lang, .helpstring = "language code to use for reading dual language files", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING }
   };
 
 

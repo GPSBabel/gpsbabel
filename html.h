@@ -76,26 +76,11 @@ private:
   char altunits {};
 
   std::vector<arglist_t> html_args = {
-    {
-      "stylesheet", &opt_stylesheet,
-      "Path to HTML style sheet", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "encrypt", &html_encrypt,
-      "Encrypt hints using ROT13", nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "logs", &includelogs,
-      "Include groundspeak logs if present", nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "degformat", &opt_degformat,
-      "Degrees output as 'ddd', 'dmm'(default) or 'dms'", "dmm", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "altunits", &opt_altunits,
-      "Units for altitude (f)eet or (m)etres", "m", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "stylesheet", .argval = &opt_stylesheet, .helpstring = "Path to HTML style sheet", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "encrypt", .argval = &html_encrypt, .helpstring = "Encrypt hints using ROT13", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "logs", .argval = &includelogs, .helpstring = "Include groundspeak logs if present", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "degformat", .argval = &opt_degformat, .helpstring = "Degrees output as 'ddd', 'dmm'(default) or 'dms'", .defaultvalue = "dmm", .argtype = ARGTYPE_STRING },
+    { .argstring = "altunits", .argval = &opt_altunits, .helpstring = "Units for altitude (f)eet or (m)etres", .defaultvalue = "m", .argtype = ARGTYPE_STRING },
   };
 
 };

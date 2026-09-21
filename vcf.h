@@ -23,7 +23,7 @@
 #include <string_view>
 #include <vector>                // for std::vector
 
-#include "defs.h"                 // for arglist_t, ff_cap, ff_type, ARGTYPE_BOOL, ARG_NOMINMAX, Waypoint
+#include "defs.h"                 // for arglist_t, ff_cap, ff_type, ARGTYPE_BOOL, Waypoint
 #include "format.h"               // for Format
 #include "geocache.h"             // for Geocache
 #include "option.h"               // for OptionBool
@@ -69,10 +69,7 @@ private:
   OptionBool vcf_encrypt;
 
   std::vector<arglist_t> vcf_args = {
-    {
-      "encrypt", &vcf_encrypt,
-      "Encrypt hints using ROT13", nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "encrypt", .argval = &vcf_encrypt, .helpstring = "Encrypt hints using ROT13", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
   };
 
 };

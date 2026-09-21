@@ -90,14 +90,8 @@ private:
   OptionString opt_url;
 
   std::vector<arglist_t> shp_args = {
-    {
-      "name", &opt_name, "Source for name field in .dbf",
-      nullptr, ARGTYPE_STRING, "0", nullptr, nullptr
-    },
-    {
-      "url", &opt_url, "Source for URL field in .dbf",
-      nullptr, ARGTYPE_STRING, "0", nullptr, nullptr
-    },
+    { .argstring = "name", .argval = &opt_name, .helpstring = "Source for name field in .dbf", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING, .minvalue = "0", .maxvalue = nullptr },
+    { .argstring = "url", .argval = &opt_url, .helpstring = "Source for URL field in .dbf", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING, .minvalue = "0", .maxvalue = nullptr },
   };
 };
 #endif /* SHAPELIB_ENABLED */

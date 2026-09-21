@@ -20,7 +20,7 @@
 
 #include <vector>             // for std::vector
 
-#include "defs.h"              // for arglist_t, ARG_NOMINMAX, ARGTYPE_FLOAT, ARGTYPE_STRING, Waypoint
+#include "defs.h"              // for arglist_t, ARGTYPE_FLOAT, ARGTYPE_STRING, Waypoint
 #include "filter.h"            // for Filter
 #include "option.h"            // for OptionDouble, OptionString
 #include "src/core/matrix.h"   // for Matrix
@@ -118,30 +118,14 @@ class Kalman : public Filter {
   double max_speed_;
 
   std::vector<arglist_t> args = {
-    {"gap_factor", &gap_factor_option_, "Factor to determine if a time gap is significant enough to trigger gap recovery",
-      "10.0", ARGTYPE_FLOAT, ARG_NOMINMAX, nullptr
-    },
-    {"r_scale", &r_scale_option_, "Measurement noise covariance scaling factor",
-      "1.0", ARGTYPE_FLOAT, ARG_NOMINMAX, nullptr
-    },
-    {"q_scale_pos", &q_scale_pos_option_, "Process noise covariance scaling factor for position",
-      "1.0", ARGTYPE_FLOAT, ARG_NOMINMAX, nullptr
-    },
-    {"q_scale_vel", &q_scale_vel_option_, "Process noise covariance scaling factor for velocity",
-      "1.0", ARGTYPE_FLOAT, ARG_NOMINMAX, nullptr
-    },
-    {"max_speed", &max_speed_option_, "Maximum reasonable speed in m/s for pre-filtering",
-      "15.0", ARGTYPE_FLOAT, ARG_NOMINMAX, nullptr
-    },
-    {"profile", &profile_option_, "Predefined profile for Kalman filter tuning (auto, walking, running, cycling, driving, flying)",
-      "auto", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {"interp_max_dt", &interp_max_dt_option_, "Maximum time gap (seconds) for interpolation",
-      "300.0", ARGTYPE_FLOAT, ARG_NOMINMAX, nullptr
-    },
-    {"interp_min_multiplier", &interp_min_multiplier_option_, "Minimum multiplier for median dt to consider interpolation",
-      "1.5", ARGTYPE_FLOAT, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "gap_factor", .argval = &gap_factor_option_, .helpstring = "Factor to determine if a time gap is significant enough to trigger gap recovery", .defaultvalue = "10.0", .argtype = ARGTYPE_FLOAT },
+    { .argstring = "r_scale", .argval = &r_scale_option_, .helpstring = "Measurement noise covariance scaling factor", .defaultvalue = "1.0", .argtype = ARGTYPE_FLOAT },
+    { .argstring = "q_scale_pos", .argval = &q_scale_pos_option_, .helpstring = "Process noise covariance scaling factor for position", .defaultvalue = "1.0", .argtype = ARGTYPE_FLOAT },
+    { .argstring = "q_scale_vel", .argval = &q_scale_vel_option_, .helpstring = "Process noise covariance scaling factor for velocity", .defaultvalue = "1.0", .argtype = ARGTYPE_FLOAT },
+    { .argstring = "max_speed", .argval = &max_speed_option_, .helpstring = "Maximum reasonable speed in m/s for pre-filtering", .defaultvalue = "15.0", .argtype = ARGTYPE_FLOAT },
+    { .argstring = "profile", .argval = &profile_option_, .helpstring = "Predefined profile for Kalman filter tuning (auto, walking, running, cycling, driving, flying)", .defaultvalue = "auto", .argtype = ARGTYPE_STRING },
+    { .argstring = "interp_max_dt", .argval = &interp_max_dt_option_, .helpstring = "Maximum time gap (seconds) for interpolation", .defaultvalue = "300.0", .argtype = ARGTYPE_FLOAT },
+    { .argstring = "interp_min_multiplier", .argval = &interp_min_multiplier_option_, .helpstring = "Minimum multiplier for median dt to consider interpolation", .defaultvalue = "1.5", .argtype = ARGTYPE_FLOAT },
   };
 
 };

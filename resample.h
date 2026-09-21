@@ -72,18 +72,9 @@ private:
   OptionInt averageopt;
 
   std::vector<arglist_t> args = {
-    {
-      "decimate", &decimateopt, "Decimate, decrease sample rate by a factor of n", nullptr,
-      ARGTYPE_INT, "2", nullptr, nullptr
-    },
-    {
-      "interpolate", &interpolateopt, "Interpolate, increase sample rate by a factor of n", nullptr,
-      ARGTYPE_INT, "2", nullptr, nullptr
-    },
-    {
-      "average", &averageopt, "Running average of n points", nullptr,
-      ARGTYPE_INT, "2", nullptr, nullptr
-    }
+    { .argstring = "decimate", .argval = &decimateopt, .helpstring = "Decimate, decrease sample rate by a factor of n", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "2", .maxvalue = nullptr },
+    { .argstring = "interpolate", .argval = &interpolateopt, .helpstring = "Interpolate, increase sample rate by a factor of n", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "2", .maxvalue = nullptr },
+    { .argstring = "average", .argval = &averageopt, .helpstring = "Running average of n points", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "2", .maxvalue = nullptr }
   };
 
 };

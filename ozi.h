@@ -143,50 +143,17 @@ private:
   OptionString opt_codec;
 
   std::vector<arglist_t> ozi_args = {
-    {
-      "pack", &pack_opt, "Write all tracks into one file",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "snlen", &snlenopt, "Max synthesized shortname length",
-      "32", ARGTYPE_INT, "1", nullptr, nullptr
-    },
-    {
-      "snwhite", &snwhiteopt, "Allow whitespace synth. shortnames",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "snupper", &snupperopt, "UPPERCASE synth. shortnames",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "snunique", &snuniqueopt, "Make synth. shortnames unique",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "wptfgcolor", &wptfgcolor, "Waypoint foreground color",
-      "black", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "wptbgcolor", &wptbgcolor, "Waypoint background color",
-      "yellow", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "proximity", &proximityarg, "Proximity distance",
-      "0", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "altunit", &altunit_opt, "Unit used in altitude values",
-      "feet", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "proxunit", &proxunit_opt, "Unit used in proximity values",
-      "miles", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "codec", &opt_codec, "codec to use for reading and writing strings (default windows-1252)",
-      "windows-1252", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
+    { .argstring = "pack", .argval = &pack_opt, .helpstring = "Write all tracks into one file", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "snlen", .argval = &snlenopt, .helpstring = "Max synthesized shortname length", .defaultvalue = "32", .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = nullptr },
+    { .argstring = "snwhite", .argval = &snwhiteopt, .helpstring = "Allow whitespace synth. shortnames", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "snupper", .argval = &snupperopt, .helpstring = "UPPERCASE synth. shortnames", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "snunique", .argval = &snuniqueopt, .helpstring = "Make synth. shortnames unique", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "wptfgcolor", .argval = &wptfgcolor, .helpstring = "Waypoint foreground color", .defaultvalue = "black", .argtype = ARGTYPE_STRING },
+    { .argstring = "wptbgcolor", .argval = &wptbgcolor, .helpstring = "Waypoint background color", .defaultvalue = "yellow", .argtype = ARGTYPE_STRING },
+    { .argstring = "proximity", .argval = &proximityarg, .helpstring = "Proximity distance", .defaultvalue = "0", .argtype = ARGTYPE_STRING },
+    { .argstring = "altunit", .argval = &altunit_opt, .helpstring = "Unit used in altitude values", .defaultvalue = "feet", .argtype = ARGTYPE_STRING },
+    { .argstring = "proxunit", .argval = &proxunit_opt, .helpstring = "Unit used in proximity values", .defaultvalue = "miles", .argtype = ARGTYPE_STRING },
+    { .argstring = "codec", .argval = &opt_codec, .helpstring = "codec to use for reading and writing strings (default windows-1252)", .defaultvalue = "windows-1252", .argtype = ARGTYPE_STRING },
   };
 
   gpsdata_type ozi_objective{unknown_gpsdata};

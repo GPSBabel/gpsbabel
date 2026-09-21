@@ -75,31 +75,12 @@ private:
   std::string output_name;
 
   std::vector<arglist_t> text_args = {
-    {
-      "nosep", &suppresssep,
-      "Suppress separator lines between waypoints",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "encrypt", &txt_encrypt,
-      "Encrypt hints using ROT13", nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "logs", &includelogs,
-      "Include groundspeak logs if present", nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "degformat", &opt_degformat,
-      "Degrees output as 'ddd', 'dmm'(default) or 'dms'", "dmm", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "altunits", &opt_altunits,
-      "Units for altitude (f)eet or (m)etres", "m", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "splitoutput", &split_output,
-      "Write each waypoint in a separate file", nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    }
+    { .argstring = "nosep", .argval = &suppresssep, .helpstring = "Suppress separator lines between waypoints", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "encrypt", .argval = &txt_encrypt, .helpstring = "Encrypt hints using ROT13", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "logs", .argval = &includelogs, .helpstring = "Include groundspeak logs if present", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "degformat", .argval = &opt_degformat, .helpstring = "Degrees output as 'ddd', 'dmm'(default) or 'dms'", .defaultvalue = "dmm", .argtype = ARGTYPE_STRING },
+    { .argstring = "altunits", .argval = &opt_altunits, .helpstring = "Units for altitude (f)eet or (m)etres", .defaultvalue = "m", .argtype = ARGTYPE_STRING },
+    { .argstring = "splitoutput", .argval = &split_output, .helpstring = "Write each waypoint in a separate file", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL }
 
   };
 };
