@@ -54,6 +54,29 @@ public:
   string(const std::string& s) : std::string(s) {}
 
 private:
+  // A value may only be handed to a C variadic function if it has an
+  // unambiguous representation in a varargs slot.  std::string_view is the
+  // classic trap: it has no c_str(), so it used to reach vsnprintf() as a
+  // pointer/length pair and was read back as a bare pointer, which crashed.
+  // Reject such types at compile time instead of at run time.
+  template <typename T, typename = void>
+  struct has_c_str : std::false_type {};
+  template <typename T>
+  struct has_c_str<T, std::void_t<decltype(std::declval<const T&>().c_str())>>
+      : std::true_type {};
+
+  template <typename T>
+  static constexpr bool is_printf_arg() {
+    if constexpr (std::is_array_v<T>) {
+      return std::is_convertible_v<const T&, const char*>;
+    } else if constexpr (has_c_str<T>::value) {
+      return true;
+    } else {
+      return std::is_arithmetic_v<T> || std::is_enum_v<T> ||
+             std::is_pointer_v<T>;
+    }
+  }
+
   template <typename T>
   static decltype(auto) unwrap_arg(const T& val) {
     if constexpr (requires { val.c_str(); }) {
@@ -82,15 +105,135 @@ private:
     return result;
   }
 
-public:
+// Diagnostics for a rejected format string.  This lives here rather than in
+  // the logging layer because gbtypes.h must not depend on it.
+  static void report_bad_format(std::string_view fmt, const std::string& reason) {
+    std::fprintf(stderr, "gpsbabel: refusing to format \"%.*s\": %s.\n",
+                 static_cast<int>(fmt.size()), fmt.data(), reason.c_str());
+  }
+
+ public:
+  // What a printf-style format string asks of its arguments.
+  struct printf_format {
+    int conversions{0};                  // number of conversion specifications
+    int stars{0};                        // number of '*' width/precision specifiers
+    bool writes_through_pointer{false};  // '%n'
+  };
+
+  // Scan a printf-style format string.  This understands flags, field width,
+  // precision and length modifiers, which is everything the xcsv styles and
+  // the format writers in this tree use.
+  static printf_format scan_printf_format(std::string_view fmt) noexcept {
+    printf_format info;
+    for (size_t i = 0; i < fmt.size(); ++i) {
+      if (fmt[i] != '%') {
+        continue;
+      }
+      ++i;
+      if (i >= fmt.size()) {
+        break;  // trailing '%'
+      }
+      if (fmt[i] == '%') {
+        continue;  // literal '%'
+      }
+      while (i < fmt.size() && (fmt[i] == '-' || fmt[i] == '+' ||
+                                fmt[i] == ' ' || fmt[i] == '#' ||
+                                fmt[i] == '0')) {
+        ++i;
+      }
+      if (i < fmt.size() && fmt[i] == '*') {
+        ++info.stars;
+        ++i;
+      } else {
+        while (i < fmt.size() &&
+               std::isdigit(static_cast<unsigned char>(fmt[i]))) {
+          ++i;
+        }
+      }
+      if (i < fmt.size() && fmt[i] == '.') {
+        ++i;
+        if (i < fmt.size() && fmt[i] == '*') {
+          ++info.stars;
+          ++i;
+        } else {
+          while (i < fmt.size() &&
+                 std::isdigit(static_cast<unsigned char>(fmt[i]))) {
+            ++i;
+          }
+        }
+      }
+      while (i < fmt.size() && (fmt[i] == 'h' || fmt[i] == 'l' ||
+                                fmt[i] == 'L' || fmt[i] == 'q' ||
+                                fmt[i] == 'j' || fmt[i] == 'z' ||
+                                fmt[i] == 't')) {
+        ++i;
+      }
+      if (i >= fmt.size()) {
+        break;
+      }
+      if (fmt[i] == 'n') {
+        info.writes_through_pointer = true;
+      }
+      ++info.conversions;
+    }
+    return info;
+  }
+
+  // True if fmt can be used with arg_count arguments without reading or
+  // writing out of bounds.  Format strings may come from untrusted data
+  // files (xcsv style files), so this is not a theoretical concern.
+  static bool printf_format_is_safe(std::string_view fmt, size_t arg_count,
+                                    std::string* reason = nullptr) {
+    const printf_format info = scan_printf_format(fmt);
+    if (info.writes_through_pointer) {
+      if (reason != nullptr) {
+        *reason = "format string contains '%n', which writes through a pointer";
+      }
+      return false;
+    }
+    const size_t required = static_cast<size_t>(info.conversions) +
+                            static_cast<size_t>(info.stars);
+    if (required > arg_count) {
+      if (reason != nullptr) {
+        *reason = "format string consumes " + std::to_string(required) +
+                  " argument(s) but only " + std::to_string(arg_count) +
+                  " were supplied";
+      }
+      return false;
+    }
+    return true;
+  }
+
   template <typename... Args>
   static string asprintf(std::string_view fmt, const Args&... args) {
+    static_assert(
+        (... && is_printf_arg<Args>()),
+        "gb::string::asprintf: the argument type is not representable in a C "
+        "varargs slot.  Pass a type with c_str(), an arithmetic type, or a "
+        "pointer; never std::string_view.");
+    std::string reason;
+    if (!printf_format_is_safe(fmt, sizeof...(Args), &reason)) {
+      report_bad_format(fmt, reason);
+      return string();
+    }
     std::string fmt_str(fmt);
     return asprintf_c(fmt_str.c_str(), unwrap_arg(args)...);
   }
 
   template <typename... Args>
   static string asprintf(const char* fmt, const Args&... args) {
+    static_assert(
+        (... && is_printf_arg<Args>()),
+        "gb::string::asprintf: the argument type is not representable in a C "
+        "varargs slot.  Pass a type with c_str(), an arithmetic type, or a "
+        "pointer; never std::string_view.");
+    const std::string_view view =
+        fmt == nullptr ? std::string_view() : std::string_view(fmt);
+    std::string reason;
+    if (!printf_format_is_safe(view, sizeof...(Args), &reason)) {
+      report_bad_format(view, reason);
+      return string();
+    }
     if constexpr (sizeof...(Args) == 0) {
       return string(fmt ? fmt : "");
     } else {

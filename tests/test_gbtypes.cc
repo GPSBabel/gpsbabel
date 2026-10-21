@@ -387,6 +387,19 @@ int main() {
   // number() honours the format character.
   assert(gb::string::number(1.23456789, 'e', 3) == "1.235e+00");
   assert(gb::string::number(1.23456789, 'g', 3) == "1.23");
+
+  // asprintf() must refuse a format that writes through a pointer, and one
+  // that consumes more arguments than it was given.
+  std::string why;
+  assert(!gb::string::printf_format_is_safe("%n", 1, &why));
+  assert(!gb::string::printf_format_is_safe("%s %s", 1, &why));
+  assert(gb::string::printf_format_is_safe("%s %d", 2, &why));
+  assert(gb::string::printf_format_is_safe("no conversions", 0, &why));
+  assert(gb::string::asprintf("%s %s", "only one").empty());
+  // A well formed format still works.
+  assert(gb::string::asprintf("%s %d", "value", 42) == "value 42");
+  assert(gb::string::asprintf("no conversions") == "no conversions");
+
   std::cout << "All gbtypes tests passed!\n";
   return 0;
 }
