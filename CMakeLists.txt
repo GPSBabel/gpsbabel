@@ -464,13 +464,19 @@ list(SORT TESTS)
 if(UNIX)
   enable_testing()
 
-add_executable(test_gbtypes tests/test_gbtypes.cc)
-target_compile_features(test_gbtypes PRIVATE cxx_std_20)
-# The unit tests must be built with the same extra options as the rest of
-# the tree, or a sanitizer build would silently leave them uninstrumented.
-target_compile_options(test_gbtypes PRIVATE ${GPSBABEL_EXTRA_COMPILE_OPTIONS})
-target_link_options(test_gbtypes PRIVATE ${GPSBABEL_EXTRA_LINK_OPTIONS})
-add_test(NAME test_gbtypes COMMAND test_gbtypes)
+# The unit tests.
+#
+# They must be built with the same extra options as the rest of the tree,
+# or a sanitizer build would silently leave them uninstrumented.
+set(UNIT_TESTS test_gbtypes test_dates)
+  foreach(UNITTEST IN LISTS UNIT_TESTS)
+    add_executable(${UNITTEST} tests/${UNITTEST}.cc)
+    target_compile_features(${UNITTEST} PRIVATE cxx_std_20)
+    target_compile_options(${UNITTEST} PRIVATE ${GPSBABEL_EXTRA_COMPILE_OPTIONS})
+    target_link_options(${UNITTEST} PRIVATE ${GPSBABEL_EXTRA_LINK_OPTIONS})
+    add_test(NAME ${UNITTEST} COMMAND ${UNITTEST})
+  endforeach()
+add_custom_target(unit_tests DEPENDS ${UNIT_TESTS})
 
 # A style file names the format string used to print each field, so it is
 # untrusted input.  This checks that a hostile one is reported, not obeyed.
@@ -487,9 +493,15 @@ add_test(NAME test_hostile_styles
 endif()
 
 if(UNIX)
+  # The format test suite, and then the unit tests.  The unit tests used
+  # to be built but never run, and the ones that did exist were written
+  # with assert(), which is compiled out of a release build, so they
+  # tested nothing at all in the job that builds Release.
   add_custom_target(check
                     ${CMAKE_SOURCE_DIR}/testo -p $<TARGET_FILE:gpsbabel>
-                    DEPENDS gpsbabel
+                    COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_BINARY_DIR}
+                            ${CMAKE_CTEST_COMMAND} --output-on-failure -R ^test_
+                    DEPENDS gpsbabel ${UNIT_TESTS}
                     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
                     VERBATIM
                     USES_TERMINAL)

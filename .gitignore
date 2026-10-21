@@ -69,3 +69,6 @@ rules.ninja
 
 # In-source build leftovers.
 /tests/test_gbtypes
+/tests/test_dates
+/test_gbtypes
+/test_dates
