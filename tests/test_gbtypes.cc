@@ -100,16 +100,37 @@ int main() {
   assert(parsed_dt.isValid());
   assert(parsed_dt.toPrettyString() == "2020-08-20T15:30:45Z");
 
-  // Y2K sliding window test
-  gb::string old_str = "69-01-01 12:00:00"; // Should become 2069
+  // Y2K sliding window test.  POSIX maps a two digit year as 69-99 -> 1969-1999
+  // and 00-68 -> 2000-2068.  strptime() already applies that window; applying
+  // it a second time used to turn 1969 into 2069.
+  gb::string old_str = "69-01-01 12:00:00"; // 69 -> 1969
   gb::DateTime y2k_dt = gb::DateTime::fromString(old_str, "%y-%m-%d %H:%M:%S");
   assert(y2k_dt.isValid());
-  assert(y2k_dt.toPrettyString() == "2069-01-01T12:00:00Z");
+  assert(y2k_dt.toPrettyString() == "1969-01-01T12:00:00Z");
 
-  gb::string older_str = "75-01-01 12:00:00"; // Should become 1975
+  gb::string older_str = "75-01-01 12:00:00"; // 75 -> 1975
   gb::DateTime y2k_dt2 = gb::DateTime::fromString(older_str, "%y-%m-%d %H:%M:%S");
   assert(y2k_dt2.isValid());
   assert(y2k_dt2.toPrettyString() == "1975-01-01T12:00:00Z");
+
+  gb::string sliding_str = "68-01-01 12:00:00"; // 68 -> 2068
+  gb::DateTime y2k_dt3 = gb::DateTime::fromString(sliding_str, "%y-%m-%d %H:%M:%S");
+  assert(y2k_dt3.isValid());
+  assert(y2k_dt3.toPrettyString() == "2068-01-01T12:00:00Z");
+
+  // A four digit year must never be slid.
+  gb::string four_digit_str = "1969-07-20 12:00:00";
+  gb::DateTime four_digit_dt =
+      gb::DateTime::fromString(four_digit_str, "%Y-%m-%d %H:%M:%S");
+  assert(four_digit_dt.isValid());
+  assert(four_digit_dt.toPrettyString() == "1969-07-20T12:00:00Z");
+
+  // The same is true of gb::Date::fromString().
+  gb::Date four_digit_date = gb::Date::fromString("1969-07-20", "%Y-%m-%d");
+  assert(four_digit_date.isValid());
+  assert(four_digit_date.year() == 1969);
+  assert(four_digit_date.month() == 7);
+  assert(four_digit_date.day() == 20);
 
   // Test Date
   gb::Date invalid_d;
@@ -345,6 +366,27 @@ int main() {
   const uint8_t u16_le[] = {0x48, 0x00, 0x69, 0x00};
   assert(gb::string::fromUtf16(u16_le, sizeof(u16_le), false) == "Hi");
 
+  // Date::toString() must supply tm_wday and tm_yday: %A, %a, %j, %u, %w,
+  // %U, %W, %G and %V all depend on them.
+  gb::Date jan15(2024, 1, 15);  // a Monday
+  assert(jan15.toString("%Y-%m-%d") == "2024-01-15");
+  assert(jan15.toString("%A") == "Monday");
+  assert(jan15.toString("%a") == "Mon");
+  assert(jan15.toString("%j") == "015");
+  assert(jan15.toString("%u") == "1");
+  assert(jan15.toString("%w") == "1");
+
+  // A format that does not fit in the old fixed 64 byte buffer must neither
+  // overflow it nor be truncated.
+  const std::string long_fmt = "%Y-%m-%dT%H:%M:%S" + std::string(200, 'X');
+  gb::string long_out = jan15.toString(long_fmt);
+  assert(long_out.size() > 64);
+  assert(long_out.startsWith("2024-01-15T00:00:00"));
+  assert(long_out.endsWith(std::string(200, 'X')));
+
+  // number() honours the format character.
+  assert(gb::string::number(1.23456789, 'e', 3) == "1.235e+00");
+  assert(gb::string::number(1.23456789, 'g', 3) == "1.23");
   std::cout << "All gbtypes tests passed!\n";
   return 0;
 }

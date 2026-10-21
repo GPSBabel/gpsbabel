@@ -271,7 +271,10 @@ XcsvFormat::sscanftime(const char* s, const char* format, gb::Date& date, gb::Ti
 
     std::optional<gb::Date> date_result;
     bool bad_date_parse = false;
-    int year_result = (stm.tm_year >= 70)? stm.tm_year + 1900 : stm.tm_year + 2000;
+    // strptime() already applies the POSIX sliding window to a two digit year
+    // (%y: 69-99 -> 1969-1999, 00-68 -> 2000-2068).  A four digit year (%Y)
+    // must not be slid, or 1969 would become 2069.
+    int year_result = stm.tm_year + 1900;
     if (stm.tm_year >= 0 && stm.tm_mon >= 0 && stm.tm_mday >= 0) {
       date_result = gb::Date(year_result, stm.tm_mon + 1, stm.tm_mday);
     } else if (stm.tm_year >= 0 && stm.tm_mon >= 0) {
@@ -312,10 +315,8 @@ XcsvFormat::writetime(std::string_view format, time_t t, bool gmt)
   // in the style definitions.  For this reason, we have to bust everything
   // down to a time_t and then let strftime handle them.
 
-  char tbuff[1024];
   std::string fmt_str(format);
-  strftime(tbuff, sizeof tbuff, fmt_str.c_str(), stmp);
-  return gb::string(tbuff);
+  return gb::detail::strftime_safe(fmt_str.c_str(), *stmp);
 }
 
 gb::string

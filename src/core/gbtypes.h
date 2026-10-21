@@ -26,15 +26,20 @@
 #include <bit>
 #include <cctype>
 #include <charconv>
+#include <chrono>
 #include <cmath>
+#include <compare>
 #include <cstdarg>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <time.h>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -389,34 +394,49 @@ public:
   }
 
   static gb::string number(double val, char format = 'g', int precision = 6) {
-    if (format == 'f') {
-      if (precision >= 0 && precision <= 18 && std::isfinite(val)) {
-        // std::format uses round-half-to-even.
-        // Qt (QString::number / double-conversion) uses round-half-away-from-zero
-        // for exact decimal ties.
-        // In base 10, val * 10^precision is an exact half (integer + 0.5)
-        // iff the reduced denominator of val in base 2 is exactly 2^(precision + 1).
-        uint64_t bits;
-        std::memcpy(&bits, &val, sizeof(bits));
-        uint64_t mantissa = (bits & 0x000FFFFFFFFFFFFFULL);
-        int exp = static_cast<int>((bits >> 52) & 0x7FF);
+    switch (format) {
+      case 'f':
+      case 'F': {
+        if (precision >= 0 && precision <= 18 && std::isfinite(val)) {
+          // std::format uses round-half-to-even.
+          // Qt (QString::number / double-conversion) uses round-half-away-from-zero
+          // for exact decimal ties.
+          // In base 10, val * 10^precision is an exact half (integer + 0.5)
+          // iff the reduced denominator of val in base 2 is exactly 2^(precision + 1).
+          uint64_t bits;
+          std::memcpy(&bits, &val, sizeof(bits));
+          uint64_t mantissa = (bits & 0x000FFFFFFFFFFFFFULL);
+          int exp = static_cast<int>((bits >> 52) & 0x7FF);
 
-        if (exp != 0 && exp != 0x7FF) {
-          mantissa |= (1ULL << 52);
-          int unscaled_exp = exp - 1023;
-          int tz = std::countr_zero(mantissa);
-          int denom_pow = 52 - unscaled_exp - tz;
+          if (exp != 0 && exp != 0x7FF) {
+            mantissa |= (1ULL << 52);
+            int unscaled_exp = exp - 1023;
+            int tz = std::countr_zero(mantissa);
+            int denom_pow = 52 - unscaled_exp - tz;
 
-          if (denom_pow == precision + 1) {
-            double target = val > 0 ? 1e300 : -1e300;
-            double nudged = std::nextafter(val, target);
-            return gb::string(std::format("{:.{}f}", nudged, precision));
+            if (denom_pow == precision + 1) {
+              double target = val > 0 ? 1e300 : -1e300;
+              double nudged = std::nextafter(val, target);
+              return format == 'f'
+                         ? gb::string(std::format("{:.{}f}", nudged, precision))
+                         : gb::string(std::format("{:.{}F}", nudged, precision));
+            }
           }
         }
+        return format == 'f'
+                   ? gb::string(std::format("{:.{}f}", val, precision))
+                   : gb::string(std::format("{:.{}F}", val, precision));
       }
-      return gb::string(std::format("{:.{}f}", val, precision));
+      case 'e':
+        return gb::string(std::format("{:.{}e}", val, precision));
+      case 'E':
+        return gb::string(std::format("{:.{}E}", val, precision));
+      case 'G':
+        return gb::string(std::format("{:.{}G}", val, precision));
+      case 'g':
+      default:
+        return gb::string(std::format("{:.{}g}", val, precision));
     }
-    return gb::string(std::format("{:.{}g}", val, precision));
   }
 
   static gb::string number(float val, char format = 'g', int precision = 6) {
@@ -450,6 +470,29 @@ struct std::formatter<gb::string> : std::formatter<std::string_view> {
 };
 
 namespace gb {
+
+namespace detail {
+
+// strftime() does not NUL-terminate its output when the result does not fit
+// in the buffer it was given, and the only way to notice is to check the
+// return value.  Grow the buffer until the result fits.
+inline gb::string strftime_safe(const char* fmt, const struct tm& tm_buf) {
+  constexpr size_t kMaxBufSize = 64 * 1024;
+  size_t size = 128;
+  for (;;) {
+    std::vector<char> buf(size);
+    const size_t n = strftime(buf.data(), buf.size(), fmt, &tm_buf);
+    if (n > 0) {
+      return gb::string(buf.data(), n);
+    }
+    if (size >= kMaxBufSize) {
+      return gb::string();
+    }
+    size *= 2;
+  }
+}
+
+} // namespace detail
 
 inline bool case_ignore_equal(std::string_view s1, std::string_view s2)
 {
@@ -534,14 +577,19 @@ public:
 
   gb::string toString(std::string_view fmt = "%Y-%m-%d") const {
     if (!isValid()) return "";
-    char buf[64];
     struct tm tm_buf{};
     tm_buf.tm_year = year_ - 1900;
     tm_buf.tm_mon = month_ - 1;
     tm_buf.tm_mday = day_;
+    // tm_wday and tm_yday are not implied by the assignments above, but %A,
+    // %a, %j, %u, %w, %U, %W, %G and %V all depend on them.  Derive them
+    // from the Julian Day so the answer does not depend on the local time
+    // zone or on mktime()'s daylight saving handling.
+    const int64_t jd = toJulianDay();
+    tm_buf.tm_wday = static_cast<int>((jd + 1) % 7);  // 0 == Sunday
+    tm_buf.tm_yday = static_cast<int>(jd - Date(year_, 1, 1).toJulianDay());
     std::string fmt_str(fmt);
-    strftime(buf, sizeof(buf), fmt_str.c_str(), &tm_buf);
-    return gb::string(buf);
+    return detail::strftime_safe(fmt_str.c_str(), tm_buf);
   }
 
   static Date fromString(std::string_view str, const char* format) {
@@ -552,9 +600,9 @@ public:
     std::string s(str);
     const char* remaining = strptime(s.c_str(), format, &stm);
     if (remaining && stm.tm_year != -1 && stm.tm_mon != -1 && stm.tm_mday != -1) {
-      if (stm.tm_year < 70 && stm.tm_year >= 0) {
-        stm.tm_year += 100;
-      }
+      // strptime() already applies the POSIX sliding window to a two digit
+      // year (%y: 69-99 -> 1969-1999, 00-68 -> 2000-2068).  A four digit
+      // year (%Y) must not be slid, or 1969 would become 2069.
       return Date(stm.tm_year + 1900, stm.tm_mon + 1, stm.tm_mday);
     }
     return Date();
@@ -827,13 +875,9 @@ public:
       gb::string s = fmt_str;
       s = s.replace(".zzz", std::string(".") + ms_buf);
       s = s.replace("%f", ms_buf);
-      char buf[128];
-      strftime(buf, sizeof(buf), s.c_str(), &tm_buf);
-      return gb::string(buf);
+      return detail::strftime_safe(s.c_str(), tm_buf);
     }
-    char buf[64];
-    strftime(buf, sizeof(buf), fmt_str.c_str(), &tm_buf);
-    return gb::string(buf);
+    return detail::strftime_safe(fmt_str.c_str(), tm_buf);
   }
 
   gb::string toPrettyString() const {
@@ -1042,12 +1086,10 @@ public:
     // Use POSIX strptime.
     const char* remaining = strptime(s.c_str(), format.c_str(), &stm);
     if (remaining) {
-      // Y2K sliding window from xcsv.cc
-      if (stm.tm_year != -1) {
-        if (stm.tm_year < 70 && stm.tm_year >= 0) {
-          stm.tm_year += 100; // year + 2000 -> tm_year is years since 1900, so +100 = 2000+
-        }
-      } else {
+      // strptime() already applies the POSIX sliding window to a two digit
+      // year (%y: 69-99 -> 1969-1999, 00-68 -> 2000-2068).  Sliding again
+      // would turn 1969 into 2069.
+      if (stm.tm_year == -1) {
         stm.tm_year = 70; // fallback to 1970
       }
       if (stm.tm_mon == -1) stm.tm_mon = 0;
