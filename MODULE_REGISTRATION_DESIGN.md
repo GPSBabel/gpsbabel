@@ -1,11 +1,14 @@
 # MODULE REGISTRATION DESIGN — DRAFT
 
 **Status:** Oct-27-2026 Design discussion draft. NO CODE CHANGES YET.
+
 **Altitude:** strong guidance for a human+AI pairing, deliberately *not* a
 full detailed design — enough to steer, leaving most design decisions to the
 implementer.
+
 **Scope:** How GPSBabel discovers, registers, describes, and lifecycle-manages
 formats (`Vecs`) and filters (`FilterVecs`). Not the data model itself.
+
 **Provenance:** Captured conversation between Robert Lipe and an AI pair,
 late in the Qt → real-C++23 migration, while `vecs.cc` was identified as
 the file that most prominently displays our C heritage.
@@ -49,15 +52,16 @@ Reference: `vecs.h` (161 lines), `vecs.cc` (1174), `filter_vecs.h` (108),
    another `#include` of a format header into `vecs.cc` (~45 today, purely
    to instantiate).
 
-3. **Positional rows with sentinel `nullptr`s.** `{ &gpx_fmt, "gpx", "GPX
-   XML", "gpx", nullptr }` — no field names, nothing stops a
-   desc/extensions swap from compiling.
+3. **Positional rows with sentinel `nullptr`s.**
+   `{ &gpx_fmt, "gpx", "GPX XML", "gpx", nullptr }`
+    — no field names, nothing stops a desc/extensions swap from compiling.
 
 4. **Index-0 magic: the xcsv snowflake.** "XCSV must be the first entry."
    `vec_list.at(0)` is dereferenced in `find_vec` (`vecs.cc:727`) and three
    times in `sort_and_unify_vecs` (825/827/871), guarded by asserts that
-   re-verify the name *and* that `get_args()->at(0).helpstring ==
-   "Full path to XCSV style file"`. The style list is a side channel that
+   re-verify the name *and* that
+   `get_args()->at(0).helpstring == "Full path to XCSV style file"`.
+   The style list is a side channel that
    borrows entry 0's factory. Cause: xcsv styles historically appeared from
    files on disk; now from `kBuiltinStyles[]` (`vecs.cc:758`). We synthesize
    `vecs` entries for them so they appear in `-h`, help, and CLI arguments,
@@ -249,7 +253,7 @@ const?** Because the _same format class is legitimately instantiated more
 than once per process, with different option values_ — not threaded, not
 reentrant, but plainly not const across invocations:
 
-gpsbabel -i csv in.csv -o gpx,gpxver=1.1 file1 -o gpx,gpxver=1.0 file2
+gpsbabel -i csv -f in.csv -O gpx,gpxver=1.1 -F file1 -O gpx,gpxver=1.0 -F file2
 
 Two `GpxFormat` instances, two `gpxver` values, one process. Hoisting
 options to statics would either forbid this or quietly cross-talk the two
@@ -274,6 +278,7 @@ RTTI; treat a variant-based binding as a follow-on once the registry lands.
    XCSV style file") from help (`sort_and_unify_vecs:861-867`). With a
    shared spec table that becomes a flag/marker on the spec, not a
    positional drop.
+
 **2.** 'validate_args' type-vs-binding consistency check legitimately wants a
    live instance; it survives as an assertion at bind time rather than a
    re-derivation.
