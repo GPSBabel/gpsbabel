@@ -1078,6 +1078,13 @@ public:
     return tp_;
   }
 
+  // Parse an ISO-8601 date and time.
+  //
+  // A string with no zone is read as UTC, not as local time.  ISO-8601
+  // says a zone-less time is local time, but GPX -- by far our largest
+  // consumer and producer of ISO-8601 date times -- says they are Zulu,
+  // and reading them as local time would silently shift every GPX
+  // timestamp by the offset of the machine doing the conversion.
   static DateTime fromISOString(std::string_view dateTimeString) {
     if (dateTimeString.empty()) return {};
 

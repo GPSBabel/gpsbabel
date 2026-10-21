@@ -36,7 +36,7 @@ but a difference reviewers will ask about).
 | T2.3 | `gbtypes.h` `Date` ctor | "Very basic validation" accepts `Date(2023,2,29)` and `Date(2024,2,31)`; the latter silently rolls over to 2 March via the Julian Day arithmetic. | **DECIDE** |
 | T2.4 | `gbtypes.h` `make_datetime` | `if (!date.isValid() && !time.isValid())` — an invalid date with a valid time yields 1970-01-01. The `DateTime(Date,Time)` ctor is strict; `make_datetime` is lenient. The asymmetry is *probably* deliberate (partial dates are common) but it is undocumented and untested. | **DECIDE** |
 | T2.5 | `gbtypes.h` `DateTime::toString` | Default format `"%Y-%m-%dT%H:%M:%SZ"` appends a literal `Z` even when `is_utc_` is false. `toLocalTime().toString()` → `"2024-01-15T06:30:00Z"`. | **DECIDE** |
-| T2.6 | `gbtypes.h` `DateTime::fromISOString` | A zone-less ISO string (`2024-01-15T12:30:00`) is treated as UTC. ISO-8601 says local. | **DECIDE** |
+| T2.6 | `gbtypes.h` `DateTime::fromISOString` | A zone-less ISO string (`2024-01-15T12:30:00`) is treated as UTC. ISO-8601 says local. | **DECIDED** — keep UTC. GPX is our largest consumer and producer of ISO-8601 date times and says they are Zulu; reading them as local time would shift every GPX timestamp by the machine's offset. Documented at the call site. |
 | T2.7 | `gbtypes.h` `fromMSecsSinceEpoch` | Epoch 0 is treated as invalid ("legacy crutch"). Deliberate, and covered by `tests/test_gbtypes.cc`. | **OBSERVED** |
 | T2.8 | `gbtypes.h` `number(double,fmt,precision)` | The format character was ignored except for `'f'`; `'e'` silently produced `'g'` output (`number(1.23456789,'e',3)` → `"1.23"` instead of `"1.235e+00"`). | **FIXED** |
 | T2.9 | `src/core/logging.h` `Debug(int level)` | The upstream `QDebug` version emitted leading indent dots (`DebugIndent`); the C++ rewrite dropped them. `DebugIndent` and its `operator<<` were dead code. | **FIXED** |
@@ -82,11 +82,12 @@ stderr.  None of it is captured by `reference/`, so `testo` will not catch it.
 
 | # | Item | Problem | Status |
 |---|------|---------|--------|
-| T6.1 | `src/core/gbtypes.h` | `#include <format>` + `std::format` + `std::formatter`. **MSVC v142 (19.29, VS 2019 16.11) has no `<format>` in `/std:c++20` mode** — it needs v143 (VS 2022 17.0). The Windows CI matrix has a `v142,version=14.29.30133` job, so that job will fail to compile the core. | **OPEN** — needs a decision: bump the CI toolset, or drop `<format>` from the core |
+| T6.1 | `src/core/gbtypes.h` | `#include <format>` + `std::format` + `std::formatter`. **MSVC v142 (19.29, VS 2019 16.11) has no `<format>` in `/std:c++20` mode** — it needs v143 (VS 2022 17.0). The Windows CI matrix has a `v142,version=14.29.30133` job, so that job will fail to compile the core. `<format>` is not confined to `gbtypes.h`: 24 more core files include it (`kml.cc`, `nmea.cc`, `ozi.cc`, `lowranceusr.cc`, `gdb.cc`, `vecs.cc`, …), so this is not a one-header problem. | **OPEN** — needs a decision: bump the CI toolset, or take PR #1642's `{fmt}` fallback (see T8.1) |
 | T6.2 | `.github/workflows/windows.yml` | The v142 job builds the whole project (core + GUI), so it is a hard gate, not a warning. | **OPEN** |
 | T6.3 | `CMakeLists.txt` | MSVC uses `/W3` (via the default) and never `/WX`. The repo's "zero warnings" guardrail is therefore only enforced on GCC/Clang. | **OPEN** |
 | T6.4 | `src/core/nvector.h` | `std::numbers::pi` (`<numbers>`). Available from MSVC 19.29. | **OK** |
 | T6.5 | `src/core/gbtypes.h` | `std::strong_ordering` needs `<compare>`; `std::hash` needs `<functional>`; `std::chrono` needs `<chrono>`. All were missing and only worked transitively. | **FIXED** |
+| T6.6 | `CMakeLists.txt` | `GPSBABEL_EXTRA_COMPILE_OPTIONS` and `GPSBABEL_EXTRA_LINK_OPTIONS` were applied to the `gpsbabel` target only. The `test_gbtypes` unit test was therefore never instrumented, so the sanitizer CI jobs (T7.4) were not testing it at all. | **FIXED** |
 
 ## Tier 7 — Process / workflow traps
 
@@ -95,6 +96,19 @@ stderr.  None of it is captured by `reference/`, so `testo` will not catch it.
 | T7.1 | `testo` | `testo` picks `${BASEPATH}/build/gpsbabel` if it exists, otherwise `${BASEPATH}/gpsbabel`. There is a **stale `gpsbabel` binary at the repo root**; if `build/` is ever removed or renamed, `testo` silently tests the stale one and a broken build goes unnoticed. Use `./testo -p build/gpsbabel` to be explicit. | **OBSERVED** |
 | T7.2 | `testo` | `-p <path>` selects the binary and `-d` preserves the temp dir. Neither is obvious; there is no "build me first" check. | **OBSERVED** |
 | T7.3 | `tests/test_gbtypes.cc` | The unit test asserted the *buggy* Y2K behaviour (`"69-01-01"` → `2069`). A test that enshrines a bug is worse than no test. | **FIXED** (now asserts POSIX semantics, plus new cases) |
+| T7.4 | `tools/build_extra_tests.sh` | The sanitizer CI jobs already built the tree with ASan and UBSan, but they only ran `check` (the format test suite). The `test_gbtypes` unit test was neither built nor run under a sanitizer — and, because of T6.6, could not have been. | **FIXED** (the unit test is now built with the sanitizer flags and run with `ctest`) |
+| T7.5 | `tests/test_hostile_styles.sh` | New. There was no test at all for the format string handling that a user-supplied style file drives. The new test feeds gpsbabel a dozen hostile style files and checks that it reports the problem instead of obeying it: no signal, no sanitizer report, no hang, and no unbounded output file. Against the pre-fix binary it fails 7 of its 12 cases (`%n` → SIGABRT, `%*d` → unbounded allocation, `%s %s` → reading past the argument list). | **FIXED** |
+
+## Tier 8 — The PR #1642 collision
+
+| # | Item | Problem | Status |
+|---|------|---------|--------|
+| T8.1 | [PR #1642](https://github.com/GPSBabel/gpsbabel/pull/1642) "std::format replaces printf style logging" (tsteven4) | 79 files, +1953/−993, based on `master`. It rewrites the printf-shaped `gbDebug`/`gbWarning`/`gbInfo`/`gbFatal(const char*, ...)` into `std::format`-shaped `gbDebug("… {} …", arg)`, deletes `fatal.cc`, and adds a `GPSBABEL_USE_FMT` option that falls back to `{fmt}` 12.2.0 when `std::format` is unavailable. The bulk conversion is done by `tools/auto_gbLegacy.sh` (800 lines). | **OPEN** — needs a decision |
+| T8.2 | The collision | This branch rewrites the same logging infrastructure: `src/core/logging.h` (QDebug → `LogStream`), `defs.h`, `fatal.cc`, and the same ~70 format files. The overlap is not textual noise, it is the whole logging layer. Both branches also rewrite `CMakeLists.txt` and `main.cc`. | **OPEN** |
+| T8.3 | What is *not* in conflict | The call sites. This branch left all 668 printf-shaped logging call sites alone; PR #1642 converts them mechanically. Once the infrastructure is one thing, the conversion is a mechanical, scriptable change that does not depend on which logging style wins. | — |
+| T8.4 | The prize in PR #1642 | Its `GPSBABEL_USE_FMT` detection and `{fmt}` fallback solves **T6.1** exactly: it is the difference between the core compiling on MSVC v142 and not. Taking the fallback does not require taking the call-site style. | **Suggested** |
+| T8.5 | The choice that is actually open | Streaming (`LogStream` `<<`, no format specs, composable, already used by the new code) versus `std::format` placeholders (compile-time checked, format specs, but each message becomes a function call). They differ in output — that is the Tier 4 drift. | **DECIDE** — Robert's call |
+| T8.6 | Output drift, whichever way it goes | `QDebug` quoted every `const char*` operand; `LogStream` does not. `LogStream::flush()` prefixes every line with the log context; `QDebug` did not. `std::format` would quote neither and would not add a context prefix, so it is closer to `QDebug` than `LogStream` is. | **OBSERVED** |
 
 ---
 
