@@ -549,25 +549,32 @@ int gt_find_icon_number_from_desc(std::string_view desc, garmin_formats_e garmin
 const char*
 gt_get_icao_country(std::string_view cc)
 {
-  if (cc.empty()) {
+  // A country code is two characters.  Anything else can't match, and
+  // comparing against cc[1] would read past the end of a shorter string.
+  if (cc.size() < 2) {
     return nullptr;
   }
 
   const gt_country_code_t* x = &gt_country_codes[0];
   while (x->cc != nullptr) {
+    // The code list is a comma separated list of two character codes,
+    // e.g. "WA,WI,WQ,WR,".  Stop at the end of the string, not just at
+    // the end of a comma: after the last comma ccx points at the
+    // terminating nul, and reading two characters from there runs off
+    // the end of the string literal.
     const char* ccx = x->cc;
-    while (ccx != nullptr) {
+    while (*ccx != '\0') {
       if (std::string_view(ccx, 2) == cc) {
         return x->country;
       }
       if ((ccx[0] == cc[0]) && (ccx[1] == '*')) {
         return x->country;
       }
-      ccx = strchr(ccx, ',');
-      if (ccx == nullptr) {
+      const char* comma = strchr(ccx, ',');
+      if (comma == nullptr) {
         break;
       }
-      ccx++;
+      ccx = comma + 1;
     }
     x++;
   }
@@ -626,18 +633,20 @@ gt_get_icao_cc(std::string_view country, std::string_view shortname)
       res[0] = shortname[0];
       res[1] = shortname[1];
       res[2] = '\0';
-      while (ccx != nullptr) {
+      // As above, stop at the end of the string, not just at the end of
+      // a comma.
+      while (*ccx != '\0') {
         if (strncmp(ccx, res, 2) == 0) {
           return res;
         }
         if ((ccx[0] == res[0]) && (ccx[1] == '*')) {
           return res;
         }
-        ccx = strchr(ccx, ',');
-        if (ccx == nullptr) {
+        const char* comma = strchr(ccx, ',');
+        if (comma == nullptr) {
           break;
         }
-        ccx++;
+        ccx = comma + 1;
       }
     }
     return nullptr;

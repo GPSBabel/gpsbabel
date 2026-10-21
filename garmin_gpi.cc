@@ -402,7 +402,10 @@ GarminGPIFormat::read_tag(const std::string_view caller, const int tag, Waypoint
         } else {
           speed = MPS_TO_KPH(speed);
         }
-        std::string_view base = wpt->shortname.empty() ? "WPT" : wpt->shortname;
+        // This must own its data.  The conditional operator yields a
+        // temporary gb::string, which is gone by the time the next
+        // statement runs, so a string_view here would dangle.
+        gb::string base = wpt->shortname.empty() ? "WPT" : wpt->shortname;
         wpt->shortname = std::format("{}@{:.0f}", base, speed);
       }
     }
