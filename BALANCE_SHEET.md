@@ -26,6 +26,10 @@ but a difference reviewers will ask about).
 | T1.4 | `src/core/gbtypes.h` `gb::string::unwrap_arg` | Passed `std::string_view` through `...` to `vsnprintf` → SEGV. Latent today (no live caller does it) but it is a loaded gun for the next person. | **FIXED** (compile-time rejection) |
 | T1.5 | `xcsv.cc` `XcsvFormat::writetime` | `strftime` into `char tbuff[1024]`, return value ignored. Same class as T1.2. | **FIXED** |
 | T1.6 | `csv_util.cc` `dec_to_human` | A `'*'` in a style file's format string becomes a width/precision argument. `dec_to_human` then passes **one** argument to a conversion that consumes **two** → OOB read of the varargs. | **FIXED** |
+| T1.7 | `garmin_tables.cc` `gt_get_icao_country` | The loop that walks the comma separated country code list looked for the next comma and then continued with the character *after* it. After the last comma that character is the terminating nul, so the loop ran once more and compared two characters starting at the nul — reading past the end of the string literal. The country codes are packed together in the data segment, so the read usually landed in a neighbouring table entry and went unnoticed. ASan: `global-buffer-overflow`, 0 bytes after a 4 byte global. | **FIXED** |
+| T1.8 | `garmin_tables.cc` `gt_get_icao_country` | The guard was `if (cc.empty()) return nullptr;`, so a **one character** country code left `cc[1]` out of bounds. `cc` comes from GDB files and from `garmin_txt`, so it can be one character. | **FIXED** (`cc.size() < 2`) |
+| T1.9 | `garmin_tables.cc` `gt_get_icao_cc` | The same comma walk shape (no actual overread here, but the same fragile pattern). | **FIXED** |
+| T1.10 | `garmin_gpi.cc` `read_tag` | `std::string_view base = wpt->shortname.empty() ? "WPT" : wpt->shortname;` — the conditional operator's common type is `gb::string`, so a temporary was materialised and destroyed at the end of the statement. The view then pointed at freed stack memory for the next statement. ASan: `stack-use-after-scope`. It fired on *every* path that reached it and only appeared to work because the stack bytes were still intact. | **FIXED** (`gb::string base`) |
 
 ## Tier 2 — Correctness
 
@@ -41,6 +45,7 @@ but a difference reviewers will ask about).
 | T2.8 | `gbtypes.h` `number(double,fmt,precision)` | The format character was ignored except for `'f'`; `'e'` silently produced `'g'` output (`number(1.23456789,'e',3)` → `"1.23"` instead of `"1.235e+00"`). | **FIXED** |
 | T2.9 | `src/core/logging.h` `Debug(int level)` | The upstream `QDebug` version emitted leading indent dots (`DebugIndent`); the C++ rewrite dropped them. `DebugIndent` and its `operator<<` were dead code. | **FIXED** |
 | T2.10 | `csv_util.cc` `gb_string_asprintf` | `vsnprintf` into a 256 byte stack buffer with the return value ignored → silent truncation of a long style-file format. | **FIXED** (two-pass sizing) |
+| T2.11 | `waypt.cc` `Waypoint::CreationTimeXML` | A waypoint whose time is exactly 1970-01-01T00:00:00Z loses its `<time>` element entirely in GPX output, because `toSecsSinceEpoch() == 0` is taken to mean "no time" (the "legacy crutch" of T2.7). 184 files under `reference/` mention 1970-01-01; 182 of them say `1970-01-01T00:00:00Z`. The same crutch means `DateTime::fromSecsSinceEpoch(0)` returns an *invalid* DateTime while `DateTime(Date(1970,1,1), Time(0,0,0))` returns a valid one — the two ways of building the same instant disagree. | **DECIDE** — the epoch is a real instant; treating it as "no time" loses data. But 182 reference files depend on the current behaviour, so this needs a human call |
 
 ## Tier 3 — Design debt (the "balance sheet" proper)
 
@@ -98,6 +103,10 @@ stderr.  None of it is captured by `reference/`, so `testo` will not catch it.
 | T7.3 | `tests/test_gbtypes.cc` | The unit test asserted the *buggy* Y2K behaviour (`"69-01-01"` → `2069`). A test that enshrines a bug is worse than no test. | **FIXED** (now asserts POSIX semantics, plus new cases) |
 | T7.4 | `tools/build_extra_tests.sh` | The sanitizer CI jobs already built the tree with ASan and UBSan, but they only ran `check` (the format test suite). The `test_gbtypes` unit test was neither built nor run under a sanitizer — and, because of T6.6, could not have been. | **FIXED** (the unit test is now built with the sanitizer flags and run with `ctest`) |
 | T7.5 | `tests/test_hostile_styles.sh` | New. There was no test at all for the format string handling that a user-supplied style file drives. The new test feeds gpsbabel a dozen hostile style files and checks that it reports the problem instead of obeying it: no signal, no sanitizer report, no hang, and no unbounded output file. Against the pre-fix binary it fails 7 of its 12 cases (`%n` → SIGABRT, `%*d` → unbounded allocation, `%s %s` → reading past the argument list). | **FIXED** |
+| T7.6 | `tests/test_gbtypes.cc` | The unit test was written with `assert()`, which is compiled out when `NDEBUG` is defined — and the CI's main job builds **Release**. So in the job that builds Release the unit tests tested *nothing at all*. They were only alive in the sanitizer job, which builds Debug. | **FIXED** (a check that always runs; see `tests/test_util.h`) |
+| T7.7 | `CMakeLists.txt` `check` target | The `check` target ran only `testo`. The ctest unit tests were registered but never invoked by any build, so `cmake --build . --target check` — what a developer and the CI both run — did not run them. | **FIXED** (`check` now runs `ctest -R ^test_` as well) |
+| T7.8 | `.github/workflows/` | **Valgrind is not run by any CI job.** `vtesto` exists and is a local-only tool. So the class of bug valgrind finds has had no automated coverage at all. Worse, valgrind would *not* have found T1.7: it has no red zone between adjacent globals, so an overread that lands in a neighbouring table entry looks valid to it. ASan has red zones and found it immediately. | **OBSERVED** — the sanitizer jobs are the real coverage; `vtesto` is worth running by hand before a release |
+| T7.9 | `tests/test_dates.cc` | New. The calendar arithmetic had no unit test at all. The new test checks it against `std::chrono` (which counts days a different way than the Julian Day arithmetic does) and against the definitions of the ISO 8601 week rules, sweeping every date from 1900 to 2100. The week and day-of-year numbers `strftime` produces depend on `tm_wday`/`tm_yday`, which the caller must fill in, so this also covers T2.2. | **FIXED** |
 
 ## Tier 8 — The PR #1642 collision
 
@@ -120,5 +129,9 @@ stderr.  None of it is captured by `reference/`, so `testo` will not catch it.
   * overflow: `-x track,title='%Y-%m-%d %A %B %j %U %W %e %C %G %V %X %x %D %F %R %r %T %p'`
   * `%n`: a style file with `OFIELD DESCRIPTION, "", "%n"`
   * arg-count mismatch: a style file with `OFIELD DESCRIPTION, "", "%s %s %s"`
+* T1.7–T1.10 were found by running the whole format test suite under
+  AddressSanitizer.  They are exercised by the ordinary `garmin_txt` and
+  `garmin_gpi` tests, so the sanitizer job is their regression test.
 * Every fix in this document is covered by either `./testo` (full matrix) or
-  `ctest -R test_gbtypes`.
+  `ctest -R ^test_` (the unit tests and the hostile style test).  Both run
+  as part of `cmake --build . --target check`.
