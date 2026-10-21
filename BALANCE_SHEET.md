@@ -32,7 +32,8 @@ but a difference reviewers will ask about).
 | T1.10 | `garmin_gpi.cc` `read_tag` | `std::string_view base = wpt->shortname.empty() ? "WPT" : wpt->shortname;` — the conditional operator's common type is `gb::string`, so a temporary was materialised and destroyed at the end of the statement. The view then pointed at freed stack memory for the next statement. ASan: `stack-use-after-scope`. It fired on *every* path that reached it and only appeared to work because the stack bytes were still intact. | **FIXED** (`gb::string base`) |
 | T1.11 | `mtk_logger.cc` `do_cmd` | `char* pRslt = strchr(&line[9], ',') + 1;` — when the line has no second comma, `strchr` returns null, and adding one to a null pointer is undefined behaviour. In practice it yields the address 1, so the `pRslt != nullptr` test on the next line does *not* catch it and `*pRslt` dereferences address 1. The null check was in the wrong place: it has to come before the `+ 1`. | **FIXED** |
 | T1.12 | `mtk_logger.cc` `do_cmd` | The data segment was copied with `strcpy` into a buffer sized `len-3-expect_len+1`, which assumes the device's line ends in a three character checksum. A device (or a file standing in for one) that sends a matching line without one made `strcpy` write two bytes past the end of the allocation. | **FIXED** (size the buffer from the segment) |
-| T1.13 | `src/core/gbtypes.h` `DateTime::fromSecsSinceEpoch`, `setSecsSinceEpoch` | Both do `secs * 1000` on an `int64_t`, which is signed overflow for any `\|secs\| > 9223372036854775`. UBSan: `signed integer overflow: 9223372036854775807 * 1000 cannot be represented in type 'int64_t'`, and the wrapped value then produces a garbage instant (`fromSecsSinceEpoch(INT64_MAX)` reports `toSecsSinceEpoch() == -1`). There are **no callers outside `gbtypes.h` itself** today, so it is latent rather than live, and the internal `system_clock::time_point` cannot represent those instants anyway. | **OPEN** — recorded, not fixed: the right fix depends on the `creation_time` refactor in T2.13, and a saturation policy needs a decision about what "the largest representable instant" means on a platform whose clock resolution differs |
+| T1.13 | `src/core/gbtypes.h` `DateTime::fromSecsSinceEpoch`, `setSecsSinceEpoch` | Both do `secs * 1000` on an `int64_t`, which is signed overflow for any `\|secs\| > 9223372036854775`. UBSan: `signed integer overflow: 9223372036854775807 * 1000 cannot be represented in type 'int64_t'`, and the wrapped value then produces a garbage instant (`fromSecsSinceEpoch(INT64_MAX)` reported `toSecsSinceEpoch() == -1`). | **FIXED** (the conversion clamps to the representable range instead of overflowing) |
+| T1.14 | `src/core/gbtypes.h` `DateTime::toString`, `toPrettyString` | `gmtime_r()` and `localtime_r()` can fail for a `time_t` outside the C library's range, and the return value was ignored, so an **uninitialised** `struct tm` was handed to `strftime`. The `tm_buf` was declared without an initialiser. | **FIXED** (the return value is checked and the buffer is zero initialised) |
 
 ## Tier 2 — Correctness
 
@@ -51,6 +52,7 @@ but a difference reviewers will ask about).
 | T2.11 | `waypt.cc` `Waypoint::CreationTimeXML` | A waypoint whose time is exactly 1970-01-01T00:00:00Z loses its `<time>` element entirely in GPX output, because `toSecsSinceEpoch() == 0` is taken to mean "no time" (the "legacy crutch" of T2.7). The same crutch means `DateTime::fromSecsSinceEpoch(0)` returns an *invalid* DateTime while `DateTime(Date(1970,1,1), Time(0,0,0))` returns a valid one — the two ways of building the same instant disagree. See the long note below. | **FIXED** — one line in `waypt.cc`, plus a deliberate change to two files under `reference/`, approved by the maintainer. |
 | T2.12 | `xcsv.cc` `XT_ISO_TIME_MS` | The same "the epoch means no time" idea, in a third place: the field is suppressed when the creation time is the epoch **in test mode only**, so the same input produces different output under `testo` than in production. It was added during the Qt conversion, to keep a reference file stable. | **OPEN** — left alone deliberately; it is the same question as T2.11 but a separate site, and the epoch does not currently reach it |
 | T2.13 | `defs.h` `Waypoint::creation_time` | The member is a `gb::DateTime`, whose own validity flag cannot distinguish "no time" from "the epoch" once the value has been through `setMSecsSinceEpoch(0)`. The long-standing wish is for this to be `std::optional<gb::DateTime>`, or some other type that can hold both. 77 call sites use `SetCreationTime()` / `setMSecsSinceEpoch()` / `fromSecsSinceEpoch()` with the "zero means unset" convention, so the conversion is a real refactor and not a patch. | **OPEN** — needs a plan |
+| T2.14 | `src/core/gbtypes.h` `DateTime` storage | The instant was held in a `std::chrono::system_clock::time_point`, and the **tick of that type is implementation-defined**: nanoseconds on libstdc++ (Linux), microseconds on libc++ (macOS), 100 nanoseconds on MSVC. An int64 of nanoseconds holds about 292 years; an int64 of milliseconds holds about 292,000. So a timestamp in the year 3000 was stored correctly on macOS and **silently wrapped to a different date on Linux**, and nothing in the code or the tests noticed — the same file gave different answers on different platforms. | **FIXED** — the storage is now `gb::TimePoint`, a `time_point` with an explicitly chosen millisecond tick, so the range is the same everywhere. Milliseconds is the resolution `gb::Time` has anyway, so nothing was lost. `tests/test_dates.cc` pins the tick with a `static_assert` and checks the far-future dates round trip |
 
 ### T2.11 in detail — the epoch, and the one thing that was changed
 
@@ -123,6 +125,57 @@ is not a one-line patch.
 The 182 reference files that mention `1970-01-01T00:00:00Z` are all
 unaffected: they are GPX `<metadata><time>` elements, which are written by
 `gpx.cc`'s metadata path and never went through `CreationTimeXML()`.
+
+### T2.14 in detail — the tick of the clock is not ours to choose
+
+`gb::DateTime` already stored its instant in a `std::chrono` time holder,
+which is the right shape.  The problem was subtler: it was
+`std::chrono::system_clock::time_point`, and the **tick of that type is
+implementation-defined**.  Measured on the platforms we build for:
+
+| Platform | `system_clock::duration` | int64 of that holds |
+|---|---|---|
+| macOS (libc++) | microseconds | about 292,000 years |
+| Linux (libstdc++) | nanoseconds | about **292 years** |
+| MSVC | 100 nanoseconds | about 29,000 years |
+
+The standard only requires the tick to be at least as fine as a
+microsecond, so all three conform.  But the consequence is that the range
+of instants GPSBabel can hold is a thousand times larger on macOS than on
+Linux, and the difference is silent: a GPX file carrying a timestamp in
+the year 3000 read back correctly on a Mac and came back as a different
+date — a different *year* — on a Linux box.  The same file, two answers.
+
+The fix is to stop inheriting the platform's tick:
+
+```cpp
+using TimePoint = std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds>;
+```
+
+Milliseconds is the resolution `gb::Time` has anyway, so nothing is lost
+on the platforms that were fine, and every platform now covers the same
+±292,000 years.  `tests/test_dates.cc` pins the tick with a
+`static_assert`, so a change back to the platform's clock fails the
+build, and checks that dates far beyond the old nanosecond range round
+trip.
+
+**What is still `time_t`-shaped.**  The *interface* is, and that is the
+next thing to change if we want to be rid of it:
+
+* `toSecsSinceEpoch()`, `setSecsSinceEpoch()`, `fromSecsSinceEpoch()` and
+  their millisecond counterparts all take and return plain `int64_t`,
+  because the C `time_t` interface they replace was plain `int64_t`.
+  `int64_t` seconds reach far beyond the heat death of the sun
+  (2^63 seconds is about 292 billion years), so the *numbers* are not the
+  problem; the problem was the `* 1000` on the way in, which is now
+  clamped (T1.13).
+* `get_time_parts()` returned a `std::pair<time_t, int>`; it now returns
+  `std::pair<int64_t, int>`, and the one place that has to speak C —
+  `gmtime_r()` and friends — converts explicitly at the boundary.
+
+The remaining `time_t` uses in the tree are in the format files
+(`garmin_txt.cc`, `garmin_gpi.cc`, `exif.cc`) and are the C library's own
+`mktime`/`gmtime` interfaces, which is a different question.
 
 ## Tier 3 — Design debt (the "balance sheet" proper)
 

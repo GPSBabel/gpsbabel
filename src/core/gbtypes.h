@@ -36,6 +36,7 @@
 #include <filesystem>
 #include <format>
 #include <functional>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <time.h>
@@ -614,6 +615,20 @@ struct std::formatter<gb::string> : std::formatter<std::string_view> {
 
 namespace gb {
 
+// The tick of std::chrono::system_clock::time_point is
+// implementation-defined: nanoseconds on libstdc++ (Linux), microseconds
+// on libc++ (macOS), 100 nanoseconds on MSVC.  That is a factor of a
+// thousand in the *range* of instants we can represent between the
+// platforms we build for -- with a nanosecond tick an int64 holds about
+// 292 years, with a millisecond tick it holds about 292,000 -- and it
+// changes silently: a timestamp in the year 3000 is stored correctly on
+// macOS and wraps around to a different date on Linux.
+//
+// Pick the tick here instead of inheriting the platform's.  Milliseconds
+// is the resolution gb::Time has anyway, so nothing is lost, and every
+// platform then covers the same span.
+using TimePoint = std::chrono::time_point<std::chrono::system_clock, std::chrono::milliseconds>;
+
 namespace detail {
 
 // strftime() does not NUL-terminate its output when the result does not fit
@@ -823,9 +838,25 @@ public:
 };
 
 class DateTime {
-  std::chrono::system_clock::time_point tp_;
+  TimePoint tp_;
   bool valid_ = false;
   bool is_utc_ = true;
+
+  // Seconds to milliseconds, clamped to what the millisecond tick can
+  // hold.  secs * 1000 overflows an int64 for |secs| beyond 9.2e15,
+  // which is the same bound as the range of instants we can represent,
+  // so clamp rather than overflow.
+  [[nodiscard]] static int64_t secs_to_msecs(int64_t secs) {
+    constexpr int64_t kMaxSecs = std::numeric_limits<int64_t>::max() / 1000;
+    constexpr int64_t kMinSecs = std::numeric_limits<int64_t>::min() / 1000;
+    if (secs > kMaxSecs) {
+      return kMaxSecs * 1000;
+    }
+    if (secs < kMinSecs) {
+      return kMinSecs * 1000;
+    }
+    return secs * 1000;
+  }
 
 public:
   DateTime() = default;
@@ -854,7 +885,7 @@ public:
                + t.minute() * 60000LL
                + t.second() * 1000LL
                + t.msec();
-    tp_ = std::chrono::system_clock::time_point(std::chrono::milliseconds(ms));
+    tp_ = TimePoint(std::chrono::milliseconds(ms));
     valid_ = true;
     is_utc_ = true;
   }
@@ -885,16 +916,27 @@ public:
         stm.tm_isdst = -1;
         time_t local_sec = mktime(&stm);
         if (local_sec != -1) {
-          dt.tp_ = std::chrono::system_clock::time_point(std::chrono::milliseconds(local_sec * 1000LL + t.msec()));
+          dt.tp_ = TimePoint(std::chrono::milliseconds(local_sec * 1000LL + t.msec()));
         }
       }
     }
     return dt;
   }
 
-  [[nodiscard]] std::pair<time_t, int> get_time_parts() const {
+  // Floor division.  Writing it as (a - b + 1) / b is the usual trick,
+  // but that underflows at the bottom of the int64 range, which is
+  // reachable now that the representable span is +/- 292,000 years.
+  [[nodiscard]] static int64_t floor_div(int64_t a, int64_t b) {
+    int64_t q = a / b;
+    if ((a % b != 0) && ((a < 0) != (b < 0))) {
+      --q;
+    }
+    return q;
+  }
+
+  [[nodiscard]] std::pair<int64_t, int> get_time_parts() const {
     int64_t ms = std::chrono::duration_cast<std::chrono::milliseconds>(tp_.time_since_epoch()).count();
-    time_t secs = ms >= 0 ? ms / 1000 : (ms - 999) / 1000;
+    int64_t secs = floor_div(ms, 1000);
     int msec = ms >= 0 ? static_cast<int>(ms % 1000) : static_cast<int>((ms % 1000 + 1000) % 1000);
     return {secs, msec};
   }
@@ -902,7 +944,7 @@ public:
   Date date() const {
     if (!valid_) return Date();
     int64_t ms = std::chrono::duration_cast<std::chrono::milliseconds>(tp_.time_since_epoch()).count();
-    int64_t days_since_epoch = ms >= 0 ? ms / 86400000LL : (ms - 86399999LL) / 86400000LL;
+    int64_t days_since_epoch = floor_div(ms, 86400000LL);
     return Date::fromJulianDay(days_since_epoch + 2440588LL);
   }
 
@@ -924,7 +966,8 @@ public:
   // Simple copy of current time
   static DateTime current() {
     DateTime dt;
-    dt.tp_ = std::chrono::system_clock::now();
+    dt.tp_ = TimePoint(std::chrono::duration_cast<std::chrono::milliseconds>(
+                            std::chrono::system_clock::now().time_since_epoch()));
     dt.valid_ = true;
     dt.is_utc_ = true;
     return dt;
@@ -950,13 +993,13 @@ public:
       valid_ = false;
       return;
     }
-    tp_ = std::chrono::system_clock::time_point(std::chrono::milliseconds(msecs));
+    tp_ = TimePoint(std::chrono::milliseconds(msecs));
     valid_ = true;
     is_utc_ = true;
   }
 
   void setSecsSinceEpoch(int64_t secs) {
-    setMSecsSinceEpoch(secs * 1000);
+    setMSecsSinceEpoch(secs_to_msecs(secs));
   }
 
   static DateTime fromMSecsSinceEpoch(int64_t msecs) {
@@ -965,13 +1008,13 @@ public:
       dt.valid_ = false;
       return dt;
     }
-    dt.tp_ = std::chrono::system_clock::time_point(std::chrono::milliseconds(msecs));
+    dt.tp_ = TimePoint(std::chrono::milliseconds(msecs));
     dt.valid_ = true;
     return dt;
   }
 
   static DateTime fromSecsSinceEpoch(int64_t secs) {
-    return fromMSecsSinceEpoch(secs * 1000);
+    return fromMSecsSinceEpoch(secs_to_msecs(secs));
   }
 
   DateTime toUTC() const {
@@ -1005,11 +1048,15 @@ public:
   gb::string toString(std::string_view fmt = "%Y-%m-%dT%H:%M:%SZ") const {
     if (!valid_) return "";
     auto [secs, msec] = get_time_parts();
-    struct tm tm_buf;
+    // gmtime_r() and friends are C APIs that insist on a time_t.
+    const time_t t = static_cast<time_t>(secs);
+    struct tm tm_buf{};
 #ifdef _WIN32
-    if (is_utc_) gmtime_s(&tm_buf, &secs); else localtime_s(&tm_buf, &secs);
+    if (is_utc_) { if (gmtime_s(&tm_buf, &t) != 0) return ""; }
+    else { if (localtime_s(&tm_buf, &t) != 0) return ""; }
 #else
-    if (is_utc_) gmtime_r(&secs, &tm_buf); else localtime_r(&secs, &tm_buf);
+    if (is_utc_) { if (gmtime_r(&t, &tm_buf) == nullptr) return ""; }
+    else { if (localtime_r(&t, &tm_buf) == nullptr) return ""; }
 #endif
     std::string fmt_str(fmt);
     if (fmt.find(".zzz") != std::string_view::npos || fmt.find("%f") != std::string_view::npos) {
@@ -1027,11 +1074,12 @@ public:
     if (!valid_) return "";
     auto [secs, msec] = get_time_parts();
 
-    struct tm tm_buf;
+    const time_t t = static_cast<time_t>(secs);
+    struct tm tm_buf{};
 #ifdef _WIN32
-    gmtime_s(&tm_buf, &secs);
+    if (gmtime_s(&tm_buf, &t) != 0) return "";
 #else
-    gmtime_r(&secs, &tm_buf);
+    if (gmtime_r(&t, &tm_buf) == nullptr) return "";
 #endif
 
     char buf[64];
@@ -1047,7 +1095,7 @@ public:
     return gb::string(buf);
   }
 
-  DateTime(std::chrono::system_clock::time_point tp, bool valid = true, bool is_utc = true)
+  DateTime(TimePoint tp, bool valid = true, bool is_utc = true)
     : tp_(tp), valid_(valid), is_utc_(is_utc) {}
 
   DateTime(const Time& t) {
@@ -1074,7 +1122,7 @@ public:
     return std::chrono::duration_cast<std::chrono::seconds>(other.tp_ - tp_).count();
   }
 
-  std::chrono::system_clock::time_point time_point() const {
+  TimePoint time_point() const {
     return tp_;
   }
 

@@ -25,7 +25,9 @@
 #include <chrono>
 #include <clocale>
 #include <cstdint>
+#include <limits>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 // The expectations here are computed from the definitions, not recorded
@@ -443,6 +445,50 @@ void testFormatting() {
   CHECK_EQ(gb::DateTime().toPrettyString(), std::string(""));
 }
 
+// The tick of the storage is chosen by us rather than inherited from
+// the platform's clock, so the range of instants we can hold is the
+// same everywhere.  This is not academic: the tick of
+// std::chrono::system_clock::time_point is nanoseconds on libstdc++
+// (Linux) and microseconds on libc++ (macOS), and with the platform's
+// own tick a year 3000 timestamp silently came back as a different
+// date on Linux.
+void testPortableRange() {
+  static_assert(std::is_same_v<gb::TimePoint::duration, std::chrono::milliseconds>,
+                "the storage tick must be milliseconds on every platform");
+
+  // Years far beyond what a nanosecond tick could hold.
+  const int years[] = {1900, 1970, 2024, 2262, 3000, 9999};
+  for (const int y : years) {
+    const gb::DateTime dt(gb::Date(y, 12, 31), gb::Time(23, 59, 59));
+    CHECK(dt.isValid());
+    // Compare the rendered forms rather than the Date and Time objects:
+    // gb::Date and gb::Time have no stream operator, so a failure would
+    // otherwise print "<value>" for both sides.
+    CHECK_EQ(dt.date().toString("%Y-%m-%d"), std::string("") + std::to_string(y) + "-12-31");
+    const gb::Time t = dt.time();
+    CHECK_EQ(t.hour() * 3600 + t.minute() * 60 + t.second(), 23 * 3600 + 59 * 60 + 59);
+  }
+
+  // The ends of the range do not overflow, and they are ordered.
+  const gb::DateTime latest =
+      gb::DateTime::fromSecsSinceEpoch(std::numeric_limits<int64_t>::max());
+  const gb::DateTime earliest =
+      gb::DateTime::fromSecsSinceEpoch(std::numeric_limits<int64_t>::min());
+  CHECK(latest.isValid());
+  CHECK(earliest.isValid());
+  CHECK(latest.toSecsSinceEpoch() > earliest.toSecsSinceEpoch());
+
+  // The last representable second before the epoch is still a second
+  // before the epoch, and the millisecond part is not borrowed.
+  const gb::DateTime just_before(gb::Date(1969, 12, 31), gb::Time(23, 59, 59, 500));
+  const auto [secs, msec] = just_before.get_time_parts();
+  CHECK_EQ(secs, static_cast<int64_t>(-1));
+  CHECK_EQ(msec, 500);
+  CHECK_EQ(just_before.toMSecsSinceEpoch(), static_cast<int64_t>(-500));
+  CHECK_EQ(just_before.date(), gb::Date(1969, 12, 31));
+  CHECK_EQ(just_before.time(), gb::Time(23, 59, 59, 500));
+}
+
 }  // namespace
 
 int main() {
@@ -457,6 +503,7 @@ int main() {
   testEpochConversions();
   testIsoParsing();
   testFormatting();
+  testPortableRange();
 
   return test::result();
 }
