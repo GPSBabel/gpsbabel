@@ -181,11 +181,85 @@ gb::string XcsvStyle::dequote(std::string_view in)
   return r;
 }
 
+namespace {
+
+// The number of arguments xcsv_write() passes to the printf-style format
+// string of each field type.  A field type whose format string is not a
+// printf format string -- it is a strftime format string, or a template
+// understood by dec_to_human(), or is not used at all -- returns -1 and is
+// not checked.
+//
+// This must agree with xcsv_write().  If it does not, a style file is
+// rejected with a useful message instead of its format string quietly
+// reading uninitialised memory.
+int xcsv_printf_arg_count(XcsvStyle::xcsv_token token) {
+  switch (token) {
+    // The magnitude and the hemisphere letter.
+    case XcsvStyle::XT_LAT_DECIMALDIR:
+    case XcsvStyle::XT_LAT_DIRDECIMAL:
+    case XcsvStyle::XT_LON_DECIMALDIR:
+    case XcsvStyle::XT_LON_DIRDECIMAL:
+      return 2;
+    // The map bounding box: the zone letter, the easting and the northing.
+    case XcsvStyle::XT_MAP_EN_BNG:
+      return 3;
+    // The format string is a template for dec_to_human(), not a printf
+    // format string.
+    case XcsvStyle::XT_LAT_HUMAN_READABLE:
+    case XcsvStyle::XT_LAT_DDMMDIR:
+    case XcsvStyle::XT_LON_HUMAN_READABLE:
+    case XcsvStyle::XT_LON_DDMMDIR:
+    case XcsvStyle::XT_LATLON_HUMAN_READABLE:
+      return -1;
+    // The format string is a strftime format string.
+    case XcsvStyle::XT_GMT_TIME:
+    case XcsvStyle::XT_LOCAL_TIME:
+      return -1;
+    // The format string is not used at all.
+    case XcsvStyle::XT_ISO_TIME:
+    case XcsvStyle::XT_ISO_TIME_MS:
+    case XcsvStyle::XT_NET_TIME:
+    case XcsvStyle::XT_unused:
+      return -1;
+    default:
+      return 1;
+  }
+}
+
+} // namespace
+
 void XcsvStyle::validate_fieldmap(const field_map& fmp, bool is_output)
 {
   if (fmp.key.empty()) {
     gbFatal(FatalMsg() << "xcsv style is missing" <<
           (is_output ? "output" : "input") << "field type.");
+  }
+  if (!is_output) {
+    // An input field's format string is a strftime format string, used only
+    // by sscanftime().  It is never used as a printf format string.
+    return;
+  }
+  // An output field's format string is used as a printf format string.  It
+  // comes from a style file, which is untrusted input, so validate it here,
+  // where we can say what is wrong, instead of letting it read or write out
+  // of bounds later on.
+  const gb::string::printf_format info =
+      gb::string::scan_printf_format(fmp.printfc);
+  if (info.writes_through_pointer) {
+    gbFatal(FatalMsg() << "xcsv style field" << fmp.key <<
+          "has a format string that writes through a pointer:" <<
+          fmp.printfc);
+  }
+  const int available = xcsv_printf_arg_count(fmp.hashed_key);
+  if (available < 0) {
+    return;
+  }
+  const int required = info.conversions + info.stars;
+  if (required > available) {
+    gbFatal(FatalMsg() << "xcsv style field" << fmp.key <<
+          "has a format string that consumes" << required <<
+          "argument(s) but only" << available << "is available:" <<
+          fmp.printfc);
   }
 }
 
