@@ -25,16 +25,20 @@ mkdir bld-sanitizeaddress
 pushd bld-sanitizeaddress
 #note that debug will also enable assertions.
 cmake -DCMAKE_BUILD_TYPE=Debug -DGPSBABEL_EXTRA_COMPILE_OPTIONS="-fsanitize=address -fno-omit-frame-pointer" -DGPSBABEL_EXTRA_LINK_OPTIONS="-fsanitize=address" -G Ninja "${SOURCE_DIR}"
-cmake --build . --target gpsbabel --verbose
+cmake --build . --target gpsbabel test_gbtypes --verbose
 cmake --build . --target check
+# The unit tests are built with the same sanitizer flags as the rest of the
+# tree, so run them here too.  "check" only runs the format test suite.
+ctest --output-on-failure -R '^test_gbtypes$'
 popd
 
 rm -rf bld-sanitizeundefined
 mkdir bld-sanitizeundefined
 pushd bld-sanitizeundefined
 cmake -DCMAKE_BUILD_TYPE=Debug -DGPSBABEL_EXTRA_COMPILE_OPTIONS="-fsanitize=undefined -fsanitize=float-divide-by-zero -fno-sanitize-recover=undefined,float-divide-by-zero -fno-omit-frame-pointer" -DGPSBABEL_EXTRA_LINK_OPTIONS="-fsanitize=undefined -fsanitize=float-divide-by-zero -fno-sanitize-recover=undefined,float-divide-by-zero" -G Ninja "${SOURCE_DIR}"
-cmake --build . --target gpsbabel --verbose
+cmake --build . --target gpsbabel test_gbtypes --verbose
 cmake --build . --target check
+ctest --output-on-failure -R '^test_gbtypes$'
 popd
 
 rm -rf "${GBTEMP}"

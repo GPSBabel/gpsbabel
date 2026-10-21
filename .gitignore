@@ -66,3 +66,6 @@ cmake_install.cmake
 rules.ninja
 .aider*
 /tags
+
+# In-source build leftovers.
+/tests/test_gbtypes

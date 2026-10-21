@@ -466,7 +466,18 @@ if(UNIX)
 
 add_executable(test_gbtypes tests/test_gbtypes.cc)
 target_compile_features(test_gbtypes PRIVATE cxx_std_20)
+# The unit tests must be built with the same extra options as the rest of
+# the tree, or a sanitizer build would silently leave them uninstrumented.
+target_compile_options(test_gbtypes PRIVATE ${GPSBABEL_EXTRA_COMPILE_OPTIONS})
+target_link_options(test_gbtypes PRIVATE ${GPSBABEL_EXTRA_LINK_OPTIONS})
 add_test(NAME test_gbtypes COMMAND test_gbtypes)
+
+# A style file names the format string used to print each field, so it is
+# untrusted input.  This checks that a hostile one is reported, not obeyed.
+add_test(NAME test_hostile_styles
+         COMMAND ${CMAKE_SOURCE_DIR}/tests/test_hostile_styles.sh $<TARGET_FILE:gpsbabel>
+         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        )
   foreach(TESTNAME IN LISTS TESTS)
     add_test(NAME test-${TESTNAME}
              COMMAND ${CMAKE_SOURCE_DIR}/testo -p $<TARGET_FILE:gpsbabel> ${TESTNAME}
