@@ -192,8 +192,15 @@ int MtkLoggerBase::do_cmd(const char* cmd, const char* expect, char** rslt, time
           }
           // printf("Data segment: #%s#\n", &line[expect_len+1]);
           if (rslt) {
-            *rslt = (char*) xmalloc(len-3-expect_len+1);
-            strcpy(*rslt, &line[expect_len+1]);
+            // Size the buffer from the segment itself.  The old size,
+            // len-3-expect_len+1, assumed the line ended in a three
+            // character checksum.  A device that sends a matching line
+            // without one made strcpy() write two bytes past the end of
+            // the allocation.
+            const char* segment = &line[expect_len+1];
+            const size_t segment_len = strlen(segment);
+            *rslt = (char*) xmalloc(segment_len + 1);
+            memcpy(*rslt, segment, segment_len + 1);
           }
         }
         done = 1;
@@ -201,7 +208,13 @@ int MtkLoggerBase::do_cmd(const char* cmd, const char* expect, char** rslt, time
         /* A quick parser for ACK packets */
         if (!cmd_erase && strncmp(line, "$PMTK001,", 9) == 0 && line[9] != '\0') {
           char* pType = &line[9];
-          char* pRslt = strchr(&line[9], ',') + 1;
+          // The result is what follows the comma that ends the type
+          // field.  If there is no such comma strchr() returns null, and
+          // adding one to a null pointer is undefined behaviour: it does
+          // not stay null, so the check below would not catch it and the
+          // dereference would fault.  Find the comma first.
+          char* comma = strchr(&line[9], ',');
+          char* pRslt = comma ? comma + 1 : nullptr;
           if (memcmp(&cmd[5], pType, 3) == 0 && pRslt != nullptr && *pRslt != '\0') {
             int pAck = *pRslt - '0';
             if (pAck != 3 && pAck >= 0 && pAck < 4) {  // Erase will return '2'
