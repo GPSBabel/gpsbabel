@@ -287,7 +287,7 @@ private:
   void read_poi(int sz, int tag);
   void read_poi_list(int sz);
   void read_poi_group(int sz, int tag);
-  int read_tag(const char* caller, int tag, Waypoint* wpt);
+  int read_tag(std::string_view caller, int tag, Waypoint* wpt);
   void write_string(std::string_view str, char long_format) const;
   static writer_data_t* wdata_alloc();
   static void wdata_free(writer_data_t* data);

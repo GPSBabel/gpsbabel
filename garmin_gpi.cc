@@ -358,20 +358,25 @@ GarminGPIFormat::read_poi_group(const int sz, const int tag)
 // length field)
 /* gpi tag handler */
 int
-GarminGPIFormat::read_tag([[maybe_unused]] const char* caller, const int tag, Waypoint* wpt)
+GarminGPIFormat::read_tag(const std::string_view caller, const int tag, Waypoint* wpt)
 {
+  if (caller != "garmin_gpi_read" && caller != "read_poi" &&
+      caller != "read_poi_list" && caller != "read_poi_group") {
+    gbFatal("Error in file structure.");
+  }
+
   int dist;
   double speed;
   short mask;
   gb::string str;
   garmin_fs_t* gmsd;
-
   int sz = gbfgetint32(fin);
   int pos = gbftell(fin);
 
   if (GPI_DBG) {
     PP;
-    gbDebug("%s: tag = 0x%x (size %d)\n", caller, tag, sz);
+    gbDebug("%.*s: tag = 0x%x (size %d)\n", static_cast<int>(caller.size()),
+            caller.data(), tag, sz);
   }
   if ((tag >= 0x80000) && (tag <= 0x800ff)) {
     sz += 4;
