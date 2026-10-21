@@ -1,0 +1,110 @@
+# BALANCE SHEET — `byebyeqtcore-v2` review
+
+A running ledger of what the Qt → C++20 conversion cost us: bugs introduced,
+design debt incurred, and output drift.  Only `reference/` is ground truth;
+`gui/` and `deprecated/` are out of scope.
+
+This is *not* only about `src/core/gbtypes.h`.  `gbtypes.h` was the
+teleportation point into the new world — it is the vocabulary type header
+every format file uses — but most of the damage is in the files that consume
+it.  Findings are recorded here whether or not they turn out to affect all
+~80 format/target files.
+
+Status legend: **FIXED** (patched, tested) · **OPEN** (known, unfixed) ·
+**DECIDE** (behavioural change needs a human call) · **OBSERVED** (not a bug,
+but a difference reviewers will ask about).
+
+---
+
+## Tier 1 — Memory safety
+
+| # | Site | Problem | Status |
+|---|------|---------|--------|
+| T1.1 | `src/core/gbtypes.h` `Date::toString` | `strftime` into `char buf[64]`, return value ignored. `strftime` does **not** NUL-terminate on overflow → OOB read of the stack, and stack garbage written to the output file. | **FIXED** |
+| T1.2 | `src/core/gbtypes.h` `DateTime::toString` | Same, twice (`char buf[128]` / `char buf[64]`). Reachable from `xcsv` `XT_UTC_TIME`/`XT_LOCAL_TIME` style fields. | **FIXED** |
+| T1.3 | `src/core/gbtypes.h` `gb::string::asprintf` | Format string may come from an unvalidated user `.style` file (`xcsv.cc` `dequote(tokens[2])`). A style field with `%n` writes through a pointer → SIGABRT. A style field with more conversions than arguments reads uninitialised stack memory into the output file. | **FIXED** (runtime guard in `asprintf` **and** rejection at style-load time) |
+| T1.4 | `src/core/gbtypes.h` `gb::string::unwrap_arg` | Passed `std::string_view` through `...` to `vsnprintf` → SEGV. Latent today (no live caller does it) but it is a loaded gun for the next person. | **FIXED** (compile-time rejection) |
+| T1.5 | `xcsv.cc` `XcsvFormat::writetime` | `strftime` into `char tbuff[1024]`, return value ignored. Same class as T1.2. | **FIXED** |
+| T1.6 | `csv_util.cc` `dec_to_human` | A `'*'` in a style file's format string becomes a width/precision argument. `dec_to_human` then passes **one** argument to a conversion that consumes **two** → OOB read of the varargs. | **FIXED** |
+
+## Tier 2 — Correctness
+
+| # | Site | Problem | Status |
+|---|------|---------|--------|
+| T2.1 | `gbtypes.h` `Date::fromString`, `gbtypes.h` `DateTime::fromString`, `xcsv.cc` `sscanftime` | Y2K sliding window applied on top of the one `strptime()` already applies. `%Y` with `1969` → `2069`; `%y` with `69` → `2069`. | **FIXED** |
+| T2.2 | `gbtypes.h` `Date::toString` | `tm_wday`/`tm_yday` never populated, so `%A %a %j %u %w %U %W %G %V` were all wrong. `Date(2024,1,15).toString("%A %j")` → `Sunday 001` (it is a Monday, day 15). | **FIXED** |
+| T2.3 | `gbtypes.h` `Date` ctor | "Very basic validation" accepts `Date(2023,2,29)` and `Date(2024,2,31)`; the latter silently rolls over to 2 March via the Julian Day arithmetic. | **DECIDE** |
+| T2.4 | `gbtypes.h` `make_datetime` | `if (!date.isValid() && !time.isValid())` — an invalid date with a valid time yields 1970-01-01. The `DateTime(Date,Time)` ctor is strict; `make_datetime` is lenient. The asymmetry is *probably* deliberate (partial dates are common) but it is undocumented and untested. | **DECIDE** |
+| T2.5 | `gbtypes.h` `DateTime::toString` | Default format `"%Y-%m-%dT%H:%M:%SZ"` appends a literal `Z` even when `is_utc_` is false. `toLocalTime().toString()` → `"2024-01-15T06:30:00Z"`. | **DECIDE** |
+| T2.6 | `gbtypes.h` `DateTime::fromISOString` | A zone-less ISO string (`2024-01-15T12:30:00`) is treated as UTC. ISO-8601 says local. | **DECIDE** |
+| T2.7 | `gbtypes.h` `fromMSecsSinceEpoch` | Epoch 0 is treated as invalid ("legacy crutch"). Deliberate, and covered by `tests/test_gbtypes.cc`. | **OBSERVED** |
+| T2.8 | `gbtypes.h` `number(double,fmt,precision)` | The format character was ignored except for `'f'`; `'e'` silently produced `'g'` output (`number(1.23456789,'e',3)` → `"1.23"` instead of `"1.235e+00"`). | **FIXED** |
+| T2.9 | `src/core/logging.h` `Debug(int level)` | The upstream `QDebug` version emitted leading indent dots (`DebugIndent`); the C++ rewrite dropped them. `DebugIndent` and its `operator<<` were dead code. | **FIXED** |
+| T2.10 | `csv_util.cc` `gb_string_asprintf` | `vsnprintf` into a 256 byte stack buffer with the return value ignored → silent truncation of a long style-file format. | **FIXED** (two-pass sizing) |
+
+## Tier 3 — Design debt (the "balance sheet" proper)
+
+| # | Item | Problem | Status |
+|---|------|---------|--------|
+| T3.1 | `gb::string` | 1125 call sites outside the header. It is a QString clone: `isEmpty`/`isNull`/`mid`/`left`/`right`/`chop`/`split`/`join`/`simplified`/`toUpper`/`toLower`/`trimmed`/`number`/`arg`. Most are one-liners over `std::string_view`/`std::format` and could be replaced *en masse* rather than maintained. | **OPEN** — needs a plan, not a patch |
+| T3.2 | `gb::string` | Publicly inherits `std::string`, so `replace` has two meanings: `s.replace("l","L")` (pure, `std::string::replace` — returns a copy, does nothing to `s`) vs `s.replace(1,1,"L")` (mutates). Any caller expecting Qt semantics silently loses data. | **OPEN** — needs a plan |
+| T3.3 | `src/core/gbtypes.h` | Header uses `std::chrono`, `std::strong_ordering` and `std::hash` but does not include `<chrono>`, `<compare>` or `<functional>`. It compiles only because `<format>` drags them in on libc++. | **FIXED** |
+| T3.4 | Locale handling | Mixed: `std::from_chars` (locale-independent) vs `stof`/`stod` (locale-dependent) vs `sscanf` (locale-dependent) vs `strptime` (locale-dependent). | **OPEN** — needs a plan |
+| T3.5 | `gb::string::toUpper` / `toLower` | ASCII-only, so `toUpper("München")` → `"MüNCHEN"`. Qt's `toUpper()` was Unicode-aware. | **DECIDE** |
+| T3.6 | `gb::string::trimmed` | Does not strip U+00A0 (no-break space). Qt's `trimmed()` did not either, but `simplified()` did handle some Unicode whitespace. | **OBSERVED** |
+| T3.7 | `gb::string` | `number()`'s round-half-away-from-zero emulation is deliberate, documented and tested — keep it. `case_ignore_*` free functions, `std::formatter<gb::string>` and `std::hash<gb::string>` specialisations, and the `fromLatin1`/`toLatin1`/`fromUtf16` converters are all good. | **KEEP** |
+| T3.8 | `xcsv.cc` `xcsv_printf_arg_count()` | The argument count per field type is now duplicated in a table that must be kept in sync with `xcsv_write()`. It is derived mechanically from the writer and checked by the reference suite, but it is still a second place to forget. | **OPEN** — consider a `constexpr` table next to the writer instead |
+| T3.9 | `xcsv.cc` `dec_to_human` | Its format template language is a hand-rolled subset of printf with its own parser. It now rejects `'*'`, but it is a third format dialect in the tree (printf, strftime, and this). | **OPEN** — needs a plan |
+
+## Tier 4 — Output drift (the "reckless" logging rewrite)
+
+The `QDebug` → `gpsbabel::LogStream` conversion changed what users see on
+stderr.  None of it is captured by `reference/`, so `testo` will not catch it.
+
+| # | Difference | Status |
+|---|------------|--------|
+| T4.1 | `QDebug` quoted every `const char*` operand (`"foo" "bar"`); `LogStream` does not (`foo bar`). | **OBSERVED** |
+| T4.2 | `LogStream::flush()` prefixes every line with the log context (`main: `); `QDebug` did not. | **OBSERVED** |
+| T4.3 | `LogStream` inserts a space between operands by default, like `QDebug`. `Debug` opts out with `nospace()`. | **OK** |
+| T4.4 | `LogStream::quote()` / `noquote()` are no-ops. They exist so the `Debug` class can keep the `QDebug`-shaped call `nospace().noquote()`, but they do nothing. | **OPEN** |
+| T4.5 | `Debug(int level)` lost the indent dots (see T2.9). | **FIXED** |
+| T4.6 | `defs.h` still has the printf-shaped `gbDebug`/`gbWarning`/`gbInfo`/`gbFatal(const char*, ...)`, marked `[[gnu::format(printf,1,2)]]`. MSVC ignores that attribute (and `-wd5030` hides the warning), so **format-string bugs are not caught on Windows**. | **OPEN** |
+
+## Tier 5 — Working-tree hygiene
+
+| # | Item | Problem | Status |
+|---|------|---------|--------|
+| T5.1 | `googletimeline.cc` | Uncommitted pure reformat (brace style + pointer alignment) against `astylerc`. Turns a ~20-line change into a 165-line diff — exactly the "every line is a diff" failure mode. | **FIXED** (reverted) |
+| T5.2 | `garmin_gpi.cc` | Uncommitted WIP: an unreachable `gbFatal` guard, a commented-out `gbDebug` (loses the debug output), and a bogus `#include <assert.h>`. | **FIXED** |
+| T5.3 | `MODULE_REGISTRATION_DESIGN.md` | A draft with a wrong CLI example (`-i csv in.csv -o gpx,...`). | **FIXED** (example corrected) |
+
+## Tier 6 — Portability / CI
+
+| # | Item | Problem | Status |
+|---|------|---------|--------|
+| T6.1 | `src/core/gbtypes.h` | `#include <format>` + `std::format` + `std::formatter`. **MSVC v142 (19.29, VS 2019 16.11) has no `<format>` in `/std:c++20` mode** — it needs v143 (VS 2022 17.0). The Windows CI matrix has a `v142,version=14.29.30133` job, so that job will fail to compile the core. | **OPEN** — needs a decision: bump the CI toolset, or drop `<format>` from the core |
+| T6.2 | `.github/workflows/windows.yml` | The v142 job builds the whole project (core + GUI), so it is a hard gate, not a warning. | **OPEN** |
+| T6.3 | `CMakeLists.txt` | MSVC uses `/W3` (via the default) and never `/WX`. The repo's "zero warnings" guardrail is therefore only enforced on GCC/Clang. | **OPEN** |
+| T6.4 | `src/core/nvector.h` | `std::numbers::pi` (`<numbers>`). Available from MSVC 19.29. | **OK** |
+| T6.5 | `src/core/gbtypes.h` | `std::strong_ordering` needs `<compare>`; `std::hash` needs `<functional>`; `std::chrono` needs `<chrono>`. All were missing and only worked transitively. | **FIXED** |
+
+## Tier 7 — Process / workflow traps
+
+| # | Item | Problem | Status |
+|---|------|---------|--------|
+| T7.1 | `testo` | `testo` picks `${BASEPATH}/build/gpsbabel` if it exists, otherwise `${BASEPATH}/gpsbabel`. There is a **stale `gpsbabel` binary at the repo root**; if `build/` is ever removed or renamed, `testo` silently tests the stale one and a broken build goes unnoticed. Use `./testo -p build/gpsbabel` to be explicit. | **OBSERVED** |
+| T7.2 | `testo` | `-p <path>` selects the binary and `-d` preserves the temp dir. Neither is obvious; there is no "build me first" check. | **OBSERVED** |
+| T7.3 | `tests/test_gbtypes.cc` | The unit test asserted the *buggy* Y2K behaviour (`"69-01-01"` → `2069`). A test that enshrines a bug is worse than no test. | **FIXED** (now asserts POSIX semantics, plus new cases) |
+
+---
+
+## Working notes
+
+* `reference/` is untouched throughout.  There are no pre-1970 dates in it,
+  which is why the Y2K fix did not perturb any expected output.
+* The ASan/UBSan findings for T1.1–T1.4 are reproducible from the CLI:
+  * overflow: `-x track,title='%Y-%m-%d %A %B %j %U %W %e %C %G %V %X %x %D %F %R %r %T %p'`
+  * `%n`: a style file with `OFIELD DESCRIPTION, "", "%n"`
+  * arg-count mismatch: a style file with `OFIELD DESCRIPTION, "", "%s %s %s"`
+* Every fix in this document is covered by either `./testo` (full matrix) or
+  `ctest -R test_gbtypes`.
