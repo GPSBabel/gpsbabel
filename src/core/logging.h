@@ -177,12 +177,8 @@ private:
   int level_;
 };
 
-inline gpsbabel::LogStream& operator<<(gpsbabel::LogStream& s, const DebugIndent& indent) {
-  for (int i = 1; i < indent.level(); ++i) {
-    s << '.';
-  }
-  return s;
-}
+// Declared before Debug so that Debug's constructor can use it.
+gpsbabel::LogStream& operator<<(gpsbabel::LogStream& s, const DebugIndent& indent);
 
 class Debug : public gpsbabel::LogStream {
 public:
@@ -192,7 +188,15 @@ public:
   explicit Debug(int level)
       : gpsbabel::LogStream(gpsbabel::LogLevel::Debug, gpsbabel::is_debug_active(level)) {
     nospace().noquote();
+    *this << DebugIndent(level);
   }
 };
+
+inline gpsbabel::LogStream& operator<<(gpsbabel::LogStream& s, const DebugIndent& indent) {
+  for (int i = 1; i < indent.level(); ++i) {
+    s << '.';
+  }
+  return s;
+}
 
 #endif //  SRC_CORE_LOGGING_H_
