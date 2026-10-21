@@ -1,0 +1,51 @@
+
+# Date and time handling, end to end.
+#
+# The point of this test is the calendar, not the file format.  The
+# reference file holds instants that a naive implementation gets wrong:
+# before the epoch, the epoch itself, the second after it, a year that
+# is not a leap year, a year that is, the 32 bit time_t boundary, the
+# ISO week year boundary, and the end of the era the calendar can
+# represent.
+#
+# Two legs:
+#
+# 1. GPX to GPX has to reproduce the input exactly.  The correct answer
+#    to "convert a file to its own format" is "the same file", so this
+#    leg asserts a property that does not depend on any particular
+#    implementation: no timestamp may be altered by the round trip.
+#
+# 2. GPX to a style file that renders the same instants several
+#    different ways, compared against values computed from the calendar
+#    definitions and the ISO 8601 week rules rather than recorded from
+#    what gpsbabel prints.  That leg is what would catch an error that
+#    the first leg cannot see, such as a time zone offset applied
+#    consistently to both the reading and the writing.
+#
+# The expected values in reference/dates~xcsv.csv were produced with an
+# independent implementation of the calendar, and cross checked against
+# the C library's strftime.
+
+rm -f ${TMPDIR}/dates.gpx
+gpsbabel -i gpx -f ${REFERENCE}/dates.gpx -o gpx -F ${TMPDIR}/dates.gpx
+compare ${REFERENCE}/dates.gpx ${TMPDIR}/dates.gpx
+
+echo 'FIELD_DELIMITER COMMA' > ${TMPDIR}/dates.style
+echo 'RECORD_DELIMITER NEWLINE' >> ${TMPDIR}/dates.style
+echo 'PROLOGUE Name,ISO,NetTicks,UnixSecs,UTC,Doy,IsoWd,Wd,SunWk,MonWk,IsoYear,IsoWeek' >> ${TMPDIR}/dates.style
+echo 'IFIELD IGNORE,,"%s"' >> ${TMPDIR}/dates.style
+echo 'OFIELD SHORTNAME,,"%s"' >> ${TMPDIR}/dates.style
+echo 'OFIELD ISO_TIME,,"%s"' >> ${TMPDIR}/dates.style
+echo 'OFIELD NET_TIME,,"%lld"' >> ${TMPDIR}/dates.style
+echo 'OFIELD TIMET_TIME,,"%lld"' >> ${TMPDIR}/dates.style
+echo 'OFIELD GMT_TIME,,"%Y-%m-%d %H:%M:%S"' >> ${TMPDIR}/dates.style
+echo 'OFIELD GMT_TIME,,"%j"' >> ${TMPDIR}/dates.style
+echo 'OFIELD GMT_TIME,,"%u"' >> ${TMPDIR}/dates.style
+echo 'OFIELD GMT_TIME,,"%w"' >> ${TMPDIR}/dates.style
+echo 'OFIELD GMT_TIME,,"%U"' >> ${TMPDIR}/dates.style
+echo 'OFIELD GMT_TIME,,"%W"' >> ${TMPDIR}/dates.style
+echo 'OFIELD GMT_TIME,,"%G"' >> ${TMPDIR}/dates.style
+echo 'OFIELD GMT_TIME,,"%V"' >> ${TMPDIR}/dates.style
+rm -f ${TMPDIR}/dates~xcsv.csv
+gpsbabel -i gpx -f ${REFERENCE}/dates.gpx -o xcsv,style=${TMPDIR}/dates.style -F ${TMPDIR}/dates~xcsv.csv
+compare ${REFERENCE}/dates~xcsv.csv ${TMPDIR}/dates~xcsv.csv

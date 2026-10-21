@@ -387,6 +387,7 @@ set(TESTS
   bend
   classic-2
   classic-3
+  dates
   dg100
   dg-388
   dop_filter

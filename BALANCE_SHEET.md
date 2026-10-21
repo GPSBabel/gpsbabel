@@ -32,6 +32,7 @@ but a difference reviewers will ask about).
 | T1.10 | `garmin_gpi.cc` `read_tag` | `std::string_view base = wpt->shortname.empty() ? "WPT" : wpt->shortname;` — the conditional operator's common type is `gb::string`, so a temporary was materialised and destroyed at the end of the statement. The view then pointed at freed stack memory for the next statement. ASan: `stack-use-after-scope`. It fired on *every* path that reached it and only appeared to work because the stack bytes were still intact. | **FIXED** (`gb::string base`) |
 | T1.11 | `mtk_logger.cc` `do_cmd` | `char* pRslt = strchr(&line[9], ',') + 1;` — when the line has no second comma, `strchr` returns null, and adding one to a null pointer is undefined behaviour. In practice it yields the address 1, so the `pRslt != nullptr` test on the next line does *not* catch it and `*pRslt` dereferences address 1. The null check was in the wrong place: it has to come before the `+ 1`. | **FIXED** |
 | T1.12 | `mtk_logger.cc` `do_cmd` | The data segment was copied with `strcpy` into a buffer sized `len-3-expect_len+1`, which assumes the device's line ends in a three character checksum. A device (or a file standing in for one) that sends a matching line without one made `strcpy` write two bytes past the end of the allocation. | **FIXED** (size the buffer from the segment) |
+| T1.13 | `src/core/gbtypes.h` `DateTime::fromSecsSinceEpoch`, `setSecsSinceEpoch` | Both do `secs * 1000` on an `int64_t`, which is signed overflow for any `\|secs\| > 9223372036854775`. UBSan: `signed integer overflow: 9223372036854775807 * 1000 cannot be represented in type 'int64_t'`, and the wrapped value then produces a garbage instant (`fromSecsSinceEpoch(INT64_MAX)` reports `toSecsSinceEpoch() == -1`). There are **no callers outside `gbtypes.h` itself** today, so it is latent rather than live, and the internal `system_clock::time_point` cannot represent those instants anyway. | **OPEN** — recorded, not fixed: the right fix depends on the `creation_time` refactor in T2.13, and a saturation policy needs a decision about what "the largest representable instant" means on a platform whose clock resolution differs |
 
 ## Tier 2 — Correctness
 
@@ -183,6 +184,7 @@ stderr.  None of it is captured by `reference/`, so `testo` will not catch it.
 | T7.7 | `CMakeLists.txt` `check` target | The `check` target ran only `testo`. The ctest unit tests were registered but never invoked by any build, so `cmake --build . --target check` — what a developer and the CI both run — did not run them. | **FIXED** (`check` now runs `ctest -R ^test_` as well) |
 | T7.8 | `.github/workflows/` | **Valgrind is not run by any CI job.** `vtesto` exists and is a local-only tool. So the class of bug valgrind finds has had no automated coverage at all. Worse, valgrind would *not* have found T1.7: it has no red zone between adjacent globals, so an overread that lands in a neighbouring table entry looks valid to it. ASan has red zones and found it immediately. | **OBSERVED** — the sanitizer jobs are the real coverage; `vtesto` is worth running by hand before a release |
 | T7.9 | `tests/test_dates.cc` | New. The calendar arithmetic had no unit test at all. The new test checks it against `std::chrono` (which counts days a different way than the Julian Day arithmetic does) and against the definitions of the ISO 8601 week rules, sweeping every date from 1900 to 2100. The week and day-of-year numbers `strftime` produces depend on `tm_wday`/`tm_yday`, which the caller must fill in, so this also covers T2.2. | **FIXED** |
+| T7.10 | `testo.d/dates.test` | New. An end-to-end date test, because the unit tests cannot reach `Waypoint` (the `test_gbtypes` target links no `.cc` files besides the test itself, so there is no `Waypoint` to ask). It has two legs. Leg one converts `reference/dates.gpx` to GPX and requires the result to be **byte identical to the input**: the correct answer to "convert a file to its own format" is "the same file", so no timestamp may be altered by the round trip, whatever the implementation. Leg two converts the same file to a style file that renders each instant twelve different ways — ISO 8601, .NET ticks, Unix seconds, `%Y-%m-%d %H:%M:%S`, `%j`, `%u`, `%w`, `%U`, `%W`, `%G`, `%V` — and compares against `reference/dates~xcsv.csv`, whose values were computed from the calendar definitions and the ISO 8601 week rules by an independent implementation (Python's `datetime`, cross-checked against the C library's `strftime`) rather than recorded from what gpsbabel prints. That second leg is what would catch an error the first leg cannot see, such as a time zone offset applied consistently to both the reading and the writing. The instants are the ones a naive implementation gets wrong: before the epoch, the epoch itself, the second after it, a year that is not a leap year (1900, 2100), a year that is (2000), the 32 bit `time_t` boundary, the ISO week year boundary, and the end of the era the calendar can represent. | **FIXED** — and it is load-bearing: with `waypt.cc` reverted to its pre-fix state it fails on exactly the epoch entries, in both the waypoint and the track point |
 
 ## Tier 8 — The PR #1642 collision
 
@@ -199,8 +201,16 @@ stderr.  None of it is captured by `reference/`, so `testo` will not catch it.
 
 ## Working notes
 
-* `reference/` is untouched throughout.  There are no pre-1970 dates in it,
-  which is why the Y2K fix did not perturb any expected output.
+* `reference/` was untouched until the epoch fix (T2.11), and that change
+  was made deliberately, with the maintainer's approval, in a commit of its
+  own.  It touched exactly two files, `reference/igc1_gpx.out` and
+  `reference/realtime.kml`, and both were recording an artifact of the
+  frozen test clock rather than the behaviour of the format.  Every other
+  change in this document leaves `reference/` alone.  The new end-to-end
+  date test (T7.10) adds two files, `reference/dates.gpx` and
+  `reference/dates~xcsv.csv`; those are new expectations, not changed ones.
+* There are no pre-1970 dates in `reference/`, which is why the Y2K fix did
+  not perturb any expected output.
 * The ASan/UBSan findings for T1.1–T1.4 are reproducible from the CLI:
   * overflow: `-x track,title='%Y-%m-%d %A %B %j %U %W %e %C %G %V %X %x %D %F %R %r %T %p'`
   * `%n`: a style file with `OFIELD DESCRIPTION, "", "%n"`
