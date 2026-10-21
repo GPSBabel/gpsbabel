@@ -30,6 +30,8 @@ but a difference reviewers will ask about).
 | T1.8 | `garmin_tables.cc` `gt_get_icao_country` | The guard was `if (cc.empty()) return nullptr;`, so a **one character** country code left `cc[1]` out of bounds. `cc` comes from GDB files and from `garmin_txt`, so it can be one character. | **FIXED** (`cc.size() < 2`) |
 | T1.9 | `garmin_tables.cc` `gt_get_icao_cc` | The same comma walk shape (no actual overread here, but the same fragile pattern). | **FIXED** |
 | T1.10 | `garmin_gpi.cc` `read_tag` | `std::string_view base = wpt->shortname.empty() ? "WPT" : wpt->shortname;` — the conditional operator's common type is `gb::string`, so a temporary was materialised and destroyed at the end of the statement. The view then pointed at freed stack memory for the next statement. ASan: `stack-use-after-scope`. It fired on *every* path that reached it and only appeared to work because the stack bytes were still intact. | **FIXED** (`gb::string base`) |
+| T1.11 | `mtk_logger.cc` `do_cmd` | `char* pRslt = strchr(&line[9], ',') + 1;` — when the line has no second comma, `strchr` returns null, and adding one to a null pointer is undefined behaviour. In practice it yields the address 1, so the `pRslt != nullptr` test on the next line does *not* catch it and `*pRslt` dereferences address 1. The null check was in the wrong place: it has to come before the `+ 1`. | **FIXED** |
+| T1.12 | `mtk_logger.cc` `do_cmd` | The data segment was copied with `strcpy` into a buffer sized `len-3-expect_len+1`, which assumes the device's line ends in a three character checksum. A device (or a file standing in for one) that sends a matching line without one made `strcpy` write two bytes past the end of the allocation. | **FIXED** (size the buffer from the segment) |
 
 ## Tier 2 — Correctness
 
@@ -45,7 +47,81 @@ but a difference reviewers will ask about).
 | T2.8 | `gbtypes.h` `number(double,fmt,precision)` | The format character was ignored except for `'f'`; `'e'` silently produced `'g'` output (`number(1.23456789,'e',3)` → `"1.23"` instead of `"1.235e+00"`). | **FIXED** |
 | T2.9 | `src/core/logging.h` `Debug(int level)` | The upstream `QDebug` version emitted leading indent dots (`DebugIndent`); the C++ rewrite dropped them. `DebugIndent` and its `operator<<` were dead code. | **FIXED** |
 | T2.10 | `csv_util.cc` `gb_string_asprintf` | `vsnprintf` into a 256 byte stack buffer with the return value ignored → silent truncation of a long style-file format. | **FIXED** (two-pass sizing) |
-| T2.11 | `waypt.cc` `Waypoint::CreationTimeXML` | A waypoint whose time is exactly 1970-01-01T00:00:00Z loses its `<time>` element entirely in GPX output, because `toSecsSinceEpoch() == 0` is taken to mean "no time" (the "legacy crutch" of T2.7). 184 files under `reference/` mention 1970-01-01; 182 of them say `1970-01-01T00:00:00Z`. The same crutch means `DateTime::fromSecsSinceEpoch(0)` returns an *invalid* DateTime while `DateTime(Date(1970,1,1), Time(0,0,0))` returns a valid one — the two ways of building the same instant disagree. | **DECIDE** — the epoch is a real instant; treating it as "no time" loses data. But 182 reference files depend on the current behaviour, so this needs a human call |
+| T2.11 | `waypt.cc` `Waypoint::CreationTimeXML` | A waypoint whose time is exactly 1970-01-01T00:00:00Z loses its `<time>` element entirely in GPX output, because `toSecsSinceEpoch() == 0` is taken to mean "no time" (the "legacy crutch" of T2.7). The same crutch means `DateTime::fromSecsSinceEpoch(0)` returns an *invalid* DateTime while `DateTime(Date(1970,1,1), Time(0,0,0))` returns a valid one — the two ways of building the same instant disagree. See the long note below. | **FIXED** — one line in `waypt.cc`, plus a deliberate change to two files under `reference/`, approved by the maintainer. |
+| T2.12 | `xcsv.cc` `XT_ISO_TIME_MS` | The same "the epoch means no time" idea, in a third place: the field is suppressed when the creation time is the epoch **in test mode only**, so the same input produces different output under `testo` than in production. It was added during the Qt conversion, to keep a reference file stable. | **OPEN** — left alone deliberately; it is the same question as T2.11 but a separate site, and the epoch does not currently reach it |
+| T2.13 | `defs.h` `Waypoint::creation_time` | The member is a `gb::DateTime`, whose own validity flag cannot distinguish "no time" from "the epoch" once the value has been through `setMSecsSinceEpoch(0)`. The long-standing wish is for this to be `std::optional<gb::DateTime>`, or some other type that can hold both. 77 call sites use `SetCreationTime()` / `setMSecsSinceEpoch()` / `fromSecsSinceEpoch()` with the "zero means unset" convention, so the conversion is a real refactor and not a patch. | **OPEN** — needs a plan |
+
+### T2.11 in detail — the epoch, and the one thing that was changed
+
+GPSBabel cannot represent "no time" and "the epoch" as different things in
+one place.  Three sites encode the collapse:
+
+* `gb::DateTime::fromMSecsSinceEpoch(0)` and `setMSecsSinceEpoch(0)` mark the
+  DateTime **invalid**.  The comment calls it a "legacy crutch".
+* `Waypoint::CreationTimeXML()` dropped the time when
+  `creation_time.toSecsSinceEpoch() == 0`, even when the DateTime was valid.
+* `xcsv.cc` `XT_ISO_TIME_MS` suppresses the field in test mode when the
+  creation time is the epoch.
+
+**What was changed, and only this.**  The second one, and only the second one:
+
+```cpp
+  if (!creation_time.isValid()) {   // was: || creation_time.toSecsSinceEpoch() == 0
+    return {};
+  }
+```
+
+`CreationTimeXML()` is the only writer of the GPX `<time>` element for a
+waypoint, so this is where a timestamp that was explicitly set was being
+thrown away.
+
+The other two were left alone, on purpose:
+
+* The first is load-bearing.  77 call sites use `SetCreationTime()`,
+  `setMSecsSinceEpoch()` or `fromSecsSinceEpoch()` with the "zero means
+  unset" convention, in `gdb`, `garmin_xt`, `humminbird`, `qstarz`, `exif`
+  and elsewhere.  Removing the crutch there would turn "no time" into
+  "1970" in dozens of formats, which would be a worse defect than the one
+  being fixed.  It is the right place for the ambiguity, because at the
+  storage layer a zero really is ambiguous.
+* The third (T2.12) is a separate site and is recorded, not acted on.
+
+**The measured effect.**  The full test suite fails in exactly two places
+with the change, and both are the frozen test clock rather than real data:
+
+```
+reference/igc1_gpx.out   5 route points gain <time>1970-01-01T00:00:00Z</time>
+reference/realtime.kml   <when/> becomes <when>1970-01-01T00:00:00Z</when>
+                         + a "Time: 1970-01-01T00:00:00Z" table row
+                         + a <TimeStamp><when> block
+```
+
+`reference/realtime.kml` is a 20 point track, and it says
+
+```xml
+<when/>
+<when>1970-01-01T00:00:01.400Z</when>
+<when>1970-01-01T00:00:02.479Z</when>
+```
+
+— nineteen of the twenty timestamps are present and the missing one is the
+one that is the epoch, because `random.cc` stamps the points with
+`current_time()` and `GPSBABEL_FREEZE_TIME` freezes the clock at the epoch.
+In a production run the same test writes a real timestamp there, and the KML
+description table has a "Time" row and the Placemark has a `<TimeStamp>`
+element that the reference file does not have.  `reference/igc1_gpx.out` is
+the same story: the IGC writer stamps the task record with `current_time()`,
+so the test's IGC file carries `C010170000...` and the route points come back
+dated 1970-01-01.
+
+So the two files were recording what the frozen clock does, not what the
+formats do.  Changing them was a deliberate, maintainer-approved exception
+to the "never touch `reference/`" rule, and it is the only reason this entry
+is not a one-line patch.
+
+The 182 reference files that mention `1970-01-01T00:00:00Z` are all
+unaffected: they are GPX `<metadata><time>` elements, which are written by
+`gpx.cc`'s metadata path and never went through `CreationTimeXML()`.
 
 ## Tier 3 — Design debt (the "balance sheet" proper)
 

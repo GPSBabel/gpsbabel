@@ -152,7 +152,7 @@
       <name>Track</name>
       <styleUrl>#multiTrack</styleUrl>
       <gx:Track>
-        <when/>
+        <when>1970-01-01T00:00:00Z</when>
         <when>1970-01-01T00:00:01.400Z</when>
         <when>1970-01-01T00:00:02.479Z</when>
         <when>1970-01-01T00:00:04.381Z</when>
@@ -346,6 +346,7 @@
 <tr><td>Cadence: 245</td></tr>
 <tr><td>Heart rate: 25</td></tr>
 <tr><td>Power: 88.9</td></tr>
+<tr><td>Time: 1970-01-01T00:00:00Z</td></tr>
 </table>
 ]]></description>
           <LookAt>
@@ -353,6 +354,9 @@
             <latitude>30.470605</latitude>
             <tilt>66</tilt>
           </LookAt>
+          <TimeStamp>
+            <when>1970-01-01T00:00:00Z</when>
+          </TimeStamp>
           <styleUrl>#track</styleUrl>
           <Point>
             <coordinates>-32.061312,30.470605,26.03</coordinates>

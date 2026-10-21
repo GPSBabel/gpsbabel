@@ -492,7 +492,16 @@ Waypoint::AddUrlLink(const UrlLink& l)
 gb::string
 Waypoint::CreationTimeXML() const
 {
-  if (!creation_time.isValid() || creation_time.toSecsSinceEpoch() == 0) {
+  // "No time at all" is already said by the validity flag: a waypoint
+  // with no creation time has an invalid DateTime, because that is what
+  // SetCreationTime() leaves behind for every waypoint that does not
+  // have one.
+  //
+  // The epoch is a real instant and used to be dropped here as well,
+  // because a zero time_t was taken to mean "no time".  That silently
+  // lost the timestamp of any waypoint that happened to be at exactly
+  // 1970-01-01T00:00:00Z.
+  if (!creation_time.isValid()) {
     return {};
   }
 
