@@ -36,12 +36,20 @@
 #include "src/core/gbtypes.h"          // for gb::string
 
 static gb::string gb_string_asprintf(const char* fmt, ...) {
-  char buf[256];
   va_list args;
   va_start(args, fmt);
-  vsnprintf(buf, sizeof(buf), fmt, args);
+  va_list args_copy;
+  va_copy(args_copy, args);
+  const int len = vsnprintf(nullptr, 0, fmt, args_copy);
+  va_end(args_copy);
+  if (len <= 0) {
+    va_end(args);
+    return gb::string();
+  }
+  std::vector<char> buf(static_cast<size_t>(len) + 1);
+  vsnprintf(buf.data(), buf.size(), fmt, args);
   va_end(args);
-  return gb::string(buf);
+  return gb::string(buf.data(), static_cast<size_t>(len));
 }
 
 static gb::string replace_all(gb::string text, const gb::string& find, const gb::string& rep) {
@@ -555,6 +563,13 @@ dec_to_human(std::string_view format, std::string_view dirs, double val)
     char type = remaining[spec_pos];
     std::string subformat(remaining.substr(0, spec_pos + 1));
     remaining.remove_prefix(spec_pos + 1);
+
+    // A '*' takes its width or precision from the argument list, so the
+    // conversion would consume two arguments where we supply one.  The
+    // format strings here come from a style file, so refuse them.
+    if (subformat.find('*') != std::string::npos) {
+      gbFatal("invalid format specifier\n");
+    }
 
     switch (type) {
     case 'c':
