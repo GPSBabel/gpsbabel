@@ -42,7 +42,7 @@ but a difference reviewers will ask about).
 | T2.1 | `gbtypes.h` `Date::fromString`, `gbtypes.h` `DateTime::fromString`, `xcsv.cc` `sscanftime` | Y2K sliding window applied on top of the one `strptime()` already applies. `%Y` with `1969` → `2069`; `%y` with `69` → `2069`. | **FIXED** |
 | T2.2 | `gbtypes.h` `Date::toString` | `tm_wday`/`tm_yday` never populated, so `%A %a %j %u %w %U %W %G %V` were all wrong. `Date(2024,1,15).toString("%A %j")` → `Sunday 001` (it is a Monday, day 15). | **FIXED** |
 | T2.3 | `gbtypes.h` `Date` ctor | "Very basic validation" accepts `Date(2023,2,29)` and `Date(2024,2,31)`; the latter silently rolls over to 2 March via the Julian Day arithmetic. | **FIXED** — a date that does not exist is now an invalid `Date`, not a date that rolls over into the next month. Measured: `20230229` → `2023-03-01`, `20240231` → `2024-03-02`, `20240431` → `2024-05-01` before; all three are now a parse error. The day is checked against the length of the month, leap years included (`1900-02-29` invalid, `2000-02-29` valid). Every reader of a date already asks `isValid()`, and the ones that do not already treat an invalid date as fatal (`xcsv.cc`, `igc.cc`, `nmea.cc`) now say so instead of guessing. Reference churn: none |
-| T2.4 | `gbtypes.h` `make_datetime` | `if (!date.isValid() && !time.isValid())` — an invalid date with a valid time yields 1970-01-01. The `DateTime(Date,Time)` ctor is strict; `make_datetime` is lenient. The asymmetry is *probably* deliberate (partial dates are common) but it is undocumented and untested. | **FIXED** — an invalid date with a valid time no longer fabricates the epoch. The epoch is what `GPSBABEL_FREEZE_TIME` freezes the clock to, so a fabricated one is indistinguishable from a real one in the test suite. A date with no time is still midnight, which is the usual reading of "that day". Reference churn: one line in `reference/unicsv-utc.gpx`, which is a row of the test CSV with a time and no date |
+| T2.4 | `gbtypes.h` `make_datetime` | `if (!date.isValid() && !time.isValid())` — an invalid date with a valid time yields 1970-01-01. The `DateTime(Date,Time)` ctor is strict; `make_datetime` is lenient. The asymmetry is *probably* deliberate (partial dates are common) but it is undocumented and untested. | **DECIDE** — patched, measured, and then put back. The epoch anchor is load-bearing in three places and removing it loses data. See the note below |
 | T2.5 | `gbtypes.h` `DateTime::toString`, `toPrettyString` | Default format `"%Y-%m-%dT%H:%M:%SZ"` appends a literal `Z` even when `is_utc_` is false. `toLocalTime().toString()` → `"2024-01-15T06:30:00Z"`. | **FIXED** — a literal `Z` in a format string is the ISO 8601 Zulu designator and is only true of a value that is in UTC, so it is dropped for a local time. A `%Z` (the zone name) is a conversion, not a designator, and is left alone. `toPrettyString()` now breaks the time down in the value's own zone instead of always in UTC. Reference churn: none — every caller that reaches the default format is already in UTC |
 | T2.6 | `gbtypes.h` `DateTime::fromISOString` | A zone-less ISO string (`2024-01-15T12:30:00`) is treated as UTC. ISO-8601 says local. | **DECIDED** — keep UTC. GPX is our largest consumer and producer of ISO-8601 date times and says they are Zulu; reading them as local time would shift every GPX timestamp by the machine's offset. Documented at the call site. |
 | T2.7 | `gbtypes.h` `fromMSecsSinceEpoch` | Epoch 0 is treated as invalid ("legacy crutch"). Deliberate, and covered by `tests/test_gbtypes.cc`. | **OBSERVED** |
@@ -51,8 +51,9 @@ but a difference reviewers will ask about).
 | T2.10 | `csv_util.cc` `gb_string_asprintf` | `vsnprintf` into a 256 byte stack buffer with the return value ignored → silent truncation of a long style-file format. | **FIXED** (two-pass sizing) |
 | T2.11 | `waypt.cc` `Waypoint::CreationTimeXML` | A waypoint whose time is exactly 1970-01-01T00:00:00Z loses its `<time>` element entirely in GPX output, because `toSecsSinceEpoch() == 0` is taken to mean "no time" (the "legacy crutch" of T2.7). The same crutch means `DateTime::fromSecsSinceEpoch(0)` returns an *invalid* DateTime while `DateTime(Date(1970,1,1), Time(0,0,0))` returns a valid one — the two ways of building the same instant disagree. See the long note below. | **FIXED** — one line in `waypt.cc`, plus a deliberate change to two files under `reference/`, approved by the maintainer. |
 | T2.12 | `xcsv.cc` `XT_ISO_TIME_MS` | The same "the epoch means no time" idea, in a third place: the field is suppressed when the creation time is the epoch **in test mode only**, so the same input produces different output under `testo` than in production. It was added during the Qt conversion, to keep a reference file stable. | **OPEN** — left alone deliberately; it is the same question as T2.11 but a separate site, and the epoch does not currently reach it |
-| T2.13 | `defs.h` `Waypoint::creation_time` | The member is a `gb::DateTime`, whose own validity flag cannot distinguish "no time" from "the epoch" once the value has been through `setMSecsSinceEpoch(0)`. The long-standing wish is for this to be `std::optional<gb::DateTime>`, or some other type that can hold both. 77 call sites use `SetCreationTime()` / `setMSecsSinceEpoch()` / `fromSecsSinceEpoch()` with the "zero means unset" convention, so the conversion is a real refactor and not a patch. | **OPEN** — needs a plan |
+| T2.13 | `defs.h` `Waypoint::creation_time` | The member is a `gb::DateTime`, whose own validity flag cannot distinguish "no time" from "the epoch" once the value has been through `setMSecsSinceEpoch(0)`. The long-standing wish is for this to be `std::optional<gb::DateTime>`, or some other type that can hold both. 77 call sites use `SetCreationTime()` / `setMSecsSinceEpoch()` / `fromSecsSinceEpoch()` with the "zero means unset" convention, so the conversion is a real refactor and not a patch. | **OPEN** — needs a plan. It is also the fix for T2.4: an optional would let a record say "a time of day with no date", which is what the epoch anchor is doing badly today |
 | T2.14 | `src/core/gbtypes.h` `DateTime` storage | The instant was held in a `std::chrono::system_clock::time_point`, and the **tick of that type is implementation-defined**: nanoseconds on libstdc++ (Linux), microseconds on libc++ (macOS), 100 nanoseconds on MSVC. An int64 of nanoseconds holds about 292 years; an int64 of milliseconds holds about 292,000. So a timestamp in the year 3000 was stored correctly on macOS and **silently wrapped to a different date on Linux**, and nothing in the code or the tests noticed — the same file gave different answers on different platforms. | **FIXED** — the storage is now `gb::TimePoint`, a `time_point` with an explicitly chosen millisecond tick, so the range is the same everywhere. Milliseconds is the resolution `gb::Time` has anyway, so nothing was lost. `tests/test_dates.cc` pins the tick with a `static_assert` and checks the far-future dates round trip |
+| T2.15 | `unicsv.cc` `unicsv_out_date` | The writer decided whether a record has a date by looking at the date the waypoint *carries* — the UTC date of the instant — and then wrote a *different* date, the one in the zone the file is written in. A time of day with no date is anchored to 1970-01-01, which is 1970-01-02 in UTC west of Greenwich but 1970-01-01 in the zone we write it in, so the anchor did not match the test and leaked out as a real date: `1970/01/01` in the Date column of a record that has no date. The test had been comparing against the epoch date since 2023, when the rule was "two days past the epoch", and the rule was changed to "the date is not the epoch date" in 6acd1428 without the reference files being noticed. | **FIXED** — the date that is written is computed once, in one place, and tested there. The reference files do not change: they were right all along. It also keeps the date a pre-1970 time gets, which the old test threw away |
 
 ### T2.11 in detail — the epoch, and the one thing that was changed
 
@@ -126,8 +127,84 @@ The 182 reference files that mention `1970-01-01T00:00:00Z` are all
 unaffected: they are GPX `<metadata><time>` elements, which are written by
 `gpx.cc`'s metadata path and never went through `CreationTimeXML()`.
 
-### T2.14 in detail — the tick of the clock is not ours to choose
+### T2.4 in detail — the invented epoch, and why the patch was put back
 
+`make_datetime()` fills in a missing date with 1970-01-01.  That is how a
+time of day with no date is carried through a conversion, and it is visible
+in the output.  `reference/unicsv-local.gpx` carries
+`<time>1970-01-02T07:00:00Z</time>` for the row of the test input that has
+a time and no date: 23:00 local on the epoch, expressed in UTC.
+
+The epoch is also what `GPSBABEL_FREEZE_TIME` freezes the clock to, so a
+fabricated epoch is indistinguishable from a real one in the test suite.
+
+**The patch.**  `make_datetime()` returns an invalid DateTime when the
+date is missing, so the record has no creation time at all.  It was
+committed (`76cd5d45`), measured, and then put back (`b49a377d`).
+
+**What the measurement showed.**  The epoch anchor is load-bearing in three
+places, and removing it loses data:
+
+* **The unicsv round trip.**  The unicsv format has a Date column and a
+  Time column, so it can say "a time of day and no date" — and it does:
+  the writer omits the date when the record carries the anchor, and the
+  reader puts it back.  With the patch, `unicsv -> gpx -> unicsv` loses
+  the time of day.
+* **NMEA.**  A GGA sentence carries a time and no date.  `nmea.cc` anchors
+  such a fix to the epoch and counts the waypoints without a date in
+  `without_date`, so that `nmea_fix_timestamps()` can resolve them — by
+  dropping the points with a warning, or by applying the `date` option.
+  With the patch, a GGA only file loses every time.
+* **The xcsv writer**, in the same way as unicsv.
+
+The constructor that anchors a time to the epoch, `DateTime(const Time&)`,
+has exactly one caller left in the tree: `nmea.cc:341`.  The formats that
+look like they do the same thing (`humminbird`, `garmin_xt`, `mtk_logger`,
+`kalman`, `googletakeout`) pass a full timestamp, not a time of day, and
+are not affected.  That was checked by deleting the constructor and
+compiling: `nmea.cc:341` is the only error.
+
+**Why the patch was put back.**  The unicsv format *can* express "a time
+with no date", and the patch threw that away even when the output format
+could have carried it.  It also left the tree inconsistent: the CSV path
+would have dropped the time while the NMEA path kept it.
+
+**What it would take to do it properly.**  The epoch is a sentinel, and a
+sentinel that cannot be told from a real value will be published as one.
+It is published today: the GPX writer writes
+`<time>1970-01-02T07:00:00Z</time>` for a record that has no date,
+because GPX has no way to say "a time with no date" and the writer has
+nothing to tell it apart from a real timestamp.  Upstream's own test file
+calls it an invention:
+
+```
+    # these gpx files erroneously show the invented 1970/01/01 date.
+```
+
+Fixing that needs the representation change of T2.13 — a creation time that
+can be "a time of day with no date" rather than an instant anchored to the
+epoch.  Then the writers that cannot express it can leave the time out, or
+say so, and the readers that can express it never have to invent a date.
+Until then the anchor stays, and the formats that can leave the date out
+do (T2.15).
+
+**The measurements, for the record.**  With the patch and with the local
+time tests running (T7.11), the full test suite fails in six places, all
+of them the invented epoch:
+
+| File | What changes |
+|---|---|
+| `reference/unicsv-utc.gpx` | one line: the invented `<time>` is gone |
+| `reference/unicsv-local.gpx` | one line: the invented `<time>` is gone |
+| `reference/unicsv-local-utc.gpx` | one line: the invented `<time>` is gone |
+| `reference/unicsv-local-utc1.gpx` | one line: the invented `<time>` is gone |
+| `reference/unicsv-local~gpx.csv` | the Time column of the date-less row becomes empty |
+| `reference/unicsv-local~csv.csv` | the Time column of the date-less row becomes empty |
+
+The last two are the data loss: the time of day is gone, not just the
+date.  That is what put the patch back.
+
+### T2.14 in detail — the tick of the clock is not ours to choose
 `gb::DateTime` already stored its instant in a `std::chrono` time holder,
 which is the right shape.  The problem was subtler: it was
 `std::chrono::system_clock::time_point`, and the **tick of that type is
@@ -238,6 +315,7 @@ stderr.  None of it is captured by `reference/`, so `testo` will not catch it.
 | T7.8 | `.github/workflows/` | **Valgrind is not run by any CI job.** `vtesto` exists and is a local-only tool. So the class of bug valgrind finds has had no automated coverage at all. Worse, valgrind would *not* have found T1.7: it has no red zone between adjacent globals, so an overread that lands in a neighbouring table entry looks valid to it. ASan has red zones and found it immediately. | **OBSERVED** — the sanitizer jobs are the real coverage; `vtesto` is worth running by hand before a release |
 | T7.9 | `tests/test_dates.cc` | New. The calendar arithmetic had no unit test at all. The new test checks it against `std::chrono` (which counts days a different way than the Julian Day arithmetic does) and against the definitions of the ISO 8601 week rules, sweeping every date from 1900 to 2100. The week and day-of-year numbers `strftime` produces depend on `tm_wday`/`tm_yday`, which the caller must fill in, so this also covers T2.2. | **FIXED** |
 | T7.10 | `testo.d/dates.test` | New. An end-to-end date test, because the unit tests cannot reach `Waypoint` (the `test_gbtypes` target links no `.cc` files besides the test itself, so there is no `Waypoint` to ask). It has two legs. Leg one converts `reference/dates.gpx` to GPX and requires the result to be **byte identical to the input**: the correct answer to "convert a file to its own format" is "the same file", so no timestamp may be altered by the round trip, whatever the implementation. Leg two converts the same file to a style file that renders each instant twelve different ways — ISO 8601, .NET ticks, Unix seconds, `%Y-%m-%d %H:%M:%S`, `%j`, `%u`, `%w`, `%U`, `%W`, `%G`, `%V` — and compares against `reference/dates~xcsv.csv`, whose values were computed from the calendar definitions and the ISO 8601 week rules by an independent implementation (Python's `datetime`, cross-checked against the C library's `strftime`) rather than recorded from what gpsbabel prints. That second leg is what would catch an error the first leg cannot see, such as a time zone offset applied consistently to both the reading and the writing. The instants are the ones a naive implementation gets wrong: before the epoch, the epoch itself, the second after it, a year that is not a leap year (1900, 2100), a year that is (2000), the 32 bit `time_t` boundary, the ISO week year boundary, and the end of the era the calendar can represent. | **FIXED** — and it is load-bearing: with `waypt.cc` reverted to its pre-fix state it fails on exactly the epoch entries, in both the waypoint and the track point |
+| T7.11 | `testo.d/unicsv_local.test`, `testo.d/xcsv.test` | The local time tests have been gated on `command -v tzselect` since they were written in 2023. `tzselect` is a poor proxy for "this system has a time zone database": macOS has zoneinfo but no `tzselect`, so the tests never ran there, and they have been failing since they were written (T2.15), so they cannot have been running in CI either. The gate also hid the xcsv time tests, which are not all time zone specific. | **FIXED** — the gate asks the system whether it knows the zone (`TZ=... date +%Z`). The local time tests now run on macOS, and they found T2.15 on the first run |
 
 ## Tier 8 — The PR #1642 collision
 
@@ -262,6 +340,9 @@ stderr.  None of it is captured by `reference/`, so `testo` will not catch it.
   change in this document leaves `reference/` alone.  The new end-to-end
   date test (T7.10) adds two files, `reference/dates.gpx` and
   `reference/dates~xcsv.csv`; those are new expectations, not changed ones.
+* One change to `reference/` was committed and then taken back: the T2.4
+  patch changed one line of `reference/unicsv-utc.gpx` before it was
+  reverted.  The net effect on `reference/` is nil.
 * There are no pre-1970 dates in `reference/`, which is why the Y2K fix did
   not perturb any expected output.
 * The ASan/UBSan findings for T1.1–T1.4 are reproducible from the CLI:
