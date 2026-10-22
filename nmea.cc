@@ -969,7 +969,7 @@ NmeaFormat::nmea_parse_one_line(const gb::string& ibuf)
   */
   while (tbuf.contains(",,")) {
     size_t pos = tbuf.find(",,");
-    tbuf.replace(pos, 2, ",0,");
+    tbuf = tbuf.replace(pos, 2, ",0,");
   }
 
   if (notalkerid_strmatch(tbuf, "WPL")) {

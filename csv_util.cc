@@ -56,7 +56,7 @@ static gb::string replace_all(gb::string text, const gb::string& find, const gb:
   if (find.empty()) return text;
   size_t pos = 0;
   while ((pos = text.find(find, pos)) != gb::string::npos) {
-    text.replace(pos, find.length(), rep);
+    text = text.replace(pos, find.length(), rep);
     pos += rep.length();
   }
   return text;

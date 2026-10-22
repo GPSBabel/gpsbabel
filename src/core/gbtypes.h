@@ -393,7 +393,12 @@ private:
     return res;
   }
 
-  using std::string::replace;
+  // replace() is the pure, Qt-style "replace every occurrence", which
+  // returns a copy and leaves the original alone.  std::string's
+  // replace() is the opposite: it mutates in place.  Having both under
+  // one name meant a caller could not tell from the call which one they
+  // got, so the base class overloads are deliberately not inherited
+  // here.  Every replace() below is pure.
   string replace(char old_c, char new_c) const {
     string res = *this;
     std::replace(res.begin(), res.end(), old_c, new_c);
@@ -411,6 +416,15 @@ private:
       last_pos = find_pos + from.size();
     }
     res.append(*this, last_pos, size() - last_pos);
+    return res;
+  }
+
+  // Replace the count characters at pos with s.  Pure, like the other
+  // replace() overloads: it returns a copy and leaves the original
+  // alone.
+  string replace(size_type pos, size_type count, std::string_view s) const {
+    string res = *this;
+    static_cast<std::string&>(res).replace(pos, count, s);
     return res;
   }
 

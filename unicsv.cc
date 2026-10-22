@@ -1086,7 +1086,7 @@ UnicsvFormat::unicsv_print_str(const gb::string& s) const
     t = csv_enquote(s, kUnicsvQuoteChar);
     size_t pos = 0;
     while ((pos = t.find("\r\n", pos)) != gb::string::npos) {
-      t.replace(pos, 2, ",");
+      t = t.replace(pos, 2, ",");
       pos += 1;
     }
     t = t.replace('\r', ',').replace('\n', ',');
