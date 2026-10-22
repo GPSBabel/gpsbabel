@@ -519,6 +519,53 @@ void testZoneDesignator() {
   CHECK(utc.toString("%Z") != std::string("Z"));
 }
 
+// A date that does not exist is not a date.  These used to be accepted
+// and rolled over into the next month, so bad input came out as a
+// plausible looking lie.
+void testImpossibleDates() {
+  // Every day of every month of two centuries: valid where the oracle
+  // says the day exists, invalid where it does not.
+  int valid_count = 0;
+  int invalid_count = 0;
+  for (int y = 1900; y <= 2100; ++y) {
+    for (int m = 1; m <= 12; ++m) {
+      for (int d = 1; d <= 31; ++d) {
+        const gb::Date date(y, m, d);
+        if (d <= daysInMonth(y, m)) {
+          CHECK(date.isValid());
+          ++valid_count;
+        } else {
+          CHECK(!date.isValid());
+          ++invalid_count;
+        }
+      }
+    }
+  }
+  CHECK(valid_count > 70000);
+  CHECK(invalid_count > 900);
+
+  // The century years that are not leap years, and the one that is.
+  CHECK(!gb::Date(1900, 2, 29).isValid());
+  CHECK(gb::Date(2000, 2, 29).isValid());
+  CHECK(!gb::Date(2100, 2, 29).isValid());
+
+  // A month or a day that is not there at all.
+  CHECK(!gb::Date(2023, 0, 1).isValid());
+  CHECK(!gb::Date(2023, 13, 1).isValid());
+  CHECK(!gb::Date(2023, 1, 0).isValid());
+  CHECK(!gb::Date(2023, 1, 32).isValid());
+
+  // The same through the parser.
+  CHECK(!gb::Date::fromString("2023-02-29", "%Y-%m-%d").isValid());
+  CHECK(gb::Date::fromString("2024-02-29", "%Y-%m-%d").isValid());
+  CHECK(!gb::Date::fromString("20240431", "%Y%m%d").isValid());
+  CHECK(gb::Date::fromString("20240229", "%Y%m%d").isValid());
+
+  // A date that used to be rolled over used to come back as a different
+  // day; now there is no day at all.
+  CHECK_EQ(gb::Date::fromString("2023-02-29", "%Y-%m-%d").toJulianDay(), 0);
+}
+
 }  // namespace
 
 int main() {  // The names strftime(3) produces depend on the locale.  Force the C
@@ -534,6 +581,7 @@ int main() {  // The names strftime(3) produces depend on the locale.  Force the
   testFormatting();
   testPortableRange();
   testZoneDesignator();
+  testImpossibleDates();
 
   return test::result();
 }

@@ -712,7 +712,27 @@ class Date {
 public:
   Date() = default;
   Date(int y, int m, int d) : year_(y), month_(m), day_(d) {
-    valid_ = (y > 0 && m >= 1 && m <= 12 && d >= 1 && d <= 31); // Very basic validation
+    // A date that does not exist is not a date.  2023-02-29 used to be
+    // accepted here and rolled over into March, so bad input came out as a
+    // plausible looking lie.  An invalid Date says "there is no date here"
+    // instead, which is what every reader of a date already knows how to
+    // ask about.
+    valid_ = (y > 0 && m >= 1 && m <= 12 && d >= 1 && d <= days_in_month(y, m));
+  }
+
+  static bool is_leap_year(int y) {
+    return (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);
+  }
+
+  static int days_in_month(int y, int m) {
+    static constexpr int kMonthDays[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (m < 1 || m > 12) {
+      return 0;
+    }
+    if (m == 2 && is_leap_year(y)) {
+      return 29;
+    }
+    return kMonthDays[m - 1];
   }
 
   bool isValid() const { return valid_; }
