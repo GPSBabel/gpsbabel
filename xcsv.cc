@@ -627,9 +627,19 @@ XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvSty
     }
   }
   break;
-  case XcsvStyle::XT_YYYYMMDD_TIME:
-    parse_data->utc_date = yyyymmdd_to_time(value);
+  case XcsvStyle::XT_YYYYMMDD_TIME: {
+    const gb::Date date = yyyymmdd_to_time(value);
+    if (!date.isValid()) {
+      // An empty field means the waypoint has no date, which is not a
+      // mistake.  A field with something in it that is not a date is.
+      if (!value.empty()) {
+        gbFatal("couldn't parse date from string '%s' with format 'yyyymmdd'.\n", s);
+      }
+      break;
+    }
+    parse_data->utc_date = date;
     break;
+  }
   case XcsvStyle::XT_GMT_TIME:
     sscanftime(s, fmp.printfc.c_str(), parse_data->utc_date, parse_data->utc_time);
     break;
@@ -654,6 +664,12 @@ XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvSty
   break;
   case XcsvStyle::XT_GEOCACHE_LAST_FOUND: {
     gb::Date date = yyyymmdd_to_time(value);
+    if (!date.isValid()) {
+      if (!value.empty()) {
+        gbWarning("couldn't parse date from string '%s' with format 'yyyymmdd'.\n", s);
+      }
+      break;
+    }
     wpt->AllocGCData()->last_found = gb::DateTime(date, gb::Time(0, 0, 0));
     break;
   }

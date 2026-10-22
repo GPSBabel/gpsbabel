@@ -975,8 +975,14 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
         ymd.tm_mday = 1;
       }
 
-      auto dt = unicsv_adjust_time(gb::Date(ymd.tm_year, ymd.tm_mon, ymd.tm_mday), gb::Time(ymd.tm_hour, ymd.tm_min, ymd.tm_sec), true);
-      wpt->SetCreationTime(dt);
+      const gb::Date ymd_date(ymd.tm_year, ymd.tm_mon, ymd.tm_mday);
+      if (!ymd_date.isValid()) {
+        gbWarning("date %04d-%02d-%02d is not a date.\n",
+                  ymd.tm_year, ymd.tm_mon, ymd.tm_mday);
+      } else {
+        auto dt = unicsv_adjust_time(ymd_date, gb::Time(ymd.tm_hour, ymd.tm_min, ymd.tm_sec), true);
+        wpt->SetCreationTime(dt);
+      }
     } else if (ymd.tm_hour || ymd.tm_min || ymd.tm_sec) {
       auto dt = unicsv_adjust_time(gb::Date(), gb::Time(ymd.tm_hour, ymd.tm_min, ymd.tm_sec), true);
       wpt->SetCreationTime(dt);

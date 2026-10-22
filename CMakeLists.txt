@@ -485,6 +485,12 @@ add_test(NAME test_hostile_styles
          COMMAND ${CMAKE_SOURCE_DIR}/tests/test_hostile_styles.sh $<TARGET_FILE:gpsbabel>
          WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
         )
+# A date that does not exist is not a date, and a time with no date is not a
+# time.  Both used to be guessed, quietly.
+add_test(NAME test_bad_dates
+         COMMAND ${CMAKE_SOURCE_DIR}/tests/test_bad_dates.sh $<TARGET_FILE:gpsbabel>
+         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        )
   foreach(TESTNAME IN LISTS TESTS)
     add_test(NAME test-${TESTNAME}
              COMMAND ${CMAKE_SOURCE_DIR}/testo -p $<TARGET_FILE:gpsbabel> ${TESTNAME}
