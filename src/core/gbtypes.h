@@ -926,11 +926,17 @@ public:
 
 
   static DateTime make_datetime(const Date& date, const Time& time, bool is_localtime, bool force_utc, int utc_offset) {
-    if (!date.isValid() && !time.isValid()) {
+    if (!date.isValid()) {
+      // A time with no date is not a time.  Filling in the epoch claimed
+      // the event happened on 1970-01-01, a date nobody wrote down -- and
+      // the epoch is also what GPSBABEL_FREEZE_TIME freezes the clock to,
+      // so a fabricated one is indistinguishable from a real one.
       return {};
     }
-    Date d = date.isValid() ? date : Date(1970, 1, 1);
-    Time t = time.isValid() ? time : Time(0, 0, 0, 0);
+    // A date with no time is a whole day, and midnight is the usual
+    // reading of one.
+    const Date d = date;
+    const Time t = time.isValid() ? time : Time(0, 0, 0, 0);
 
     DateTime dt(d, t);
     if (!dt.isValid()) return {};
