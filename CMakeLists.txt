@@ -317,6 +317,17 @@ if(WIN32)
 endif()
 
 if(MSVC)
+  # We require Visual Studio 2022 (the v143 toolset) and a version of it
+  # that has the final standard std::formatter<T>::format, the const member
+  # form.  VS 2019's v142 toolset does not: before VS 2022 17.2 it was a
+  # static member function, and we use the const member form in
+  # src/core/gbtypes.h.  Requiring a free update to a five year old
+  # toolchain is not a burden worth carrying.  See the T6.1 entry in
+  # BALANCE_SHEET.md.
+  if(MSVC_VERSION LESS 1932)
+    message(FATAL_ERROR
+      "Visual Studio 2022 17.2 or newer is required (MSVC_VERSION is ${MSVC_VERSION}).")
+  endif()
   target_compile_definitions(gpsbabel PRIVATE _CRT_SECURE_NO_WARNINGS)
   target_compile_definitions(gpsbabel PRIVATE _CRT_NONSTDC_NO_WARNINGS)
   target_compile_options(gpsbabel PRIVATE /MP -wd4100 -wd4267 -wd5030)
