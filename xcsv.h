@@ -141,19 +141,35 @@ public:
     XT_YYYYMMDD_TIME
   };
 
+  /*
+   * A style file keyword, the token it maps to, and how many arguments
+   * the field's format string is allowed to consume.
+   *
+   * The count is -1 when the format string is not a printf format
+   * string: it is a template for dec_to_human(), it is a strftime format
+   * string, or it is not used at all.  Those are not checked.
+   */
+  struct xcsv_token_info {
+    xcsv_token token;
+    int printf_arg_count;
+  };
+
   /* something to map fields to waypts */
   struct field_map {
     gb::string key;
     gb::string val;
     gb::string printfc;
     xcsv_token hashed_key{XT_unused};
+    int printf_arg_count{-1};
     unsigned options{0};
 
     field_map() = default;
-    field_map(gb::string k, gb::string v, gb::string p, xcsv_token hk) :
-      key{std::move(k)}, val{std::move(v)}, printfc{std::move(p)}, hashed_key{hk} {}
-    field_map(gb::string k, gb::string v, gb::string p, xcsv_token hk, unsigned o) :
-      key{std::move(k)}, val{std::move(v)}, printfc{std::move(p)}, hashed_key{hk}, options{o} {}
+    field_map(gb::string k, gb::string v, gb::string p, xcsv_token hk, int ac) :
+      key{std::move(k)}, val{std::move(v)}, printfc{std::move(p)}, hashed_key{hk},
+      printf_arg_count{ac} {}
+    field_map(gb::string k, gb::string v, gb::string p, xcsv_token hk, int ac, unsigned o) :
+      key{std::move(k)}, val{std::move(v)}, printfc{std::move(p)}, hashed_key{hk},
+      printf_arg_count{ac}, options{o} {}
   };
 
   /* Constants */
@@ -243,7 +259,7 @@ private:
 
   /* Data Members */
 
-  static const std::unordered_map<gb::string, xcsv_token> xcsv_tokens;
+  static const std::unordered_map<gb::string, xcsv_token_info> xcsv_tokens;
 
   /* a table of config file constants mapped to chars */
   static const std::unordered_map<gb::string, gb::string> xcsv_char_table;

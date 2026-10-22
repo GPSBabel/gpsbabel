@@ -51,93 +51,93 @@
 #include "strptime.h"              // for strptime
 
 
-const std::unordered_map<gb::string, XcsvStyle::xcsv_token> XcsvStyle::xcsv_tokens {
-  { "ALT_FEET", XT_ALT_FEET },
-  { "ALT_METERS", XT_ALT_METERS },
-  { "ANYNAME", XT_ANYNAME },
-  { "CADENCE", XT_CADENCE },
-  { "CITY", XT_CITY },
-  { "CONSTANT", XT_CONSTANT },
-  { "COUNTRY", XT_COUNTRY },
-  { "DESCRIPTION", XT_DESCRIPTION },
-  { "EMAIL", XT_EMAIL },
-  { "EXCEL_TIME", XT_EXCEL_TIME },
-  { "FACILITY", XT_FACILITY },
-  { "FILENAME", XT_FILENAME },
-  { "FORMAT", XT_FORMAT },
-  { "GEOCACHE_CONTAINER", XT_GEOCACHE_CONTAINER },
-  { "GEOCACHE_DIFF", XT_GEOCACHE_DIFF },
-  { "GEOCACHE_HINT", XT_GEOCACHE_HINT },
-  { "GEOCACHE_ISARCHIVED", XT_GEOCACHE_ISARCHIVED },
-  { "GEOCACHE_ISAVAILABLE", XT_GEOCACHE_ISAVAILABLE },
-  { "GEOCACHE_LAST_FOUND", XT_GEOCACHE_LAST_FOUND },
-  { "GEOCACHE_PLACER", XT_GEOCACHE_PLACER },
-  { "GEOCACHE_TERR", XT_GEOCACHE_TERR },
-  { "GEOCACHE_TYPE", XT_GEOCACHE_TYPE },
-  { "GMT_TIME", XT_GMT_TIME },
-  { "GPS_FIX", XT_GPS_FIX },
-  { "GPS_HDOP", XT_GPS_HDOP },
-  { "GPS_PDOP", XT_GPS_PDOP },
-  { "GPS_SAT", XT_GPS_SAT },
-  { "GPS_VDOP", XT_GPS_VDOP },
-  { "HEART_RATE", XT_HEART_RATE },
-  { "ICON_DESCR", XT_ICON_DESCR },
-  { "IGNORE", XT_IGNORE },
-  { "INDEX", XT_INDEX },
-  { "ISO_TIME", XT_ISO_TIME },
-  { "ISO_TIME_MS", XT_ISO_TIME_MS },
-  { "LATLON_HUMAN_READABLE", XT_LATLON_HUMAN_READABLE },
-  { "LAT_DDMMDIR", XT_LAT_DDMMDIR },
-  { "LAT_DECIMAL", XT_LAT_DECIMAL },
-  { "LAT_DECIMALDIR", XT_LAT_DECIMALDIR },
-  { "LAT_DIR", XT_LAT_DIR },
-  { "LAT_DIRDECIMAL", XT_LAT_DIRDECIMAL },
-  { "LAT_HUMAN_READABLE", XT_LAT_HUMAN_READABLE },
-  { "LAT_INT32DEG", XT_LAT_INT32DEG },
-  { "LAT_NMEA", XT_LAT_NMEA },
-  { "LOCAL_TIME", XT_LOCAL_TIME },
-  { "LON_DDMMDIR", XT_LON_DDMMDIR },
-  { "LON_DECIMAL", XT_LON_DECIMAL },
-  { "LON_DECIMALDIR", XT_LON_DECIMALDIR },
-  { "LON_DIR", XT_LON_DIR },
-  { "LON_DIRDECIMAL", XT_LON_DIRDECIMAL },
-  { "LON_HUMAN_READABLE", XT_LON_HUMAN_READABLE },
-  { "LON_INT32DEG", XT_LON_INT32DEG },
-  { "LON_NMEA", XT_LON_NMEA },
-  { "MAP_EN_BNG", XT_MAP_EN_BNG },
-  { "NET_TIME", XT_NET_TIME },
-  { "NOTES", XT_NOTES },
-  { "PATH_COURSE", XT_PATH_COURSE },
-  { "PATH_DISTANCE_KM", XT_PATH_DISTANCE_KM },
-  { "PATH_DISTANCE_METERS", XT_PATH_DISTANCE_METERS },
-  { "PATH_DISTANCE_MILES", XT_PATH_DISTANCE_MILES },
-  { "PATH_DISTANCE_NAUTICAL_MILES", XT_PATH_DISTANCE_NAUTICAL_MILES },
-  { "PATH_SPEED", XT_PATH_SPEED },
-  { "PATH_SPEED_KNOTS", XT_PATH_SPEED_KNOTS },
-  { "PATH_SPEED_KPH", XT_PATH_SPEED_KPH },
-  { "PATH_SPEED_MPH", XT_PATH_SPEED_MPH },
-  { "PHONE_NR", XT_PHONE_NR },
-  { "POSTAL_CODE", XT_POSTAL_CODE },
-  { "POWER", XT_POWER },
-  { "ROUTE_NAME", XT_ROUTE_NAME },
-  { "SHORTNAME", XT_SHORTNAME },
-  { "STATE", XT_STATE },
-  { "STREET_ADDR", XT_STREET_ADDR },
-  { "TEMPERATURE", XT_TEMPERATURE },
-  { "TEMPERATURE_F", XT_TEMPERATURE_F },
-  { "TIMET_TIME", XT_TIMET_TIME },
-  { "TIMET_TIME_MS", XT_TIMET_TIME_MS },
-  { "TRACK_NAME", XT_TRACK_NAME },
-  { "TRACK_NEW", XT_TRACK_NEW },
-  { "URL", XT_URL },
-  { "URL_LINK_TEXT", XT_URL_LINK_TEXT },
-  { "UTM", XT_UTM },
-  { "UTM_EASTING", XT_UTM_EASTING },
-  { "UTM_NORTHING", XT_UTM_NORTHING },
-  { "UTM_ZONE", XT_UTM_ZONE },
-  { "UTM_ZONEC", XT_UTM_ZONEC },
-  { "UTM_ZONEF", XT_UTM_ZONEF },
-  { "YYYYMMDD_TIME", XT_YYYYMMDD_TIME }
+const std::unordered_map<gb::string, XcsvStyle::xcsv_token_info> XcsvStyle::xcsv_tokens {
+  { "ALT_FEET", { XT_ALT_FEET, 1 } },
+  { "ALT_METERS", { XT_ALT_METERS, 1 } },
+  { "ANYNAME", { XT_ANYNAME, 1 } },
+  { "CADENCE", { XT_CADENCE, 1 } },
+  { "CITY", { XT_CITY, 1 } },
+  { "CONSTANT", { XT_CONSTANT, 1 } },
+  { "COUNTRY", { XT_COUNTRY, 1 } },
+  { "DESCRIPTION", { XT_DESCRIPTION, 1 } },
+  { "EMAIL", { XT_EMAIL, 1 } },
+  { "EXCEL_TIME", { XT_EXCEL_TIME, 1 } },
+  { "FACILITY", { XT_FACILITY, 1 } },
+  { "FILENAME", { XT_FILENAME, 1 } },
+  { "FORMAT", { XT_FORMAT, 1 } },
+  { "GEOCACHE_CONTAINER", { XT_GEOCACHE_CONTAINER, 1 } },
+  { "GEOCACHE_DIFF", { XT_GEOCACHE_DIFF, 1 } },
+  { "GEOCACHE_HINT", { XT_GEOCACHE_HINT, 1 } },
+  { "GEOCACHE_ISARCHIVED", { XT_GEOCACHE_ISARCHIVED, 1 } },
+  { "GEOCACHE_ISAVAILABLE", { XT_GEOCACHE_ISAVAILABLE, 1 } },
+  { "GEOCACHE_LAST_FOUND", { XT_GEOCACHE_LAST_FOUND, 1 } },
+  { "GEOCACHE_PLACER", { XT_GEOCACHE_PLACER, 1 } },
+  { "GEOCACHE_TERR", { XT_GEOCACHE_TERR, 1 } },
+  { "GEOCACHE_TYPE", { XT_GEOCACHE_TYPE, 1 } },
+  { "GMT_TIME", { XT_GMT_TIME, -1 } },
+  { "GPS_FIX", { XT_GPS_FIX, 1 } },
+  { "GPS_HDOP", { XT_GPS_HDOP, 1 } },
+  { "GPS_PDOP", { XT_GPS_PDOP, 1 } },
+  { "GPS_SAT", { XT_GPS_SAT, 1 } },
+  { "GPS_VDOP", { XT_GPS_VDOP, 1 } },
+  { "HEART_RATE", { XT_HEART_RATE, 1 } },
+  { "ICON_DESCR", { XT_ICON_DESCR, 1 } },
+  { "IGNORE", { XT_IGNORE, 1 } },
+  { "INDEX", { XT_INDEX, 1 } },
+  { "ISO_TIME", { XT_ISO_TIME, -1 } },
+  { "ISO_TIME_MS", { XT_ISO_TIME_MS, -1 } },
+  { "LATLON_HUMAN_READABLE", { XT_LATLON_HUMAN_READABLE, -1 } },
+  { "LAT_DDMMDIR", { XT_LAT_DDMMDIR, -1 } },
+  { "LAT_DECIMAL", { XT_LAT_DECIMAL, 1 } },
+  { "LAT_DECIMALDIR", { XT_LAT_DECIMALDIR, 2 } },
+  { "LAT_DIR", { XT_LAT_DIR, 1 } },
+  { "LAT_DIRDECIMAL", { XT_LAT_DIRDECIMAL, 2 } },
+  { "LAT_HUMAN_READABLE", { XT_LAT_HUMAN_READABLE, -1 } },
+  { "LAT_INT32DEG", { XT_LAT_INT32DEG, 1 } },
+  { "LAT_NMEA", { XT_LAT_NMEA, 1 } },
+  { "LOCAL_TIME", { XT_LOCAL_TIME, -1 } },
+  { "LON_DDMMDIR", { XT_LON_DDMMDIR, -1 } },
+  { "LON_DECIMAL", { XT_LON_DECIMAL, 1 } },
+  { "LON_DECIMALDIR", { XT_LON_DECIMALDIR, 2 } },
+  { "LON_DIR", { XT_LON_DIR, 1 } },
+  { "LON_DIRDECIMAL", { XT_LON_DIRDECIMAL, 2 } },
+  { "LON_HUMAN_READABLE", { XT_LON_HUMAN_READABLE, -1 } },
+  { "LON_INT32DEG", { XT_LON_INT32DEG, 1 } },
+  { "LON_NMEA", { XT_LON_NMEA, 1 } },
+  { "MAP_EN_BNG", { XT_MAP_EN_BNG, 3 } },
+  { "NET_TIME", { XT_NET_TIME, -1 } },
+  { "NOTES", { XT_NOTES, 1 } },
+  { "PATH_COURSE", { XT_PATH_COURSE, 1 } },
+  { "PATH_DISTANCE_KM", { XT_PATH_DISTANCE_KM, 1 } },
+  { "PATH_DISTANCE_METERS", { XT_PATH_DISTANCE_METERS, 1 } },
+  { "PATH_DISTANCE_MILES", { XT_PATH_DISTANCE_MILES, 1 } },
+  { "PATH_DISTANCE_NAUTICAL_MILES", { XT_PATH_DISTANCE_NAUTICAL_MILES, 1 } },
+  { "PATH_SPEED", { XT_PATH_SPEED, 1 } },
+  { "PATH_SPEED_KNOTS", { XT_PATH_SPEED_KNOTS, 1 } },
+  { "PATH_SPEED_KPH", { XT_PATH_SPEED_KPH, 1 } },
+  { "PATH_SPEED_MPH", { XT_PATH_SPEED_MPH, 1 } },
+  { "PHONE_NR", { XT_PHONE_NR, 1 } },
+  { "POSTAL_CODE", { XT_POSTAL_CODE, 1 } },
+  { "POWER", { XT_POWER, 1 } },
+  { "ROUTE_NAME", { XT_ROUTE_NAME, 1 } },
+  { "SHORTNAME", { XT_SHORTNAME, 1 } },
+  { "STATE", { XT_STATE, 1 } },
+  { "STREET_ADDR", { XT_STREET_ADDR, 1 } },
+  { "TEMPERATURE", { XT_TEMPERATURE, 1 } },
+  { "TEMPERATURE_F", { XT_TEMPERATURE_F, 1 } },
+  { "TIMET_TIME", { XT_TIMET_TIME, 1 } },
+  { "TIMET_TIME_MS", { XT_TIMET_TIME_MS, 1 } },
+  { "TRACK_NAME", { XT_TRACK_NAME, 1 } },
+  { "TRACK_NEW", { XT_TRACK_NEW, 1 } },
+  { "URL", { XT_URL, 1 } },
+  { "URL_LINK_TEXT", { XT_URL_LINK_TEXT, 1 } },
+  { "UTM", { XT_UTM, 1 } },
+  { "UTM_EASTING", { XT_UTM_EASTING, 1 } },
+  { "UTM_NORTHING", { XT_UTM_NORTHING, 1 } },
+  { "UTM_ZONE", { XT_UTM_ZONE, 1 } },
+  { "UTM_ZONEC", { XT_UTM_ZONEC, 1 } },
+  { "UTM_ZONEF", { XT_UTM_ZONEF, 1 } },
+  { "YYYYMMDD_TIME", { XT_YYYYMMDD_TIME, 1 } }
 };
 
 /* a table of config file constants mapped to chars */
@@ -181,52 +181,11 @@ gb::string XcsvStyle::dequote(std::string_view in)
   return r;
 }
 
-namespace {
-
 // The number of arguments xcsv_write() passes to the printf-style format
-// string of each field type.  A field type whose format string is not a
-// printf format string -- it is a strftime format string, or a template
-// understood by dec_to_human(), or is not used at all -- returns -1 and is
-// not checked.
-//
-// This must agree with xcsv_write().  If it does not, a style file is
-// rejected with a useful message instead of its format string quietly
-// reading uninitialised memory.
-int xcsv_printf_arg_count(XcsvStyle::xcsv_token token) {
-  switch (token) {
-    // The magnitude and the hemisphere letter.
-    case XcsvStyle::XT_LAT_DECIMALDIR:
-    case XcsvStyle::XT_LAT_DIRDECIMAL:
-    case XcsvStyle::XT_LON_DECIMALDIR:
-    case XcsvStyle::XT_LON_DIRDECIMAL:
-      return 2;
-    // The map bounding box: the zone letter, the easting and the northing.
-    case XcsvStyle::XT_MAP_EN_BNG:
-      return 3;
-    // The format string is a template for dec_to_human(), not a printf
-    // format string.
-    case XcsvStyle::XT_LAT_HUMAN_READABLE:
-    case XcsvStyle::XT_LAT_DDMMDIR:
-    case XcsvStyle::XT_LON_HUMAN_READABLE:
-    case XcsvStyle::XT_LON_DDMMDIR:
-    case XcsvStyle::XT_LATLON_HUMAN_READABLE:
-      return -1;
-    // The format string is a strftime format string.
-    case XcsvStyle::XT_GMT_TIME:
-    case XcsvStyle::XT_LOCAL_TIME:
-      return -1;
-    // The format string is not used at all.
-    case XcsvStyle::XT_ISO_TIME:
-    case XcsvStyle::XT_ISO_TIME_MS:
-    case XcsvStyle::XT_NET_TIME:
-    case XcsvStyle::XT_unused:
-      return -1;
-    default:
-      return 1;
-  }
-}
-
-} // namespace
+// string of each field type used to live in a switch of its own, which
+// had to be kept in agreement with xcsv_write() by hand.  It now travels
+// with the keyword in xcsv_tokens, so there is only one place to get it
+// right.
 
 void XcsvStyle::validate_fieldmap(const field_map& fmp, bool is_output)
 {
@@ -250,7 +209,7 @@ void XcsvStyle::validate_fieldmap(const field_map& fmp, bool is_output)
           "has a format string that writes through a pointer:" <<
           fmp.printfc);
   }
-  const int available = xcsv_printf_arg_count(fmp.hashed_key);
+  const int available = fmp.printf_arg_count;
   if (available < 0) {
     return;
   }
@@ -271,8 +230,9 @@ void
 XcsvStyle::xcsv_ifield_add(XcsvStyle* style, std::string_view key, std::string_view val, std::string_view pfc)
 {
   auto tok_it = xcsv_tokens.find(gb::string(key));
-  auto tok = (tok_it != xcsv_tokens.end()) ? tok_it->second : XT_unused;
-  field_map fmp(gb::string(key), gb::string(val), gb::string(pfc), tok);
+  const xcsv_token_info info =
+      (tok_it != xcsv_tokens.end()) ? tok_it->second : xcsv_token_info{XT_unused, -1};
+  field_map fmp(gb::string(key), gb::string(val), gb::string(pfc), info.token, info.printf_arg_count);
   validate_fieldmap(fmp, false);
 
   style->ifields.push_back(std::move(fmp));
@@ -286,8 +246,10 @@ void
 XcsvStyle::xcsv_ofield_add(XcsvStyle* style, std::string_view key, std::string_view val, std::string_view pfc, unsigned options)
 {
   auto tok_it = xcsv_tokens.find(gb::string(key));
-  auto tok = (tok_it != xcsv_tokens.end()) ? tok_it->second : XT_unused;
-  field_map fmp(gb::string(key), gb::string(val), gb::string(pfc), tok, options);
+  const xcsv_token_info info =
+      (tok_it != xcsv_tokens.end()) ? tok_it->second : xcsv_token_info{XT_unused, -1};
+  field_map fmp(gb::string(key), gb::string(val), gb::string(pfc), info.token,
+                info.printf_arg_count, options);
   validate_fieldmap(fmp, true);
 
   style->ofields.push_back(std::move(fmp));
@@ -1758,7 +1720,7 @@ XcsvStyle::xcsv_parse_style_line(XcsvStyle* style, std::string_view line_in)
   } else {
     size_t pos = 0;
     while ((pos = line.find("\\#", pos)) != gb::string::npos) {
-      line.replace(pos, 2, "#");
+      line = line.replace(pos, 2, "#");
       pos += 1;
     }
   }
