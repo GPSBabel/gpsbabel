@@ -975,25 +975,49 @@ public:
     return {secs, msec};
   }
 
+  // The date and the time of day in the zone this value is to be
+  // displayed in, which is what toString() shows and what QDateTime's
+  // date() and time() returned.  The date of an instant is not the same
+  // thing in every zone: the same moment can be on two different dates
+  // in two different zones, and a caller that has asked for local time
+  // wants the local date.
+  //
+  // A DateTime is an instant plus the zone it is to be shown in.  The
+  // instant alone does not have a date until somebody says which zone
+  // they are reading it in, and the zone is exactly what is_utc_ says.
   Date date() const {
     if (!valid_) return Date();
-    int64_t ms = std::chrono::duration_cast<std::chrono::milliseconds>(tp_.time_since_epoch()).count();
-    int64_t days_since_epoch = floor_div(ms, 86400000LL);
-    return Date::fromJulianDay(days_since_epoch + 2440588LL);
+    if (is_utc_) {
+      // The UTC date is arithmetic, and it is right over the whole range
+      // we can hold a time in.
+      const int64_t ms =
+          std::chrono::duration_cast<std::chrono::milliseconds>(tp_.time_since_epoch()).count();
+      const int64_t days_since_epoch = floor_div(ms, 86400000LL);
+      return Date::fromJulianDay(days_since_epoch + 2440588LL);
+    }
+    // A local date is a question about the zone, and the zone is not
+    // something arithmetic can answer.
+    struct tm tm_buf{};
+    if (!broken_down_time(static_cast<time_t>(get_time_parts().first), false, tm_buf)) return Date();
+    return Date(tm_buf.tm_year + 1900, tm_buf.tm_mon + 1, tm_buf.tm_mday);
   }
 
   Time time() const {
     if (!valid_) return Time();
-    int64_t ms = std::chrono::duration_cast<std::chrono::milliseconds>(tp_.time_since_epoch()).count();
-    int64_t day_ms = ms % 86400000LL;
-    if (day_ms < 0) day_ms += 86400000LL;
-    int hour = static_cast<int>(day_ms / 3600000LL);
-    day_ms %= 3600000LL;
-    int min = static_cast<int>(day_ms / 60000LL);
-    day_ms %= 60000LL;
-    int sec = static_cast<int>(day_ms / 1000LL);
-    int msec = static_cast<int>(day_ms % 1000LL);
-    return Time(hour, min, sec, msec);
+    const auto [secs, msec] = get_time_parts();
+    if (is_utc_) {
+      int64_t day_ms = secs % 86400;
+      if (day_ms < 0) day_ms += 86400;
+      const int hour = static_cast<int>(day_ms / 3600);
+      day_ms %= 3600;
+      const int min = static_cast<int>(day_ms / 60);
+      day_ms %= 60;
+      const int sec = static_cast<int>(day_ms);
+      return Time(hour, min, sec, msec);
+    }
+    struct tm tm_buf{};
+    if (!broken_down_time(static_cast<time_t>(secs), false, tm_buf)) return Time();
+    return Time(tm_buf.tm_hour, tm_buf.tm_min, tm_buf.tm_sec, msec);
   }
 
 

@@ -189,6 +189,13 @@ std::vector<std::string> actualFields(const gb::Date& date) {
   return out;
 }
 
+// gb::Time has no stream operator and no formatter of its own, so a
+// failure would print "<value>" for both sides of a comparison.  Render
+// it the way strftime would.
+std::string timeToString(const gb::Time& time) {
+  return std::format("{:02}:{:02}:{:02}", time.hour(), time.minute(), time.second());
+}
+
 void checkOneDate(int y, int m, int d) {
   const gb::Date date(y, m, d);
   CHECK(date.isValid());
@@ -519,11 +526,35 @@ void testZoneDesignator() {
   CHECK(utc.toString("%Z") != std::string("Z"));
 }
 
+// The date and the time of day of an instant depend on the zone it is
+// read in.  The accessors and the string rendering have to agree: a
+// caller that asks for local time and then formats the same value must
+// not be given two different answers.  The accessors used to answer
+// with the UTC date and the time of day whatever the zone, so a local
+// time near midnight was reported as a different day than it was
+// printed as.  QDateTime, which this replaced, answered with the date
+// and the time in the zone of the value.
+void testDateAndTimeAgreeWithRendering() {
+  // An hour at a time over a year.  Whichever zone the test runs in,
+  // some of these are close enough to a midnight to catch a
+  // disagreement, and the check does not depend on which zone that is.
+  const int64_t start =
+      gb::DateTime(gb::Date(2024, 1, 1), gb::Time(0, 0, 0)).toSecsSinceEpoch();
+  for (int64_t i = 0; i < 366 * 24; ++i) {
+    const gb::DateTime utc = gb::DateTime::fromSecsSinceEpoch(start + i * 3600);
+    CHECK_EQ(utc.date().toString("%Y-%m-%d"), utc.toString("%Y-%m-%d"));
+    CHECK_EQ(timeToString(utc.time()), utc.toString("%H:%M:%S"));
+
+    const gb::DateTime local = utc.toLocalTime();
+    CHECK_EQ(local.date().toString("%Y-%m-%d"), local.toString("%Y-%m-%d"));
+    CHECK_EQ(timeToString(local.time()), local.toString("%H:%M:%S"));
+  }
+}
+
 // A date that does not exist is not a date.  These used to be accepted
 // and rolled over into the next month, so bad input came out as a
 // plausible looking lie.
-void testImpossibleDates() {
-  // Every day of every month of two centuries: valid where the oracle
+void testImpossibleDates() {  // Every day of every month of two centuries: valid where the oracle
   // says the day exists, invalid where it does not.
   int valid_count = 0;
   int invalid_count = 0;
@@ -581,6 +612,7 @@ int main() {  // The names strftime(3) produces depend on the locale.  Force the
   testFormatting();
   testPortableRange();
   testZoneDesignator();
+  testDateAndTimeAgreeWithRendering();
   testImpossibleDates();
 
   return test::result();
