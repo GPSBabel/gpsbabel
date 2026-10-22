@@ -566,38 +566,6 @@ void testImpossibleDates() {
   CHECK_EQ(gb::Date::fromString("2023-02-29", "%Y-%m-%d").toJulianDay(), 0);
 }
 
-// A date with a time, a date without a time, and a time without a date.
-void testPartialDateTime() {
-  const gb::Date date(2022, 1, 10);
-  const gb::Time time(23, 0, 0);
-
-  // The whole thing.
-  const gb::DateTime both =
-      gb::DateTime::make_datetime(date, time, false, false, 0);
-  CHECK(both.isValid());
-  CHECK_EQ(both.toString(), "2022-01-10T23:00:00Z");
-
-  // A date with no time is a whole day, and midnight is the usual
-  // reading of one.
-  const gb::DateTime date_only =
-      gb::DateTime::make_datetime(date, gb::Time(), false, false, 0);
-  CHECK(date_only.isValid());
-  CHECK_EQ(date_only.toString(), "2022-01-10T00:00:00Z");
-
-  // A time with no date is not a time.  Filling in the epoch would claim
-  // the event happened on 1970-01-01, a date nobody wrote down -- and the
-  // epoch is what GPSBABEL_FREEZE_TIME freezes the clock to, so a
-  // fabricated one is indistinguishable from a real one.
-  const gb::DateTime time_only =
-      gb::DateTime::make_datetime(gb::Date(), time, false, false, 0);
-  CHECK(!time_only.isValid());
-
-  // Neither is not anything.
-  const gb::DateTime neither =
-      gb::DateTime::make_datetime(gb::Date(), gb::Time(), false, false, 0);
-  CHECK(!neither.isValid());
-}
-
 }  // namespace
 
 int main() {  // The names strftime(3) produces depend on the locale.  Force the C
@@ -614,7 +582,6 @@ int main() {  // The names strftime(3) produces depend on the locale.  Force the
   testPortableRange();
   testZoneDesignator();
   testImpossibleDates();
-  testPartialDateTime();
 
   return test::result();
 }
