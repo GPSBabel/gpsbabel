@@ -364,6 +364,83 @@ XcsvFormat::writetime(std::string_view format, const gb::DateTime& t, bool gmt)
   return gmt ? t.toUTC().toString(format) : t.toLocalTime().toString(format);
 }
 
+/*
+ * Does this strftime format ask for anything but a time of day?
+ *
+ * A waypoint can have a time of day and no date.  A format that asks
+ * only for a time can be filled from it; one that asks for a date
+ * cannot, and we leave the field empty rather than write a date we do
+ * not have.  We are conservative: a conversion we do not recognize is
+ * treated as a date.
+ */
+static bool
+format_is_time_only(std::string_view format)
+{
+  // The strftime conversions that produce a time of day and nothing
+  // else.  %f is our extension for the fractional seconds, %n and %t
+  // are white space, and %% is an escaped percent.
+  static constexpr std::string_view kTimeOnlyConversions = "HIMSRprRTXfnt%";
+  for (size_t i = 0; i < format.size(); ++i) {
+    if (format[i] != '%') {
+      continue;
+    }
+    if (++i >= format.size()) {
+      // A trailing percent is not a conversion we understand.
+      return false;
+    }
+    if (kTimeOnlyConversions.find(format[i]) == std::string_view::npos) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/*
+ * Write a time of day with a strftime format.
+ *
+ * The date in the broken down time is the epoch.  The format has no
+ * date in it, so the date does not show.  We do not move the time: we
+ * do not know the zone it is in.
+ */
+static gb::string
+writetime_of_day(std::string_view format, const gb::Time& t)
+{
+  if (!t.isValid()) {
+    return "";
+  }
+  std::tm stm{};
+  stm.tm_hour = t.hour();
+  stm.tm_min = t.minute();
+  stm.tm_sec = t.second();
+  stm.tm_mday = 1;
+  stm.tm_mon = 0;
+  stm.tm_year = 70;
+  gb::string fmt_str(format);
+  if (fmt_str.find(".zzz") != std::string::npos || fmt_str.find("%f") != std::string::npos) {
+    char ms_buf[16];
+    snprintf(ms_buf, sizeof(ms_buf), "%03d", t.msec());
+    fmt_str = fmt_str.replace(".zzz", std::string(".") + ms_buf);
+    fmt_str = fmt_str.replace("%f", std::string(ms_buf));
+  }
+  return gb::detail::strftime_safe(fmt_str.c_str(), stm);
+}
+
+gb::string
+XcsvFormat::writetime(std::string_view format, const Waypoint* wpt, bool gmt)
+{
+  const gb::DateTime t = wpt->GetCreationTime();
+  if (t.isValid()) {
+    return gmt ? t.toUTC().toString(format) : t.toLocalTime().toString(format);
+  }
+  // A time of day with no date.  We do not know the zone it is in, so
+  // we do not move it, and a format that asks for a date cannot be
+  // filled from it at all.  See the ledger, T2.4.
+  if (format_is_time_only(format)) {
+    return writetime_of_day(format, wpt->GetCreationTimeOfDay());
+  }
+  return "";
+}
+
 long
 XcsvFormat::time_to_yyyymmdd(const gb::DateTime& t)
 {
@@ -911,9 +988,13 @@ XcsvFormat::read()
         } else if (parse_data.local_date.isValid()) {
           wpt_tmp->SetCreationTime(xcsv_adjust_time(parse_data.local_date, parse_data.local_time, true));
         } else if (parse_data.utc_time.isValid()) {
-          wpt_tmp->SetCreationTime(xcsv_adjust_time(parse_data.utc_date, parse_data.utc_time, false));
+          // A time of day with no date.  It is not an instant and we do
+          // not make one up; see the ledger, T2.4.
+          wpt_tmp->SetCreationTimeOfDay(parse_data.utc_time);
         } else if (parse_data.local_time.isValid()) {
-          wpt_tmp->SetCreationTime(xcsv_adjust_time(parse_data.local_date, parse_data.local_time, true));
+          // A time of day with no date.  We cannot turn a local time into
+          // UTC without a date, so we keep the time of day as it was read.
+          wpt_tmp->SetCreationTimeOfDay(parse_data.local_time);
         }
       }
 
@@ -1415,10 +1496,10 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       }
       break;
     case XcsvStyle::XT_GMT_TIME:
-      buff = writetime(fmp.printfc, wpt->GetCreationTime(), true);
+      buff = writetime(fmp.printfc, wpt, true);
       break;
     case XcsvStyle::XT_LOCAL_TIME:
-      buff = writetime(fmp.printfc, wpt->GetCreationTime(), false);
+      buff = writetime(fmp.printfc, wpt, false);
       break;
     case XcsvStyle::XT_ISO_TIME:
       if (wpt->GetCreationTime().isValid()) {

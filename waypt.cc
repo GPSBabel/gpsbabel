@@ -391,6 +391,7 @@ Waypoint::Waypoint(const Waypoint& other) :
   urls(other.urls),
   icon_descr(other.icon_descr),
   creation_time(other.creation_time),
+  creation_time_of_day(other.creation_time_of_day),
   wpt_flags(other.wpt_flags),
   hdop(other.hdop),
   vdop(other.vdop),
@@ -441,6 +442,7 @@ Waypoint& Waypoint::operator=(const Waypoint& rhs)
     wpt_flags = rhs.wpt_flags;
     icon_descr = rhs.icon_descr;
     creation_time = rhs.creation_time;
+    creation_time_of_day = rhs.creation_time_of_day;
     hdop = rhs.hdop;
     vdop = rhs.vdop;
     pdop = rhs.pdop;
@@ -514,26 +516,62 @@ Waypoint::GetCreationTime() const
   return creation_time;
 }
 
+gb::Time
+Waypoint::GetCreationTimeOfDay() const
+{
+  return creation_time_of_day;
+}
+
+// The time of day the waypoint has: the time of day of its instant if
+// it has one, or the time of day it carries without a date.  The two
+// are not the same thing when the zone matters: the time of day of an
+// instant is in the zone of the instant, and a time of day without a
+// date is in whatever zone it was read in.
+gb::Time
+Waypoint::GetTimeOfDay() const
+{
+  if (creation_time.isValid()) {
+    return creation_time.time();
+  }
+  return creation_time_of_day;
+}
+
 void
 Waypoint::SetCreationTime(const gb::DateTime& t)
 {
   creation_time = t;
+  // An instant says the time of day as well, so there is no longer a
+  // time of day without a date to keep.  An invalid instant says there
+  // is no time at all.
+  creation_time_of_day = gb::Time();
+}
+
+// A time of day is not an instant.  It used to be turned into one by
+// anchoring it to the epoch, which invented a date that was published
+// as if it were real; see the ledger, T2.4 and T2.13.
+void
+Waypoint::SetCreationTimeOfDay(const gb::Time& t)
+{
+  creation_time_of_day = t;
+  if (t.isValid()) {
+    // A time of day without a date is not an instant, so there is no
+    // longer an instant to keep.
+    creation_time = gb::DateTime();
+  }
 }
 
 void
-Waypoint::SetCreationTime(const gb::Time& t)
+Waypoint::ClearCreationTime()
 {
-  if (t.isValid()) {
-    creation_time = gb::DateTime(t);
-  } else {
-    creation_time = gb::DateTime();
-  }
+  creation_time = gb::DateTime();
+  creation_time_of_day = gb::Time();
 }
 
 void
 Waypoint::SetCreationTime(int64_t t, int64_t ms)
 {
   creation_time.setMSecsSinceEpoch((t * 1000) + ms);
+  creation_time_of_day = gb::Time();
 }
 
 Geocache*

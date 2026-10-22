@@ -334,8 +334,11 @@ public:
   gb::string CreationTimeXML() const;
   gb::DateTime GetCreationTime() const;
   void SetCreationTime(const gb::DateTime& t);
-  void SetCreationTime(const gb::Time& t);
   void SetCreationTime(int64_t t, int64_t ms = 0);
+  gb::Time GetCreationTimeOfDay() const;
+  void SetCreationTimeOfDay(const gb::Time& t);
+  gb::Time GetTimeOfDay() const;
+  void ClearCreationTime();
   Geocache* AllocGCData();
   int EmptyGCData() const;
   void NormalizePosition();
@@ -420,6 +423,18 @@ public:
   gb::string icon_descr;
 
   gb::DateTime creation_time;
+
+  /*
+   * The time of day of a waypoint whose date we do not know.  A NMEA
+   * sentence and a CSV row with a time and no date both say "it was at
+   * this time of day" without saying when.  That is not an instant, and
+   * making it one means inventing a date; the formats that can say "a
+   * time of day and no date" (a CSV with a Date column and a Time
+   * column) say it, and the formats that cannot leave the time out.
+   *
+   * At most one of creation_time and creation_time_of_day is valid.
+   */
+  gb::Time creation_time_of_day;
 
   wp_flags wpt_flags;
 

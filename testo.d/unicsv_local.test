@@ -8,7 +8,8 @@ if [ "$(TZ='America/Los_Angeles' date +%Z 2>/dev/null)" != 'America/Los_Angeles'
     echo "  including local timezone tests"
     # test interpretation of local date and time,
     # with and without optional utc override, with and without offsets.
-    # these gpx files erroneously show the invented 1970/01/01 date.
+    # the record with a time and no date has no date to show, so the
+    # gpx files show no time for it.
     gpsbabel -i unicsv -f ${REFERENCE}/unicsv-local.csv -o gpx -F ${TMPDIR}/unicsv-local.gpx
     compare ${REFERENCE}/unicsv-local.gpx ${TMPDIR}/unicsv-local.gpx
     gpsbabel -i unicsv,utc -f ${REFERENCE}/unicsv-local.csv -o gpx -F ${TMPDIR}/unicsv-local-utc.gpx

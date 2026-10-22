@@ -954,11 +954,14 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
       auto dt = unicsv_adjust_time(local_date, local_time, true);
       wpt->SetCreationTime(dt);
     } else if (utc_time.isValid()) {
-      auto dt = unicsv_adjust_time(utc_date, utc_time, false);
-      wpt->SetCreationTime(dt);
+      // A time of day with no date.  It is not an instant and we do not
+      // make one up; the writer leaves the date out instead.  See the
+      // ledger, T2.4.
+      wpt->SetCreationTimeOfDay(utc_time);
     } else if (local_time.isValid()) {
-      auto dt = unicsv_adjust_time(local_date, local_time, true);
-      wpt->SetCreationTime(dt);
+      // A time of day with no date.  We cannot turn a local time into
+      // UTC without a date, so we keep the time of day as it was read.
+      wpt->SetCreationTimeOfDay(local_time);
     } else if (ymd.tm_year || ymd.tm_mon || ymd.tm_mday) {
       if (ymd.tm_year < 100) {
         if (ymd.tm_year <= 70) {
@@ -984,8 +987,8 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
         wpt->SetCreationTime(dt);
       }
     } else if (ymd.tm_hour || ymd.tm_min || ymd.tm_sec) {
-      auto dt = unicsv_adjust_time(gb::Date(), gb::Time(ymd.tm_hour, ymd.tm_min, ymd.tm_sec), true);
-      wpt->SetCreationTime(dt);
+      // A time of day with no date.
+      wpt->SetCreationTimeOfDay(gb::Time(ymd.tm_hour, ymd.tm_min, ymd.tm_sec));
     }
 
   }
@@ -1120,12 +1123,10 @@ UnicsvFormat::unicsv_print_date_time(const gb::DateTime& idt) const
  * time, unless the utc option says the times in the file are in some
  * other offset.  An empty string means the waypoint has no date.
  *
- * The date we write and the test for "this record has no date" have to
- * be the same date.  Our readers anchor a time of day that comes with
- * no date to 1970-01-01, which is 1970-01-02 in UTC west of Greenwich
- * but 1970-01-01 in the zone we write it in.  Testing the date the
- * waypoint carries, which is the UTC date of the instant, let that
- * anchor leak out as a real date.
+ * A waypoint with a time of day and no date has no date to write.  It
+ * used to be anchored to the epoch, and the anchor was recognized here
+ * by its date; that published the invention as a real date.  See the
+ * ledger, T2.4.
  */
 gb::string
 UnicsvFormat::unicsv_out_date(const Waypoint* wpt) const
@@ -1139,13 +1140,7 @@ UnicsvFormat::unicsv_out_date(const Waypoint* wpt) const
   } else {
     dt = dt.toLocalTime();
   }
-  gb::string date = dt.toString("%Y/%m/%d");
-  if (date == kUnicsvNoDate) {
-    // A time of day with no date is anchored to the epoch.  That is how
-    // we say "this record has no date", so don't write one.
-    return {};
-  }
-  return date;
+  return dt.toString("%Y/%m/%d");
 }
 
 void
@@ -1537,23 +1532,32 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
     }
   }
   if (unicsv_outp_flags[fld_time]) {
+    gb::string out;
     if (wpt->creation_time.isValid()) {
-      gb::DateTime dt = gb::DateTime::fromMSecsSinceEpoch(wpt->GetCreationTime().toMSecsSinceEpoch());
+      gb::DateTime dt = wpt->GetCreationTime().toUTC();
       if (opt_utc) {
         dt = dt.addSecs(utc_offset);
       } else {
         dt = dt.toLocalTime();
       }
-      gb::string out;
       if (dt.time().msec() > 0) {
         out = std::format("{}.{:03d}", dt.toString("%H:%M:%S"), dt.time().msec());
       } else {
         out = dt.toString("%H:%M:%S");
       }
-      *fout << unicsv_fieldsep << out;
     } else {
-      *fout << unicsv_fieldsep;
+      // A time of day with no date.  We do not know the zone it is in,
+      // so we cannot move it, and we write it as it was read.
+      gb::Time t = wpt->GetCreationTimeOfDay();
+      if (t.isValid()) {
+        if (t.msec() > 0) {
+          out = std::format("{:02d}:{:02d}:{:02d}.{:03d}", t.hour(), t.minute(), t.second(), t.msec());
+        } else {
+          out = std::format("{:02d}:{:02d}:{:02d}", t.hour(), t.minute(), t.second());
+        }
+      }
     }
+    *fout << unicsv_fieldsep << out;
   }
   if (unicsv_outp_flags[fld_url]) {
     if (!wpt->HasUrlLink()) {

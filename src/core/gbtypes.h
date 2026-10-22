@@ -925,14 +925,18 @@ public:
   }
 
 
+  // Build an instant from a date and a time of day.  A date is required:
+  // a time of day with no date is not an instant, and inventing a date
+  // for it (the epoch used to be invented here) makes the invention
+  // visible in the output.  A caller that has a time of day and no date
+  // keeps the two apart; see Waypoint::creation_time_of_day.
   static DateTime make_datetime(const Date& date, const Time& time, bool is_localtime, bool force_utc, int utc_offset) {
-    if (!date.isValid() && !time.isValid()) {
+    if (!date.isValid()) {
       return {};
     }
-    Date d = date.isValid() ? date : Date(1970, 1, 1);
     Time t = time.isValid() ? time : Time(0, 0, 0, 0);
 
-    DateTime dt(d, t);
+    DateTime dt(date, t);
     if (!dt.isValid()) return {};
 
     if (is_localtime) {
@@ -941,9 +945,9 @@ public:
       } else {
         // convert local time to utc via system tz offset
         struct tm stm{};
-        stm.tm_year = d.year() - 1900;
-        stm.tm_mon = d.month() - 1;
-        stm.tm_mday = d.day();
+        stm.tm_year = date.year() - 1900;
+        stm.tm_mon = date.month() - 1;
+        stm.tm_mday = date.day();
         stm.tm_hour = t.hour();
         stm.tm_min = t.minute();
         stm.tm_sec = t.second();
@@ -1178,15 +1182,6 @@ public:
 
   DateTime(TimePoint tp, bool valid = true, bool is_utc = true)
     : tp_(tp), valid_(valid), is_utc_(is_utc) {}
-
-  DateTime(const Time& t) {
-    if (!t.isValid()) {
-      valid_ = false;
-      return;
-    }
-    // Time without date: use 1970-01-01
-    *this = DateTime(Date(1970, 1, 1), t);
-  }
 
   std::chrono::milliseconds operator-(const DateTime& other) const {
     if (!valid_ || !other.valid_) return std::chrono::milliseconds::zero();

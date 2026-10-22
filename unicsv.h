@@ -151,8 +151,6 @@ private:
   static constexpr const char* kUnicsvFieldSep = ",";
   static constexpr const char* kUnicsvLineSep = "\r\n";
   static constexpr const char* kUnicsvQuoteChar = "\"";
-  // The date a record with no date is anchored to.  See unicsv_out_date.
-  static constexpr const char* kUnicsvNoDate = "1970/01/01";
 
   static constexpr uint32_t kStrLeft = 1;
   static constexpr uint32_t kStrRight = 2;

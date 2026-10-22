@@ -338,13 +338,16 @@ NmeaFormat::nmea_set_waypoint_time(Waypoint* wpt, gb::DateTime* prev, const gb::
       without_date--;
     }
   } else if (time.isValid()) {
-    wpt->creation_time = gb::DateTime(time);
+    // A time of day with no date.  It is not an instant, and it is not
+    // one yet: nmea_fix_timestamps() gives it a date when it finds one,
+    // or drops the points when it does not.
+    wpt->SetCreationTimeOfDay(time);
     if (wpt->wpt_flags.fmt_use == 0) {
       wpt->wpt_flags.fmt_use = 1;
       without_date++;
     }
   } else {
-    wpt->creation_time = gb::DateTime();
+    wpt->ClearCreationTime();
     if (wpt->wpt_flags.fmt_use == 0) {
       wpt->wpt_flags.fmt_use = 1;
       without_date++;
@@ -857,7 +860,7 @@ NmeaFormat::nmea_fix_timestamps(route_head* track)
     gb::DateTime prev(opt_tm, gb::Time(0, 0, 0));
 
     for (Waypoint* wpt : track->waypoint_list) {
-      gb::Time time = wpt->creation_time.time();
+      gb::Time time = wpt->GetTimeOfDay();
       gb::DateTime dt(prev.date(), time);
       if (prev > dt) {
         /* go over midnight ? */
@@ -877,7 +880,7 @@ NmeaFormat::nmea_fix_timestamps(route_head* track)
       if (wpt->wpt_flags.fmt_use != 0) {
         wpt->wpt_flags.fmt_use = 0; /* reset flag */
 
-        gb::Time time = wpt->creation_time.time();
+        gb::Time time = wpt->GetTimeOfDay();
         gb::DateTime dt(prev.date(), time);
         if (dt > prev) {
           dt = dt.addDays(-1);
@@ -1266,12 +1269,21 @@ NmeaFormat::nmea_trackpt_pr(const Waypoint* wpt)
   gb::string dmy("");
   gb::string hms("");
   if (wpt->GetCreationTime().isValid()) {
-    gb::DateTime cdt = gb::DateTime::fromMSecsSinceEpoch(wpt->GetCreationTime().toMSecsSinceEpoch());
-    dmy = cdt.toUTC().toString("%d%m%y");
+    gb::DateTime cdt = wpt->GetCreationTime().toUTC();
+    dmy = cdt.toString("%d%m%y");
     char hms_buf[64];
-    auto dt = cdt.toUTC();
+    auto dt = cdt;
     snprintf(hms_buf, sizeof(hms_buf), "%02d%02d%02d.%03d",
              dt.time().hour(), dt.time().minute(), dt.time().second(), dt.time().msec());
+    hms = hms_buf;
+  } else if (wpt->GetCreationTimeOfDay().isValid()) {
+    // A time of day with no date.  An RMC sentence can say the time
+    // and leave the date out, so we do.  We do not invent a date, and
+    // we do not move the time: we do not know the zone it is in.
+    gb::Time t = wpt->GetCreationTimeOfDay();
+    char hms_buf[64];
+    snprintf(hms_buf, sizeof(hms_buf), "%02d%02d%02d.%03d",
+             t.hour(), t.minute(), t.second(), t.msec());
     hms = hms_buf;
   }
 
