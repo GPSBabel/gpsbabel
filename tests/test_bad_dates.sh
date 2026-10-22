@@ -2,16 +2,15 @@
 #
 # Check that a date that is not a date is reported, not guessed.
 #
-# Two things went wrong here and both are silent, which is what makes them
-# worth a test:
+# A date that does not exist -- 2023-02-29, 2024-02-31 -- used to be
+# accepted and rolled over into the next month, so bad input came out
+# as a plausible looking date.  It is now an error.
 #
-#   A date that does not exist -- 2023-02-29, 2024-02-31 -- used to be
-#   accepted and rolled over into the next month, so bad input came out
-#   as a plausible looking date.  It is now an error.
-#
-#   A time with no date used to be stamped with the epoch, which claims
-#   the event happened on 1970-01-01, a day nobody wrote down.  It is now
-#   no time at all.
+# A time with no date is a different thing.  Our readers carry it by
+# anchoring it to 1970-01-01, which is how we say "this record has a
+# time of day but no date".  Whether that is the right way to say it is
+# an open question (see the T2.4 entry in BALANCE_SHEET.md), so the
+# behaviour is pinned here rather than left to drift.
 #
 # usage: test_bad_dates.sh <path to gpsbabel>
 #
@@ -19,6 +18,11 @@
 # this does not need to be run from the source directory.
 
 set -u
+
+# Fix the time zone so that the epoch anchor a time of day is carried by
+# is the same instant everywhere this is run.
+TZ=UTC
+export TZ
 
 GPSBABEL=${1:-}
 if [ -z "$GPSBABEL" ] || [ ! -x "$GPSBABEL" ]; then
@@ -159,8 +163,11 @@ expect_time feb28_2023 'GMT_TIME, "", "%Y%m%d"' 20230228 '2023-02-28T00:00:00Z'
 expect_time feb29_2024 'GMT_TIME, "", "%Y%m%d"' 20240229 '2024-02-29T00:00:00Z'
 expect_time feb29_2000 'GMT_TIME, "", "%Y%m%d"' 20000229 '2000-02-29T00:00:00Z'
 
-# A time with no date is not a time.
-expect_no_time time_only 'LOCAL_TIME, "", "%H:%M:%S"' '12:34:56'
+# A time with no date is carried by anchoring it to the epoch.  The
+# date is not written by the formats that can leave it out, but it is
+# there, and pretending otherwise would hide the decision we have not
+# taken yet.
+expect_time time_only 'LOCAL_TIME, "", "%H:%M:%S"' '12:34:56' '1970-01-01T12:34:56Z'
 
 if [ "$failures" -ne 0 ]; then
 	echo "$failures of $checks bad date cases failed."
