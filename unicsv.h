@@ -151,6 +151,8 @@ private:
   static constexpr const char* kUnicsvFieldSep = ",";
   static constexpr const char* kUnicsvLineSep = "\r\n";
   static constexpr const char* kUnicsvQuoteChar = "\"";
+  // The date a record with no date is anchored to.  See unicsv_out_date.
+  static constexpr const char* kUnicsvNoDate = "1970/01/01";
 
   static constexpr uint32_t kStrLeft = 1;
   static constexpr uint32_t kStrRight = 2;
@@ -173,6 +175,7 @@ private:
   [[noreturn]] void unicsv_fatal_outside(const Waypoint* wpt) const;
   void unicsv_print_str(const gb::string& s) const;
   void unicsv_print_date_time(const gb::DateTime& idt) const;
+  gb::string unicsv_out_date(const Waypoint* wpt) const;
   void unicsv_waypt_enum_cb(const Waypoint* wpt);
   void unicsv_waypt_disp_cb(const Waypoint* wpt);
   static void unicsv_check_modes(bool test);

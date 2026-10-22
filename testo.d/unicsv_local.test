@@ -1,4 +1,8 @@
-if command -v tzselect >/dev/null 2>&1 ; then
+# The local time tests need a time zone database.  Asking for tzselect is a
+# poor proxy for that: macOS has zoneinfo but no tzselect, so these tests
+# were silently skipped there and only ran where tzselect happens to live.
+# Ask the system whether it knows the zone instead.
+if [ "$(TZ='America/Los_Angeles' date +%Z 2>/dev/null)" != 'America/Los_Angeles' ] ; then
     export TZ='America/Los_Angeles'
 
     echo "  including local timezone tests"

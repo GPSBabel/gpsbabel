@@ -1116,6 +1116,38 @@ UnicsvFormat::unicsv_print_date_time(const gb::DateTime& idt) const
   unicsv_print_str(dt.toString("%Y/%m/%d %H:%M:%S"));
 }
 
+/* The date a waypoint is written with, in the zone we write it in: local
+ * time, unless the utc option says the times in the file are in some
+ * other offset.  An empty string means the waypoint has no date.
+ *
+ * The date we write and the test for "this record has no date" have to
+ * be the same date.  Our readers anchor a time of day that comes with
+ * no date to 1970-01-01, which is 1970-01-02 in UTC west of Greenwich
+ * but 1970-01-01 in the zone we write it in.  Testing the date the
+ * waypoint carries, which is the UTC date of the instant, let that
+ * anchor leak out as a real date.
+ */
+gb::string
+UnicsvFormat::unicsv_out_date(const Waypoint* wpt) const
+{
+  if (!wpt->creation_time.isValid()) {
+    return {};
+  }
+  gb::DateTime dt = wpt->GetCreationTime();
+  if (opt_utc) {
+    dt = dt.addSecs(utc_offset);
+  } else {
+    dt = dt.toLocalTime();
+  }
+  gb::string date = dt.toString("%Y/%m/%d");
+  if (date == kUnicsvNoDate) {
+    // A time of day with no date is anchored to the epoch.  That is how
+    // we say "this record has no date", so don't write one.
+    return {};
+  }
+  return date;
+}
+
 void
 UnicsvFormat::unicsv_waypt_enum_cb(const Waypoint* wpt)
 {
@@ -1144,8 +1176,7 @@ UnicsvFormat::unicsv_waypt_enum_cb(const Waypoint* wpt)
   }
   if (wpt->creation_time.isValid()) {
     unicsv_outp_flags[fld_time] = true;
-    if (wpt->creation_time.date().isValid() &&
-        wpt->creation_time.date() != gb::Date(1970, 1, 1)) {
+    if (!unicsv_out_date(wpt).empty()) {
       unicsv_outp_flags[fld_date] = true;
     }
   }
@@ -1499,18 +1530,10 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
     }
   }
   if (unicsv_outp_flags[fld_date]) {
-    if (wpt->creation_time.date().isValid() &&
-        wpt->creation_time.date() != gb::Date(1970, 1, 1)) {
-      gb::DateTime dt = wpt->GetCreationTime();
-      if (opt_utc) {
-        dt = dt.addSecs(utc_offset);
-      } else {
-        dt = dt.toLocalTime();
-      }
-      gb::string date = dt.toString("%Y/%m/%d");
-      *fout << unicsv_fieldsep << date;
-    } else {
-      *fout << unicsv_fieldsep;
+    gb::string date = unicsv_out_date(wpt);
+    *fout << unicsv_fieldsep;
+    if (!date.empty()) {
+      *fout << date;
     }
   }
   if (unicsv_outp_flags[fld_time]) {
