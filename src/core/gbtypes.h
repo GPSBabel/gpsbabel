@@ -1059,20 +1059,48 @@ public:
   }
   // Mimic QDateTime's toPrettyString with trailing .000 stripped
 
+  // Break a time down into the zone it is to be displayed in.
+  // gmtime_r() and friends are C APIs that insist on a time_t.
+  [[nodiscard]] static bool broken_down_time(time_t t, bool is_utc, struct tm& tm_buf) {
+#ifdef _WIN32
+    if (is_utc) { if (gmtime_s(&tm_buf, &t) != 0) return false; }
+    else { if (localtime_s(&tm_buf, &t) != 0) return false; }
+#else
+    if (is_utc) { if (gmtime_r(&t, &tm_buf) == nullptr) return false; }
+    else { if (localtime_r(&t, &tm_buf) == nullptr) return false; }
+#endif
+    return true;
+  }
+
+  // A literal 'Z' in a format string is the ISO 8601 Zulu designator, and
+  // it is only true of a value that is in UTC.  Drop it from a local time
+  // rather than claim a zone we are not in.  A 'Z' that is part of a
+  // conversion specification (%Z, the zone name) is left alone.
+  [[nodiscard]] std::string zulu_designator(std::string_view fmt) const {
+    if (is_utc_) {
+      return std::string(fmt);
+    }
+    std::string out;
+    out.reserve(fmt.size());
+    for (size_t i = 0; i < fmt.size(); ++i) {
+      if (fmt[i] == '%' && i + 1 < fmt.size()) {
+        out += fmt[i];
+        out += fmt[++i];  // a conversion specification, or an escaped '%'
+        continue;
+      }
+      if (fmt[i] != 'Z') {
+        out += fmt[i];
+      }
+    }
+    return out;
+  }
+
   gb::string toString(std::string_view fmt = "%Y-%m-%dT%H:%M:%SZ") const {
     if (!valid_) return "";
-    auto [secs, msec] = get_time_parts();
-    // gmtime_r() and friends are C APIs that insist on a time_t.
-    const time_t t = static_cast<time_t>(secs);
+    const auto [secs, msec] = get_time_parts();
     struct tm tm_buf{};
-#ifdef _WIN32
-    if (is_utc_) { if (gmtime_s(&tm_buf, &t) != 0) return ""; }
-    else { if (localtime_s(&tm_buf, &t) != 0) return ""; }
-#else
-    if (is_utc_) { if (gmtime_r(&t, &tm_buf) == nullptr) return ""; }
-    else { if (localtime_r(&t, &tm_buf) == nullptr) return ""; }
-#endif
-    std::string fmt_str(fmt);
+    if (!broken_down_time(static_cast<time_t>(secs), is_utc_, tm_buf)) return "";
+    std::string fmt_str = zulu_designator(fmt);
     if (fmt.find(".zzz") != std::string_view::npos || fmt.find("%f") != std::string_view::npos) {
       char ms_buf[16];
       snprintf(ms_buf, sizeof(ms_buf), "%03d", msec);
@@ -1086,25 +1114,20 @@ public:
 
   gb::string toPrettyString() const {
     if (!valid_) return "";
-    auto [secs, msec] = get_time_parts();
-
-    const time_t t = static_cast<time_t>(secs);
+    const auto [secs, msec] = get_time_parts();
     struct tm tm_buf{};
-#ifdef _WIN32
-    if (gmtime_s(&tm_buf, &t) != 0) return "";
-#else
-    if (gmtime_r(&t, &tm_buf) == nullptr) return "";
-#endif
+    if (!broken_down_time(static_cast<time_t>(secs), is_utc_, tm_buf)) return "";
 
+    const char* zulu = is_utc_ ? "Z" : "";
     char buf[64];
     if (msec != 0) {
-      snprintf(buf, sizeof(buf), "%04d-%02d-%02dT%02d:%02d:%02d.%03dZ",
+      snprintf(buf, sizeof(buf), "%04d-%02d-%02dT%02d:%02d:%02d.%03d%s",
                tm_buf.tm_year + 1900, tm_buf.tm_mon + 1, tm_buf.tm_mday,
-               tm_buf.tm_hour, tm_buf.tm_min, tm_buf.tm_sec, msec);
+               tm_buf.tm_hour, tm_buf.tm_min, tm_buf.tm_sec, msec, zulu);
     } else {
-      snprintf(buf, sizeof(buf), "%04d-%02d-%02dT%02d:%02d:%02dZ",
+      snprintf(buf, sizeof(buf), "%04d-%02d-%02dT%02d:%02d:%02d%s",
                tm_buf.tm_year + 1900, tm_buf.tm_mon + 1, tm_buf.tm_mday,
-               tm_buf.tm_hour, tm_buf.tm_min, tm_buf.tm_sec);
+               tm_buf.tm_hour, tm_buf.tm_min, tm_buf.tm_sec, zulu);
     }
     return gb::string(buf);
   }

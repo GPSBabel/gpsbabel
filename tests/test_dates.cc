@@ -489,10 +489,39 @@ void testPortableRange() {
   CHECK_EQ(just_before.time(), gb::Time(23, 59, 59, 500));
 }
 
+// The Zulu designator is a property of the value, not of the format
+// string.  A local time that carries a "Z" claims to be in UTC when it
+// is not, and that is a lie a reader cannot detect.
+void testZoneDesignator() {
+  const gb::DateTime utc(gb::Date(2024, 1, 15), gb::Time(12, 30, 0));
+  CHECK_EQ(utc.toString(), std::string("2024-01-15T12:30:00Z"));
+  CHECK_EQ(utc.toPrettyString(), std::string("2024-01-15T12:30:00Z"));
+
+  const gb::DateTime local = utc.toLocalTime();
+
+  // The fields of a local time depend on the time zone the test runs
+  // in, so check the shape of the answer and the absence of the
+  // designator rather than the fields themselves.
+  const gb::string local_str = local.toString();
+  CHECK_EQ(local_str.size(), std::string("2024-01-15T12:30:00").size());
+  CHECK(local_str.find('Z') == std::string::npos);
+
+  const gb::string local_pretty = local.toPrettyString();
+  CHECK_EQ(local_pretty.size(), std::string("2024-01-15T12:30:00").size());
+  CHECK(local_pretty.find('Z') == std::string::npos);
+
+  // A literal Z in a caller's format is a designator as well.
+  CHECK(local.toString("%Y-%m-%dT%H:%M:%SZ").find('Z') == std::string::npos);
+
+  // %Z is the zone name, a conversion and not a designator, so it is
+  // left alone.  Its value depends on the platform, but it must not
+  // have been swallowed.
+  CHECK(utc.toString("%Z") != std::string("Z"));
+}
+
 }  // namespace
 
-int main() {
-  // The names strftime(3) produces depend on the locale.  Force the C
+int main() {  // The names strftime(3) produces depend on the locale.  Force the C
   // locale so the test does not depend on the language of the machine
   // running it.
   std::setlocale(LC_ALL, "C");
@@ -504,6 +533,7 @@ int main() {
   testIsoParsing();
   testFormatting();
   testPortableRange();
+  testZoneDesignator();
 
   return test::result();
 }
