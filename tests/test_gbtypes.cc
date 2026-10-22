@@ -43,6 +43,14 @@ int main() {
   CHECK(s2.toLower() == "hello");
   CHECK(s2.toUpper() == "HELLO");
 
+  // Case folding is ASCII only, and that is a choice rather than an
+  // oversight (see the T3.5 entry in BALANCE_SHEET.md).  A byte that
+  // is not an ASCII letter is left alone, including the bytes of a
+  // UTF-8 sequence for a letter that has no ASCII spelling.
+  gb::string s3("München");
+  CHECK(s3.toUpper() == "MüNCHEN");
+  CHECK(s3.toLower() == "münchen");
+
   // Test contains / replace
   CHECK(s2.contains('e'));
   CHECK(s2.contains("Ll"));

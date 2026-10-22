@@ -324,17 +324,31 @@ private:
     return (start < stop) ? string(std::string(start, stop)) : string();
   }
 
+  // Case conversion is ASCII only, and that is a choice, not an
+  // oversight.  We are an ASCII-first program: a byte that is not an
+  // ASCII letter is not a letter we know how to fold, so we leave it
+  // alone.  Qt's toUpper() and toLower() were Unicode-aware, and this
+  // is the place where we gave that up.
+  //
+  // Doing the folding ourselves, rather than through <cctype>, also
+  // makes the answer the same in every locale: the C library's
+  // tolower() is not, and in a Turkish locale it maps 'I' to a dotless
+  // i.  We would rather be boring than surprising.
   string toLower() const {
     string res = *this;
     std::transform(res.begin(), res.end(), res.begin(),
-                   [](unsigned char c){ return std::tolower(c); });
+                   [](unsigned char c) -> char {
+                     return (c >= 'A' && c <= 'Z') ? static_cast<char>(c + ('a' - 'A')) : static_cast<char>(c);
+                   });
     return res;
   }
 
   string toUpper() const {
     string res = *this;
     std::transform(res.begin(), res.end(), res.begin(),
-                   [](unsigned char c){ return std::toupper(c); });
+                   [](unsigned char c) -> char {
+                     return (c >= 'a' && c <= 'z') ? static_cast<char>(c - ('a' - 'A')) : static_cast<char>(c);
+                   });
     return res;
   }
 
