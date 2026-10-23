@@ -1535,8 +1535,7 @@ XcsvFormat::xcsv_waypt_pr(const Waypoint* wpt)
       }
       break;
     case XcsvStyle::XT_ISO_TIME_MS:
-      if (wpt->GetCreationTime().isValid() &&
-          !(gpsbabel_testmode() && wpt->GetCreationTime().toMSecsSinceEpoch() == 0)) {
+      if (wpt->GetCreationTime().isValid()) {
         buff = wpt->GetCreationTime().toPrettyString();
       }
       break;
