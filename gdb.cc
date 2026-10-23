@@ -429,7 +429,7 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
   }
   res->notes = fread_cstr();
   if constexpr(GDB_DEBUG) {
-    DBG(GDB_DBG_WPTe, !res->notes.isNull())
+    DBG(GDB_DBG_WPTe, !res->notes.isEmpty())
     Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
             << "): notes =" << res->notes.replace("\r\n", ", ");
   }
@@ -547,7 +547,7 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
   }
 
   if constexpr(GDB_DEBUG) {
-    DBG(GDB_DBG_WPTe, !res->description.isNull())
+    DBG(GDB_DBG_WPTe, !res->description.isEmpty())
     Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
             << "): description =" << res->description;
     DBG(GDB_DBG_WPTe, res->urls.HasUrlLink())
@@ -1478,7 +1478,7 @@ GdbFormat::write_waypoint_cb(const Waypoint* refpt)
 
     int icon = (gmsd && gmsd->icon) ? *gmsd->icon : -1;
     if (icon < 0) {
-      if (wpt->icon_descr.isNull()) {
+      if (wpt->icon_descr.isEmpty()) {
         icon = kGDBDefIcon;
       } else {
         icon = gt_find_icon_number_from_desc(wpt->icon_descr, GDB);

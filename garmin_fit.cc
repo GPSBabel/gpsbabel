@@ -1271,9 +1271,8 @@ GarminFitFormat::fit_collect_waypt(const Waypoint* waypointp)
 
   // Try to find a better course point type than "generic", based on the
   // course point name
-  gb::string lower_name = crpt.shortname.toLower();
   for (const auto& cptm: kCoursePointTypeMapping) {
-    if (lower_name.find(cptm.first) != std::string::npos) {
+    if (gb::case_ignore_find(crpt.shortname, cptm.first) != gb::string::npos) {
       crpt.course_point_type = cptm.second;
       break;
     }

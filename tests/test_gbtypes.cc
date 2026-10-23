@@ -353,14 +353,21 @@ int main() {
   CHECK(pad_str.simplified() == "foo bar");
 
   gb::string slice("The quick brown fox");
-  CHECK(slice.startsWith("The"));
-  CHECK(!slice.startsWith("the"));
-  CHECK(slice.endsWith("fox"));
+  CHECK(slice.starts_with("The"));
+  CHECK(!slice.starts_with("the"));
+  CHECK(slice.ends_with("fox"));
   CHECK(slice.left(3) == "The");
   CHECK(slice.right(3) == "fox");
   CHECK(slice.mid(4, 5) == "quick");
-  CHECK(slice.indexOf("quick") == 4);
-  CHECK(slice.indexOf("nonexistent") == -1);
+  CHECK(slice.find("quick") == 4);
+  CHECK(slice.find("nonexistent") == gb::string::npos);
+
+  CHECK(gb::case_ignore_find(slice, "BROWN") == 10);
+  CHECK(gb::case_ignore_find(slice, "brown") == 10);
+  CHECK(gb::case_ignore_find(slice, "cat") == gb::string::npos);
+  CHECK(gb::case_ignore_find(slice, "") == 0);
+  CHECK(gb::case_ignore_find("", "") == 0);
+  CHECK(gb::case_ignore_find("", "x") == gb::string::npos);
 
   gb::string chop_test("HelloWorld");
   chop_test.chop(5);
@@ -398,8 +405,8 @@ int main() {
   const std::string long_fmt = "%Y-%m-%dT%H:%M:%S" + std::string(200, 'X');
   gb::string long_out = jan15.toString(long_fmt);
   CHECK(long_out.size() > 64);
-  CHECK(long_out.startsWith("2024-01-15T00:00:00"));
-  CHECK(long_out.endsWith(std::string(200, 'X')));
+  CHECK(long_out.starts_with("2024-01-15T00:00:00"));
+  CHECK(long_out.ends_with(std::string(200, 'X')));
 
   // number() honours the format character.
   CHECK(gb::string::number(1.23456789, 'e', 3) == "1.235e+00");

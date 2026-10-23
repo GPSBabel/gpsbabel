@@ -549,14 +549,14 @@ void IgcFormat::read()
 
 void IgcFormat::detect_pres_track(const route_head* rh)
 {
-  if (rh->rte_name.startsWith(kPresTrkName)) {
+  if (rh->rte_name.starts_with(kPresTrkName)) {
     head = rh;
   }
 }
 
 void IgcFormat::detect_gnss_track(const route_head* rh)
 {
-  if (rh->rte_name.startsWith(kGNSSTrkName)) {
+  if (rh->rte_name.starts_with(kGNSSTrkName)) {
     head = rh;
   }
 }
@@ -569,8 +569,8 @@ void IgcFormat::detect_other_track(const route_head* rh, int& max_waypt_ct)
   // Find other track with the most waypoints
   if (rh->rte_waypt_ct() > max_waypt_ct &&
       (rh->rte_name.empty() ||
-       (!rh->rte_name.startsWith(kPresTrkName) &&
-        !rh->rte_name.startsWith(kGNSSTrkName)))) {
+       (!rh->rte_name.starts_with(kPresTrkName) &&
+        !rh->rte_name.starts_with(kGNSSTrkName)))) {
     head = rh;
     max_waypt_ct = rh->rte_waypt_ct();
   }
@@ -692,7 +692,7 @@ void IgcFormat::wr_header()
   gbfputs(std::format("HFDTE{}\r\n", date2str(date)), file_out);
 
   // Other header data may have been stored in track description
-  if (track && track->rte_desc.startsWith(HDRMAGIC)) {
+  if (track && track->rte_desc.starts_with(HDRMAGIC)) {
     std::string_view desc = std::string_view(track->rte_desc).substr(strlen(HDRMAGIC));
     size_t start = 0;
     while (start < desc.size()) {
@@ -745,11 +745,11 @@ void IgcFormat::wr_task_hdr(const route_head* rte, unsigned int task_num)
   // See if the takeoff and landing waypoints are there or if we need to
   // generate them.
   const Waypoint* wpt = rte->waypoint_list.back();
-  if (wpt->shortname.startsWith("LANDING")) {
+  if (wpt->shortname.starts_with("LANDING")) {
     num_tps--;
   }
   wpt = rte->waypoint_list.front();
-  if (wpt->shortname.startsWith("TAKEOFF")) {
+  if (wpt->shortname.starts_with("TAKEOFF")) {
     have_takeoff = 1;
     num_tps--;
   }
@@ -789,7 +789,7 @@ void IgcFormat::wr_task_tlr(const route_head* rte)
   const Waypoint* wpt = rte->waypoint_list.back();
   const auto& sn = wpt->shortname;
 //  if (!wpt->shortname || strncmp(wpt->shortname, "LANDIN", 6) != 0) {
-  if (sn.empty() || !sn.startsWith("LANDIN")) {
+  if (sn.empty() || !sn.starts_with("LANDIN")) {
     wr_task_wpt_name(wpt, "LANDING");
   }
 }

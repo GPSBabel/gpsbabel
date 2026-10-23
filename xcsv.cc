@@ -172,10 +172,10 @@ XcsvStyle::xcsv_get_char_from_constant_table(std::string_view key)
 gb::string XcsvStyle::dequote(std::string_view in)
 {
   gb::string r = gb::string(in).simplified();
-  if (r.startsWith("\"")) {
+  if (r.starts_with("\"")) {
     r = r.mid(1);
   }
-  if (r.endsWith("\"")) {
+  if (r.ends_with("\"")) {
     r.pop_back();
   }
   return r;
@@ -976,7 +976,7 @@ XcsvFormat::read()
      * we take this cheap shot at the data and cross our fingers.
      */
     for (const auto& ogp : std::as_const(xcsv_style->epilogue)) {
-      if (ogp.startsWith(buff)) {
+      if (ogp.starts_with(buff)) {
         buff.clear();
         break;
       }

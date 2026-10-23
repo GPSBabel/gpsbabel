@@ -46,6 +46,26 @@
 
 namespace gb {
 
+namespace detail {
+
+// The one definition of ASCII case folding.  See the T3.5 entry in
+// BALANCE_SHEET.md: we fold the ASCII letters and leave every other byte
+// alone, on purpose, so that the answer does not depend on the locale.
+// Doing it here rather than with std::tolower() is what keeps toLower()
+// and case_ignore_equal() from disagreeing with each other -- in a locale
+// whose LC_CTYPE is not "C", the C library maps 'I' to a dotless i.
+inline char ascii_lower(char c) noexcept
+{
+  return (c >= 'A' && c <= 'Z') ? static_cast<char>(c + ('a' - 'A')) : c;
+}
+
+inline char ascii_upper(char c) noexcept
+{
+  return (c >= 'a' && c <= 'z') ? static_cast<char>(c - ('a' - 'A')) : c;
+}
+
+} // namespace detail
+
 class string : public std::string {
 public:
   using std::string::string;
@@ -341,26 +361,11 @@ private:
 
   operator std::string_view() const noexcept { return std::string_view(data(), size()); }
   operator std::filesystem::path() const { return std::filesystem::path(std::string_view(data(), size())); }
+
+  // std::string calls this empty(), which reads as a verb as well as an
+  // adjective.  isEmpty() is the name the call sites already use, and it
+  // says which one is meant.
   [[nodiscard]] bool isEmpty() const noexcept { return empty(); }
-  [[nodiscard]] bool isNull() const noexcept { return empty(); }
-
-  bool startsWith(std::string_view prefix) const noexcept {
-    return starts_with(prefix);
-  }
-
-  bool endsWith(std::string_view suffix) const noexcept {
-    return ends_with(suffix);
-  }
-
-  int indexOf(char c, size_t from = 0) const noexcept {
-    auto pos = find(c, from);
-    return (pos == npos) ? -1 : static_cast<int>(pos);
-  }
-
-  int indexOf(std::string_view sv, size_t from = 0) const noexcept {
-    auto pos = find(sv, from);
-    return (pos == npos) ? -1 : static_cast<int>(pos);
-  }
 
   string mid(size_t pos, size_t count = npos) const {
     return (pos < size()) ? string(substr(pos, count)) : string();
@@ -431,19 +436,13 @@ private:
   // i.  We would rather be boring than surprising.
   string toLower() const {
     string res = *this;
-    std::transform(res.begin(), res.end(), res.begin(),
-                   [](unsigned char c) -> char {
-                     return (c >= 'A' && c <= 'Z') ? static_cast<char>(c + ('a' - 'A')) : static_cast<char>(c);
-                   });
+    std::transform(res.begin(), res.end(), res.begin(), detail::ascii_lower);
     return res;
   }
 
   string toUpper() const {
     string res = *this;
-    std::transform(res.begin(), res.end(), res.begin(),
-                   [](unsigned char c) -> char {
-                     return (c >= 'a' && c <= 'z') ? static_cast<char>(c - ('a' - 'A')) : static_cast<char>(c);
-                   });
+    std::transform(res.begin(), res.end(), res.begin(), detail::ascii_upper);
     return res;
   }
 
@@ -778,8 +777,27 @@ inline gb::string strftime_safe(const char* fmt, const struct tm& tm_buf) {
 inline bool case_ignore_equal(std::string_view s1, std::string_view s2)
 {
   return std::ranges::equal(s1, s2, [](char a, char b) {
-    return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
+    return detail::ascii_lower(a) == detail::ascii_lower(b);
   });
+}
+
+// Where needle first appears in haystack, ignoring ASCII case, or
+// std::string_view::npos.  This is the helper the call sites kept
+// hand-rolling as haystack.toLower().find(needle.toLower()).
+inline size_t case_ignore_find(std::string_view haystack,
+                               std::string_view needle) noexcept
+{
+  if (needle.empty()) {
+    return 0;  // as std::string::find() does
+  }
+  const auto it = std::search(haystack.begin(), haystack.end(),
+                              needle.begin(), needle.end(),
+                              [](char a, char b) {
+                                return detail::ascii_lower(a) ==
+                                       detail::ascii_lower(b);
+                              });
+  return (it == haystack.end()) ? std::string_view::npos
+                                : static_cast<size_t>(it - haystack.begin());
 }
 
 inline bool case_ignore_starts_with(std::string_view str, std::string_view prefix)
@@ -799,8 +817,8 @@ inline int case_ignore_compare(std::string_view s1, std::string_view s2)
   auto it1 = s1.begin();
   auto it2 = s2.begin();
   while (it1 != s1.end() && it2 != s2.end()) {
-    int c1 = std::tolower(static_cast<unsigned char>(*it1));
-    int c2 = std::tolower(static_cast<unsigned char>(*it2));
+    int c1 = static_cast<unsigned char>(detail::ascii_lower(*it1));
+    int c2 = static_cast<unsigned char>(detail::ascii_lower(*it2));
     if (c1 != c2) {
       return c1 - c2;
     }

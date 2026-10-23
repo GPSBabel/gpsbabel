@@ -305,13 +305,13 @@ UnicsvFormat::unicsv_parse_time(std::string_view str, gb::Date& date)
 Geocache::status_t
 UnicsvFormat::unicsv_parse_status(const gb::string& str)
 {
-  if (str.toLower() == "true" ||
-      str.toLower() == "yes" ||
+  if (gb::case_ignore_equal(str, "true") ||
+      gb::case_ignore_equal(str, "yes") ||
       str == "1") {
     return Geocache::status_t::gs_true;
   }
-  if (str.toLower() == "false" ||
-      str.toLower() == "no" ||
+  if (gb::case_ignore_equal(str, "false") ||
+      gb::case_ignore_equal(str, "no") ||
       str == "0") {
     return Geocache::status_t::gs_false;
   }
@@ -656,15 +656,15 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
       if (unicsv_detect) {
         unicsv_data_type = trkdata;
       }
-      if (value.toLower() == "none") {
+      if (gb::case_ignore_equal(value, "none")) {
         wpt->fix = fix_none;
-      } else if (value.toLower() == "2d") {
+      } else if (gb::case_ignore_equal(value, "2d")) {
         wpt->fix = fix_2d;
-      } else if (value.toLower() == "3d") {
+      } else if (gb::case_ignore_equal(value, "3d")) {
         wpt->fix = fix_3d;
-      } else if (value.toLower() == "dgps") {
+      } else if (gb::case_ignore_equal(value, "dgps")) {
         wpt->fix = fix_dgps;
-      } else if (value.toLower() == "pps") {
+      } else if (gb::case_ignore_equal(value, "pps")) {
         wpt->fix = fix_pps;
       } else {
         wpt->fix = fix_unknown;
@@ -798,12 +798,12 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
       break;
 
     case fld_ns:
-      ns = value.toLower().starts_with('n') ? 1 : -1;
+      ns = gb::case_ignore_starts_with(value, "n") ? 1 : -1;
       wpt->latitude *= ns;
       break;
 
     case fld_ew:
-      ew = value.toLower().starts_with('e') ? 1 : -1;
+      ew = gb::case_ignore_starts_with(value, "e") ? 1 : -1;
       wpt->longitude *= ew;
       break;
 
@@ -1068,7 +1068,7 @@ UnicsvFormat::read()
   while (const auto line = fin->readLine()) {
     ++unicsv_lineno;
     gb::string buff = line->trimmed();
-    if (buff.empty() || buff.startsWith("#")) {
+    if (buff.empty() || buff.starts_with("#")) {
       continue;
     }
     unicsv_parse_one_line(buff);
@@ -1155,7 +1155,7 @@ UnicsvFormat::unicsv_waypt_enum_cb(const Waypoint* wpt)
   if (wpt->altitude != unknown_alt) {
     unicsv_outp_flags[fld_altitude] = true;
   }
-  if (!wpt->icon_descr.isNull()) {
+  if (!wpt->icon_descr.isEmpty()) {
     unicsv_outp_flags[fld_symbol] = true;
   }
   if (!wpt->description.empty() && shortname != wpt->description) {
@@ -1402,7 +1402,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
     unicsv_print_str(wpt->notes);
   }
   if (unicsv_outp_flags[fld_symbol]) {
-    unicsv_print_str(wpt->icon_descr.isNull() ? "Waypoint" : wpt->icon_descr);
+    unicsv_print_str(wpt->icon_descr.isEmpty() ? "Waypoint" : wpt->icon_descr);
   }
   if (unicsv_outp_flags[fld_depth]) {
     if (wpt->depth_has_value()) {

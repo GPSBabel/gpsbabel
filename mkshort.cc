@@ -225,7 +225,7 @@ gb::string MakeShort::mkshort(std::string_view istring, bool is_utf8)
    * the 'G' off the front.
    */
   if ((target_len_ == 6) && (ostring.size() == 7) &&
-      ostring.startsWith("GC")) {
+      ostring.starts_with("GC")) {
     ostring.erase(0, 1);
   }
 
@@ -233,7 +233,7 @@ gb::string MakeShort::mkshort(std::string_view istring, bool is_utf8)
    * Whack leading "[Tt]he "
    */
   if ((ostring.size() > static_cast<size_t>(target_len_ + 4)) &&
-      (ostring.startsWith("The ") || ostring.startsWith("the "))) {
+      (ostring.starts_with("The ") || ostring.starts_with("the "))) {
     ostring.erase(0, 4);
   }
 

@@ -396,7 +396,7 @@ GarminGPIFormat::read_tag(const std::string_view caller, const int tag, Waypoint
       /* speed isn't part of a normal waypoint
       wpt->set_speed(speed);
       */
-      if ((wpt->shortname.empty()  || ((wpt->shortname).indexOf('@'))==-1)) {
+      if ((wpt->shortname.empty()  || ((wpt->shortname).find('@'))==gb::string::npos)) {
         if (units == 's') {
           speed = MPS_TO_MPH(speed);
         } else {
@@ -717,7 +717,7 @@ GarminGPIFormat::wdata_compute_size(writer_data_t* data) const
     wpt->extra_data = dt;
 
     if (alerts) {
-      if (int pidx = wpt->shortname.indexOf('@'); pidx != -1) {
+      if (size_t pidx = wpt->shortname.find('@'); pidx != gb::string::npos) {
         double scale;
         if (units == 's') {
           scale = MPH_TO_MPS(1);

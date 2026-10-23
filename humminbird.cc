@@ -628,9 +628,8 @@ HumminbirdFormat::humminbird_write_waypoint(const Waypoint* wpt)
     if (hum.icon == 255) { /* no success, now try to find the item in a more complex name */
       hum.icon = 0;	/* i.e. "Diamond" as part of "Diamond, Green" or "Green Diamond" */
       i = 0;
-      gb::string icon_lower = icon.toLower();
       for (const auto& hi : humminbird_icons) {
-        if (icon_lower.find(hi.toLower()) != std::string::npos) {
+        if (gb::case_ignore_find(icon, hi) != gb::string::npos) {
           hum.icon = i;
           break;
         }
