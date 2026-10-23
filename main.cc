@@ -783,8 +783,8 @@ main(int argc, char* argv[])
   int rc = 0;
   const char* prog_name = argv[0];
 
-#if defined(_MSC_VER) && (_MSC_VER < 1920) /* Visual Studio 2017 or earlier */
-#error Visual Studio 2017 and earlier are not supported. Please use Visual Studio 2019 or 2022.
+#if defined(_MSC_VER) && (_MSC_VER < 1932) /* older than Visual Studio 2022 17.2 */
+#error Visual Studio 2022 17.2 or later is required. See MSVC_VERSION in CMakeLists.txt.
 #endif
 
   setMessagePattern();

@@ -659,7 +659,7 @@ public:
   void swap(RouteList& other);
   void swap_wpts(route_head* rte, WaypointList& other);
   template <typename Compare>
-  void sort(Compare cmp) {std::sort(begin(), end(), cmp);}
+  void sort(Compare cmp) {std::stable_sort(begin(), end(), cmp);}
   template <typename T1, typename T2, typename T3>
   void disp_all(T1 rh, T2 rt, T3 wc);
   template <typename T2, typename T3>

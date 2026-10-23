@@ -733,7 +733,7 @@ GarminTxtFormat::write()
     auto sort_waypt_lambda = [](const Waypoint* wa, const Waypoint* wb)->bool {
       return case_ignore_strcmp(wa->shortname, wb->shortname) < 0;
     };
-    std::sort(wpt_a, wpt_a + waypoints, sort_waypt_lambda);
+    std::stable_sort(wpt_a, wpt_a + waypoints, sort_waypt_lambda);
 
     *fout << "Header\t" << headers[waypt_header] << "\r\n\r\n";
     for (int i = 0; i < waypoints; i++) {
