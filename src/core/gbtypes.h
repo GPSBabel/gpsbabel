@@ -114,36 +114,96 @@ private:
   }
 
  public:
+  // The parts of one conversion specification in a printf-style format
+  // string.
+  struct printf_spec {
+    char conversion{'?'};      // the conversion character
+    std::string_view length;   // the length modifier, if any
+    int stars{0};              // number of '*' width/precision specifiers
+    size_t end{0};             // the offset just past the conversion character
+    bool literal_percent{false};  // the specification is exactly "%%"
+  };
+
   // What a printf-style format string asks of its arguments.
   struct printf_format {
     int conversions{0};                  // number of conversion specifications
     int stars{0};                        // number of '*' width/precision specifiers
     bool writes_through_pointer{false};  // '%n'
+    char bad_conversion{'\0'};           // a conversion we do not allow, if any
   };
 
-  // Scan a printf-style format string.  This understands flags, field width,
-  // precision and length modifiers, which is everything the xcsv styles and
-  // the format writers in this tree use.
-  static printf_format scan_printf_format(std::string_view fmt) noexcept {
-    printf_format info;
-    for (size_t i = 0; i < fmt.size(); ++i) {
-      if (fmt[i] != '%') {
-        continue;
-      }
+  // The conversions we allow in a printf format string.
+  //
+  // The goal is "allow reasonable printing of data": a number, a
+  // string, a character.  A conversion that cannot mean anything here --
+  // a pointer, errno, a specifier the C library does not have -- is a
+  // mistake in the format string, and we say so rather than print
+  // something surprising.  See the T3.9 entry in BALANCE_SHEET.md.
+  //
+  // Note that this says nothing about the strftime conversions: a
+  // format string that is a strftime format is not a printf format, and
+  // the two are told apart by the field that uses it, not here.
+  static bool printf_conversion_is_sane(char c) {
+    switch (c) {
+    case 'd': case 'i': case 'u': case 'o': case 'x': case 'X':  // integers
+    case 'f': case 'F': case 'e': case 'E': case 'g': case 'G':  // floats
+    case 'a': case 'A':                                          // hex float
+    case 'c':                                                   // a character
+    case 's':                                                   // a string
+      return true;
+    default:
+      return false;
+    }
+  }
+
+  // Parse the conversion specification that starts at fmt[start], which
+  // must be a '%'.
+  //
+  // This understands the syntax of a conversion -- flags, field width,
+  // precision, length modifier -- but says nothing about whether the
+  // conversion is one the caller can honor.  That is a question for the
+  // dialect: the printf dialect and the ddmm dialect in xcsv.cc allow
+  // different sets of conversions.
+  //
+  // An escaped percent sign ("%%") is reported as a specification with
+  // literal_percent set; it consumes no argument.  A '%' that introduces
+  // nothing at all -- one at the end of the string, or one followed by a
+  // length modifier and no conversion character -- is not a conversion at
+  // all, and is reported by returning false.
+  static bool parse_printf_spec(std::string_view fmt, size_t start,
+                                 printf_spec* spec) {
+    size_t i = start + 1;
+    if (i >= fmt.size()) {
+      return false;  // a '%' at the end of the string
+    }
+    spec->stars = 0;
+    if (fmt[i] == '%') {
+      spec->conversion = '%';
+      spec->length = std::string_view();
+      spec->stars = 0;
+      spec->end = i + 1;
+      spec->literal_percent = true;
+      return true;
+    }
+    const size_t decorated = i;
+    while (i < fmt.size() && (fmt[i] == '-' || fmt[i] == '+' ||
+                              fmt[i] == ' ' || fmt[i] == '#' ||
+                              fmt[i] == '0')) {
       ++i;
-      if (i >= fmt.size()) {
-        break;  // trailing '%'
-      }
-      if (fmt[i] == '%') {
-        continue;  // literal '%'
-      }
-      while (i < fmt.size() && (fmt[i] == '-' || fmt[i] == '+' ||
-                                fmt[i] == ' ' || fmt[i] == '#' ||
-                                fmt[i] == '0')) {
+    }
+    if (i < fmt.size() && fmt[i] == '*') {
+      ++spec->stars;
+      ++i;
+    } else {
+      while (i < fmt.size() &&
+             std::isdigit(static_cast<unsigned char>(fmt[i]))) {
         ++i;
       }
+    }
+    if (i < fmt.size() && fmt[i] == '.') {
+      ++i;
       if (i < fmt.size() && fmt[i] == '*') {
-        ++info.stars;
+        ++spec->stars;
         ++i;
       } else {
         while (i < fmt.size() &&
@@ -151,31 +211,55 @@ private:
           ++i;
         }
       }
-      if (i < fmt.size() && fmt[i] == '.') {
-        ++i;
-        if (i < fmt.size() && fmt[i] == '*') {
-          ++info.stars;
-          ++i;
-        } else {
-          while (i < fmt.size() &&
-                 std::isdigit(static_cast<unsigned char>(fmt[i]))) {
-            ++i;
-          }
-        }
-      }
-      while (i < fmt.size() && (fmt[i] == 'h' || fmt[i] == 'l' ||
-                                fmt[i] == 'L' || fmt[i] == 'q' ||
-                                fmt[i] == 'j' || fmt[i] == 'z' ||
-                                fmt[i] == 't')) {
-        ++i;
-      }
-      if (i >= fmt.size()) {
+    }
+    const size_t length_start = i;
+    while (i < fmt.size() && (fmt[i] == 'h' || fmt[i] == 'l' ||
+                              fmt[i] == 'L' || fmt[i] == 'q' ||
+                              fmt[i] == 'j' || fmt[i] == 'z' ||
+                              fmt[i] == 't')) {
+      ++i;
+    }
+    spec->length = fmt.substr(length_start, i - length_start);
+    if (i >= fmt.size()) {
+      return false;  // a length modifier with no conversion character
+    }
+    spec->conversion = fmt[i];
+    spec->end = i + 1;
+    // The C standard says the complete conversion specification of an
+    // escaped percent sign must be "%%".  A percent sign with anything in
+    // front of it is not an escape; it is a mistake, and it is reported
+    // as a conversion of '%' so the caller can say so.
+    spec->literal_percent = (spec->conversion == '%' && i == decorated);
+    return true;
+  }
+
+  // Scan a printf-style format string.  This understands flags, field width,
+  // precision and length modifiers, which is everything the xcsv styles and
+  // the format writers in this tree use.
+  static printf_format scan_printf_format(std::string_view fmt) noexcept {
+    printf_format info;
+    size_t i = 0;
+    while (i < fmt.size()) {
+      const size_t percent = fmt.find('%', i);
+      if (percent == std::string_view::npos) {
         break;
       }
-      if (fmt[i] == 'n') {
+      printf_spec spec;
+      if (!parse_printf_spec(fmt, percent, &spec)) {
+        break;
+      }
+      i = spec.end;
+      if (spec.literal_percent) {
+        continue;  // an escaped percent sign is not a conversion
+      }
+      if (spec.conversion == 'n') {
         info.writes_through_pointer = true;
+      } else if (!printf_conversion_is_sane(spec.conversion) &&
+                 info.bad_conversion == '\0') {
+        info.bad_conversion = spec.conversion;
       }
       ++info.conversions;
+      info.stars += spec.stars;
     }
     return info;
   }
@@ -189,6 +273,14 @@ private:
     if (info.writes_through_pointer) {
       if (reason != nullptr) {
         *reason = "format string contains '%n', which writes through a pointer";
+      }
+      return false;
+    }
+    if (info.bad_conversion != '\0') {
+      if (reason != nullptr) {
+        *reason = std::string("format string contains the conversion '") +
+                  info.bad_conversion +
+                  "', which cannot mean anything here";
       }
       return false;
     }
@@ -236,7 +328,10 @@ private:
       return string();
     }
     if constexpr (sizeof...(Args) == 0) {
-      return string(fmt ? fmt : "");
+      // A format with no conversions in it still has to be expanded: an
+      // escaped percent sign is one percent sign, not two.  The check
+      // above guarantees that there is nothing for printf to read.
+      return asprintf_c(fmt ? fmt : "");
     } else {
       return asprintf_c(fmt, unwrap_arg(args)...);
     }

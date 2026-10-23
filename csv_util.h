@@ -21,6 +21,7 @@
 #ifndef CSV_UTIL_H_INCLUDED_
 #define CSV_UTIL_H_INCLUDED_
 
+#include <string>                       // for string
 #include <string_view>                  // for std::string_view
 #include <vector>                       // for vector
 
@@ -64,6 +65,16 @@ human_to_dec(const gb::string& instr, double* outlat, double* outlon, int which)
 
 gb::string
 dec_to_human(std::string_view format, std::string_view dirs, double val);
+
+// True if format is a template dec_to_human() can honor.  This is the one
+// place the rules of the ddmm dialect live: the style reader calls it so
+// that a bad template is reported while the style is being read, and
+// dec_to_human() calls it so that a template from anywhere else is checked
+// too.  On failure, *reason (if given) is set to a phrase that fits in
+// "the format string <reason>".
+bool
+ddmm_format_is_valid(std::string_view format, std::string* reason);
+
 
 
 

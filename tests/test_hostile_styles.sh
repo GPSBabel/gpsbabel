@@ -81,6 +81,17 @@ OFIELD	DESCRIPTION, "", "$2"
 EOF
 }
 
+# make_field_style <name> <field type> <format string>
+#
+# A style file with a single output field of the given type printed with
+# the given format string.
+make_field_style() {
+	cat >"$WORK/$1.style" <<EOF
+DESCRIPTION	Hostile style
+OFIELD	$2, "", "$3"
+EOF
+}
+
 # run_case <name> <reject|accept> <style file>
 run_case() {
 	name=$1
@@ -150,6 +161,51 @@ make_style star_precision '%.*f'
 # A '%n' hiding behind a width.
 make_style width_then_n '%10n'
 run_case width_then_n reject "$WORK/width_then_n.style"
+
+# A conversion that cannot mean anything here.  A pointer is not data, the
+# glibc errno extension is not a conversion we print a waypoint with, and a
+# strftime conversion belongs to a different dialect entirely.
+make_style pointer '%p'
+run_case pointer reject "$WORK/pointer.style"
+
+make_style errno '%m'
+run_case errno reject "$WORK/errno.style"
+
+make_style strftime_in_printf '%H:%M:%S'
+run_case strftime_in_printf reject "$WORK/strftime_in_printf.style"
+
+# The human readable fields are printed by dec_to_human(), which has a
+# dialect of its own: no string to print, no width from the argument
+# list, and no length modifier that would ask for a wider value than the
+# one it prints.
+make_field_style ddmm_pointer LAT_DDMMDIR '%p'
+run_case ddmm_pointer reject "$WORK/ddmm_pointer.style"
+
+make_field_style ddmm_string LAT_DDMMDIR '%s'
+run_case ddmm_string reject "$WORK/ddmm_string.style"
+
+make_field_style ddmm_length LAT_DDMMDIR '%ld'
+run_case ddmm_length reject "$WORK/ddmm_length.style"
+
+make_field_style ddmm_star LAT_DDMMDIR '%*f'
+run_case ddmm_star reject "$WORK/ddmm_star.style"
+
+# A sane human readable format is accepted.
+make_field_style ddmm_sane LAT_DDMMDIR '%08.3f%c'
+run_case ddmm_sane accept "$WORK/ddmm_sane.style"
+
+# An escaped percent sign is one percent sign, not two.
+make_field_style ddmm_literal_percent LAT_DDMMDIR '%%=%08.3f%c'
+run_case ddmm_literal_percent accept "$WORK/ddmm_literal_percent.style"
+checks=$((checks + 1))
+if grep -q '%%' "$WORK/ddmm_literal_percent.csv" 2>/dev/null; then
+	echo "FAIL ddmm_literal_percent: an escaped percent sign printed two percent signs"
+	sed 's/^/    /' "$WORK/ddmm_literal_percent.csv"
+	failures=$((failures + 1))
+elif ! grep -q '%[^%]' "$WORK/ddmm_literal_percent.csv" 2>/dev/null; then
+	echo "FAIL ddmm_literal_percent: an escaped percent sign printed nothing"
+	failures=$((failures + 1))
+fi
 
 # A literal percent is not a conversion at all.
 make_style literal_percent '100%%'

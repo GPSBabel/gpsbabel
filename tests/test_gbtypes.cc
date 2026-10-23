@@ -417,5 +417,30 @@ int main() {
   CHECK(gb::string::asprintf("%s %d", "value", 42) == "value 42");
   CHECK(gb::string::asprintf("no conversions") == "no conversions");
 
+  // A conversion that cannot mean anything here is refused, whether it is
+  // a pointer, the glibc errno extension, or a strftime conversion used
+  // in a printf format string.  See the T3.9 entry in BALANCE_SHEET.md.
+  CHECK(!gb::string::printf_format_is_safe("%p", 1, &why));
+  CHECK(!gb::string::printf_format_is_safe("%m", 1, &why));
+  CHECK(!gb::string::printf_format_is_safe("%H:%M:%S", 3, &why));
+  CHECK(gb::string::scan_printf_format("%p").bad_conversion == 'p');
+  CHECK(gb::string::scan_printf_format("%H:%M:%S").bad_conversion == 'H');
+
+  // An escaped percent sign is a literal percent sign, not a conversion.
+  CHECK(gb::string::printf_format_is_safe("100%%", 0, &why));
+  CHECK(gb::string::scan_printf_format("100%%").conversions == 0);
+  CHECK(gb::string::asprintf("100%%") == "100%");
+  // The C standard says the whole conversion specification must be "%%",
+  // so a percent sign with anything in front of it is a mistake.
+  CHECK(!gb::string::printf_format_is_safe("%5%", 0, &why));
+
+  // A conversion behind a width is still a conversion.
+  CHECK(!gb::string::printf_format_is_safe("%10n", 1, &why));
+  CHECK(gb::string::scan_printf_format("%10n").writes_through_pointer);
+  // A '*' takes a width or a precision from the argument list, so it
+  // consumes an argument of its own.
+  CHECK(gb::string::scan_printf_format("%*.*f").stars == 2);
+  CHECK(gb::string::scan_printf_format("%*.*f").conversions == 1);
+
   return test::result();
 }

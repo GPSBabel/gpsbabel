@@ -518,11 +518,111 @@ human_to_dec(const gb::string& instr, double* outlat, double* outlon, int which)
 
 /*
  * dec_to_human - convert decimal degrees to human readable
+ *
+ * The format string is a template in the ddmm dialect: a printf format
+ * string whose conversions name the parts of a coordinate instead of
+ * arguments.  A '%c' prints the direction character, the integer
+ * conversions print the degrees and the minutes, and the floating point
+ * conversions print the seconds.  "%%" prints a percent sign.
+ *
+ * The dialect has no string to print, so it has no '%s'.  It has no
+ * argument list to take a width from, so it has no '*'.  A length
+ * modifier that asks for a type wider than the value we print would read
+ * past the argument, so it is refused.  See the T3.9 entry in
+ * BALANCE_SHEET.md.
+ *
+ * ddmm_format_is_valid() is the one place these rules live, so that a
+ * style file is rejected while it is being read rather than part way
+ * through writing a file.
  */
+
+// The conversions the ddmm dialect knows about.  It is printf without the
+// string conversion, because there is no string to print.
+static bool ddmm_conversion_is_sane(char c)
+{
+  return c != 's' && gb::string::printf_conversion_is_sane(c);
+}
+
+// Does the length modifier agree with the type of the value we print?
+//
+// The integer conversions print an int, the floating point conversions
+// print a double, and '%c' prints a char.
+static bool ddmm_length_is_sane(char conversion, std::string_view length)
+{
+  switch (conversion) {
+  case 'd': case 'i': case 'o': case 'u': case 'x': case 'X':
+    // 'h' and 'hh' ask for a short, which an int satisfies.
+    return length.empty() || length == "h" || length == "hh";
+  case 'f': case 'F': case 'e': case 'E': case 'g': case 'G':
+  case 'a': case 'A':
+    // 'l' has no effect on a floating point conversion.  'L' would ask
+    // for a long double.
+    return length.empty() || length == "l";
+  case 'c':
+    return length.empty();
+  default:
+    return false;
+  }
+}
+
+bool
+ddmm_format_is_valid(std::string_view format, std::string* reason)
+{
+  size_t pos = 0;
+  int numeric_conversions = 0;
+  while (pos < format.size()) {
+    const size_t percent = format.find('%', pos);
+    if (percent == std::string_view::npos) {
+      break;
+    }
+    gb::string::printf_spec spec;
+    if (!gb::string::parse_printf_spec(format, percent, &spec)) {
+      pos = percent + 1;  // a '%' that introduces nothing at all
+      continue;
+    }
+    pos = spec.end;
+
+    if (spec.literal_percent) {
+      continue;
+    }
+    if (!ddmm_conversion_is_sane(spec.conversion)) {
+      if (reason != nullptr) {
+        *reason = std::string("uses the conversion '") + spec.conversion +
+                  "', which cannot mean anything here";
+      }
+      return false;
+    }
+    if (spec.stars != 0) {
+      if (reason != nullptr) {
+        *reason = "takes a width or a precision from an argument list";
+      }
+      return false;
+    }
+    if (!ddmm_length_is_sane(spec.conversion, spec.length)) {
+      if (reason != nullptr) {
+        *reason = "has a length modifier that does not match the value it prints";
+      }
+      return false;
+    }
+    if (spec.conversion != 'c' && ++numeric_conversions > 3) {
+      if (reason != nullptr) {
+        *reason = "asks for more values than a coordinate has parts";
+      }
+      return false;
+    }
+  }
+  return true;
+}
 
 gb::string
 dec_to_human(std::string_view format, std::string_view dirs, double val)
 {
+  std::string reason;
+  if (!ddmm_format_is_valid(format, &reason)) {
+    gbFatal(FatalMsg() << "A human readable coordinate format" <<
+          (reason + ":") << format);
+  }
+
   int  index = 0;
   int  intvals[3] = {0,0,0};
   double  dblvals[3] = {0,0,0};
@@ -539,39 +639,32 @@ dec_to_human(std::string_view format, std::string_view dirs, double val)
   char dir_char = (sign < static_cast<int>(dirs.size())) ? dirs[sign] : '\0';
 
   gb::string buff;
-  std::string_view remaining = format;
-
-  while (!remaining.empty()) {
-    auto percent_pos = remaining.find('%');
-    if (percent_pos == std::string_view::npos) {
-      buff += remaining;
+  size_t pos = 0;
+  while (pos < format.size()) {
+    const size_t percent = format.find('%', pos);
+    if (percent == std::string_view::npos) {
+      buff += format.substr(pos);
       break;
     }
+    buff += format.substr(pos, percent - pos);
 
-    if (percent_pos > 0) {
-      buff += remaining.substr(0, percent_pos);
-      remaining.remove_prefix(percent_pos);
+    gb::string::printf_spec spec;
+    if (!gb::string::parse_printf_spec(format, percent, &spec)) {
+      // A '%' that introduces nothing at all.  printf ignores it, and so
+      // do we.
+      buff += '%';
+      pos = percent + 1;
+      continue;
+    }
+    pos = spec.end;
+
+    if (spec.literal_percent) {
+      buff += '%';
+      continue;
     }
 
-    // remaining starts with '%'
-    static constexpr std::string_view specifiers = "cdiouxXeEfgG%";
-    auto spec_pos = remaining.find_first_of(specifiers, 1);
-    if (spec_pos == std::string_view::npos) {
-      gbFatal("invalid format specifier\n");
-    }
-
-    char type = remaining[spec_pos];
-    std::string subformat(remaining.substr(0, spec_pos + 1));
-    remaining.remove_prefix(spec_pos + 1);
-
-    // A '*' takes its width or precision from the argument list, so the
-    // conversion would consume two arguments where we supply one.  The
-    // format strings here come from a style file, so refuse them.
-    if (subformat.find('*') != std::string::npos) {
-      gbFatal("invalid format specifier\n");
-    }
-
-    switch (type) {
+    const std::string subformat(format.substr(percent, spec.end - percent));
+    switch (spec.conversion) {
     case 'c':
       buff += gb_string_asprintf(subformat.c_str(), dir_char);
       break;
@@ -590,16 +683,16 @@ dec_to_human(std::string_view format, std::string_view dirs, double val)
     case 'e':
     case 'E':
     case 'f':
+    case 'F':
     case 'g':
     case 'G':
+    case 'a':
+    case 'A':
       if (index > 2) {
         gbFatal("too many format specifiers\n");
       }
       buff += gb_string_asprintf(subformat.c_str(), dblvals[index]);
       index++;
-      break;
-    case '%':
-      buff += subformat;
       break;
     default:
       gbFatal("invalid format specifier\n");

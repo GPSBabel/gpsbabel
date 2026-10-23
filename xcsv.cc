@@ -198,6 +198,32 @@ void XcsvStyle::validate_fieldmap(const field_map& fmp, bool is_output)
     // by sscanftime().  It is never used as a printf format string.
     return;
   }
+  const int available = fmp.printf_arg_count;
+  if (available < 0) {
+    // This field's format string is not a printf format string.  Some of
+    // them are strftime format strings, some of them are templates for
+    // dec_to_human(), and some of them are not used at all.  Each of those
+    // has its own parser, and each of those parsers checks what it is
+    // given.
+    switch (fmp.hashed_key) {
+    case XT_LAT_DDMMDIR:
+    case XT_LON_DDMMDIR:
+    case XT_LAT_HUMAN_READABLE:
+    case XT_LON_HUMAN_READABLE:
+    case XT_LATLON_HUMAN_READABLE: {
+      std::string reason;
+      if (!ddmm_format_is_valid(fmp.printfc, &reason)) {
+        gbFatal(FatalMsg() << "xcsv style field" << fmp.key <<
+              "is a human readable coordinate whose format string" <<
+              (reason + ":") << fmp.printfc);
+      }
+      break;
+    }
+    default:
+      break;
+    }
+    return;
+  }
   // An output field's format string is used as a printf format string.  It
   // comes from a style file, which is untrusted input, so validate it here,
   // where we can say what is wrong, instead of letting it read or write out
@@ -209,9 +235,11 @@ void XcsvStyle::validate_fieldmap(const field_map& fmp, bool is_output)
           "has a format string that writes through a pointer:" <<
           fmp.printfc);
   }
-  const int available = fmp.printf_arg_count;
-  if (available < 0) {
-    return;
+  if (info.bad_conversion != '\0') {
+    gbFatal(FatalMsg() << "xcsv style field" << fmp.key <<
+          "has a format string with the conversion" <<
+          std::string("'") + info.bad_conversion + "'" <<
+          "which cannot mean anything here:" << fmp.printfc);
   }
   const int required = info.conversions + info.stars;
   if (required > available) {
