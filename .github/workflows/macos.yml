@@ -34,18 +34,18 @@ jobs:
             GENERATOR: 'Ninja'
             RELEASE: false
             os: macos-15
-          - QT_VERSION: '6.12.0'
+          - QT_VERSION: '6.12.1'
             XCODE_VERSION: '26.6'
             GENERATOR: 'Xcode'
             RELEASE: false
             os: macos-26
-          - QT_VERSION: '6.12.0'
+          - QT_VERSION: '6.12.1'
             XCODE_VERSION: '26.6'
             GENERATOR: 'Ninja'
             RELEASE: true
             os: macos-26
-          - QT_VERSION: '6.12.0'
-            XCODE_VERSION: '27.1'
+          - QT_VERSION: '6.12.1'
+            XCODE_VERSION: '27.2'
             GENERATOR: 'Ninja'
             RELEASE: false
             os: xcode-27
@@ -178,7 +178,7 @@ jobs:
       uses: actions/download-artifact@v8
       with:
         path: download
-        pattern: MacOS_Installer-6.12.0,26.6,Ninja,true,macos-26
+        pattern: MacOS_Installer-6.12.1,26.6,Ninja,true,macos-26
         merge-multiple: true
 
     - name: 'Install Artifact'
