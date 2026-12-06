@@ -25,7 +25,7 @@
 #include <algorithm>               // for for_each, sort
 #include <array>                   // for array, array<>::iterator
 #include <cctype>                  // for toupper
-#include <cmath>                   // for fabs, floor
+#include <cmath>                   // for fabs, floor, fmod, pow, round
 #include <cstdint>                 // for uint16_t
 #include <cstdio>                  // for snprintf, sscanf
 #include <cstdlib>                 // for abs
@@ -186,12 +186,9 @@ GarminTxtFormat::print_position(const Waypoint* wpt)
 
   char latsig = lat < 0 ? 'S':'N';
   char lonsig = lon < 0 ? 'W':'E';
-  int latint = abs((int) lat);
-  int lonint = abs((int) lon);
-  double latmin = 60.0 * (fabs(lat) - latint);
-  double lonmin = 60.0 * (fabs(lon) - lonint);
-  double latsec = 60.0 * (latmin - floor(latmin));
-  double lonsec = 60.0 * (lonmin - floor(lonmin));
+  // Round to the last printed digit before splitting, so that 59.9996'
+  // carries into the degrees instead of being printed as 60.000.
+  const double scale = pow(10.0, precision);
 
   switch (grid_index) {
 
@@ -202,19 +199,29 @@ GarminTxtFormat::print_position(const Waypoint* wpt)
                                lonsig, precision, fabs(lon));
     break;
 
-  case grid_lat_lon_dmm:
+  case grid_lat_lon_dmm: {
+    double latmin = round(fabs(lat) * 60.0 * scale) / scale;
+    double lonmin = round(fabs(lon) * 60.0 * scale) / scale;
+    double latint = floor(latmin / 60.0);
+    double lonint = floor(lonmin / 60.0);
 
-    *fout << QString::asprintf("%c%d %0*.*f %c%d %0*.*f\t",
-                               latsig, latint, precision + 3, precision, latmin,
-                               lonsig, lonint, precision + 3, precision, lonmin);
+    *fout << QString::asprintf("%c%.0f %0*.*f %c%.0f %0*.*f\t",
+                               latsig, latint, precision + 3, precision, latmin - 60.0 * latint,
+                               lonsig, lonint, precision + 3, precision, lonmin - 60.0 * lonint);
     break;
+  }
 
-  case grid_lat_lon_dms:
+  case grid_lat_lon_dms: {
+    double latsec = round(fabs(lat) * 3600.0 * scale) / scale;
+    double lonsec = round(fabs(lon) * 3600.0 * scale) / scale;
+    double latmin = floor(latsec / 60.0);
+    double lonmin = floor(lonsec / 60.0);
 
-    *fout << QString::asprintf("%c%d %d %.*f %c%d %d %.*f\t",
-                               latsig, latint, (int)latmin, precision, latsec,
-                               lonsig, lonint, (int)lonmin, precision, lonsec);
+    *fout << QString::asprintf("%c%.0f %.0f %.*f %c%.0f %.0f %.*f\t",
+                               latsig, floor(latmin / 60.0), fmod(latmin, 60.0), precision, latsec - 60.0 * latmin,
+                               lonsig, floor(lonmin / 60.0), fmod(lonmin, 60.0), precision, lonsec - 60.0 * lonmin);
     break;
+  }
 
   case grid_bng:
 
