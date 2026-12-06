@@ -1,0 +1,16 @@
+Grid	Lat/Lon hddd°mm.mmm'
+Datum	WGS 84
+
+Header	Name	Description	Type	Position	Altitude	Depth	Proximity	Temperature	Display Mode	Color	Symbol	Facility	City	State	Country	Date Modified	Link	Categories
+
+Waypoint	point0		User Waypoint	S0 08.040 W0 08.100					Symbol & Name	Unknown	Waypoint							
+Waypoint	point1		User Waypoint	N0 08.040 E0 08.100					Symbol & Name	Unknown	Waypoint							
+Waypoint	point10		User Waypoint	S1 00.000 W1 00.000					Symbol & Name	Unknown	Waypoint							
+Waypoint	point2		User Waypoint	S1 08.040 W1 08.100					Symbol & Name	Unknown	Waypoint							
+Waypoint	point3		User Waypoint	N1 08.040 E1 08.100					Symbol & Name	Unknown	Waypoint							
+Waypoint	point4		User Waypoint	S10 08.040 W10 08.100					Symbol & Name	Unknown	Waypoint							
+Waypoint	point5		User Waypoint	N10 08.040 E10 08.100					Symbol & Name	Unknown	Waypoint							
+Waypoint	point6		User Waypoint	S80 08.040 W100 08.100					Symbol & Name	Unknown	Waypoint							
+Waypoint	point7		User Waypoint	N80 08.040 E100 08.100					Symbol & Name	Unknown	Waypoint							
+Waypoint	point8		User Waypoint	N49 00.000 E9 00.000					Symbol & Name	Unknown	Waypoint							
+Waypoint	point9		User Waypoint	N10 01.000 E10 01.000					Symbol & Name	Unknown	Waypoint							

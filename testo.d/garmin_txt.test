@@ -20,3 +20,9 @@ gpsbabel -i garmin_txt -f ${REFERENCE}/garmin_txt.txt -o garmin_txt,prec=9 -F ${
 gpsbabel -i garmin_txt -f ${REFERENCE}/garmin_txt_reorder.txt -o garmin_txt,prec=9 -F ${TMPDIR}/garmin_txt-5.txt
 compare ${REFERENCE}/garmin_txt.txt ${TMPDIR}/garmin_txt-4.txt
 compare ${REFERENCE}/garmin_txt.txt ${TMPDIR}/garmin_txt-5.txt
+
+# Minutes and seconds that round up to 60 must carry into the next unit.
+gpsbabel -i unicsv -f ${REFERENCE}/pretty_degree.csv -o garmin_txt,grid=dmm -F ${TMPDIR}/garmin_txt_dmm.txt
+compare ${REFERENCE}/garmin_txt_dmm.txt ${TMPDIR}/garmin_txt_dmm.txt
+gpsbabel -i unicsv -f ${REFERENCE}/pretty_degree.csv -o garmin_txt,grid=dms -F ${TMPDIR}/garmin_txt_dms.txt
+compare ${REFERENCE}/garmin_txt_dms.txt ${TMPDIR}/garmin_txt_dms.txt
