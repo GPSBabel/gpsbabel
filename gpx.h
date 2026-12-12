@@ -212,6 +212,7 @@ private:
   static void gpx_add_to_global(std::vector<std::string>& ge, std::string_view s);
   static inline gb::string toString(double d);
   static inline gb::string toString(float f);
+  gb::string longitudeToString(double longitude) const;
   void gpx_reset_short_handle();
   void gpx_write_gdata(const std::vector<std::string>& ge, const std::string& tag) const;
   tag_mapping get_tag(std::string_view t) const;

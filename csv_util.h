@@ -61,7 +61,7 @@ double
 ddmmdir_to_degrees(const char* ddmmdir);
 
 void
-human_to_dec(const gb::string& instr, double* outlat, double* outlon, int which);
+human_to_dec(const gb::string& instr, double* outlat, double* outlon, int which, int line_no = 0);
 
 gb::string
 dec_to_human(std::string_view format, std::string_view dirs, double val);
@@ -74,8 +74,6 @@ dec_to_human(std::string_view format, std::string_view dirs, double val);
 // "the format string <reason>".
 bool
 ddmm_format_is_valid(std::string_view format, std::string* reason);
-
-
 
 
 #endif // CSV_UTIL_H_INCLUDED_

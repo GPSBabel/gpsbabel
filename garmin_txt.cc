@@ -33,7 +33,6 @@
 #include <ctime>                   // for gmtime, time_t, localtime, strftime, tm
 #include <optional>                // for optional
 #include <vector>                  // for vector
-#include "csv_util.h"              // for csv_linesplit
 #include "defs.h"
 #include "formspec.h"              // for FormatSpecificDataList
 #include "garmin_fs.h"             // for garmin_fs_t
@@ -731,7 +730,7 @@ GarminTxtFormat::write()
     waypt_disp_all(enum_waypt_cb_lambda);
     route_disp_all(nullptr, nullptr, enum_waypt_cb_lambda);
     auto sort_waypt_lambda = [](const Waypoint* wa, const Waypoint* wb)->bool {
-      return case_ignore_strcmp(wa->shortname, wb->shortname) < 0;
+      return gb::case_ignore_compare(wa->shortname, wb->shortname) < 0;
     };
     std::stable_sort(wpt_a, wpt_a + waypoints, sort_waypt_lambda);
 
@@ -1231,7 +1230,7 @@ GarminTxtFormat::read()
       continue;
     }
 
-    std::vector<gb::string> lineparts = csv_linesplit(buff, "\t", "", 0);
+    std::vector<gb::string> lineparts = buff.split('\t');
 
     if (lineparts.empty()) {
       continue;

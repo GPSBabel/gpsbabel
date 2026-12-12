@@ -135,9 +135,9 @@ RandomFormat::random_generate_wpt(int i, const gb::DateTime& time, const Waypoin
     wpt->set_depth(rand_dbl(1000.0));
   }
   if RND(3) {
-    wpt->AddUrlLink(gb::string(rand_str(8, "http://link1.example.com/%s")));
+    wpt->AddUrlLink(UrlLink(gb::string(rand_str(8, "http://link1.example.com/%s"))));
     if RND(3) {
-      wpt->AddUrlLink(gb::string(rand_str(8, "http://link2.example.com/%s")));
+      wpt->AddUrlLink(UrlLink(gb::string(rand_str(8, "http://link2.example.com/%s"))));
     }
   }
   if RND(3) {

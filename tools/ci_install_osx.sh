@@ -28,7 +28,7 @@ function validate() {
   )
 }
 
-QT_VERSION=${1:-6.2.4}
+QT_VERSION=${1:-6.12.0}
 METHOD=${2:-aqt}
 
 # our expectation is that the install creates $QTDIR, $QTDIR/bin.
@@ -66,7 +66,10 @@ else
       fi
      )
   elif [ "$METHOD" = "aqt" ]; then
-    pip3 install 'aqtinstall>=3.1.20'
+    # we need https://github.com/miurahr/aqtinstall/pull/1048 for 6.12.0
+    # until these are merged and released we must use a locally generated version of aqt.
+    #pip3 install 'aqtinstall>=3.1.20'
+    "${BASH_SOURCE%/*}/getaqt.sh"
     "${CI_BUILD_DIR}/tools/ci_install_qt.sh" mac "${QT_VERSION}" clang_64 "${CACHEDIR}/Qt"
     echo "export PATH=${QTDIR}/bin:\$PATH" > "${CACHEDIR}/qt-${QT_VERSION}.env"
   elif [ "$METHOD" = "qtonline" ]; then

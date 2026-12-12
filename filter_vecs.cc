@@ -38,7 +38,7 @@
 #include "discard.h"        // for DiscardFilter
 #include "duplicate.h"      // for DuplicateFilter
 #include "filter.h"         // for Filter
-#include "gbversion.h"      // for WEB_DOC_DIR
+#include "gbversion.h"      // for kWebDocDir
 #include "height.h"         // for HeightFilter
 #include "inifile.h"        // for inifile_readstr
 #include "interpolate.h"    // for InterpolateFilter
@@ -349,7 +349,7 @@ void FilterVecs::disp_filter_vec(const gb::string& vecname) const
 
 void FilterVecs::disp_help_url(const fl_vecs_t& vec, const arglist_t* arg)
 {
-  std::cout << std::format("\t" WEB_DOC_DIR "/filter_{}.html", vec.name);
+  std::cout << std::format("\t{}/filter_{}.html", gpsbabel::kWebDocDir, vec.name);
   if (arg) {
     std::cout << std::format("#fmt_{}_o_{}", vec.name, arg->argstring ? arg->argstring : "");
   }

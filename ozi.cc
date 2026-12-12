@@ -38,7 +38,8 @@
 
 #include "ozi.h"
 
-#include <cmath>                       // for lround
+#include <cmath>                       // for llround
+#include <cstdint>                     // for int64_t
 #include <cstdio>                      // for snprintf
 #include <filesystem>                  // for path
 #include <format>
@@ -109,8 +110,8 @@ OziFormat::ozi_set_time_str(const gb::string& str, Waypoint* waypointp)
   double ozi_time = str.toDouble();
 
   if (ozi_time > DAYS_SINCE_1990) {
-    waypointp->SetCreationTime((ozi_time - DAYS_SINCE_1990) * SECONDS_PER_DAY,
-                               lround(1000.0 * (ozi_time - (int) ozi_time)));
+    int64_t msecs = std::llround((ozi_time - DAYS_SINCE_1990) * SECONDS_PER_DAY * 1000.0);
+    waypointp->SetCreationTime(0, msecs);
   }
 }
 

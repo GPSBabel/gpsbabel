@@ -25,6 +25,7 @@ static constexpr bool TRACKF_DBG = false;
 #include <algorithm>                       // for_each, sort, stable_sort
 #include <cassert>                         // for assert
 #include <cmath>                           // for nan
+#include <cstdint>
 #include <cstdlib>                         // for abs
 #include <ctime>                           // for gmtime, strftime, time_t, tm
 #include <format>
@@ -32,8 +33,6 @@ static constexpr bool TRACKF_DBG = false;
 #include <regex>
 #include <utility>                         // for as_const
 #include <vector>                          // for vector
-
-#include <cstdint>
 
 #include "defs.h"
 #include "trackfilter.h"

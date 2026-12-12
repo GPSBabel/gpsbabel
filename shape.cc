@@ -341,7 +341,7 @@ ShapeFormat::read()
         wpt->wpt_flags.has_shortname = 1;
       }
       if (!url.empty()) {
-        wpt->AddUrlLink(url);
+        wpt->AddUrlLink(UrlLink(url));
       }
       waypt_add(wpt);
       break;

@@ -35,8 +35,8 @@ add_executable(gpsbabel)
 # Find the QtCore library
 find_package(Qt6 REQUIRED COMPONENTS Core Core5Compat)
 list(APPEND QT_LIBRARIES Qt6::Core Qt6::Core5Compat)
-if(${Qt6Core_VERSION} VERSION_LESS 6.2)
-  message(FATAL_ERROR "Qt version ${Qt6Core_VERSION} found, but version 6.2 or newer is required.")
+if(${Qt6Core_VERSION} VERSION_LESS 6.4)
+  message(FATAL_ERROR "Qt version ${Qt6Core_VERSION} found, but version 6.4 or newer is required.")
 else()
   message(STATUS "Using Qt6 version ${Qt6Core_VERSION}")
 endif()
@@ -384,7 +384,7 @@ message(STATUS "Defines are: \"${DirDefs}\"")
 get_target_property(LnkLibs gpsbabel LINK_LIBRARIES)
 message(STATUS "Libs are: \"${LnkLibs}\"")
 get_target_property(IncDirs gpsbabel INCLUDE_DIRECTORIES)
-message(STATUS "Include Directores are: \"${IncDirs}\"")
+message(STATUS "Include Directories are: \"${IncDirs}\"")
 
 # In case we ever update the garmin_icons mkicondoc helps
 # update the related document table.

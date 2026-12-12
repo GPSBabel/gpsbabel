@@ -151,7 +151,7 @@ fix_win_serial_name_r(const char* comname, char* obuf, size_t len)
 {
   if (!gbser_is_serial(comname) ||
       ((strlen(comname) == 5) && (comname[4] == ':')) ||
-      ((strlen(comname) == 4) && (case_ignore_strncmp(comname, "com", 3) == 0))
+      ((strlen(comname) == 4) && gb::case_ignore_starts_with(comname, "com"))
      ) {
     strncpy(obuf, comname, len);
   } else {
@@ -402,7 +402,7 @@ int gbser_is_serial(const char* port_name)
     port_name += pfx_l;
   }
 
-  if (case_ignore_strncmp(port_name, com, com_l) != 0) {
+  if (!gb::case_ignore_starts_with(port_name, com)) {
     return 0;
   }
 

@@ -41,6 +41,7 @@
 #include "csv_util.h"              // for csv_stringtrim, dec_to_human, csv_stringclean, human_to_dec, ddmmdir_to_degrees, dec_to_intdeg, decdir_to_dec, intdeg_to_dec, csv_linesplit
 #include "formspec.h"              // for FormatSpecificDataList
 #include "garmin_fs.h"             // for garmin_fs_t
+#include "gbversion.h"             // for kVersion
 #include "geocache.h"              // for Geocache, Geocache::status_t, Geoc...
 #include "grtcirc.h"               // for RAD, gcdist, radtometers
 #include "jeeps/gpsmath.h"         // for GPS_Math_WGS84_To_UTM_EN, GPS_Lookup_Datum_Index, GPS_Math_Known_Datum_To_WGS84_M, GPS_Math_UTM_EN_To_Known_Datum, GPS_Math_WGS84_To_Known_Datum_M, GPS_Math_WGS84_To_UKOSMap_H
@@ -557,7 +558,7 @@ XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvSty
     wpt->latitude = intdeg_to_dec((int) strtod(s, nullptr));
     break;
   case XcsvStyle::XT_LAT_HUMAN_READABLE:
-    human_to_dec(value, &wpt->latitude, &wpt->longitude, 1);
+    human_to_dec(value, &wpt->latitude, &wpt->longitude, 1, line_no);
     break;
   case XcsvStyle::XT_LAT_DDMMDIR:
     wpt->latitude = ddmmdir_to_degrees(s);
@@ -581,7 +582,7 @@ XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvSty
     wpt->longitude = intdeg_to_dec((int) strtod(s, nullptr));
     break;
   case XcsvStyle::XT_LON_HUMAN_READABLE:
-    human_to_dec(value, &wpt->latitude, &wpt->longitude, 2);
+    human_to_dec(value, &wpt->latitude, &wpt->longitude, 2, line_no);
     break;
   case XcsvStyle::XT_LON_DDMMDIR:
     wpt->longitude = ddmmdir_to_degrees(s);
@@ -592,7 +593,7 @@ XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvSty
   // case XcsvStyle::XT_LON_10E is handled outside the switch.
   /* LAT AND LON CONVERSIONS ********************************************/
   case XcsvStyle::XT_LATLON_HUMAN_READABLE:
-    human_to_dec(value, &wpt->latitude, &wpt->longitude, 0);
+    human_to_dec(value, &wpt->latitude, &wpt->longitude, 0, line_no);
     break;
   /* DIRECTIONS **********************************************************/
   case XcsvStyle::XT_LAT_DIR:
@@ -803,9 +804,9 @@ XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvSty
     break;
   case XcsvStyle::XT_GEOCACHE_ISAVAILABLE:
     gc_data = wpt->AllocGCData();
-    if (case_ignore_strcmp(value.trimmed(), "False") == 0) {
+    if (gb::case_ignore_equal(value.trimmed(), "False")) {
       gc_data->is_available = Geocache::status_t::gs_false;
-    } else if (case_ignore_strcmp(value.trimmed(), "True") == 0) {
+    } else if (gb::case_ignore_equal(value.trimmed(), "True")) {
       gc_data->is_available = Geocache::status_t::gs_true;
     } else {
       gc_data->is_available = Geocache::status_t::gs_unknown;
@@ -813,9 +814,9 @@ XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvSty
     break;
   case XcsvStyle::XT_GEOCACHE_ISARCHIVED:
     gc_data = wpt->AllocGCData();
-    if (case_ignore_strcmp(value.trimmed(), "False") == 0) {
+    if (gb::case_ignore_equal(value.trimmed(), "False")) {
       gc_data->is_archived = Geocache::status_t::gs_false;
-    } else if (case_ignore_strcmp(value.trimmed(), "True") == 0) {
+    } else if (gb::case_ignore_equal(value.trimmed(), "True")) {
       gc_data->is_archived = Geocache::status_t::gs_true;
     } else {
       gc_data->is_archived = Geocache::status_t::gs_unknown;
@@ -838,11 +839,11 @@ XcsvFormat::xcsv_parse_val(const gb::string& value, Waypoint* wpt, const XcsvSty
   case XcsvStyle::XT_GPS_FIX:
     wpt->fix = (fix_type)(xstrtoi(s, nullptr, 10)-(fix_type)1);
     if (wpt->fix < fix_2d) {
-      if (case_ignore_strcmp(value, "none") == 0) {
+      if (gb::case_ignore_equal(value, "none")) {
         wpt->fix = fix_none;
-      } else if (case_ignore_strcmp(value, "dgps") == 0) {
+      } else if (gb::case_ignore_equal(value, "dgps")) {
         wpt->fix = fix_dgps;
-      } else if (case_ignore_strcmp(value, "pps") == 0) {
+      } else if (gb::case_ignore_equal(value, "pps")) {
         wpt->fix = fix_pps;
       } else {
         wpt->fix = fix_unknown;
@@ -1768,7 +1769,7 @@ XcsvFormat::xcsv_replace_tokens(const gb::string& original) const
   // isn't present;
   if (original.contains("__")) {
     replacement = replacement.replace("__FILE__", xcsv_file->fname);
-    replacement = replacement.replace("__VERSION__", gpsbabel_testmode() ? "" : gpsbabel_version);
+    replacement = replacement.replace("__VERSION__", gpsbabel_testmode() ? "" : gpsbabel::kVersion);
 
     gb::DateTime dt = current_time().toUTC();
 

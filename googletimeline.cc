@@ -26,6 +26,7 @@
 
 
 
+
 /* Parse a "lat°, lng°" decimal-degree string (e.g. "37.4277646°, -122.1404993°").
  * Returns false and leaves lat/lon untouched on a malformed value.
  */

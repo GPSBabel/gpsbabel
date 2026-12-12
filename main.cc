@@ -130,7 +130,7 @@ static void
 usage(const char* pname, bool verbose)
 {
   printf("GPSBabel Version %s.  https://www.gpsbabel.org\n\n",
-         gpsbabel_version);
+         gpsbabel::kVersion);
   printf(
     "Usage:\n"
     "    %s [options] -i INTYPE -f INFILE [filter] -o OUTTYPE -F OUTFILE\n"
@@ -352,7 +352,7 @@ run(const char* prog_name, std::vector<gb::string> qargs)
     }
 
     if (qargs.at(argn).size() > 1 && qargs.at(argn).at(1) == 'V') {
-      printf("\nGPSBabel Version %s\n\n", gpsbabel_version);
+      printf("\nGPSBabel Version %s\n\n", gpsbabel::kVersion);
       if (qargs.at(argn).size() > 2 && qargs.at(argn).at(2) == 'V') {
         print_extended_info();
       }
@@ -517,12 +517,12 @@ run(const char* prog_name, std::vector<gb::string> qargs)
        * When debugging, announce version.
        */
       if (global_opts.debug_level > 0)  {
-        gbInfo("GPSBabel Version: %s\n", gpsbabel_version);
-        if(sizeof(kVersionSHA) > 1) {
-          gbInfo("Repository SHA: %s\n", kVersionSHA);
+        gbInfo("GPSBabel Version: %s\n", gpsbabel::kVersion);
+        if(sizeof(gpsbabel::kVersionSHA) > 1) {
+          gbInfo("Repository SHA: %s\n", gpsbabel::kVersionSHA);
         }
-        if(sizeof(kVersionDate) > 1) {
-          gb::DateTime date = gb::DateTime::fromString(kVersionDate);
+        if(sizeof(gpsbabel::kVersionDate) > 1) {
+          gb::DateTime date = gb::DateTime::fromString(gpsbabel::kVersionDate);
           if (date.isValid()) {
             Info() << "Date:" << date.toUTC().toString();
           }
@@ -786,7 +786,6 @@ main(int argc, char* argv[])
 #if defined(_MSC_VER) && (_MSC_VER < 1932) /* older than Visual Studio 2022 17.2 */
 #error Visual Studio 2022 17.2 or later is required. See MSVC_VERSION in CMakeLists.txt.
 #endif
-
   setMessagePattern();
 
   if constexpr (DEBUG_LOCALE) {

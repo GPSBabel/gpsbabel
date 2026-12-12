@@ -24,10 +24,10 @@
 
 #include "src/core/json_shim.h" // for JsonObject, JsonArray
 
-#include "defs.h"
-#include "format.h"         // for Format
-#include "option.h"         // for OptionBool
-#include "src/core/file.h"  // for File
+#include "defs.h"             // for arglist_t, Waypoint, route_head, ARG_NOMINMAX, ARGTYPE_STRING, ff_type, ARGTYPE_BOOL, FF_CAP_RW_ALL, ff_cap
+#include "format.h"           // for Format
+#include "option.h"           // for OptionString, OptionBool
+#include "src/core/file.h"    // for File
 
 class GeoJsonFormat : public Format
 {

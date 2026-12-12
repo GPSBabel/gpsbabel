@@ -42,7 +42,7 @@
 
 #include "babeldata.h"            // for BabelData
 #include "format.h"               // for Format
-#include "gbversion.h"            // for VERSION
+#include "gbversion.h"            // for kVersion
 
 
 #if 0
@@ -111,7 +111,7 @@ UpgradeCheck::updateStatus UpgradeCheck::checkForUpgrade(
   QLocale locale;
 
   QString args = "current_version=" + currentVersion_;
-  args += "&current_gui_version=" VERSION;
+  args += QStringLiteral("&current_gui_version=%1").arg(gpsbabel::kVersion);
   args += "&installation=" + babelData_.installationUuid_;
   args += "&os=" + getOsName();
   args += "&cpu=" + getCpuArchitecture();
@@ -171,13 +171,8 @@ UpgradeCheck::updateStatus UpgradeCheck::getStatus()
 // this function to sort that out. (See what I did there? Bwaaaahah!)
 bool UpgradeCheck::suggestUpgrade(const QString& from, const QString& to)
 {
-#if (QT_VERSION < QT_VERSION_CHECK(6, 4, 0))
-  int fromIndex = 0;
-  int toIndex = 0;
-#else
   qsizetype fromIndex = 0;
   qsizetype toIndex = 0;
-#endif
   QVersionNumber fromVersion = QVersionNumber::fromString(from, &fromIndex);
   QVersionNumber toVersion = QVersionNumber::fromString(to, &toIndex);
 

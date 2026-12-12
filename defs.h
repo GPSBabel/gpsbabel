@@ -151,7 +151,6 @@ struct global_options {
 };
 
 extern global_options global_opts;
-extern const char gpsbabel_version[];
 extern time_t gpsbabel_time;	/* gpsbabel startup-time; initialized in main.c with current_time(), ! ZERO within testo ! */
 
 enum fix_type {
@@ -178,14 +177,18 @@ class UrlLink
 {
 public:
   UrlLink() = default;
-  explicit UrlLink(const char* url) :
-    url_(url ? url : "")
-  { }
-  UrlLink(gb::string url, gb::string url_link_text = {}, gb::string url_link_type = {}) :
+  explicit UrlLink(gb::string url) :
+    url_(std::move(url))
+  {}
+  UrlLink(gb::string url, gb::string url_link_text) :
+    url_(std::move(url)),
+    url_link_text_(std::move(url_link_text))
+  {}
+  UrlLink(gb::string url, gb::string url_link_text, gb::string url_link_type) :
     url_(std::move(url)),
     url_link_text_(std::move(url_link_text)),
     url_link_type_(std::move(url_link_type))
-  { }
+  {}
   gb::string url_;
   gb::string url_link_text_;
   gb::string url_link_type_;
@@ -936,16 +939,6 @@ FILE* xfopen(std::string_view fname, const char* type);
 
 // Thin wrapper around fopen() that supports Unicode fname on all platforms.
 FILE* ufopen(std::string_view fname, const char* mode);
-
-inline int case_ignore_strcmp(std::string_view s1, std::string_view s2)
-{
-  return gb::case_ignore_compare(s1, s2);
-}
-
-inline int case_ignore_strncmp(std::string_view s1, std::string_view s2, size_t n)
-{
-  return gb::case_ignore_compare(s1.substr(0, std::min(n, s1.size())), s2.substr(0, std::min(n, s2.size())));
-}
 
 bool gpsbabel_testmode();
 gb::DateTime current_time();

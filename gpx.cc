@@ -22,6 +22,7 @@
 #include "gpx.h"
 
 #include <cassert>                          // for assert
+#include <charconv>                         // for to_chars, chars_format
 #include <cstdint>                          // for uint16_t
 #include <string>
 #include <utility>                          // for as_const
@@ -62,6 +63,21 @@ inline gb::string GpxFormat::toString(double d)
 inline gb::string GpxFormat::toString(float f)
 {
   return gb::string::number(f, 'f', 6);
+}
+
+gb::string GpxFormat::longitudeToString(double longitude) const
+{
+  static const gb::string longitudeplus180 = toString(180.0);
+  gb::string result = toString(longitude);
+  // GPX 1.1 excludes +180, even when a longitude just below it rounds up.
+  if (gpx_write_version >= gpx_1_1 && result == longitudeplus180) {
+    char buf[64];
+    auto [ptr, ec] = std::to_chars(buf, buf + sizeof(buf), longitude, std::chars_format::fixed);
+    if (ec == std::errc()) {
+      return gb::string(buf, static_cast<size_t>(ptr - buf));
+    }
+  }
+  return result;
 }
 
 
@@ -1404,7 +1420,7 @@ GpxFormat::gpx_waypt_pr(const Waypoint* waypointp) const
 {
   writer->writeStartElement("wpt");
   writer->writeAttribute("lat", toString(waypointp->latitude));
-  writer->writeAttribute("lon", toString(waypointp->longitude));
+  writer->writeAttribute("lon", longitudeToString(waypointp->longitude));
 
   gpx_write_common_core(waypointp, gpxpt_waypoint);
 
@@ -1466,7 +1482,7 @@ GpxFormat::gpx_track_disp(const Waypoint* waypointp) const
 
   writer->writeStartElement("trkpt");
   writer->writeAttribute("lat", toString(waypointp->latitude));
-  writer->writeAttribute("lon", toString(waypointp->longitude));
+  writer->writeAttribute("lon", longitudeToString(waypointp->longitude));
 
   gpx_write_common_core(waypointp, gpxpt_track);
 
@@ -1546,7 +1562,7 @@ GpxFormat::gpx_route_disp(const Waypoint* waypointp) const
 {
   writer->writeStartElement("rtept");
   writer->writeAttribute("lat", toString(waypointp->latitude));
-  writer->writeAttribute("lon", toString(waypointp->longitude));
+  writer->writeAttribute("lon", longitudeToString(waypointp->longitude));
 
   gpx_write_common_core(waypointp, gpxpt_route);
 
@@ -1604,9 +1620,9 @@ GpxFormat::gpx_write_bounds()
   if (waypt_bounds_valid(&all_bounds)) {
     writer->writeStartElement("bounds");
     writer->writeAttribute("minlat", toString(all_bounds.min_lat));
-    writer->writeAttribute("minlon", toString(all_bounds.min_lon));
+    writer->writeAttribute("minlon", longitudeToString(all_bounds.min_lon));
     writer->writeAttribute("maxlat", toString(all_bounds.max_lat));
-    writer->writeAttribute("maxlon", toString(all_bounds.max_lon));
+    writer->writeAttribute("maxlon", longitudeToString(all_bounds.max_lon));
     writer->writeEndElement();
   }
 }

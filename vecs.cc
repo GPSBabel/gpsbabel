@@ -35,7 +35,7 @@
 #include <vector>              // for vector
 
 #include "csv_util.h"          // for csv_linesplit
-#include "defs.h"              // for arglist_t, gbFatal, ff_cap, ARGTYPE_TYPEMASK, ff_type, ARGTYPE_BOOL, case_ignore_strcmp, gpsdata_type, gbWarning, ff_cap_array, global_options, global_opts, ARGTYPE_FLOAT, ARGTYPE_HIDDEN, ARGTYPE_INT, ARGTYPE_REQUIRED
+#include "defs.h"              // for arglist_t, gbFatal, ff_cap, ARGTYPE_TYPEMASK, ff_type, ARGTYPE_BOOL, gpsdata_type, gbWarning, ff_cap_array, global_options, global_opts, ARGTYPE_FLOAT, ARGTYPE_HIDDEN, ARGTYPE_INT, ARGTYPE_REQUIRED
 #include "dg-100.h"            // for Dg100FileFormat, Dg100SerialFormat, Dg200FileFormat, Dg200SerialFormat
 #include "dg-388.h"            // for Dg388Format
 #include "exif.h"              // for ExifFormat
@@ -45,7 +45,7 @@
 #include "garmin_gpi.h"        // for GarminGPIFormat
 #include "garmin_txt.h"        // for GarminTxtFormat
 #include "garmin_xt.h"         // for GarminXTFormat
-#include "gbversion.h"         // for WEB_DOC_DIR
+#include "gbversion.h"         // for kWebDocDir
 #include "gdb.h"               // for GdbFormat
 #include "geojson.h"           // for GeoJsonFormat
 #include "globalsat_sport.h"   // for GlobalsatSportFormat
@@ -968,7 +968,7 @@ const char* Vecs::name_option(uint32_t type)
 
 void Vecs::disp_help_url(const vecinfo_t& vec, const gb::string& argstring)
 {
-  std::cout << std::format("\t" WEB_DOC_DIR "/fmt_{}.html", vec.name);
+  std::cout << std::format("\t{}/fmt_{}.html", gpsbabel::kWebDocDir, vec.name);
   if (!argstring.empty()) {
     std::cout << std::format("#fmt_{}_o_{}", vec.name, argstring);
   }
@@ -1089,15 +1089,15 @@ bool Vecs::validate_args(const gb::string& name, const std::vector<arglist_t>* a
         }
 
         if (arg.defaultvalue != nullptr && !double_option->isValid(arg.defaultvalue)) {
-          Warning() << name << "Float option" << arg.argstring << "default value" << arg.defaultvalue << "is not an float.";
+          Warning() << name << "Float option" << arg.argstring << "default value" << arg.defaultvalue << "is not a float.";
           ok = false;
         }
         if (arg.minvalue != nullptr && !double_option->isValid(arg.minvalue)) {
-          Warning() << name << "Float option" << arg.argstring << "minimum value" << arg.minvalue << "is not an float.";
+          Warning() << name << "Float option" << arg.argstring << "minimum value" << arg.minvalue << "is not a float.";
           ok = false;
         }
         if (arg.maxvalue != nullptr && !double_option->isValid(arg.maxvalue)) {
-          Warning() << name << "Float option" << arg.argstring << "maximum value" << arg.maxvalue << "is not an float.";
+          Warning() << name << "Float option" << arg.argstring << "maximum value" << arg.maxvalue << "is not a float.";
           ok = false;
         }
       } else if (const auto* bool_option = dynamic_cast<const OptionBool*>(arg.argval); bool_option != nullptr) {
@@ -1107,15 +1107,15 @@ bool Vecs::validate_args(const gb::string& name, const std::vector<arglist_t>* a
         }
 
         if (arg.defaultvalue != nullptr && !is_bool(arg.defaultvalue)) {
-          Warning() << name << "Bool option" << arg.argstring << "default value" << arg.defaultvalue << "is not an bool.";
+          Warning() << name << "Bool option" << arg.argstring << "default value" << arg.defaultvalue << "is not a bool.";
           ok = false;
         }
         if (arg.minvalue != nullptr && !is_bool(arg.minvalue)) {
-          Warning() << name << "Bool option" << arg.argstring << "minimum value" << arg.minvalue << "is not an bool.";
+          Warning() << name << "Bool option" << arg.argstring << "minimum value" << arg.minvalue << "is not a bool.";
           ok = false;
         }
         if (arg.maxvalue != nullptr && !is_bool(arg.maxvalue)) {
-          Warning() << name << "Bool option" << arg.argstring << "maximum value" << arg.maxvalue << "is not an bool.";
+          Warning() << name << "Bool option" << arg.argstring << "maximum value" << arg.maxvalue << "is not a bool.";
           ok = false;
         }
       } else if (const auto* str_option = dynamic_cast<const OptionString*>(arg.argval); str_option != nullptr) {
@@ -1141,7 +1141,7 @@ bool Vecs::validate_args(const gb::string& name, const std::vector<arglist_t>* a
         break;
       case ARGTYPE_UNKNOWN:
       default:
-        Warning() << name << "Unknown ARGTYPE for" << arg.argstring;
+        Warning() << name << "Unknown ARGTYPE for" << arg.argstring << ".";
         ok = false;
         break;
       }

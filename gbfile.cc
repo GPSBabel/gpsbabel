@@ -40,8 +40,6 @@
 #  define SET_BINARY_MODE(file)
 #endif
 
-#define NO_ZLIB "No zlib support.\n"
-
 /* About the ZLIB_INHIBITED stuff:
  *
  * If a user goes out of his way to build with ZLIB_INHIBITED set,
@@ -537,7 +535,7 @@ gbfopen(std::string_view filename, const char* mode)
       /* force gzipped files on output */
       file->gzapi = 1;
 #else
-      gbFatal(NO_ZLIB);
+      gbFatal("No zlib support.\n");
 #endif
     }
 
@@ -988,8 +986,8 @@ gbfgetutf16char(gbfile* file)
  * Fatal errors can occur if:
  * i) the file ends with either an incomplete utf-16 character, or
  * ii) the file ends with an incomplete surrogate pair, or
- * iii) a high surrogate is not followd by a low surrogate, or
- * iv) a low surrogate isn't preceeded by a high surrogate.
+ * iii) a high surrogate is not followed by a low surrogate, or
+ * iv) a low surrogate isn't preceded by a high surrogate.
  */
 static char*
 gbfgetutf16str(gbfile* file)
@@ -1066,7 +1064,7 @@ gbfgetutf16str(gbfile* file)
 }
 
 /*
- * gbfgetstr: Reads a string from file (util any type of line-breaks or eof or error)
+ * gbfgetstr: Reads a string from file (until any type of line-breaks or eof or error)
  *            except xfree and free you can do all possible things with the result
  */
 
