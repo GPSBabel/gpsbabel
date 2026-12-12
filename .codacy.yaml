@@ -8,6 +8,7 @@ exclude_paths:
   - "mac/libusb/**"
   - "reference/**"
   - "shapelib/**"
+  - "src/core/tinyxml2/**"
   - "strptime/**"
   - "tools/uploadtool/README.md"
   - "zlib/**"
