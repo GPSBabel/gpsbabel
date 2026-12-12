@@ -21,29 +21,31 @@
 #ifndef CSV_UTIL_H_INCLUDED_
 #define CSV_UTIL_H_INCLUDED_
 
-#include <QString>      // for QString
-#include <QStringList>  // for QStringList
+#include <string>                       // for string
+#include <string_view>                  // for std::string_view
+#include <vector>                       // for vector
 
 #include "defs.h"
+#include "src/core/gbtypes.h"          // for gb::string"
 
 
 /* function prototypes */
 
-QString
-csv_stringclean(const QString& source, const QString& to_nuke);
+gb::string
+csv_stringclean(const gb::string& source, const gb::string& to_nuke);
 
-QString
-csv_stringtrim(const QString& string, const QString& enclosure, int strip_max);
-QString
-csv_enquote(const QString& str, const QString& enclosure);
-QString
-csv_dequote(const QString& string, const QString& enclosure);
+gb::string
+csv_stringtrim(const gb::string& string, const gb::string& enclosure, int strip_max);
+gb::string
+csv_enquote(const gb::string& str, const gb::string& enclosure);
+gb::string
+csv_dequote(const gb::string& string, const gb::string& enclosure);
 
 enum class CsvQuoteMethod {historic, rfc4180};
 
-QStringList
-csv_linesplit(const QString& string, const QString& delimited_by,
-              const QString& enclosed_in, int line_no, CsvQuoteMethod method = CsvQuoteMethod::historic,
+std::vector<gb::string>
+csv_linesplit(const gb::string& string, const gb::string& delimited_by,
+              const gb::string& enclosed_in, int line_no, CsvQuoteMethod method = CsvQuoteMethod::historic,
               bool* delimiter_detected = nullptr);
 
 int
@@ -59,9 +61,19 @@ double
 ddmmdir_to_degrees(const char* ddmmdir);
 
 void
-human_to_dec(const QString& instr, double* outlat, double* outlon, int which, int line_no);
+human_to_dec(const gb::string& instr, double* outlat, double* outlon, int which, int line_no = 0);
 
-QString
-dec_to_human(const char* format, const char* dirs, double val);
+gb::string
+dec_to_human(std::string_view format, std::string_view dirs, double val);
+
+// True if format is a template dec_to_human() can honor.  This is the one
+// place the rules of the ddmm dialect live: the style reader calls it so
+// that a bad template is reported while the style is being read, and
+// dec_to_human() calls it so that a template from anywhere else is checked
+// too.  On failure, *reason (if given) is set to a phrase that fits in
+// "the format string <reason>".
+bool
+ddmm_format_is_valid(std::string_view format, std::string* reason);
+
 
 #endif // CSV_UTIL_H_INCLUDED_

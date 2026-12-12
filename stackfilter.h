@@ -22,11 +22,9 @@
 #ifndef STACKFILTER_H_INCLUDED_
 #define STACKFILTER_H_INCLUDED_
 
-#include <QList>     // for QList
-#include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 
-#include "defs.h"    // for ARGTYPE_BOOL, ARG_NOMINMAX, ARGTYPE_BEGIN_EXCL
+#include "defs.h"    // for ARGTYPE_BOOL, ARGTYPE_BEGIN_EXCL
 #include "filter.h"  // for Filter
 #include "option.h"  // for OptionBool, OptionString
 
@@ -35,7 +33,7 @@
 class StackFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -57,43 +55,16 @@ private:
   int  warnings_enabled = 1;
   int  swapdepth = 0;
 
-  QVector<arglist_t> args = {
-    {
-      "push", &opt_push, "Push waypoint list onto stack", nullptr,
-      ARGTYPE_BEGIN_EXCL | ARGTYPE_BEGIN_REQ | ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "pop", &opt_pop, "Pop waypoint list from stack", nullptr,
-      ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "swap", &opt_swap, "Swap waypoint list with <depth> item on stack",
-      nullptr, ARGTYPE_END_EXCL | ARGTYPE_END_REQ | ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "copy", &opt_copy, "(push) Copy waypoint list", nullptr,
-      ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "append", &opt_append, "(pop) Append list", nullptr,
-      ARGTYPE_BEGIN_EXCL | ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "discard", &opt_discard, "(pop) Discard top of stack",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "replace", &opt_replace, "(pop) Replace list (default)",
-      nullptr, ARGTYPE_END_EXCL | ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "depth", &opt_depth, "(swap) Item to use (default=1)",
-      nullptr, ARGTYPE_INT, "0", nullptr, nullptr
-    },
-    {
-      "nowarn", &nowarn, "Suppress cleanup warning", nullptr,
-      ARGTYPE_BOOL | ARGTYPE_HIDDEN, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> args = {
+    { .argstring = "push", .argval = &opt_push, .helpstring = "Push waypoint list onto stack", .defaultvalue = nullptr, .argtype = ARGTYPE_BEGIN_EXCL | ARGTYPE_BEGIN_REQ | ARGTYPE_BOOL },
+    { .argstring = "pop", .argval = &opt_pop, .helpstring = "Pop waypoint list from stack", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "swap", .argval = &opt_swap, .helpstring = "Swap waypoint list with <depth> item on stack", .defaultvalue = nullptr, .argtype = ARGTYPE_END_EXCL | ARGTYPE_END_REQ | ARGTYPE_BOOL },
+    { .argstring = "copy", .argval = &opt_copy, .helpstring = "(push) Copy waypoint list", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "append", .argval = &opt_append, .helpstring = "(pop) Append list", .defaultvalue = nullptr, .argtype = ARGTYPE_BEGIN_EXCL | ARGTYPE_BOOL },
+    { .argstring = "discard", .argval = &opt_discard, .helpstring = "(pop) Discard top of stack", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "replace", .argval = &opt_replace, .helpstring = "(pop) Replace list (default)", .defaultvalue = nullptr, .argtype = ARGTYPE_END_EXCL | ARGTYPE_BOOL },
+    { .argstring = "depth", .argval = &opt_depth, .helpstring = "(swap) Item to use (default=1)", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "0", .maxvalue = nullptr },
+    { .argstring = "nowarn", .argval = &nowarn, .helpstring = "Suppress cleanup warning", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL | ARGTYPE_HIDDEN },
   };
 
   struct stack_elt

@@ -22,16 +22,13 @@
 #include "interpolate.h"
 
 #include <climits>              // for INT_MAX
-#include <cmath>                // for ceil, isfinite
+#include <cmath>                // for ceil, isfinite, llround
+#include <cstdint>              // for int64_t
 #include <cstdlib>              // for abs
 #include <optional>             // for optional
 
-#include <QString>              // for QString
-#include <QtGlobal>             // for qint64, qRound64
-
 #include "defs.h"
 #include "grtcirc.h"            // for linepart, RAD, gcdist, radtomiles
-#include "src/core/datetime.h"  // for DateTime
 #include "src/core/logging.h"   // for Fatal
 
 
@@ -66,13 +63,13 @@ void InterpolateFilter::process_rte(route_head* rte)
   // And add them back, with interpolated points interspersed.
   PositionDeg pos1;
   double altitude1 = unknown_alt;
-  gpsbabel::DateTime time1;
+  gb::DateTime time1;
   bool first = true;
-  foreach (Waypoint* wpt, wptlist) {
+  for (Waypoint* wpt : wptlist) {
     if (first) {
       first = false;
     } else {
-      std::optional<qint64> timespan;
+      std::optional<int64_t> timespan;
       if (wpt->creation_time.isValid() && time1.isValid()) {
         timespan = time1.msecsTo(wpt->creation_time);
       }
@@ -107,12 +104,12 @@ void InterpolateFilter::process_rte(route_head* rte)
         // the span.  We clear some fields but use a copy of the rest or the
         // interpolated value.
         auto* wpt_new = new Waypoint(*wpt);
-        wpt_new->shortname = QString();
-        wpt_new->description = QString();
+        wpt_new->shortname.clear();
+        wpt_new->description.clear();
         if (timespan.has_value()) {
-          wpt_new->SetCreationTime(time1.addMSecs(qRound64(frac * *timespan)));
+          wpt_new->SetCreationTime(time1.addMSecs(std::llround(frac * *timespan)));
         } else {
-          wpt_new->creation_time = gpsbabel::DateTime();
+          wpt_new->creation_time = gb::DateTime();
         }
         wpt_new->SetPosition(linepart(pos1, wpt->position(), frac));
         if (altspan.has_value()) {

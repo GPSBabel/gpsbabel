@@ -22,23 +22,27 @@
 
 #include "garmin_fs.h"
 
-#include <QString>    // for QString
-#include <Qt>         // for CaseInsensitive
+#include <cctype>
+#include <charconv>
+#include <cstdio>
+#include <string_view>
+#include <vector>
 
 #include "defs.h"
 #include "inifile.h"  // for inifile_readstr
-
+#include "src/core/gbtypes.h"
 
 std::optional<uint16_t>
-garmin_fs_t::convert_category(const QString& category_name)
+garmin_fs_t::convert_category(std::string_view category_name)
 {
   std::optional<uint16_t> category;
 
-  // Is the name  "Category" followed by a number? Use that number.
-  if (category_name.startsWith(u"Category ", Qt::CaseInsensitive)) {
-    bool ok;
-    int i = category_name.mid(9).toInt(&ok);
-    if (ok && (i >= 1) && (i <= 16)) {
+  // Is the name "Category " followed by a number? Use that number.
+  if (gb::case_ignore_starts_with(category_name, "Category ")) {
+    std::string_view num_str = category_name.substr(9);
+    int i = 0;
+    auto [ptr, ec] = std::from_chars(num_str.data(), num_str.data() + num_str.size(), i);
+    if (ec == std::errc() && ptr == (num_str.data() + num_str.size()) && (i >= 1) && (i <= 16)) {
       category = (1 << --i);
       return category;
     }
@@ -46,9 +50,8 @@ garmin_fs_t::convert_category(const QString& category_name)
   if (global_opts.inifile != nullptr) {
     // Do we have a gpsbabel.ini that maps category names to category #'s?
     for (int i = 0; i < 16; i++) {
-      QString key = QString::number(i + 1);
-      QString c = inifile_readstr(global_opts.inifile, kGmsdSectionCategories, key);
-      if (c.compare(category_name, Qt::CaseInsensitive) == 0) {
+      auto c = inifile_readstr(global_opts.inifile, std::string_view(kGmsdSectionCategories), std::to_string(i + 1));
+      if (c.has_value() && gb::case_ignore_equal(*c, category_name)) {
         category = (1 << i);
         return category;
       }
@@ -57,10 +60,16 @@ garmin_fs_t::convert_category(const QString& category_name)
   return category;
 }
 
-QStringList
-garmin_fs_t::print_categories(uint16_t categories)
+std::optional<uint16_t>
+garmin_fs_t::convert_category(const char* category_name)
 {
-  QStringList categoryList;
+  return convert_category(std::string_view(category_name ? category_name : ""));
+}
+
+std::vector<gb::string>
+garmin_fs_t::get_category_names(uint16_t categories)
+{
+  std::vector<gb::string> categoryList;
 
   if (categories == 0) {
     return categoryList;
@@ -68,20 +77,16 @@ garmin_fs_t::print_categories(uint16_t categories)
 
   for (int i = 0; i < 16; i++) {
     if ((categories & 1) != 0) {
-      QString c;
+      std::optional<gb::string> c;
       if (global_opts.inifile != nullptr) {
-        QString key = QString::number(i + 1);
-        c = inifile_readstr(global_opts.inifile, kGmsdSectionCategories, key);
+        c = inifile_readstr(global_opts.inifile, std::string_view(kGmsdSectionCategories), std::to_string(i + 1));
       }
 
-      if (c.isNull()) {
-        categoryList << QString::asprintf("Category %d", i+1);
+      if (!c.has_value()) {
+        categoryList.emplace_back(std::format("Category {}", i + 1));
+      } else {
+        categoryList.push_back(*c);
       }
-//				*fout << QString::asprintf("%s", gps_categories[i]);
-      else {
-        categoryList << c;
-      }
-
     }
     categories = categories >> 1;
   }

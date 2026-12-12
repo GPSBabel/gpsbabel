@@ -22,12 +22,9 @@
 #define GARMIN_H_INCLUDED_
 
 #include <cstdio>             // for size_t
-
-#include <QList>              // for QList
-#include <QByteArray>         // for QByteArray
-#include <QString>            // for QString
-#include <QTextCodec>         // for QTextCodec
-#include <QVector>            // for QVector
+#include <string>             // for std::string
+#include <string_view>        // for std::string_view
+#include <vector>             // for std::vector
 
 #include "defs.h"
 #include "format.h"           // for Format
@@ -35,12 +32,14 @@
 #include "jeeps/gpssend.h"    // for GPS_PWay, GPS_SWay, GPS_PTrack, GPS_PPvt_Data, GPS_SLap
 #include "mkshort.h"          // for MakeShort
 #include "option.h"           // for OptionString, OptionBool
+#include "src/core/codec.h"   // for Codec
+#include "src/core/gbtypes.h" // for gb::string
 
 
 class GarminFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &garmin_args;
   }
@@ -50,18 +49,18 @@ public:
     return ff_type_serial;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_ALL;
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override
   {
     rw_deinit();
   }
-  void wr_init(const QString& fname) override
+  void wr_init(std::string_view fname) override
   {
     rw_init(fname);
   }
@@ -70,7 +69,7 @@ public:
   {
     rw_deinit();
   }
-  void rd_position_init(const QString& fname) override;
+  void rd_position_init(std::string_view fname) override;
   Waypoint* rd_position(posn_status* status) override;
   void rd_position_deinit() override
   {
@@ -80,10 +79,10 @@ public:
 private:
   /* Member Functions */
 
-  QByteArray str_from_unicode(const QString& qstr);
-  QString str_to_unicode(const QByteArray& cstr);
-  static void write_char_string(char* dest, const char* source, size_t destsize);
-  void rw_init(const QString& fname);
+  std::string str_from_unicode(std::string_view str);
+  gb::string str_to_unicode(std::string_view cstr);
+  static void write_char_string(char* dest, std::string_view source, size_t destsize);
+  void rw_init(std::string_view fname);
   void rw_deinit();
   static int waypt_read_cb(int total_ct, GPS_SWay** /* unused */);
   void waypt_read();
@@ -106,13 +105,13 @@ private:
   void track_write();
   void course_write();
   static const char* d103_symbol_from_icon_number(unsigned int n);
-  static int d103_icon_number_from_symbol(const QString& s);
+  static int d103_icon_number_from_symbol(std::string_view s);
   void garmin_fs_garmin_after_read(GPS_PWay way, Waypoint* wpt, int protoid);
   void garmin_fs_garmin_before_write(const Waypoint* wpt, GPS_PWay way, int protoid);
 
   /* Data Members */
 
-  const char* portname{};
+  char* portname{};
   MakeShort* mkshort_handle{};
   GPS_PWay* tx_waylist{};
   GPS_PWay* tx_routelist{};
@@ -135,52 +134,22 @@ private:
   int category{};
   int categorybits{};
   bool receiver_must_upper = true;
-  QTextCodec* codec{nullptr};
+  const gb::Codec* codec{nullptr};
 
-  QString valid_chars;
+  std::string valid_chars;
 
-  QVector<arglist_t> garmin_args = {
-    {
-      "snlen", &snlen, "Length of generated shortnames", nullptr,
-      ARGTYPE_INT, "1", nullptr, nullptr
-    },
-    {
-      "snwhite", &snwhiteopt, "Allow whitespace synth. shortnames",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    { "deficon", &deficon, "Default icon name", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
-    {
-      "get_posn", &getposn, "Return current position as a waypoint",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "power_off", &poweroff, "Command unit to power itself down",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "erase_t", &eraset, "Erase existing courses when writing new ones",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "resettime", &resettime, "Sync GPS time to computer time",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "category", &categoryopt, "Category number to use for written waypoints",
-      nullptr, ARGTYPE_INT, "1", "16", nullptr
-    },
-    {
-      "bitscategory", &categorybitsopt, "Bitmap of categories",
-      nullptr, ARGTYPE_INT, "1", "65535", nullptr
-    },
-    {
-      "baud", &baudopt, "Speed in bits per second of serial port (baud=9600)",
-      nullptr, ARGTYPE_INT, ARG_NOMINMAX, nullptr
-    },
-    {
-      "codec", &opt_codec, "override codec to use for device",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> garmin_args = {
+    { .argstring = "snlen", .argval = &snlen, .helpstring = "Length of generated shortnames", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = nullptr },
+    { .argstring = "snwhite", .argval = &snwhiteopt, .helpstring = "Allow whitespace synth. shortnames", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "deficon", .argval = &deficon, .helpstring = "Default icon name", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "get_posn", .argval = &getposn, .helpstring = "Return current position as a waypoint", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "power_off", .argval = &poweroff, .helpstring = "Command unit to power itself down", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "erase_t", .argval = &eraset, .helpstring = "Erase existing courses when writing new ones", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "resettime", .argval = &resettime, .helpstring = "Sync GPS time to computer time", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "category", .argval = &categoryopt, .helpstring = "Category number to use for written waypoints", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = "16" },
+    { .argstring = "bitscategory", .argval = &categorybitsopt, .helpstring = "Bitmap of categories", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = "65535" },
+    { .argstring = "baud", .argval = &baudopt, .helpstring = "Speed in bits per second of serial port (baud=9600)", .defaultvalue = nullptr, .argtype = ARGTYPE_INT },
+    { .argstring = "codec", .argval = &opt_codec, .helpstring = "override codec to use for device", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
 
   };
 

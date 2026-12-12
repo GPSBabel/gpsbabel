@@ -24,11 +24,8 @@
 ********************************************************************/
 #include "jeeps/gps.h"
 
-
 static int32_t GPS_A600_Rqst(gpsdevh* fd, time_t Time);
 static int32_t GPS_A700_Rqst(gpsdevh* fd, double lat, double lon);
-
-
 
 /* @func GPS_Rqst_Send_Time ******************************************
 **
@@ -91,8 +88,6 @@ static int32_t GPS_A600_Rqst(gpsdevh* fd, time_t Time)
   return 1;
 }
 
-
-
 /* @func GPS_Rqst_Send_Position ******************************************
 **
 ** Set GPS position
@@ -106,7 +101,7 @@ static int32_t GPS_A600_Rqst(gpsdevh* fd, time_t Time)
 
 int32_t GPS_Rqst_Send_Position(gpsdevh* fd, double lat, double lon)
 {
-	int32_t ret = 0;
+  int32_t ret = 0;
 
   switch (gps_position_transfer) {
   case pA700:
@@ -119,8 +114,6 @@ int32_t GPS_Rqst_Send_Position(gpsdevh* fd, double lat, double lon)
 
   return ret;
 }
-
-
 
 /* @funcstatic GPS_A700_Rqst *******************************************
 **

@@ -21,49 +21,42 @@
 
 #include "text.h"
 
-#include <QIODevice>               // for QIODevice, QIODevice::WriteOnly
-#include <QRegularExpression>      // for QRegularExpression
-#include <QRegularExpressionMatch> // for QRegularExpressionMatch
-#include <QString>                 // for QString, operator!=
-#include <QTextStream>             // for QTextStream
-#include <Qt>                      // for CaseInsensitive
-
 #include <cstdint>                 // for int32_t
+#include <format>
+#include <string>                  // for to_string
 
 #include "defs.h"
 #include "formspec.h"              // for FormatSpecificDataList, kFsGpx
 #include "geocache.h"              // for Geocache, Geocache::UtfString
 #include "jeeps/gpsmath.h"         // for GPS_Math_WGS84_To_UTM_EN
-#include "src/core/datetime.h"     // for DateTime
+#include "src/core/file.h"         // for File
 #include "src/core/textstream.h"   // for TextStream
 #include "src/core/xmltag.h"       // for xml_findfirst, xml_tag, xml_attribute, fs_xml, xml_findnext
 
 
 void
-TextFormat::wr_init(const QString& fname)
+TextFormat::wr_init(std::string_view fname)
 {
   waypoint_count = 0;
   output_name = fname;
   if (!split_output) {
     file_out = new gpsbabel::TextStream;
-    file_out->open(fname, QIODevice::WriteOnly);
+    file_out->open_for_write(output_name);
   }
   mkshort_handle = new MakeShort;
 
-  static const QRegularExpression re("^(?:ddd|dmm|dms)$");
-  assert(re.isValid());
-  if (re.match(opt_degformat).hasMatch()) {
-    degformat = opt_degformat.get().at(2).toLatin1();
+  if (opt_degformat.get_view() == "ddd" || opt_degformat.get_view() == "dmm" || opt_degformat.get_view() == "dms") {
+    degformat = opt_degformat[2];
   } else {
-    gbFatal("Unrecognized degformat %s, expected 'ddd', 'dmm' or 'dms'.\n", gbLogCStr(opt_degformat));
+    gbFatal(FatalMsg() << "Unrecognized degformat" << opt_degformat << ", expected 'ddd', 'dmm' or 'dms'.");
   }
 
-  if (opt_altunits.get().startsWith('f')) {
+  if (!opt_altunits.empty() && opt_altunits[0] == 'f') {
     altunits = 'f';
-  } else if (opt_altunits.get().startsWith('m')) {
+  } else if (!opt_altunits.empty() && opt_altunits[0] == 'm') {
     altunits = 'm';
   } else {
-    gbFatal("Unrecognized altunits %s, expected 'f' for feet or 'm' for meters.\n", gbLogCStr(opt_altunits));
+    gbFatal(FatalMsg() << "Unrecognized altunits" << opt_altunits << ", expected 'f' for feet or 'm' for meters.");
   }
 
 }
@@ -92,48 +85,53 @@ TextFormat::text_disp(const Waypoint* wpt)
   waypoint_count++;
 
   if (split_output) {
-    QString thisfname(output_name);
-    thisfname += QString::number(waypoint_count);
+    gb::string thisfname = output_name + std::to_string(waypoint_count);
     file_out = new gpsbabel::TextStream;
-    file_out->open(thisfname, QIODevice::WriteOnly);
+    file_out->open_for_write(thisfname);
   }
 
   GPS_Math_WGS84_To_UTM_EN(wpt->latitude, wpt->longitude,
                            &utme, &utmn, &utmz, &utmzc);
-  QString position = QStringLiteral("%1 (%2%3 %4 %5)")
-                     .arg(pretty_deg_format(wpt->latitude, wpt->longitude, degformat, " ", false))
-                     .arg(utmz)
-                     .arg(utmzc)
-                     .arg(utme, 6, 'f', 0)
-                     .arg(utmn, 7, 'f', 0);
+  gb::string deg_str = pretty_deg_format(wpt->latitude, wpt->longitude, degformat, " ", false);
+  std::string pos_buf;
   if (wpt->altitude != unknown_alt) {
-    position += QStringLiteral(" alt:%1").arg((int)((altunits == 'f') ? METERS_TO_FEET(wpt->altitude) : wpt->altitude));
+    int alt_val = static_cast<int>((altunits == 'f') ? METERS_TO_FEET(wpt->altitude) : wpt->altitude);
+    pos_buf = std::format("{} ({}{} {:6.0f} {:7.0f}) alt:{}",
+                          deg_str, utmz, utmzc, utme, utmn, alt_val);
+  } else {
+    pos_buf = std::format("{} ({}{} {:6.0f} {:7.0f})",
+                          deg_str, utmz, utmzc, utme, utmn);
   }
-  QString sn = global_opts.synthesize_shortnames ? mkshort_handle->mkshort_from_wpt(wpt) : wpt->shortname;
-  *file_out << sn.leftJustified(16) << "  " <<  position.rightJustified(59) << "\n";
+  gb::string sn;
+  if (global_opts.synthesize_shortnames) {
+    sn = mkshort_handle->mkshort_from_wpt(wpt);
+  } else {
+    sn = wpt->shortname;
+  }
+  *file_out << std::format("{:<16}  {:>59}\n", sn, pos_buf);
 
   if (wpt->description != wpt->shortname) {
     *file_out << wpt->description;
-    if (!wpt->gc_data->placer.isEmpty()) {
+    if (!wpt->gc_data->placer.empty()) {
       *file_out << " by " << wpt->gc_data->placer;
     }
   }
   if (wpt->gc_data->terr) {
-    *file_out << QStringLiteral(" - %1 / %2 - (%3%4 / %5%6)\n")
-              .arg(wpt->gc_data->get_type(),
-                   wpt->gc_data->get_container())
-              .arg((int)(wpt->gc_data->diff / 10))
-              .arg((wpt->gc_data->diff%10) ? ".5" : "")
-              .arg((int)(wpt->gc_data->terr / 10))
-              .arg((wpt->gc_data->terr%10) ? ".5" : "");
-    if (!wpt->gc_data->desc_short.utf_string.isEmpty()) {
+    *file_out << std::format(" - {} / {} - ({}{} / {}{})\n",
+                             wpt->gc_data->get_type(),
+                             wpt->gc_data->get_container(),
+                             static_cast<int>(wpt->gc_data->diff / 10),
+                             (wpt->gc_data->diff % 10) ? ".5" : "",
+                             static_cast<int>(wpt->gc_data->terr / 10),
+                             (wpt->gc_data->terr % 10) ? ".5" : "");
+    if (!wpt->gc_data->desc_short.utf_string.empty()) {
       *file_out << "\n" << wpt->gc_data->desc_short.strip_html() << "\n";
     }
-    if (!wpt->gc_data->desc_long.utf_string.isEmpty()) {
+    if (!wpt->gc_data->desc_long.utf_string.empty()) {
       *file_out << "\n" << wpt->gc_data->desc_long.strip_html() << "\n";
     }
-    if (!wpt->gc_data->hint.isEmpty()) {
-      QString hint;
+    if (!wpt->gc_data->hint.empty()) {
+      gb::string hint;
       if (txt_encrypt) {
         hint = rot13(wpt->gc_data->hint);
       } else {
@@ -141,7 +139,7 @@ TextFormat::text_disp(const Waypoint* wpt)
       }
       *file_out << "\nHint: " << hint << "\n";
     }
-  } else if (!wpt->notes.isEmpty() && (wpt->description.isEmpty() || wpt->notes != wpt->description)) {
+  } else if (!wpt->notes.empty() && (wpt->description.empty() || wpt->notes != wpt->description)) {
     *file_out << "\n" << wpt->notes << "\n";
   }
 
@@ -149,39 +147,39 @@ TextFormat::text_disp(const Waypoint* wpt)
     const auto* fs_gpx = reinterpret_cast<fs_xml*>(wpt->fs.FsChainFind(kFsGpx));
     if (fs_gpx && fs_gpx->tag) {
       XmlTag* root = fs_gpx->tag;
-      XmlTag* curlog = root->xml_findfirst(u"groundspeak:log");
+      XmlTag* curlog = root->xml_findfirst("groundspeak:log");
       while (curlog) {
         *file_out << "\n";
 
-        XmlTag* logpart = curlog->xml_findfirst(u"groundspeak:type");
+        XmlTag* logpart = curlog->xml_findfirst("groundspeak:type");
         if (logpart) {
           *file_out << logpart->cdata << " by ";
         }
 
-        logpart = curlog->xml_findfirst(u"groundspeak:finder");
+        logpart = curlog->xml_findfirst("groundspeak:finder");
         if (logpart) {
           *file_out << logpart->cdata << " on ";
         }
 
-        logpart = curlog->xml_findfirst(u"groundspeak:date");
+        logpart = curlog->xml_findfirst("groundspeak:date");
         if (logpart) {
-          gpsbabel::DateTime logtime = xml_parse_time(logpart->cdata).toUTC();
-          *file_out << logtime.toString(u"yyyy-MM-dd") << "\n";
+          gb::DateTime logtime = xml_parse_time(logpart->cdata).toUTC();
+          *file_out << logtime.toString("%Y-%m-%d") << "\n";
         }
 
-        logpart = curlog->xml_findfirst(u"groundspeak:log_wpt");
+        logpart = curlog->xml_findfirst("groundspeak:log_wpt");
         if (logpart) {
           double lat = logpart->xml_attribute("lat").toDouble();
           double lon = logpart->xml_attribute("lon").toDouble();
           *file_out << pretty_deg_format(lat, lon, degformat, " ", false) << "\n";
         }
 
-        logpart = curlog->xml_findfirst(u"groundspeak:text");
+        logpart = curlog->xml_findfirst("groundspeak:text");
         if (logpart) {
-          QString encstr = logpart->xml_attribute("encoded");
-          bool encoded = !encstr.startsWith('F', Qt::CaseInsensitive);
+          gb::string encstr = logpart->xml_attribute("encoded");
+          bool encoded = encstr.empty() || (encstr.front() != 'F' && encstr.front() != 'f');
 
-          QString s;
+          gb::string s;
           if (txt_encrypt && encoded) {
             s = rot13(logpart->cdata);
           } else {
@@ -192,7 +190,7 @@ TextFormat::text_disp(const Waypoint* wpt)
         }
 
         *file_out << "\n";
-        curlog = curlog->xml_findnext(root, u"groundspeak:log");
+        curlog = curlog->xml_findnext(root, "groundspeak:log");
       }
     }
   }

@@ -26,10 +26,8 @@
 #define GARMIN_XT_H_INCLUDED_
 
 #include <cstdint>   // for uint8_t, uint16_t, uint32_t
-
-#include <QList>     // for QList
-#include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <string_view>
+#include <vector>   // for std::vector
 
 #include "defs.h"
 #include "format.h"  // for Format
@@ -40,7 +38,7 @@
 class GarminXTFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &format_garmin_xt_args;
   }
@@ -50,12 +48,12 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {ff_cap_none, ff_cap_read, ff_cap_none};
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
 
@@ -97,11 +95,11 @@ private:
   OptionString	opt_xt_ftype;
   OptionInt	opt_trk_header;
 
-  QVector<arglist_t> format_garmin_xt_args = {
-    {"ftype", &opt_xt_ftype, "Garmin Mobile XT ([ATRK]/STRK)", "ATRK", ARGTYPE_STRING | ARGTYPE_REQUIRED, ARG_NOMINMAX, nullptr},
+  std::vector<arglist_t> format_garmin_xt_args = {
+    { .argstring = "ftype", .argval = &opt_xt_ftype, .helpstring = "Garmin Mobile XT ([ATRK]/STRK)", .defaultvalue = "ATRK", .argtype = ARGTYPE_STRING | ARGTYPE_REQUIRED },
     // TODO: SHIFT - can't test behaviour, do not have appropriate files
-    //{"trk_header_opt", &opt_trk_header, "Track name processing option ([0]-nrm/1-ign/2-sht)", "0", ARGTYPE_INT, ARG_NOMINMAX},
-    {"trk_header", &opt_trk_header, "Track name processing option ([0]-nrm/1-ign)", "0", ARGTYPE_INT, ARG_NOMINMAX, nullptr},
+    // { .argstring = "trk_header_opt", .argval = &opt_trk_header, .helpstring = "Track name processing option ([0]-nrm/1-ign/2-sht)", .defaultvalue = "0", .argtype = ARGTYPE_INT },
+    { .argstring = "trk_header", .argval = &opt_trk_header, .helpstring = "Track name processing option ([0]-nrm/1-ign)", .defaultvalue = "0", .argtype = ARGTYPE_INT },
   };
 };
 #endif // GARMIN_XT_H_INCLUDED_

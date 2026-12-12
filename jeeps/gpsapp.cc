@@ -28,10 +28,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <ctime>
-
-#include <QByteArray>
-#include <QDateTime>
+#include "src/core/gbtypes.h"
 
 /*
  * This violates the layering design, but is needed for device discovery.
@@ -50,9 +47,10 @@ double gps_save_lon;
 static int32_t GPS_A000(const char* port);
 static void   GPS_A001(const GPS_Packet& packet);
 
-
+#if UNUSED
 static void   GPS_A500_Translate(UC* s, GPS_PAlmanac* alm);
 static void   GPS_A500_Encode(UC* s, GPS_PAlmanac alm);
+#endif // UNUSED
 static void   GPS_A300_Translate(UC* s, GPS_PTrack* trk);
 static void   GPS_A300_Encode(UC* s, GPS_PTrack trk);
 
@@ -100,6 +98,7 @@ static void   GPS_D201_Send(UC* data, GPS_PWay way, int32_t* len);
 static void   GPS_D202_Send(UC* data, GPS_PWay way, int32_t* len);
 static void   GPS_D210_Send(UC* data, GPS_PWay way, int32_t* len);
 
+#if UNUSED
 static void   GPS_D400_Get(GPS_PWay* way, UC* s);
 static void   GPS_D403_Get(GPS_PWay* way, UC* s);
 static void   GPS_D450_Get(GPS_PWay* way, UC* s);
@@ -111,6 +110,7 @@ static void   GPS_D500_Send(UC* data, GPS_PAlmanac alm);
 static void   GPS_D501_Send(UC* data, GPS_PAlmanac alm);
 static void   GPS_D550_Send(UC* data, GPS_PAlmanac alm);
 static void   GPS_D551_Send(UC* data, GPS_PAlmanac alm);
+#endif  // UNUSED
 
 static UC Is_Trackpoint_Invalid(GPS_PTrack trk);
 
@@ -841,8 +841,8 @@ static void GPS_A001(const GPS_Packet& packet)
            gps_route_transfer, gps_rte_hdr_type, gps_rte_type);
   GPS_User("Track:    Transfer %d Type %d\n",
            gps_trk_transfer, gps_trk_type);
-  QDateTime dt = QDateTime::fromMSecsSinceEpoch(gps_save_time * 1000);
-  GPS_User("GPS Time: %s\n", CSTR(dt.toString()));
+  gb::DateTime dt = gb::DateTime::fromSecsSinceEpoch(gps_save_time);
+  GPS_User("GPS Time: %s\n", dt.toString().c_str());
 
   return;
 }
@@ -2041,7 +2041,7 @@ void GPS_D120_Get(int cat_num, char* s)
   }
 
   if (*s) {
-    qstrncpy(gps_categories[cat_num], s, sizeof(gps_categories[0]));
+    snprintf(gps_categories[cat_num], sizeof(gps_categories[0]), "%s", s);
   } else {
     snprintf(gps_categories[cat_num], sizeof(gps_categories[0]),
              "Category %hd", static_cast<short>(cat_num+1));
@@ -3670,7 +3670,7 @@ static void GPS_D210_Send(UC* data, GPS_PWay way, int32_t* len)
 **
 ** @return [int32] number of track entries
 ************************************************************************/
-int32_t GPS_A300_Get(const char* port, GPS_PTrack** trk, pcb_fn /*unused*/)
+int32_t GPS_A300_Get(const char* port, GPS_PTrack** trk, [[maybe_unused]] pcb_fn )
 {
   static UC data[2];
   gpsdevh* fd;
@@ -4721,8 +4721,7 @@ static void GPS_A300_Encode(UC* s, GPS_PTrack trk)
   *p = (UC) trk->tnew;
 }
 
-
-
+#if UNUSED_
 /* @func GPS_A400_Get **************************************************
 **
 ** Get proximity waypoint data from GPS
@@ -4801,20 +4800,23 @@ int32_t GPS_A400_Get(const char* port, GPS_PWay** way)
       return gps_errno;
     }
 
-
     switch (gps_prx_waypt_type) {
+#if UNUSED
     case pD400:
       GPS_D400_Get(&((*way)[i]),rec.data);
       break;
+#endif  // UNUSED
     case pD101:
       GPS_D101_Get(&((*way)[i]),rec.data);
       break;
     case pD102:
       GPS_D102_Get(&((*way)[i]),rec.data);
       break;
+#if UNUSED
     case pD403:
       GPS_D403_Get(&((*way)[i]),rec.data);
       break;
+#endif  // UNUSED
     case pD104:
       GPS_D104_Get(&((*way)[i]),rec.data);
       break;
@@ -4836,9 +4838,11 @@ int32_t GPS_A400_Get(const char* port, GPS_PWay** way)
     case pD110:
       GPS_D109_Get(&((*way)[i]),rec.data,110);
       break;
+#if UNUSED
     case pD450:
       GPS_D450_Get(&((*way)[i]),rec.data);
       break;
+#endif // UNUSED
     case pD151:
       GPS_D151_Get(&((*way)[i]),rec.data);
       break;
@@ -4880,8 +4884,6 @@ int32_t GPS_A400_Get(const char* port, GPS_PWay** way)
 
   return n;
 }
-
-
 
 /* @func GPS_A400_Send **************************************************
 **
@@ -4925,18 +4927,22 @@ int32_t GPS_A400_Send(const char* port, GPS_PWay* way, int32_t n)
 
   for (i=0; i<n; ++i) {
     switch (gps_prx_waypt_type) {
+#if UNUSED
     case pD400:
       GPS_D400_Send(data,way[i],&len);
       break;
+#endif // UNUSED
     case pD101:
       GPS_D101_Send(data,way[i],&len);
       break;
     case pD102:
       GPS_D102_Send(data,way[i],&len);
       break;
+#if UNUSED
     case pD403:
       GPS_D403_Send(data,way[i],&len);
       break;
+#endif // UNUSED
     case pD104:
       GPS_D104_Send(data,way[i],&len);
       break;
@@ -4952,9 +4958,11 @@ int32_t GPS_A400_Send(const char* port, GPS_PWay* way, int32_t n)
     case pD108:
       GPS_D108_Send(data,way[i],&len);
       break;
+#if UNUSED
     case pD450:
       GPS_D450_Send(data,way[i],&len);
       break;
+#endif // UNUSED
     case pD151:
       GPS_D151_Send(data,way[i],&len);
       break;
@@ -5002,8 +5010,6 @@ int32_t GPS_A400_Send(const char* port, GPS_PWay* way, int32_t n)
 
   return 1;
 }
-
-
 
 /* @funcstatic GPS_D400_Get ********************************************
 **
@@ -5266,7 +5272,6 @@ static void GPS_D450_Send(UC* data, GPS_PWay way, int32_t* len)
 
   *len = 121;
 }
-
 
 
 /* @func GPS_A500_Get ******************************************************
@@ -5730,7 +5735,7 @@ static void GPS_A500_Encode(UC* s, GPS_PAlmanac alm)
 
   GPS_Util_Put_Float(p,alm->i);
 }
-
+#endif // UNUSED_
 
 /* @func GPS_A600_Get ******************************************************
 **
@@ -5785,9 +5790,6 @@ time_t GPS_A600_Get(const char* port)
 
   return ret;
 }
-
-
-
 
 
 /* @func GPS_A600_Send **************************************************
@@ -5870,10 +5872,6 @@ int32_t GPS_A600_Send(const char* port, time_t Time)
   return 1;
 }
 
-
-
-
-
 /* @func GPS_D600_Get ******************************************************
 **
 ** Convert date/time packet to ints
@@ -5933,9 +5931,6 @@ void GPS_D600_Send(GPS_Packet& packet, time_t Time)
                   data,8);
 }
 
-
-
-
 /* @func GPS_A700_Get ******************************************************
 **
 ** Get position from GPS
@@ -5993,7 +5988,7 @@ int32_t GPS_A700_Get(const char* port, double* lat, double* lon)
 }
 
 
-
+#if LATER
 /* @func GPS_A700_Send ******************************************************
 **
 ** Send position to GPS
@@ -6039,6 +6034,7 @@ int32_t GPS_A700_Send(const char* port, double lat, double lon)
   return 1;
 }
 
+#endif // LATER
 
 
 /* @func GPS_D700_Get ******************************************************
@@ -6067,7 +6063,6 @@ void GPS_D700_Get(const GPS_Packet& packet, double* lat, double* lon)
   *lon = GPS_Math_Rad_To_Deg(t);
 }
 
-
 /* @func GPS_D700_Send ******************************************************
 **
 ** make a position packet for sending to the GPS
@@ -6095,8 +6090,6 @@ void GPS_D700_Send(GPS_Packet& packet, double lat, double lon)
   GPS_Make_Packet(&packet, LINK_ID[gps_link_type].Pid_Position_Data,
                   data,16);
 }
-
-
 
 /* @func GPS_A800_On ******************************************************
 **
@@ -6378,9 +6371,9 @@ int32_t GPS_A906_Get(const char* port, GPS_PLap** lap, pcb_fn cb)
 **
 ** @return [void]
 ************************************************************************/
-void GPS_D1011b_Get(GPS_PLap* Lap, UC* p)
+void GPS_D1011b_Get(GPS_PLap* Lap, [[maybe_unused]] UC* p)
 {
-	uint32_t t;
+  uint32_t t;
 
   /* Lap index (not in D906) */
   switch (gps_lap_type) {
@@ -6395,7 +6388,7 @@ void GPS_D1011b_Get(GPS_PLap* Lap, UC* p)
   case pD1015:
     (*Lap)->index = GPS_Util_Get_Short(p);
     p+=sizeof(uint16_t);
-    p+=sizeof(uint16_t); /*unused*/
+    p+=sizeof(uint16_t);
     break;
   default:
     break;
@@ -6430,7 +6423,7 @@ void GPS_D1011b_Get(GPS_PLap* Lap, UC* p)
   /* Track index, only in D906*/
   if (gps_lap_type == pD906) {
     (*Lap)->track_index = *p++;
-    p++; /*Unused*/
+    p++;
 
     /*Last field, no more to do */
     return;
@@ -6602,7 +6595,7 @@ int32_t GPS_A1006_Get
 **
 ** @return [int32] success
 ************************************************************************/
-int32_t GPS_A1006_Send(const char* /*unused*/,
+int32_t GPS_A1006_Send([[maybe_unused]] const char*,
                        GPS_PCourse* crs,
                        int32_t n_crs,
                        gpsdevh* fd)
@@ -6672,12 +6665,12 @@ int32_t GPS_A1006_Send(const char* /*unused*/,
 **
 ** @return [void]
 ************************************************************************/
-void GPS_D1006_Get(GPS_PCourse* crs, UC* p)
+void GPS_D1006_Get(GPS_PCourse* crs, [[maybe_unused]] UC* p)
 {
   int i;
   (*crs)->index = GPS_Util_Get_Short(p);
   p+=sizeof(uint16_t);
-  p+=sizeof(uint16_t); // unused
+  p+=sizeof(uint16_t);
   for (i=0; i<16; ++i) {
     (*crs)->course_name[i] = *p++;
   }
@@ -6837,7 +6830,7 @@ int32_t GPS_A1007_Get(const char* port, GPS_PCourse_Lap** clp, pcb_fn cb)
 **
 ** @return [int32] success
 ************************************************************************/
-int32_t GPS_A1007_Send(const char* /*unused*/,
+int32_t GPS_A1007_Send([[maybe_unused]] const char*,
                        GPS_PCourse_Lap* clp,
                        int32_t n_clp,
                        gpsdevh* fd)
@@ -7108,7 +7101,7 @@ int32_t GPS_A1008_Get(const char* port, GPS_PCourse_Point** cpt, pcb_fn cb)
 **
 ** @return [int32] success
 ************************************************************************/
-int32_t GPS_A1008_Send(const char* /*unused*/,
+int32_t GPS_A1008_Send([[maybe_unused]] const char*,
                        GPS_PCourse_Point* cpt,
                        int32_t n_cpt,
                        gpsdevh* fd)
@@ -7178,7 +7171,7 @@ int32_t GPS_A1008_Send(const char* /*unused*/,
 **
 ** @return [void]
 ************************************************************************/
-void GPS_D1012_Get(GPS_PCourse_Point* cpt, UC* p)
+void GPS_D1012_Get(GPS_PCourse_Point* cpt, [[maybe_unused]] UC* p)
 {
   int i;
   uint32_t t;
@@ -7186,10 +7179,10 @@ void GPS_D1012_Get(GPS_PCourse_Point* cpt, UC* p)
   for (i=0; i<11; ++i) {
     (*cpt)->name[i] = *p++;
   }
-  p++; //unused
+  p++;
   (*cpt)->course_index = GPS_Util_Get_Short(p);
   p+=sizeof(uint16_t);
-  p+=sizeof(uint16_t); // unused
+  p+=sizeof(uint16_t);
 
   t = GPS_Util_Get_Uint(p);
   (*cpt)->track_point_time = GPS_Math_Gtime_To_Utime((time_t)t);

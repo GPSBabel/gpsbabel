@@ -21,17 +21,17 @@
 #ifndef HUMMINBIRD_H_INCLUDED_
 #define HUMMINBIRD_H_INCLUDED_
 
-#include <QHash>     // for QHash
-#include <QString>   // for QString
-#include <QStringList>   // for QString
-#include <QVector>   // for QVector
-
 #include <cstdint>   // for int32_t, uint32_t
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
 
 #include "defs.h"    // for ff_cap, arglist_t, ff_cap_read, Waypoint, route_head, ff_cap_write, short_handle, ff_type, ff_type_file
 #include "format.h"  // for Format
 #include "gbfile.h"  // for gbfile
 #include "mkshort.h" // for MakeShort
+#include "src/core/gbtypes.h" // for gb::string
 
 
 class HumminbirdBase
@@ -62,7 +62,7 @@ protected:
 
   static constexpr auto kBadChars = "\r\n\t";
 
-  const QStringList humminbird_icons = {
+  const std::vector<gb::string> humminbird_icons = {
     "Normal",       /*  0 */
     "House",        /*  1 */
     "Red cross",    /*  2 */
@@ -101,14 +101,14 @@ protected:
   static double geocentric_to_geodetic_hwr(double gc_lat);
   static double gudermannian_i1924(double x);
   static double inverse_gudermannian_i1924(double x);
-  void humminbird_rd_init(const QString& fname);
+  void humminbird_rd_init(std::string_view fname);
   void humminbird_rd_deinit() const;
   void humminbird_read_wpt(gbfile* fin);
   void humminbird_read_route(gbfile* fin) const;
   static void humminbird_read_track(gbfile* fin);
   static void humminbird_read_track_old(gbfile* fin);
   void humminbird_read();
-  void humminbird_wr_init(const QString& fname);
+  void humminbird_wr_init(std::string_view fname);
   void humminbird_wr_deinit();
 
   /* Data Members */
@@ -121,8 +121,8 @@ protected:
   MakeShort* trkname_sh{};
   humminbird_rte_t* humrte{};
   int rte_num_{};
-  QHash<unsigned int, const Waypoint*> wpt_num_to_wpt_hash;
-  QHash<QString, unsigned int> wpt_id_to_wpt_num_hash;
+  std::unordered_map<unsigned int, const Waypoint*> wpt_num_to_wpt_hash;
+  std::unordered_map<gb::string, unsigned int> wpt_id_to_wpt_num_hash;
 
   humminbird_trk_header_t* trk_head{};
   humminbird_trk_point_t* trk_points{};
@@ -134,7 +134,7 @@ protected:
 class HumminbirdFormat : public Format, private HumminbirdBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &humminbird_args;
   }
@@ -144,7 +144,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       (ff_cap)(ff_cap_read | ff_cap_write) 	/* waypoints */,
@@ -153,10 +153,10 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override {humminbird_rd_init(fname);}
+  void rd_init(std::string_view fname) override {humminbird_rd_init(fname);}
   void read() override {humminbird_read();}
   void rd_deinit() override {humminbird_rd_deinit();}
-  void wr_init(const QString& fname) override {humminbird_wr_init(fname);}
+  void wr_init(std::string_view fname) override {humminbird_wr_init(fname);}
   void write() override;
   void wr_deinit() override {humminbird_wr_deinit();}
 
@@ -165,20 +165,20 @@ private:
 
   void humminbird_rte_head(const route_head* rte);
   void humminbird_rte_tail(const route_head* rte);
-  static QString wpt_to_id(const Waypoint* wpt);
+  static gb::string wpt_to_id(const Waypoint* wpt);
   void humminbird_write_rtept(const Waypoint* wpt) const;
   void humminbird_write_waypoint(const Waypoint* wpt);
   void humminbird_write_waypoint_wrapper(const Waypoint* wpt);
 
   /* Data Members */
 
-  QVector<arglist_t> humminbird_args;
+  std::vector<arglist_t> humminbird_args;
 };
 
 class HumminbirdHTFormat : public Format, private HumminbirdBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &humminbirdht_args;
   }
@@ -188,7 +188,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       ff_cap_read		 	/* waypoints */,
@@ -197,10 +197,10 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override {humminbird_rd_init(fname);}
+  void rd_init(std::string_view fname) override {humminbird_rd_init(fname);}
   void read() override {humminbird_read();}
   void rd_deinit() override {humminbird_rd_deinit();}
-  void wr_init(const QString& fname) override {humminbird_wr_init(fname);}
+  void wr_init(std::string_view fname) override {humminbird_wr_init(fname);}
   void write() override;
   void wr_deinit() override {humminbird_wr_deinit();}
 
@@ -213,7 +213,7 @@ private:
 
   /* Data Members */
 
-  QVector<arglist_t> humminbirdht_args;
+  std::vector<arglist_t> humminbirdht_args;
 };
 
 #endif // HUMMINBIRD_H_INCLUDED_

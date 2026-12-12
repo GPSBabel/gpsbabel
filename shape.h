@@ -22,9 +22,7 @@
 #ifndef SHAPE_H_INCLUDED_
 #define SHAPE_H_INCLUDED_
 
-#include <QList>               // for QList
-#include <QString>              // for QString
-#include <QVector>              // for QVector
+#include <vector>              // for std::vector
 
 #include "defs.h"               // for arglist_t, ARGTYPE_STRING, Waypoint, route_head, FF_CAP_RW_ALL, ff_cap, ff_type, ff_type_file
 #include "format.h"             // for Format
@@ -40,7 +38,7 @@
 class ShapeFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &shp_args;
   }
@@ -50,26 +48,26 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_ALL;
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
 
 private:
-  static SHPHandle SHPAPI_CALL SHPOpenGpsbabel(const QString& pszLayer, const char* pszAccess);
-  static SHPHandle SHPAPI_CALL SHPCreateGpsbabel(const QString& pszLayer, int nShapeType);
-  static DBFHandle SHPAPI_CALL DBFOpenGpsbabel(const QString& pszFilename, const char* pszAccess);
-  static DBFHandle SHPAPI_CALL DBFCreateExGpsbabel(const QString& pszFilename, const char* pszCodePage);
+  static SHPHandle SHPAPI_CALL SHPOpenGpsbabel(const std::string& pszLayer, const char* pszAccess);
+  static SHPHandle SHPAPI_CALL SHPCreateGpsbabel(const std::string& pszLayer, int nShapeType);
+  static DBFHandle SHPAPI_CALL DBFOpenGpsbabel(const std::string& pszFilename, const char* pszAccess);
+  static DBFHandle SHPAPI_CALL DBFCreateExGpsbabel(const std::string& pszFilename, const char* pszCodePage);
   [[noreturn]] void dump_fields() const;
   void check_field_index(int fieldIdx) const;
-  int get_field_index(const QString& fieldName) const;
+  int get_field_index(std::string_view fieldName) const;
   void write_wpt(const Waypoint* wpt) const;
   void poly_init(const route_head* rte);
   void poly_point(const Waypoint* wpt);
@@ -84,22 +82,16 @@ private:
   double* polybufx{};
   double* polybufy{};
   double* polybufz{};
-  QString ifname;
-  QString ofname;
+  std::string ifname;
+  std::string ofname;
   int nameFieldIdx{};	// the field index of the field with fieldName "name" in the output DBF.
 
   OptionString opt_name;
   OptionString opt_url;
 
-  QVector<arglist_t> shp_args = {
-    {
-      "name", &opt_name, "Source for name field in .dbf",
-      nullptr, ARGTYPE_STRING, "0", nullptr, nullptr
-    },
-    {
-      "url", &opt_url, "Source for URL field in .dbf",
-      nullptr, ARGTYPE_STRING, "0", nullptr, nullptr
-    },
+  std::vector<arglist_t> shp_args = {
+    { .argstring = "name", .argval = &opt_name, .helpstring = "Source for name field in .dbf", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING, .minvalue = "0", .maxvalue = nullptr },
+    { .argstring = "url", .argval = &opt_url, .helpstring = "Source for URL field in .dbf", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING, .minvalue = "0", .maxvalue = nullptr },
   };
 };
 #endif /* SHAPELIB_ENABLED */

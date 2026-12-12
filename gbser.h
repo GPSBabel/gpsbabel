@@ -23,6 +23,7 @@
 #define GBSER_H_INCLUDED_
 
 #include <cstddef> // for size_t
+#include <string_view>
 
 #define gbser_OK         0
 #define gbser_NOTHING   -1
@@ -41,6 +42,7 @@
  * WIN32
  */
 void* gbser_init(const char* port_name);
+void* gbser_init(std::string_view port_name);
 
 /* Close a serial port
  */

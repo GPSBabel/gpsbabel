@@ -26,8 +26,8 @@
 #ifndef GTM_H_INCLUDED_
 #define GTM_H_INCLUDED_
 
-#include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <string_view>
+#include <vector>   // for std::vector
 
 #include "defs.h"
 #include "format.h"  // for Format
@@ -42,15 +42,15 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_ALL;
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
 
@@ -247,18 +247,18 @@ private:
 
   /* Member Functions */
 
-  static QString fread_string(gbfile* fd);
+  static gb::string fread_string(gbfile* fd);
   static void fread_string_discard(gbfile* fd);
-  static QString fread_fixedstring(gbfile* fd, int len);
+  static gb::string fread_fixedstring(gbfile* fd, int len);
   static void fwrite_null(gbfile* fd, int len);
   static void fwrite_string(gbfile* fd, const char* str);
-  static void fwrite_string(gbfile* fd, const QString& str);
+  static void fwrite_string(gbfile* fd, std::string_view str);
+  static void fwrite_fixedstring(gbfile* fd, std::string_view str, int fieldlen);
   static void fwrite_fixedstring(gbfile* fd, const char* str, int fieldlen);
-  static void fwrite_fixedstring(gbfile* fd, const QString& str, int fieldlen);
   void set_datum(int n);
   void convert_datum(double* lat, double* lon) const;
   void count_track_styles(const route_head* rte);
-  static int icon_from_descr(const QString& descr);
+  static int icon_from_descr(std::string_view descr);
   void write_waypt(const Waypoint* wpt);
   void start_rte(const route_head* rte);
   void write_trk_waypt(const Waypoint* wpt);

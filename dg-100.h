@@ -32,16 +32,13 @@
 
 #include <cstdint>    // for uint8_t, int16_t, uint16_t
 #include <cstdio>     // for size_t
-
-#include <QDateTime>  // for QDateTime
-#include <QList>      // for QList
-#include <QString>    // for QString
-#include <QVector>    // for QVector
+#include <vector>     // for std::vector
 
 #include "defs.h"
-#include "format.h"   // for Format
-#include "gbfile.h"   // for gbfile
-#include "option.h"   // for OptionBool
+#include "format.h"              // for Format
+#include "gbfile.h"              // for gbfile
+#include "option.h"              // for OptionBool
+#include "src/core/gbtypes.h"    // for DateTime
 
 
 class Dg100Format : public Format
@@ -49,12 +46,12 @@ class Dg100Format : public Format
 public:
   /* Member Functions */
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &dg100_args;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       ff_cap_read			/* waypoints */,
@@ -109,7 +106,7 @@ protected:
   /* Member Functions */
 
   const dg100_command* dg100_findcmd(int id);
-  static QDateTime bintime2utc(int date, int time);
+  static gb::DateTime bintime2utc(int date, int time);
   static void dg100_debug(const char* hdr, int include_nl, size_t sz, unsigned char* buf);
   [[gnu::format(printf, 1, 2)]] static void dg100_log(const char* fmt, ...);
   static float bin2deg(int val);
@@ -121,14 +118,14 @@ protected:
   int dg100_recv_frame(const dg100_command** cmdinfo_result, uint8_t** payload);
   int dg100_recv(uint8_t expected_id, void* buf, unsigned int len);
   int dg100_request(uint8_t cmd, const void* sendbuf, void* recvbuf, size_t count);
-  QList<int> dg100_getfileheaders();
+  std::vector<int> dg100_getfileheaders();
   void dg100_getconfig();
   void dg100_getfile(int16_t num, route_head** track);
   void dg100_getfiles();
   int dg100_erase();
-  void common_rd_init(const QString& fname);
-  void dg100_rd_init(const QString& fname, bool is_file);
-  void dg200_rd_init(const QString& fname, bool is_file);
+  void common_rd_init(std::string_view fname);
+  void dg100_rd_init(std::string_view fname, bool is_file);
+  void dg200_rd_init(std::string_view fname, bool is_file);
 
   /* Data Members */
 
@@ -145,15 +142,9 @@ protected:
   OptionBool erase;
   OptionBool erase_only;
 
-  QVector<arglist_t> dg100_args = {
-    {
-      "erase", &erase, "Erase device data after download",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "erase_only", &erase_only, "Only erase device data, do not download anything",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> dg100_args = {
+    { .argstring = "erase", .argval = &erase, .helpstring = "Erase device data after download", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "erase_only", .argval = &erase_only, .helpstring = "Only erase device data, do not download anything", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
   };
 
 };
@@ -167,7 +158,7 @@ public:
     return ff_type_serial;
   }
 
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {
     dg100_rd_init(fname, false);
   }
@@ -182,7 +173,7 @@ public:
     return ff_type_internal;
   }
 
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {
     dg100_rd_init(fname, true);
   }
@@ -197,7 +188,7 @@ public:
     return ff_type_serial;
   }
 
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {
     dg200_rd_init(fname, false);
   }
@@ -212,7 +203,7 @@ public:
     return ff_type_internal;
   }
 
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {
     dg200_rd_init(fname, true);
   }

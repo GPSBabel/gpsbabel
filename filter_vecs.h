@@ -21,12 +21,12 @@
 #ifndef FILTER_VECS_H_INCLUDED_
 #define FILTER_VECS_H_INCLUDED_
 
-#include <QList>        // for QList
-#include <QString>      // for QString
-#include <QStringList>  // for QStringList
+#include <string_view>  // for std::string_view
+#include <vector>       // for std::vector
 
 #include "defs.h"       // for arglist_t
 #include "filter.h"     // for Filter
+#include "src/core/gbtypes.h"
 
 
 class FilterVecs
@@ -52,8 +52,8 @@ public:
     }
 
     Filter* flt{nullptr};
-    QString fltname;
-    QStringList options;
+    gb::string fltname;
+    std::vector<gb::string> options;
     FilterFactory factory{nullptr};
   };
 
@@ -68,13 +68,13 @@ public:
   /* Member Functions */
 
   static void prepare_filter(const fltinfo_t& fltdata);
-  fltinfo_t find_filter_vec(const QString& fltargstring);
+  fltinfo_t find_filter_vec(const gb::string& fltargstring);
   static void free_filter_vec(Filter* flt);
-  static void init_filter_vec(Filter* flt, const QString& fltname);
+  static void init_filter_vec(Filter* flt, const gb::string& fltname);
   void init_filter_vecs();
   static void exit_filter_vec(Filter* flt);
   void exit_filter_vecs();
-  void disp_filter_vec(const QString& vecname = QString()) const;
+  void disp_filter_vec(const gb::string& vecname = {}) const;
   void disp_filters(int version) const;
   bool validate_filters() const;
 
@@ -85,8 +85,8 @@ private:
 
   struct fl_vecs_t {
     Filter* vec{nullptr};
-    QString name;
-    QString desc;
+    gb::string name;
+    gb::string desc;
     FilterFactory factory{nullptr};
   };
 

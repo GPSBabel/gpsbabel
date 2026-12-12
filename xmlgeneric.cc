@@ -22,22 +22,14 @@
 #include "xmlgeneric.h"
 
 #include <algorithm>             // for for_each
+#include <string_view>           // for string_view
 #include <utility>               // for as_const
 
-#include <QByteArray>            // for QByteArray
-#include <QHash>                 // for QHash
-#include <QIODevice>             // for QIODevice
-#include <QLatin1Char>           // for QLatin1Char
-#include <QStringView>           // for QStringView
-#include <QTextCodec>            // for QTextCodec
-#include <QXmlStreamAttributes>  // for QXmlStreamAttributes, QXmlStreamReader::Characters, QXmlStreamReader::EndElement, QXmlStreamReader::IncludeChildElements, QXmlStreamReader::StartDocument, QXmlStreamReader::StartElement
-#include <QXmlStreamReader>      // for QXmlStreamReader
-//#include <QtCore>                // for QHash, QIODeviceBase::ReadOnly
-#include <QtGlobal>              // for qPrintable
+
 
 #include "defs.h"                // for gbFatal
 #include "src/core/file.h"       // for File
-
+#include "src/core/xmlstreamreader.h"
 
 /***********************************************************************
  * These implement a simple interface for "generic" XML that
@@ -50,12 +42,15 @@
  */
 
 XmlGenericReader::XgCallbackBase*
-XmlGenericReader::xml_tbl_lookup(const QString& tag, xg_cb_type cb_type)
+XmlGenericReader::xml_tbl_lookup(std::string_view tag, xg_cb_type cb_type)
 {
   for (const auto& tm : std::as_const(xg_tag_tbl)) {
     if (cb_type == tm.cb_type) {
-      QRegularExpressionMatch match = tm.tag_re.match(tag);
-      if (match.hasMatch()) {
+      if (tm.is_regex) {
+        if (std::regex_match(tag.begin(), tag.end(), tm.tag_re)) {
+          return tm.tag_cb.get();
+        }
+      } else if (tag == tm.exact_pattern) {
         return tm.tag_cb.get();
       }
     }
@@ -64,61 +59,45 @@ XmlGenericReader::xml_tbl_lookup(const QString& tag, xg_cb_type cb_type)
 }
 
 void
-XmlGenericReader::xml_common_init(const QString& fname, const char* encoding,
-         const QStringList& ignorelist, const QStringList& skiplist)
+XmlGenericReader::xml_common_init(std::string_view fname,
+                                  const char* encoding,
+                                  const std::vector<const char*>& ignorelist,
+                                  const std::vector<const char*>& skiplist)
 {
   rd_fname = fname;
+  [[maybe_unused]] auto encoding_override = encoding;
 
-  if (encoding != nullptr) {
-    codec = QTextCodec::codecForName(encoding);
-    if (codec == nullptr) {
-      gbFatal("codec \"%s\" is not available.\n", encoding);
-    }
-  } else {
-    codec = QTextCodec::codecForName("UTF-8");
+  for (const auto* str : ignorelist) {
+    xg_shortcut_taglist[str] = xg_shortcut::sc_ignore;
   }
 
-  xg_shortcut_taglist.clear();
-  std::for_each(ignorelist.cbegin(), ignorelist.cend(), [this](const QString& tag)->void {
-    xg_shortcut_taglist.insert(tag, xg_shortcut::sc_ignore);
-  });
-
-  std::for_each(skiplist.cbegin(), skiplist.cend(), [this](const QString& tag)->void {
-    xg_shortcut_taglist.insert(tag, xg_shortcut::sc_skip);
-  });
+  for (const auto* str : skiplist) {
+    xg_shortcut_taglist[str] = xg_shortcut::sc_skip;
+  }
 }
 
 XmlGenericReader::xg_shortcut
-XmlGenericReader::xml_shortcut(QStringView name)
+XmlGenericReader::xml_shortcut(std::string_view name)
 {
-  QString key = name.toString();
-  if (xg_shortcut_taglist.contains(key)) {
-    return xg_shortcut_taglist.value(key);
+  auto it = xg_shortcut_taglist.find(name);
+  if (it != xg_shortcut_taglist.end()) {
+    return it->second;
   }
   return xg_shortcut::sc_none;
 }
 
 void
-XmlGenericReader::xml_run_parser(QXmlStreamReader& reader)
+XmlGenericReader::xml_run_parser(gpsbabel::XmlStreamReader& reader)
 {
   XgCallbackBase* cb;
-  QString current_tag;
+  gb::string current_tag;
 
   while (!reader.atEnd()) {
     switch (reader.tokenType()) {
-    case QXmlStreamReader::StartDocument:
-      if (!reader.documentEncoding().isEmpty()) {
-        codec = QTextCodec::codecForName(reader.documentEncoding().toUtf8());
-      }
-      if (codec == nullptr) {
-        // According to http://www.opentag.com/xfaq_enc.htm#enc_default , we
-        // should assume UTF-8 in absence of other information. Users can
-        // EASILY override this with xml_init().
-        codec = QTextCodec::codecForName("UTF-8");
-      }
+    case gpsbabel::XmlStreamReader::StartDocument:
       break;
 
-    case QXmlStreamReader::StartElement:
+    case gpsbabel::XmlStreamReader::StartElement:
       switch (xml_shortcut(reader.name())) {
       case xg_shortcut::sc_skip:
         reader.skipCurrentElement();
@@ -129,40 +108,38 @@ XmlGenericReader::xml_run_parser(QXmlStreamReader& reader)
         break;
       }
 
-      current_tag.append(QLatin1Char('/'));
+      current_tag.append("/");
       current_tag.append(reader.qualifiedName());
 
       cb = xml_tbl_lookup(current_tag, xg_cb_type::cb_start);
       if (cb) {
-        const QXmlStreamAttributes attrs = reader.attributes();
-        (*cb)(nullptr, &attrs);
+        const auto& attrs = reader.attributes();
+        (*cb)({}, attrs);
       }
 
       cb = xml_tbl_lookup(current_tag, xg_cb_type::cb_cdata);
       if (cb) {
-        QString c = reader.readElementText(QXmlStreamReader::IncludeChildElements);
-        // readElementText advances the tokenType to QXmlStreamReader::EndElement,
-        // thus we will not process the EndElement case as we will issue a readNext first.
-        // does a caller ever expect to be able to use both a cb_cdata and a
-        // cb_end callback?
-        (*cb)(c, nullptr);
+        auto c = reader.readElementText(gpsbabel::XmlStreamReader::IncludeChildElements);
+        const auto& attrs = reader.attributes();
+        (*cb)(c, attrs);
         current_tag.chop(reader.qualifiedName().length() + 1);
       }
       break;
 
-    case QXmlStreamReader::EndElement:
+    case gpsbabel::XmlStreamReader::EndElement:
       if (xml_shortcut(reader.name()) == xg_shortcut::sc_skip) {
         goto readnext;
       }
 
       cb = xml_tbl_lookup(current_tag, xg_cb_type::cb_end);
       if (cb) {
-        (*cb)(reader.name().toString(), nullptr);
+        const auto& attrs = reader.attributes();
+        (*cb)(reader.name(), attrs);
       }
       current_tag.chop(reader.qualifiedName().length() + 1);
       break;
 
-    case QXmlStreamReader::Characters:
+    case gpsbabel::XmlStreamReader::Characters:
       break;
 
     default:
@@ -170,10 +147,6 @@ XmlGenericReader::xml_run_parser(QXmlStreamReader& reader)
     }
 
 readnext:
-    // readNextStartElement will cause a "Premature end of document." error
-    // if you use it to try to read past the end of the document.
-    // See https://bugreports.qt-project.org/browse/QTBUG-25944,
-    // which is a bug report from 2012 that doesn't seem to be going anywhere.
     reader.readNext();
   }
 }
@@ -182,52 +155,17 @@ void XmlGenericReader::xml_read()
 {
   gpsbabel::File file(rd_fname);
 
-  file.open(QIODevice::ReadOnly);
+  file.open_for_read();
 
-  QXmlStreamReader reader(&file);
-
-  xml_run_parser(reader);
-  if (reader.hasError())  {
-    gbFatal("Read error: %s (%s, line %lld, col %lld)\n",
-          gbLogCStr(reader.errorString()),
-          gbLogCStr(file.fileName()),
-          reader.lineNumber(),
-          reader.columnNumber());
-  }
-}
-
-// Chucks some bytes into the global QByteArray buffer and waits for
-// xml_readstring() to parse.
-void XmlGenericReader::xml_readprefixstring(const char* str)
-{
-  reader_data.append(str);
-}
-
-// Parses a bytestream as if it were a file. Looks for an <?xml encoding= to
-// determine file encoding, falls back to UTF-8 if unspecified.
-void XmlGenericReader::xml_readstring(const char* str)
-{
-  reader_data.append(str);
-
-  QXmlStreamReader reader(reader_data);
+  gpsbabel::XmlStreamReader reader(&file);
 
   xml_run_parser(reader);
   if (reader.hasError())  {
-    gbFatal("Read error: %s (%s, line %lld, col %lld)\n",
-          gbLogCStr(reader.errorString()),
-          "unknown",
-          reader.lineNumber(),
-          reader.columnNumber());
+    gbFatal(FatalMsg() << "Read error:" << reader.errorString()
+                       << "(" << file.fileName() << ", line"
+                       << reader.lineNumber() << ", col"
+                       << reader.columnNumber() << ")");
   }
-}
-
-// This is quite different from xml_readstring(). It doesn't have to interpret
-// encoding because the source is already Qt's internal UTF-16.
-void XmlGenericReader::xml_readunicode(const QString& str)
-{
-  QXmlStreamReader reader(str);
-
-  xml_run_parser(reader);
 }
 
 /******************************************/

@@ -23,9 +23,6 @@
 
 #include <cstdio>                 // for sscanf
 
-#include <QString>                // for QString
-#include <QtGlobal>               // for foreach
-
 #include "defs.h"
 #include "src/core/textstream.h"  // for TextStream
 
@@ -224,10 +221,9 @@ void PolygonFilter::process()
   int fileline = 0;
   bool first = true;
   bool last = false;
-  QString line;
 
   gpsbabel::TextStream stream;
-  stream.open(polyfileopt, QIODevice::ReadOnly);
+  stream.open_for_read(polyfileopt.get_view());
 
   double olat = BADVAL;
   double olon = BADVAL;
@@ -235,23 +231,24 @@ void PolygonFilter::process()
   double lon1 = BADVAL;
   double lat2 = BADVAL;
   double lon2 = BADVAL;
-  while (stream.readLineInto(&line)) {
+  while (auto qline = stream.readLine()) {
+    gb::string& line = *qline;
     fileline++;
 
-    auto pound = line.indexOf('#');
-    if (pound >= 0) {
-      line.truncate(pound);
+    auto pound = line.find('#');
+    if (pound != gb::string::npos) {
+      line.erase(pound);
     }
 
     lat2 = lon2 = BADVAL;
-    int argsfound = sscanf(CSTR(line), "%lf %lf", &lat2, &lon2);
+    int argsfound = sscanf(line.c_str(), "%lf %lf", &lat2, &lon2);
 
-    if ((argsfound != 2) && (!line.trimmed().isEmpty())) {
+    if ((argsfound != 2) && (!line.trimmed().empty())) {
       gbWarning("Warning: Polygon file contains unusable vertex on line %d.\n",
               fileline);
     } else if (lat1 != BADVAL && lon1 != BADVAL &&
                lat2 != BADVAL && lon2 != BADVAL) {
-      foreach (Waypoint* waypointp, *global_waypoint_list) {
+      for (Waypoint* waypointp : *global_waypoint_list) {
         if (waypointp->extra_data) {
           ed = (extra_data*) waypointp->extra_data;
         } else {
@@ -295,7 +292,7 @@ void PolygonFilter::process()
   }
   stream.close();
 
-  foreach (Waypoint* wp, *global_waypoint_list) {
+  for (Waypoint* wp : *global_waypoint_list) {
     if (wp->extra_data) {
       ed = (extra_data*) wp->extra_data;
       wp->extra_data = nullptr;

@@ -25,8 +25,6 @@
 
 #include <utility>  // for pair
 
-#include <QString>  // for QString
-
 
 class UnitsFormatter
 {
@@ -44,9 +42,9 @@ public:
   /* Member Functions */
 
   void setunits(units_t u);
-  std::pair<double, QString> fmt_distance(double distance_meters) const;
-  std::pair<double, QString> fmt_altitude(double distance_meters) const;
-  std::pair<double, QString> fmt_speed(double speed_meters_per_sec) const;
+  std::pair<double, const char*> fmt_distance(double distance_meters) const;
+  std::pair<double, const char*> fmt_altitude(double distance_meters) const;
+  std::pair<double, const char*> fmt_speed(double speed_meters_per_sec) const;
 
   /* Data Members */
 

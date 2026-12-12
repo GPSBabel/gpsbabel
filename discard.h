@@ -22,12 +22,10 @@
 #ifndef DISCARD_H_INCLUDED_
 #define DISCARD_H_INCLUDED_
 
-#include <QList>               // for QList
-#include <QRegularExpression>  // for QRegularExpression
-#include <QString>             // for QString
-#include <QVector>             // for QVector
+#include <regex>
+#include <vector>             // for std::vector
 
-#include "defs.h"              // for arglist_t, ARG_NOMINMAX, ARGTYPE_BEGIN_REQ, ARGTYPE_STRING, ARGTYPE_BOOL, ARGTYPE_INT, ARGTYPE_FLOAT, route_head, ARGTYPE_END_REQ, Waypoint, gpsdata_type
+#include "defs.h"              // for arglist_t, ARGTYPE_BEGIN_REQ, ARGTYPE_STRING, ARGTYPE_BOOL, ARGTYPE_INT, ARGTYPE_FLOAT, route_head, ARGTYPE_END_REQ, Waypoint, gpsdata_type
 #include "filter.h"            // for Filter
 #include "option.h"            // for OptionString, OptionBool
 
@@ -35,7 +33,7 @@
 class DiscardFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -46,7 +44,7 @@ private:
   /* Member Functions */
 
   void fix_process_wpt(const Waypoint* wpt);
-  static QRegularExpression generateRegExp(const QString& glob_pattern);
+  static std::regex generateRegExp(std::string_view glob_pattern);
 
   /* Data Members */
 
@@ -59,13 +57,13 @@ private:
   OptionInt eleminopt;
   OptionInt elemaxopt;
   OptionString nameopt;
-  QRegularExpression name_regex;
+  std::regex name_regex;
   OptionString descopt;
-  QRegularExpression desc_regex;
+  std::regex desc_regex;
   OptionString cmtopt;
-  QRegularExpression cmt_regex;
+  std::regex cmt_regex;
   OptionString iconopt;
-  QRegularExpression icon_regex;
+  std::regex icon_regex;
 
   double hdopf{};
   double vdopf{};
@@ -73,59 +71,19 @@ private:
   int eleminpf{};
   int elemaxpf{};
 
-  QVector<arglist_t> args = {
-    {
-      "hdop", &hdopopt, "Suppress points with higher hdop",
-      "-1.0", ARGTYPE_BEGIN_REQ | ARGTYPE_FLOAT, ARG_NOMINMAX, nullptr
-    },
-    {
-      "vdop", &vdopopt, "Suppress points with higher vdop",
-      "-1.0", ARGTYPE_END_REQ | ARGTYPE_FLOAT, ARG_NOMINMAX, nullptr
-    },
-    {
-      "hdopandvdop", &andopt, "Link hdop and vdop suppression with AND",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "sat", &satopt, "Minimum sats to keep points",
-      "-1", ARGTYPE_BEGIN_REQ | ARGTYPE_INT, ARG_NOMINMAX, nullptr
-    },
-    {
-      "fixnone", &fixnoneopt, "Suppress points without fix",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "fixunknown", &fixunknownopt, "Suppress points with unknown fix",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "elemin", &eleminopt, "Suppress points below given elevation in meters",
-      nullptr, ARGTYPE_BEGIN_REQ | ARGTYPE_INT, ARG_NOMINMAX, nullptr
-    },
-    {
-      "elemax", &elemaxopt, "Suppress points above given elevation in meters",
-      nullptr, ARGTYPE_BEGIN_REQ | ARGTYPE_INT, ARG_NOMINMAX, nullptr
-    },
-    {
-      "matchname", &nameopt,
-      "Suppress points where name matches given name", nullptr, ARGTYPE_STRING,
-      ARG_NOMINMAX, nullptr
-    },
-    {
-      "matchdesc", &descopt,
-      "Suppress points where description matches given name", nullptr, ARGTYPE_STRING,
-      ARG_NOMINMAX, nullptr
-    },
-    {
-      "matchcmt", &cmtopt,
-      "Suppress points where comment matches given name", nullptr, ARGTYPE_STRING,
-      ARG_NOMINMAX, nullptr
-    },
-    {
-      "matchicon", &iconopt,
-      "Suppress points where type matches given name", nullptr, ARGTYPE_STRING,
-      ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> args = {
+    { .argstring = "hdop", .argval = &hdopopt, .helpstring = "Suppress points with higher hdop", .defaultvalue = "-1.0", .argtype = ARGTYPE_BEGIN_REQ | ARGTYPE_FLOAT },
+    { .argstring = "vdop", .argval = &vdopopt, .helpstring = "Suppress points with higher vdop", .defaultvalue = "-1.0", .argtype = ARGTYPE_END_REQ | ARGTYPE_FLOAT },
+    { .argstring = "hdopandvdop", .argval = &andopt, .helpstring = "Link hdop and vdop suppression with AND", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "sat", .argval = &satopt, .helpstring = "Minimum sats to keep points", .defaultvalue = "-1", .argtype = ARGTYPE_BEGIN_REQ | ARGTYPE_INT },
+    { .argstring = "fixnone", .argval = &fixnoneopt, .helpstring = "Suppress points without fix", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "fixunknown", .argval = &fixunknownopt, .helpstring = "Suppress points with unknown fix", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "elemin", .argval = &eleminopt, .helpstring = "Suppress points below given elevation in meters", .defaultvalue = nullptr, .argtype = ARGTYPE_BEGIN_REQ | ARGTYPE_INT },
+    { .argstring = "elemax", .argval = &elemaxopt, .helpstring = "Suppress points above given elevation in meters", .defaultvalue = nullptr, .argtype = ARGTYPE_BEGIN_REQ | ARGTYPE_INT },
+    { .argstring = "matchname", .argval = &nameopt, .helpstring = "Suppress points where name matches given name", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "matchdesc", .argval = &descopt, .helpstring = "Suppress points where description matches given name", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "matchcmt", .argval = &cmtopt, .helpstring = "Suppress points where comment matches given name", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "matchicon", .argval = &iconopt, .helpstring = "Suppress points where type matches given name", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
   };
 
 };

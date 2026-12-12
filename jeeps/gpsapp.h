@@ -34,11 +34,13 @@ void   GPS_D303_Send(UC* data, GPS_PTrack trk, int32_t* len, int protoid);
 void   GPS_D310_Send(UC* data, GPS_PTrack trk, int32_t* len);
 void   GPS_D311_Send(UC* data, GPS_PTrack trk, int32_t* len);
 
+#if UNUSED
 int32_t GPS_A400_Get(const char* port, GPS_PWay** way);
 int32_t GPS_A400_Send(const char* port, GPS_PWay* way, int32_t n);
 
 int32_t GPS_A500_Get(const char* port, GPS_PAlmanac** alm);
 int32_t GPS_A500_Send(const char* port, GPS_PAlmanac* alm, int32_t n);
+#endif  // UNUSED
 
 time_t GPS_A600_Get(const char* port);
 time_t GPS_D600_Get(const GPS_Packet& packet);

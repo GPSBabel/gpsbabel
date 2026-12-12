@@ -59,9 +59,7 @@
 #ifndef SMPLROUT_H_INCLUDED_
 #define SMPLROUT_H_INCLUDED_
 
-#include <QList>     // for QList
-#include <QString>               // for QString
-#include <QVector>               // for QVector
+#include <vector>               // for std::vector
 
 #include "defs.h"
 #include "filter.h"  // for Filter
@@ -83,7 +81,7 @@ public:
 
   /* Member Functions */
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -125,27 +123,12 @@ private:
   OptionBool lenopt;
   OptionBool relopt;
 
-  QVector<arglist_t> args = {
-    {
-      "count", &countopt, "Maximum number of points in route",
-      nullptr, ARGTYPE_INT | ARGTYPE_BEGIN_REQ | ARGTYPE_BEGIN_EXCL, "1", nullptr, nullptr
-    },
-    {
-      "error", &erroropt, "Maximum error", nullptr,
-       ARGTYPE_STRING | ARGTYPE_END_REQ | ARGTYPE_END_EXCL, "0", nullptr, nullptr
-    },
-    {
-      "crosstrack", &xteopt, "Use cross-track error (default)", nullptr,
-      ARGTYPE_BOOL | ARGTYPE_BEGIN_EXCL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "length", &lenopt, "Use arclength error", nullptr,
-      ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "relative", &relopt, "Use relative error", nullptr,
-      ARGTYPE_BOOL | ARGTYPE_END_EXCL, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> args = {
+    { .argstring = "count", .argval = &countopt, .helpstring = "Maximum number of points in route", .defaultvalue = nullptr, .argtype = ARGTYPE_INT | ARGTYPE_BEGIN_REQ | ARGTYPE_BEGIN_EXCL, .minvalue = "1", .maxvalue = nullptr },
+    { .argstring = "error", .argval = &erroropt, .helpstring = "Maximum error", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING | ARGTYPE_END_REQ | ARGTYPE_END_EXCL, .minvalue = "0", .maxvalue = nullptr },
+    { .argstring = "crosstrack", .argval = &xteopt, .helpstring = "Use cross-track error (default)", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL | ARGTYPE_BEGIN_EXCL },
+    { .argstring = "length", .argval = &lenopt, .helpstring = "Use arclength error", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "relative", .argval = &relopt, .helpstring = "Use relative error", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL | ARGTYPE_END_EXCL },
   };
 
 };

@@ -26,13 +26,14 @@
 #include "jeeps/gps.h"
 #include "gbser.h"
 #include "jeeps/gpsserial.h"
-#include <QThread>
 #include <cerrno>
+#include <chrono>
 #include <cstdio>
 #include <ctime>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <thread>
 
 int gps_baud_rate = DEFAULT_BAUD;
 
@@ -273,7 +274,7 @@ int32_t GPS_Serial_Set_Baud_Rate(gpsdevh* fd, int br)
 
   // Sleep for a small amount of time, about 100 milliseconds,
   // to make sure the packet was successfully transmitted to the GPS unit.
-  QThread::usleep(100000);
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
   // Change port speed
   DCB tio;
@@ -653,7 +654,7 @@ int32_t GPS_Serial_Set_Baud_Rate(gpsdevh* fd, int br)
 
   // Sleep for a small amount of time, about 100 milliseconds,
   // to make sure the packet was successfully transmitted to the GPS unit.
-    QThread::usleep(100000);
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
   // Change port speed
   auto* psd = (posix_serial_data*)fd;

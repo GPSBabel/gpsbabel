@@ -21,17 +21,11 @@
  */
 
 #include <cassert>               // for assert
-
-#include <QByteArray>            // for QByteArray
-#include <QLatin1String>         // for QLatin1String
-#include <QString>               // for QString, Qt::SkipEmptyParts
-#include <QStringList>           // for QStringList
-#include <QVector>               // for QVector
-#include <Qt>                    // for CaseInsensitive
-#include <QtGlobal>              // for qPrintable
+#include <vector>               // for std::vector
 
 #include "defs.h"
 #include "shape.h"
+#include "src/core/logging.h"  // for FatalMsg, Warning
 #if SHAPELIB_ENABLED
 #if HAVE_LIBSHAPE
 #  include <shapefil.h>
@@ -45,17 +39,17 @@
 /************************************************************************/
 
 SHPHandle SHPAPI_CALL
-ShapeFormat::SHPOpenGpsbabel(const QString& pszLayer, const char* pszAccess)
+ShapeFormat::SHPOpenGpsbabel(const std::string& pszLayer, const char* pszAccess)
 
 {
   SAHooks sHooks;
 
 #ifdef SHPAPI_UTF8_HOOKS
   SASetupUtf8Hooks(&sHooks);
-  return SHPOpenLL(pszLayer.toUtf8().constData(), pszAccess, &sHooks);
+  return SHPOpenLL(pszLayer.c_str(), pszAccess, &sHooks);
 #else
   SASetupDefaultHooks(&sHooks);
-  return SHPOpenLL(qPrintable(pszLayer), pszAccess, &sHooks);
+  return SHPOpenLL(pszLayer.c_str(), pszAccess, &sHooks);
 #endif
 
 }
@@ -68,17 +62,17 @@ ShapeFormat::SHPOpenGpsbabel(const QString& pszLayer, const char* pszAccess)
 /************************************************************************/
 
 SHPHandle SHPAPI_CALL
-ShapeFormat::SHPCreateGpsbabel(const QString& pszLayer, int nShapeType)
+ShapeFormat::SHPCreateGpsbabel(const std::string& pszLayer, int nShapeType)
 
 {
   SAHooks sHooks;
 
 #ifdef SHPAPI_UTF8_HOOKS
   SASetupUtf8Hooks(&sHooks);
-  return SHPCreateLL(pszLayer.toUtf8().constData(), nShapeType, &sHooks);
+  return SHPCreateLL(pszLayer.c_str(), nShapeType, &sHooks);
 #else
   SASetupDefaultHooks(&sHooks);
-  return SHPCreateLL(qPrintable(pszLayer), nShapeType, &sHooks);
+  return SHPCreateLL(pszLayer.c_str(), nShapeType, &sHooks);
 #endif
 
 }
@@ -90,17 +84,17 @@ ShapeFormat::SHPCreateGpsbabel(const QString& pszLayer, int nShapeType)
 /************************************************************************/
 
 DBFHandle SHPAPI_CALL
-ShapeFormat::DBFOpenGpsbabel(const QString& pszFilename, const char* pszAccess)
+ShapeFormat::DBFOpenGpsbabel(const std::string& pszFilename, const char* pszAccess)
 
 {
   SAHooks sHooks;
 
 #ifdef SHPAPI_UTF8_HOOKS
   SASetupUtf8Hooks(&sHooks);
-  return DBFOpenLL(pszFilename.toUtf8().constData(), pszAccess, &sHooks);
+  return DBFOpenLL(pszFilename.c_str(), pszAccess, &sHooks);
 #else
   SASetupDefaultHooks(&sHooks);
-  return DBFOpenLL(qPrintable(pszFilename), pszAccess, &sHooks);
+  return DBFOpenLL(pszFilename.c_str(), pszAccess, &sHooks);
 #endif
 
 }
@@ -112,17 +106,17 @@ ShapeFormat::DBFOpenGpsbabel(const QString& pszFilename, const char* pszAccess)
 /************************************************************************/
 
 DBFHandle SHPAPI_CALL
-ShapeFormat::DBFCreateExGpsbabel(const QString& pszFilename, const char* pszCodePage)
+ShapeFormat::DBFCreateExGpsbabel(const std::string& pszFilename, const char* pszCodePage)
 
 {
   SAHooks sHooks;
 
 #ifdef SHPAPI_UTF8_HOOKS
   SASetupUtf8Hooks(&sHooks);
-  return DBFCreateLL(pszFilename.toUtf8().constData(), pszCodePage, &sHooks);
+  return DBFCreateLL(pszFilename.c_str(), pszCodePage, &sHooks);
 #else
   SASetupDefaultHooks(&sHooks);
-  return DBFCreateLL(qPrintable(pszFilename), pszCodePage, &sHooks);
+  return DBFCreateLL(pszFilename.c_str(), pszCodePage, &sHooks);
 #endif
 
 }
@@ -135,7 +129,7 @@ ShapeFormat::DBFCreateExGpsbabel(const QString& pszFilename, const char* pszCode
 /************************************************************************/
 
 DBFHandle SHPAPI_CALL
-ShapeFormat::DBFCreateGpsbabel(const QString& pszFilename)
+ShapeFormat::DBFCreateGpsbabel(const std::string& pszFilename)
 
 {
   return DBFCreateExGpsbabel(pszFilename, "LDID/87");   // 0x57
@@ -158,67 +152,76 @@ void ShapeFormat::check_field_index(const int fieldIdx) const
 {
   const int maxFields = DBFGetFieldCount(ihandledb);
   if (fieldIdx < 0 || fieldIdx >= maxFields) {
-    gbWarning("dbf file for %s doesn't have a field index number %d.\n", gbLogCStr(ifname), fieldIdx);
-    gbWarning("the minimum field number is 0 and the maximum field number is %d.\n",maxFields-1);
+    Warning() << "dbf file for" << ifname << "doesn't have a field index number" << fieldIdx;
+    Warning() << "the minimum field number is 0 and the maximum field number is" << maxFields-1;
     dump_fields();
   }
 }
 
-int ShapeFormat::get_field_index(const QString& fieldName) const
+int ShapeFormat::get_field_index(std::string_view fieldName) const
 {
-  const int fieldIdx = DBFGetFieldIndex(ihandledb, CSTR(fieldName));
+  const std::string name_str(fieldName);
+  const int fieldIdx = DBFGetFieldIndex(ihandledb, name_str.c_str());
   if (fieldIdx < 0) {
-    gbWarning("dbf file for %s doesn't have a field named '%s'.\n", gbLogCStr(ifname), gbLogCStr(fieldName));
+    Warning() << "dbf file for" << ifname << "doesn't have a field named '" << name_str << "'";
     dump_fields();
   }
   return fieldIdx;
 }
 
 void
-ShapeFormat::rd_init(const QString& fname)
+ShapeFormat::rd_init(std::string_view fname)
 {
   ifname = fname;
   // TODO: The .prj file can define the the coordinate system and projection information.
-  ihandle = SHPOpenGpsbabel(fname, "rb");
+  ihandle = SHPOpenGpsbabel(std::string(fname), "rb");
   if (ihandle == nullptr) {
-    gbFatal("Cannot open shp file %s for reading\n", gbLogCStr(ifname));
+    gbFatal(FatalMsg() << "Cannot open shp file" << ifname << "for reading");
   }
 
-  ihandledb = DBFOpenGpsbabel(fname, "rb");
+  ihandledb = DBFOpenGpsbabel(std::string(fname), "rb");
   if (ihandledb == nullptr) {
-    gbFatal("Cannot open dbf file %s for reading\n", gbLogCStr(ifname));
+    gbFatal(FatalMsg() << "Cannot open dbf file" << ifname << "for reading");
   }
   const char* codepage = DBFGetCodePage(ihandledb);
   if (codepage) {
-    QString qcodepage(codepage);
-    if (qcodepage.compare(u"UTF-8", Qt::CaseInsensitive)) {
-      gbWarning("dbf file %s is in code page %s, but we always process dbf files as UTF-8.\n",gbLogCStr(ifname),codepage);
+    if (!gb::case_ignore_equal(codepage, "UTF-8")) {
+      Warning() << "dbf file" << ifname << "is in code page" << codepage
+                << ", but we always process dbf files as UTF-8.";
     }
   } else {
-    gbWarning("dbf file %s uses unknown code page, assuming UTF-8.\n", gbLogCStr(ifname));
+    Warning() << "dbf file" << ifname << "uses unknown code page, assuming UTF-8.";
   }
 }
 
 void
 ShapeFormat::read()
 {
+  // TODO: Determine the proper codec from the LDID or .cpg file, but only if they are present.
+  // LDID is in the DBF header, see http://www.autopark.biz/shapefile.php
+  // and https://trac.osgeo.org/gdal/browser/trunk/gdal/ogr/ogrsf_frmts/shape/dbfopen.c?rev=14324#L588.
+  // The .cpg file contains the codepage string name.
+
   // option processing here instead of in rd_init
   // lets the results of option processing be automatic.
   int nameidx;
   int urlidx;
-  QVector<int> nameindices;
+  std::vector<int> nameindices;
 
   if (opt_name) {
-    const QString qopt_name(opt_name);
-    if (qopt_name.startsWith('?')) {
+    const gb::string& qopt_name = opt_name.get();
+    if (qopt_name.starts_with('?')) {
       dump_fields();
     }
-    if (qopt_name.contains('+')) {
+    if (qopt_name.find('+') != gb::string::npos) {
       // form a compound name from one or more fields.
       nameidx = -2;
-      const QStringList opt_name_fields = qopt_name.split('+', Qt::SkipEmptyParts);
+      const auto opt_name_fields = qopt_name.split('+');
       nameindices.reserve(opt_name_fields.size());
-      for (const auto & opt_name_field : opt_name_fields) {
+      for (const auto& opt_name_field : opt_name_fields) {
+        if (opt_name_field.empty()) {
+          continue;
+        }
         bool ok;
         int fieldIdx = opt_name_field.toInt(&ok);
         if (ok) {
@@ -228,7 +231,7 @@ ShapeFormat::read()
           // retrieve name component from given field name.
           fieldIdx = get_field_index(opt_name_field);
         }
-        nameindices.append(fieldIdx);
+        nameindices.push_back(fieldIdx);
       }
     } else {
       // if we can convert it to a number assume it is a field index
@@ -247,7 +250,7 @@ ShapeFormat::read()
   }
 
   if (opt_url) {
-    const QString qopt_url(opt_url);
+    const gb::string& qopt_url = opt_url.get();
     // if we can convert it to a number assume it is a field index
     // otherwise assume it is a field name.
     bool ok;
@@ -268,8 +271,8 @@ ShapeFormat::read()
   SHPGetInfo(ihandle, &npts, nullptr, nullptr, nullptr);
   for (int iShape=0; iShape<npts; iShape++) {
     Waypoint* wpt;
-    QString name;
-    QString url;
+    gb::string name;
+    gb::string url;
 
     SHPObject* shp = SHPReadObject(ihandle, iShape);
     if (nameidx >= 0) {
@@ -279,10 +282,10 @@ ShapeFormat::read()
     } else if (nameidx == -2) {
       for (int nameindice : nameindices) {
         // form a compound name from one or more dbf fields.
-        QString namecomponent = DBFReadStringAttribute(
+        gb::string namecomponent = DBFReadStringAttribute(
                                   ihandledb, iShape, nameindice);
-        if (!name.isEmpty() && !namecomponent.isEmpty()) {
-          name.append(QLatin1String(" / "));
+        if (!name.empty() && !namecomponent.empty()) {
+          name.append(" / ");
         }
         name.append(namecomponent);
       }
@@ -334,7 +337,10 @@ ShapeFormat::read()
         wpt->altitude = shp->dfZMin;
       }
       wpt->shortname = name;
-      if (!url.isEmpty()) {
+      if (nameidx != -1) {
+        wpt->wpt_flags.has_shortname = 1;
+      }
+      if (!url.empty()) {
         wpt->AddUrlLink(UrlLink(url));
       }
       waypt_add(wpt);
@@ -383,7 +389,7 @@ ShapeFormat::rd_deinit()
 }
 
 void
-ShapeFormat::wr_init(const QString& fname)
+ShapeFormat::wr_init(std::string_view fname)
 {
   ofname = fname;
 }
@@ -410,7 +416,7 @@ ShapeFormat::write_wpt(const Waypoint* wpt) const
   int iShape = SHPWriteObject(ohandle, -1, shpobject);
   SHPDestroyObject(shpobject);
   DBFWriteStringAttribute(ohandledb, iShape, nameFieldIdx,
-                          CSTR(wpt->shortname));
+                          wpt->shortname.c_str());
 }
 
 void
@@ -446,7 +452,7 @@ ShapeFormat::poly_deinit(const route_head* rte)
   int iShape = SHPWriteObject(ohandle, -1,  shpobject);
   SHPDestroyObject(shpobject);
   DBFWriteStringAttribute(ohandledb, iShape, nameFieldIdx,
-                          CSTR(rte->rte_name));
+                          rte->rte_name.c_str());
   delete[] polybufx;
   delete[] polybufy;
   delete[] polybufz;
@@ -467,13 +473,11 @@ ShapeFormat::write()
     ohandle = SHPCreateGpsbabel(ofname, SHPT_POINT);
 
     if (ohandle == nullptr) {
-      gbFatal("Cannot open shp file %s for writing\n",
-            gbLogCStr(ofname));
+      gbFatal(FatalMsg() << "Cannot open shp file" << ofname << "for writing");
     }
     ohandledb = DBFCreateExGpsbabel(ofname, "UTF-8\n");
     if (ohandledb == nullptr) {
-      gbFatal("Cannot open dbf file %s for writing\n",
-            gbLogCStr(ofname));
+      gbFatal(FatalMsg() << "Cannot open dbf file" << ofname << "for writing");
     }
     nameFieldIdx=DBFAddField(ohandledb,"name",FTString,100,0);
     auto write_wpt_lambda = [this](const Waypoint* wpt)->void {
@@ -487,13 +491,11 @@ ShapeFormat::write()
     ohandle = SHPCreateGpsbabel(ofname, SHPT_ARC);
 
     if (ohandle == nullptr) {
-      gbFatal("Cannot open shp file %s for writing\n",
-            gbLogCStr(ofname));
+      gbFatal(FatalMsg() << "Cannot open shp file" << ofname << "for writing");
     }
     ohandledb = DBFCreateExGpsbabel(ofname, "UTF-8\n");
     if (ohandledb == nullptr) {
-      gbFatal("Cannot open dbf file %s for writing\n",
-            gbLogCStr(ofname));
+      gbFatal(FatalMsg() << "Cannot open dbf file" << ofname << "for writing");
     }
     nameFieldIdx=DBFAddField(ohandledb,"name",FTString,100,0);
     auto poly_init_lambda = [this](const route_head* rte)->void {

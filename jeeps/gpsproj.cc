@@ -1140,6 +1140,7 @@ void GPS_Math_Bonne_EN_To_LatLon(double E, double N, double* phi,
 
 
 
+#if UNUSED
 /* @func GPS_Math_Cassini_LatLon_To_EN **********************************
 **
 ** Convert latitude and longitude to Cassini transverse cylindrical projection
@@ -1282,9 +1283,6 @@ void GPS_Math_Cassini_LatLon_To_EN(double phi, double lambda, double* E,
                        WW4/(double)24.) + N0;
   return;
 }
-
-
-
 
 /* @func GPS_Math_Cassini_EN_To_LatLon **********************************
 **
@@ -1460,9 +1458,7 @@ void GPS_Math_Cassini_EN_To_LatLon(double E, double N, double* phi,
 
   return;
 }
-
-
-
+#endif // UNUSED
 
 /* @func GPS_Math_Cylea_LatLon_To_EN **********************************
 **

@@ -17,23 +17,19 @@
 
  */
 
+#include <algorithm>            // for find, as_const, swap
 #include <cassert>              // for assert
 #include <cstddef>              // for nullptr_t
+#include <format>
+#include <iterator>             // for next
 #include <optional>             // for optional, operator>, operator<
 #include <utility>              // for as_const
-
-#include <QDateTime>            // for operator>, QDateTime, operator<
-#include <QList>                // for QList<>::const_iterator
-#include <QString>              // for QString
-#include <QStringLiteral>       // for qMakeStringPrivate, QStringLiteral
-#include <QStringView>          // for QStringView
-#include <QtGlobal>             // for QForeachContainer, qMakeForeachContainer, foreach
+#include <vector>               // for vector
 
 #include "defs.h"
 #include "formspec.h"           // for FormatSpecificDataList
 #include "grtcirc.h"            // for RAD, gcdist, heading_true_degrees, radtometers
 #include "session.h"            // for curr_session, session_t (ptr only)
-#include "src/core/datetime.h"  // for DateTime
 
 
 RouteList* global_route_list;
@@ -103,7 +99,7 @@ track_insert_head(route_head* rte, route_head* predecessor)
 }
 
 void
-route_add_wpt(route_head* rte, Waypoint* wpt, QStringView namepart, int number_digits)
+route_add_wpt(route_head* rte, Waypoint* wpt, std::string_view namepart, int number_digits)
 {
   // First point in a route is always a new segment.
   // This improves compatibility when reading from
@@ -116,7 +112,7 @@ route_add_wpt(route_head* rte, Waypoint* wpt, QStringView namepart, int number_d
 }
 
 void
-track_add_wpt(route_head* rte, Waypoint* wpt, QStringView namepart, int number_digits)
+track_add_wpt(route_head* rte, Waypoint* wpt, std::string_view namepart, int number_digits)
 {
   // First point in a track is always a new segment.
   // This improves compatibility when reading from
@@ -272,7 +268,7 @@ computed_trkdata track_recompute(const route_head* trk)
   double tot_pwr = 0.0;
   computed_trkdata tdata;
 
-  foreach (Waypoint* thisw, trk->waypoint_list) {
+  for (Waypoint* thisw : trk->waypoint_list) {
 
     if (prev != nullptr) {
       /*
@@ -293,8 +289,8 @@ computed_trkdata track_recompute(const route_head* trk)
       if (!thisw->speed_has_value() && (dist > 1)) {
         // Only recompute speed if the waypoint
         // didn't already have a speed
-        if (thisw->GetCreationTime().isValid() &&
-            prev->GetCreationTime().isValid() &&
+        if (thisw->GetCreationTime().isValid() && thisw->GetCreationTime().toSecsSinceEpoch() > 0 &&
+            prev->GetCreationTime().isValid() && prev->GetCreationTime().toSecsSinceEpoch() > 0 &&
             thisw->GetCreationTime() > prev->GetCreationTime()) {
           double timed =
             prev->GetCreationTime().msecsTo(thisw->GetCreationTime()) / 1000.0;
@@ -353,7 +349,7 @@ computed_trkdata track_recompute(const route_head* trk)
       tdata.max_pwr = thisw->power;
     }
 
-    if (thisw->GetCreationTime().isValid()) {
+    if (thisw->GetCreationTime().isValid() && thisw->GetCreationTime().toSecsSinceEpoch() > 0) {
       if (!tdata.start.isValid() || (thisw->GetCreationTime() < tdata.start)) {
         tdata.start = thisw->GetCreationTime();
       }
@@ -363,8 +359,8 @@ computed_trkdata track_recompute(const route_head* trk)
       }
     }
 
-    if (thisw->shortname.isEmpty()) {
-      thisw->shortname = QStringLiteral("%1-%2").arg(trk->rte_name).arg(tkpt);
+    if (thisw->shortname.empty()) {
+      thisw->shortname = std::format("{}-{}", trk->rte_name, tkpt);
     }
     tkpt++;
     prev = thisw;
@@ -411,25 +407,25 @@ int RouteList::waypt_count() const
 void
 RouteList::add_head(route_head* rte)
 {
-  this->append(rte);
+  this->push_back(rte);
 }
 
 void
 RouteList::del_head(route_head* rte)
 {
   waypt_ct -= rte->rte_waypt_ct();
-  const int idx = this->indexOf(rte);
-  assert(idx >= 0);
-  removeAt(idx);
+  auto it = std::find(begin(), end(), rte);
+  assert(it != end());
+  erase(it);
   delete rte;
 }
 
 void
 RouteList::insert_head(route_head* rte, route_head* predecessor)
 {
-  const int idx = this->indexOf(predecessor);
-  assert(idx >= 0);
-  this->insert(idx + 1, rte);
+  auto it = std::find(begin(), end(), predecessor);
+  assert(it != end());
+  this->insert(std::next(it), rte);
 }
 
 // Synthesizing names based on the total number of waypoints in the RouteList makes
@@ -437,7 +433,7 @@ RouteList::insert_head(route_head* rte, route_head* predecessor)
 // in the RouteList AND any routes that have had waypoints added but haven't been
 // added themselves yet.
 void
-RouteList::add_wpt(route_head* rte, Waypoint* wpt, bool synth, QStringView namepart, int number_digits)
+RouteList::add_wpt(route_head* rte, Waypoint* wpt, bool synth, std::string_view namepart, int number_digits)
 {
   ++waypt_ct;
   rte->waypoint_list.add_rte_waypt(waypt_ct, wpt, synth, namepart, number_digits);
@@ -453,7 +449,7 @@ RouteList::del_wpt(route_head* rte, Waypoint* wpt)
 void
 RouteList::del_marked_wpts(route_head* rte)
 {
-  // For lineary complexity build a new list from the points we keep.
+  // For linear complexity build a new list from the points we keep.
   WaypointList oldlist;
   swap_wpts(rte, oldlist);
 
@@ -470,7 +466,7 @@ RouteList::del_marked_wpts(route_head* rte)
         wpt->wpt_flags.new_trkseg = 1;
         inherit_new_trkseg = false;
       }
-      add_wpt(rte, wpt, false, u"RPT", 3);
+      add_wpt(rte, wpt, false, "RPT", 3);
     }
   }
 }
@@ -478,7 +474,7 @@ RouteList::del_marked_wpts(route_head* rte)
 void
 RouteList::common_disp_session(const session_t* se, route_hdr rh, route_trl rt, waypt_cb wc)
 {
-  foreach (const route_head* rhp, *this) {
+  for (const route_head* rhp : *this) {
     if (rhp->session == se) {
       if (rh) {
         (*rh)(rhp);
@@ -494,9 +490,10 @@ RouteList::common_disp_session(const session_t* se, route_hdr rh, route_trl rt, 
 void
 RouteList::flush()
 {
-  while (!isEmpty()) {
-    delete takeFirst();
+  for (auto* rte : *this) {
+    delete rte;
   }
+  clear();
   waypt_ct = 0;
 }
 
@@ -521,7 +518,7 @@ RouteList::copy(RouteList** dst) const
     (*dst)->add_head(rte_new);
     const auto& old_list = rte_old->waypoint_list;
     for (const auto& old_wpt : old_list) {
-      (*dst)->add_wpt(rte_new, new Waypoint(*old_wpt), false, u"RPT", 3);
+      (*dst)->add_wpt(rte_new, new Waypoint(*old_wpt), false, "RPT", 3);
     }
   }
 }
@@ -541,9 +538,8 @@ RouteList::restore(RouteList* src)
 
 void RouteList::swap(RouteList& other)
 {
-  const RouteList tmp_list = *this;
-  *this = other;
-  other = tmp_list;
+  std::vector<route_head*>::swap(other);
+  std::swap(this->waypt_ct, other.waypt_ct);
 }
 
 void RouteList::swap_wpts(route_head* rte, WaypointList& other)

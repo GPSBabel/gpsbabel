@@ -20,8 +20,6 @@
 #ifndef VECTOR3D_H
 #define VECTOR3D_H
 
-#include <QtCore/QDebug>
-
 #include <iostream>
 
 namespace gpsbabel
@@ -60,7 +58,6 @@ protected:
 };
 Vector3D operator* (double lhs, const Vector3D& rhs);
 std::ostream& operator<< (std::ostream& os, const Vector3D& v);
-QDebug operator<<(QDebug debug, const Vector3D& v);
 
 } // namespace gpsbabel
 #endif // VECTOR3D_H

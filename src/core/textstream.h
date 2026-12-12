@@ -1,5 +1,5 @@
 /*
-    Copyright (C) 2019-2021 Robert Lipe, gpsbabel.org
+    Copyright (C) 2019-2026 Robert Lipe, gpsbabel.org
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -19,29 +19,126 @@
 #ifndef SRC_CORE_TEXTSTREAM_INCLUDED_H_
 #define SRC_CORE_TEXTSTREAM_INCLUDED_H_
 
+#include <concepts>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
 
-#include <QIODevice>               // for QIODevice
-#include <QIODeviceBase>           // for QIODeviceBase::OpenMode
-#include <QString>                 // for QString
-#include <QTextStream>             // for QTextStream
-
-#include "src/core/codecdevice.h"  // for CodecDevice
-#include "src/core/file.h"         // for File
-
+#include "src/core/codec.h"
+#include "src/core/file.h"
+#include "src/core/gbtypes.h"
 
 namespace gpsbabel
 {
 
-class TextStream : public QTextStream
+struct FieldWidthManip {
+  int width;
+};
+
+struct PrecisionManip {
+  int precision;
+};
+
+inline FieldWidthManip qSetFieldWidth(int w) { return {w}; }
+inline PrecisionManip qSetRealNumberPrecision(int p) { return {p}; }
+
+class TextStream
 {
 public:
-  void open(const QString& fname, QIODevice::OpenMode mode, const char* codec = "UTF-8");
+  TextStream() = default;
+  ~TextStream() { close(); }
+  TextStream(const TextStream&) = delete;
+  TextStream& operator=(const TextStream&) = delete;
+  TextStream(TextStream&&) noexcept = default;
+  TextStream& operator=(TextStream&&) noexcept = default;
+
+  void open(std::string_view fname, int mode, std::string_view codec = "UTF-8");
+  void open_for_read(std::string_view fname, std::string_view codec = "UTF-8")
+  {
+    open(fname, gb::File::ReadOnly, codec);
+  }
+  void open_for_write(std::string_view fname, std::string_view codec = "UTF-8")
+  {
+    open(fname, gb::File::WriteOnly | gb::File::Text, codec);
+  }
+
+  void setFixedNotation()
+  {
+    fixed_notation_ = true;
+  }
+
+  int fieldWidth() const { return field_width_; }
+  void setFieldWidth(int w)
+  {
+    field_width_ = w;
+  }
+
+  void setRealNumberPrecision(int p)
+  {
+    precision_ = p;
+  }
+
+  // Poison pill: prevent bool from implicitly converting to open mode
+  template <typename T>
+    requires std::same_as<T, bool>
+  void open(std::string_view, T, const char* = nullptr) = delete;
+
   void close();
+  void flush();
+
+  std::optional<gb::string> readLine();
+
+  // Manipulators
+  TextStream& operator<<(FieldWidthManip m)
+  {
+    setFieldWidth(m.width);
+    return *this;
+  }
+
+  TextStream& operator<<(PrecisionManip m)
+  {
+    setRealNumberPrecision(m.precision);
+    return *this;
+  }
+
+
+  // Arithmetic and char outputs
+  TextStream& operator<<(char c) { return writeFormatted(std::string_view(&c, 1)); }
+  TextStream& operator<<(short v) { return writeFormatted(std::to_string(v)); }
+  TextStream& operator<<(unsigned short v) { return writeFormatted(std::to_string(v)); }
+  TextStream& operator<<(int v) { return writeFormatted(std::to_string(v)); }
+  TextStream& operator<<(unsigned int v) { return writeFormatted(std::to_string(v)); }
+  TextStream& operator<<(long v) { return writeFormatted(std::to_string(v)); }
+  TextStream& operator<<(unsigned long v) { return writeFormatted(std::to_string(v)); }
+  TextStream& operator<<(long long v) { return writeFormatted(std::to_string(v)); }
+  TextStream& operator<<(unsigned long long v) { return writeFormatted(std::to_string(v)); }
+
+  TextStream& operator<<(double v);
+  TextStream& operator<<(float v)
+  {
+    return *this << static_cast<double>(v);
+  }
+
+  // String types
+  TextStream& operator<<(const char* str)
+  {
+    if (str == nullptr) return *this;
+    return writeFormatted(str);
+  }
+
+  TextStream& operator<<(std::string_view sv) { return writeFormatted(sv); }
 
 private:
-  gpsbabel::File* file_{nullptr};
-  gpsbabel::CodecDevice* device_{nullptr};
+  TextStream& writeFormatted(std::string_view sv);
+
+  std::unique_ptr<gpsbabel::File> file_;
+  const gb::Codec* codec_{nullptr};
+  int field_width_{0};
+  int precision_{6};
+  bool fixed_notation_{false};
 };
 
 } // namespace gpsbabel
+
 #endif // SRC_CORE_TEXTSTREAM_INCLUDED_H_

@@ -27,13 +27,11 @@
 #include <cctype>           // for isalnum
 #include <cstring>          // for memcmp
 
-#include <QChar>            // for QChar
-#include <QString>          // for QString
-
 #include "defs.h"
 #include "gbfile.h"         // for gbfwrite, gbfgetint16, gbfputint16, gbfclose, gbfgetdbl, gbfgetpstr, gbfopen_le, gbfputdbl, gbfgetint32, gbfputc, gbfputpstr, gbfread
 #include "jeeps/gpsmath.h"  // for GPS_Lookup_Datum_Index, GPS_Math_Known_Datum_To_WGS84_M, GPS_Math_WGS84_To_Known_Datum_M
 #include "mkshort.h"        // for MakeShort
+#include "src/core/logging.h"
 
 
 #define MAXTPGSTRINGSIZE	256
@@ -59,12 +57,12 @@ TpgFormat::tpg_common_init()
 {
   tpg_datum_idx = GPS_Lookup_Datum_Index(tpg_datum_opt);
   if (tpg_datum_idx < 0) {
-    gbFatal("Datum '%s' is not recognized.\n", gbLogCStr(tpg_datum_opt));
+    gbFatal(FatalMsg() << "Datum '" << tpg_datum_opt << "' is not recognized.");
   }
 }
 
 void
-TpgFormat::rd_init(const QString& fname)
+TpgFormat::rd_init(std::string_view fname)
 {
   tpg_common_init();
   tpg_file_in = gbfopen_le(fname, "rb");
@@ -77,7 +75,7 @@ TpgFormat::rd_deinit()
 }
 
 void
-TpgFormat::wr_init(const QString& fname)
+TpgFormat::wr_init(std::string_view fname)
 {
   tpg_common_init();
   tpg_file_out = gbfopen_le(fname, "wb");
@@ -162,9 +160,8 @@ TpgFormat::tpg_waypt_pr(const Waypoint* wpt)
   double lat;
   double amt;
   char ocount;
-  QString shortname;
-  QString description;
-  int i;
+  gb::string shortname;
+  gb::string description;
 
   /* our personal waypoint counter */
   waypt_out_count++;
@@ -173,8 +170,8 @@ TpgFormat::tpg_waypt_pr(const Waypoint* wpt)
    * and a shortname
    */
 
-  if ((wpt->shortname.isEmpty()) || (global_opts.synthesize_shortnames)) {
-    if (!wpt->description.isEmpty()) {
+  if (wpt->shortname.empty() || global_opts.synthesize_shortnames) {
+    if (!wpt->description.empty()) {
       if (global_opts.synthesize_shortnames) {
         shortname = mkshort_handle->mkshort_from_wpt(wpt);
       } else {
@@ -187,8 +184,8 @@ TpgFormat::tpg_waypt_pr(const Waypoint* wpt)
   } else {
     shortname = wpt->shortname;
   }
-  if (wpt->description.isEmpty()) {
-    if (!shortname.isEmpty()) {
+  if (wpt->description.empty()) {
+    if (!shortname.empty()) {
       description = shortname;
     } else {
       description = "";
@@ -215,25 +212,25 @@ TpgFormat::tpg_waypt_pr(const Waypoint* wpt)
   auto elev = (short int) METERS_TO_FEET(wpt->altitude);
 
   /* 1 bytes stringsize for shortname */
-  char c = shortname.length();
+  auto c = shortname.length();
   ocount = 0;
   /*
    * It's reported the only legal characters are upper case
    * A-Z and 0-9.  Wow.   We have to make two passes: one to
    * count and one to output.
    */
-  for (i = 0; i < c; i++) {
-    char oc = shortname[i].toUpper().cell();
-    if (isalnum(oc) || oc == ' ') {
+  for (size_t idx = 0; idx < c; idx++) {
+    char oc = static_cast<char>(toupper(static_cast<unsigned char>(shortname[idx])));
+    if (isalnum(static_cast<unsigned char>(oc)) || oc == ' ') {
       ocount++;
     }
   }
 
   gbfwrite(&ocount, 1, 1, tpg_file_out);
 
-  for (i = 0; i < c; i++) {
-    char oc = shortname[i].toUpper().cell();
-    if (isalnum(oc) || oc == ' ') {
+  for (size_t idx = 0; idx < c; idx++) {
+    char oc = static_cast<char>(toupper(static_cast<unsigned char>(shortname[idx])));
+    if (isalnum(static_cast<unsigned char>(oc)) || oc == ' ') {
       gbfputc(oc, tpg_file_out);
     }
   }

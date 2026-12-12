@@ -46,27 +46,25 @@
 	* support category from GMSD "Garmin Special Data"
 */
 
-#include <QByteArray>   // for QByteArray
-#include <QList>        // for QList
-#include <QString>      // for QString
-#include <QTextCodec>   // for QTextCodec
-#include <QVector>      // for QVector
-
 #include <cstdint>      // for int32_t, int16_t, uint16_t
 #include <ctime>        // for time_t
+#include <string_view>  // for std::string_view
+#include <vector>       // for std::vector
 
-#include "defs.h"       // for arglist_t, ARG_NOMINMAX, ff_cap, Waypoint, ARGTYPE_BOOL, ARGTYPE_STRING, ff_cap_none, ARGTYPE_FILE, ARGTYPE_INT, bounds, ff_cap_read, ff_cap_write, ff_type, ff_type_file
+#include "defs.h"       // for arglist_t, ff_cap, Waypoint, ARGTYPE_BOOL, ARGTYPE_STRING, ff_cap_none, ARGTYPE_FILE, ARGTYPE_INT, bounds, ff_cap_read, ff_cap_write, ff_type, ff_type_file
 #include "format.h"     // for Format
 #include "garmin_fs.h"  // for garmin_fs_t
 #include "gbfile.h"     // for gbfile
 #include "mkshort.h"    // for MakeShort
 #include "option.h"     // for OptionString, OptionBool
+#include "src/core/codec.h"
+#include "src/core/gbtypes.h"
 
 
 class GarminGPIFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &garmin_gpi_args;
   }
@@ -76,7 +74,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       (ff_cap)(ff_cap_read | ff_cap_write) 	/* waypoints */,
@@ -85,10 +83,10 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
 
@@ -101,12 +99,12 @@ private:
     time_t crdate{};	/* creation date and time */
     char POI[4]{};		/* "POI" */
     char S8[3]{};
-    QString group;
-    QString category;
+    gb::string group;
+    gb::string category;
   };
 
   struct writer_data_t {
-    QList<Waypoint*> waypt_list;
+    std::vector<Waypoint*> waypt_list;
     int sz{0};
     int alert{0};
     bounds bds{};
@@ -159,17 +157,17 @@ private:
     int sz{0};
     int alerts{0};
     short mask{0};
-    QString addr;
-    QString city;
-    QString country;
-    QString phone_nr;
-    QString postal_code;
-    QString state;
+    gb::string addr;
+    gb::string city;
+    gb::string country;
+    gb::string phone_nr;
+    gb::string postal_code;
+    gb::string state;
   };
 
   struct lc_string {
-    QByteArray lc;
-    QByteArray str;
+    gb::string lc;
+    gb::string str;
     int strlen{0};
   };
 
@@ -284,28 +282,27 @@ private:
 
   static garmin_fs_t* gpi_gmsd_init(Waypoint* wpt);
   lc_string gpi_read_lc_string();
-  QString gpi_read_string(const char* field);
+  gb::string gpi_read_string(const char* field);
   void read_header();
   void read_poi(int sz, int tag);
   void read_poi_list(int sz);
   void read_poi_group(int sz, int tag);
-  int read_tag(const char* caller, int tag, Waypoint* wpt);
-  void write_string(const QByteArray& str, char long_format) const;
-  static bool compare_wpt_cb(const Waypoint* a, const Waypoint* b);
-  static char compare_strings(const QString& s1, const QString& s2);
+  int read_tag(std::string_view caller, int tag, Waypoint* wpt);
+  void write_string(std::string_view str, char long_format) const;
   static writer_data_t* wdata_alloc();
   static void wdata_free(writer_data_t* data);
   static void wdata_add_wpt(writer_data_t* data, Waypoint* wpt);
   void wdata_check(writer_data_t* data) const;
   int wdata_compute_size(writer_data_t* data) const;
   void wdata_write(const writer_data_t* data) const;
-  void write_category(const QString& unused, const unsigned char* image, int image_sz) const;
+  void write_category(std::string_view unused, const unsigned char* image, int image_sz) const;
   void write_header() const;
   void enum_waypt_cb(const Waypoint* ref) const;
-  static void load_bitmap_from_file(const QString& fname, const unsigned char** data, int* data_sz);
-  static char parse_units(const QString& str);
-  QByteArray str_from_unicode(const QString& qstr) const {return codec->fromUnicode(qstr);}
-  QString str_to_unicode(const QByteArray& cstr) const {return codec->toUnicode(cstr);}
+  static void load_bitmap_from_file(std::string_view fname, const unsigned char** data, int* data_sz);
+  static char parse_units(std::string_view str);
+  std::string str_from_unicode(std::string_view sv) const;
+  std::string str_from_unicode(const char* s) const { return str_from_unicode(std::string_view(s ? s : "")); }
+  gb::string str_to_unicode(std::string_view cstr) const;
 
   /* Data Members */
 
@@ -327,67 +324,22 @@ private:
   double defspeed{}, defproximity{};
   int alerts{};
 
-  QVector<arglist_t> garmin_gpi_args = {
-    {
-      "alerts", &opt_alerts, "Enable alerts on speed or proximity distance",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "bitmap", &opt_bitmap, "Use specified bitmap on output",
-      nullptr, ARGTYPE_FILE, ARG_NOMINMAX, nullptr
-    },
-    {
-      "category", &opt_cat, "Default category on output",
-      "My points", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "hide", &opt_hide_bitmap, "Don't show gpi bitmap on device",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "descr", &opt_descr, "Write description to address field",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "comment", &opt_comment, "Write description/notes to the comment record instead of the address field (multi-line on some Garmin devices)",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "notes", &opt_notes, "Write notes to address field",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "position", &opt_pos, "Write position to address field",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "proximity", &opt_proximity, "Default proximity",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "sleep", &opt_sleep, "After output job done sleep n second(s)",
-      nullptr, ARGTYPE_INT, "1", nullptr, nullptr
-    },
-    {
-      "speed", &opt_speed, "Default speed",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "unique", &opt_unique, "Create unique waypoint names (default = yes)",
-      "Y", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "units", &opt_units, "Units used for names with @speed ('s'tatute or 'm'etric)",
-      "m", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "writecodec", &opt_writecodec, "codec to use for writing strings",
-      "windows-1252", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "languagecode", &opt_lang, "language code to use for reading dual language files",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    }
+  std::vector<arglist_t> garmin_gpi_args = {
+    { .argstring = "alerts", .argval = &opt_alerts, .helpstring = "Enable alerts on speed or proximity distance", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "bitmap", .argval = &opt_bitmap, .helpstring = "Use specified bitmap on output", .defaultvalue = nullptr, .argtype = ARGTYPE_FILE },
+    { .argstring = "category", .argval = &opt_cat, .helpstring = "Default category on output", .defaultvalue = "My points", .argtype = ARGTYPE_STRING },
+    { .argstring = "hide", .argval = &opt_hide_bitmap, .helpstring = "Don't show gpi bitmap on device", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "descr", .argval = &opt_descr, .helpstring = "Write description to address field", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "comment", .argval = &opt_comment, .helpstring = "Write description/notes to the comment record instead of the address field (multi-line on some Garmin devices)", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "notes", .argval = &opt_notes, .helpstring = "Write notes to address field", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "position", .argval = &opt_pos, .helpstring = "Write position to address field", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "proximity", .argval = &opt_proximity, .helpstring = "Default proximity", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "sleep", .argval = &opt_sleep, .helpstring = "After output job done sleep n second(s)", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = nullptr },
+    { .argstring = "speed", .argval = &opt_speed, .helpstring = "Default speed", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "unique", .argval = &opt_unique, .helpstring = "Create unique waypoint names (default = yes)", .defaultvalue = "Y", .argtype = ARGTYPE_BOOL },
+    { .argstring = "units", .argval = &opt_units, .helpstring = "Units used for names with @speed ('s'tatute or 'm'etric)", .defaultvalue = "m", .argtype = ARGTYPE_STRING },
+    { .argstring = "writecodec", .argval = &opt_writecodec, .helpstring = "codec to use for writing strings", .defaultvalue = "windows-1252", .argtype = ARGTYPE_STRING },
+    { .argstring = "languagecode", .argval = &opt_lang, .helpstring = "language code to use for reading dual language files", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING }
   };
 
 
@@ -398,7 +350,7 @@ private:
   MakeShort* short_h{};
   char units{};
   time_t gpi_timestamp = 0;
-  QTextCodec* codec{nullptr};
+  const gb::Codec* codec{nullptr};
 };
 
 #endif // GARMIN_GPI_H_INCLUDED_

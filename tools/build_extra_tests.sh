@@ -25,7 +25,10 @@ mkdir bld-sanitizeaddress
 pushd bld-sanitizeaddress
 #note that debug will also enable assertions.
 cmake -DCMAKE_BUILD_TYPE=Debug -DGPSBABEL_EXTRA_COMPILE_OPTIONS="-fsanitize=address -fno-omit-frame-pointer" -DGPSBABEL_EXTRA_LINK_OPTIONS="-fsanitize=address" -G Ninja "${SOURCE_DIR}"
-cmake --build . --target gpsbabel --verbose
+cmake --build . --target gpsbabel unit_tests --verbose
+# "check" runs the format test suite and then the unit tests.  The unit
+# tests are built with the same sanitizer flags as the rest of the tree,
+# so they are instrumented here too.
 cmake --build . --target check
 popd
 
@@ -33,7 +36,7 @@ rm -rf bld-sanitizeundefined
 mkdir bld-sanitizeundefined
 pushd bld-sanitizeundefined
 cmake -DCMAKE_BUILD_TYPE=Debug -DGPSBABEL_EXTRA_COMPILE_OPTIONS="-fsanitize=undefined -fsanitize=float-divide-by-zero -fno-sanitize-recover=undefined,float-divide-by-zero -fno-omit-frame-pointer" -DGPSBABEL_EXTRA_LINK_OPTIONS="-fsanitize=undefined -fsanitize=float-divide-by-zero -fno-sanitize-recover=undefined,float-divide-by-zero" -G Ninja "${SOURCE_DIR}"
-cmake --build . --target gpsbabel --verbose
+cmake --build . --target gpsbabel unit_tests --verbose
 cmake --build . --target check
 popd
 

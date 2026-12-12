@@ -93,7 +93,23 @@ compare ${REFERENCE}/gmsd.xcsv ${TMPDIR}/gmsd.xcsv
 gpsbabel -i xcsv,style=${TMPDIR}/gmsd.style -f ${REFERENCE}/gmsd.xcsv -o unicsv -F ${TMPDIR}/gmsd.unicsv
 compare ${REFERENCE}/gmsd.unicsv ${TMPDIR}/gmsd.unicsv
 
-if command -v tzselect >/dev/null 2>&1 ; then
+# The local time tests need a time zone database.  Asking for tzselect is a
+# poor proxy for that: macOS has zoneinfo but no tzselect, so these tests
+# were silently skipped there and only ran where tzselect happens to live.
+# Ask the system whether it knows the zone instead.
+# Native Windows (MSVC CRT) does not understand IANA TZ names like
+# America/Denver even when MSYS2's `date` does, so skip on MINGW/MSYS/CYGWIN.
+case "$(uname -s 2>/dev/null)" in
+  MINGW*|MSYS*|CYGWIN*) _has_iana_tz=0 ;;
+  *)
+    if [ "$(TZ='America/Denver' date +%Z 2>/dev/null)" != 'America/Denver' ] ; then
+      _has_iana_tz=1
+    else
+      _has_iana_tz=0
+    fi
+    ;;
+esac
+if [ "${_has_iana_tz}" = "1" ] ; then
   export TZ='America/Denver'
   echo "  including xcsv timezone conversion test"
 

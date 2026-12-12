@@ -23,9 +23,6 @@
 #ifndef GBFILE_H
 #define GBFILE_H
 
-#include <QByteArray>           // for QByteArray
-#include <QString>              // for QString
-
 #include <cstdint>             // for int32_t, int16_t, uint32_t
 #include <cstdio>              // for FILE
 
@@ -59,7 +56,7 @@ struct gbfile {
     gzFile gz;
 #endif
   } handle{nullptr};
-  QString   name;
+  gb::string   name;
   char*   buff{nullptr};	/* static growing buffer, primary used by gbprintf */
   int    buffsz{0};
   char   mode{0};
@@ -88,25 +85,39 @@ struct gbfile {
 };
 
 
-gbfile* gbfopen(const QString& filename, const char* mode);
-gbfile* gbfopen_be(const QString& filename, const char* mode);
-inline gbfile* gbfopen_le(const QString& filename, const char* mode)
+gbfile* gbfopen(std::string_view filename, const char* mode);
+inline gbfile* gbfopen(const char* filename, const char* mode)
+{
+  return gbfopen(filename ? std::string_view(filename) : std::string_view(), mode);
+}
+gbfile* gbfopen_be(std::string_view filename, const char* mode);
+inline gbfile* gbfopen_be(const char* filename, const char* mode)
+{
+  return gbfopen_be(filename ? std::string_view(filename) : std::string_view(), mode);
+}
+inline gbfile* gbfopen_le(std::string_view filename, const char* mode)
 {
   return gbfopen(filename, mode);
+}
+inline gbfile* gbfopen_le(const char* filename, const char* mode)
+{
+  return gbfopen(filename ? std::string_view(filename) : std::string_view(), mode);
 }
 void gbfclose(gbfile* file);
 
 gbsize_t gbfread(void* buf, gbsize_t size, gbsize_t members, gbfile* file);
-gbsize_t gbfread(QString& buf, gbsize_t size, gbsize_t members, gbfile* file);
 // Convenience wrapper for above, but ignoring the possibility of endian swapping.
-QByteArray gbfreadbuf(gbsize_t size, gbfile* file);
+std::string gbfreadbuf(gbsize_t size, gbfile* file);
 int gbfgetc(gbfile* file);
-QString gbfgets(char* buf, int len, gbfile* file);
 
 [[gnu::format(printf, 2, 0)]] int gbvfprintf(gbfile* file, const char* format, va_list ap);
 [[gnu::format(printf, 2, 3)]] int gbfprintf(gbfile* file, const char* format, ...);
 int gbfputc(int c, gbfile* file);
-int gbfputs(const QString& s, gbfile* file);
+int gbfputs(std::string_view s, gbfile* file);
+inline int gbfputs(const char* s, gbfile* file)
+{
+  return gbfputs(std::string_view(s ? s : ""), file);
+}
 int gbfwrite(const void* buf, gbsize_t size, gbsize_t members, gbfile* file);
 int gbfflush(gbfile* file);
 
@@ -131,9 +142,9 @@ inline uint16_t gbfgetuint16(gbfile* file)
 double gbfgetdbl(gbfile* file);			// read a double value
 float gbfgetflt(gbfile* file);			// read a float value
 char* gbfgetstr(gbfile* file);			// read until any type of line-breaks or EOF
-QString gbfgetpstr(gbfile* file);		// read a pascal string
-QString gbfgetcstr(gbfile* file);		// read a null terminated string
-QByteArray gbfgetnativecstr(gbfile* file);  // read a null terminated string
+std::string gbfgetpstr(gbfile* file);		// read a pascal string
+std::string gbfgetcstr(gbfile* file);		// read a null terminated string
+std::string gbfgetnativecstr(gbfile* file);     // read a null terminated string
 
 int gbfputint16(int16_t i, gbfile* file);
 inline int gbfputuint16(uint16_t i, gbfile* file)
@@ -149,9 +160,12 @@ inline int gbfputuint32(uint32_t i, gbfile* file)
 int gbfputdbl(double d, gbfile* file);	// write a double value
 int gbfputflt(float f, gbfile* file);	// write a float value
 
-int gbfputcstr(const char* s, gbfile* file);	// write string including '\0'
-
-int gbfputpstr(const QString& s, gbfile* file);	// write as pascal string
+int gbfputcstr(std::string_view s, gbfile* file);	// write string including '\0'
+inline int gbfputcstr(const char* s, gbfile* file)
+{
+  return gbfputcstr(std::string_view(s ? s : ""), file);
+}
+int gbfputpstr(std::string_view s, gbfile* file);	// write as pascal string
 
 gbsize_t gbfcopyfrom(gbfile* file, gbfile* src, gbsize_t count);
 

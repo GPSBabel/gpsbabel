@@ -19,12 +19,13 @@
 
  */
 
+#include <vector>
+
 #include "defs.h"
 #include "session.h"
 
-#include <QList>         // for QList
 
-static QList<session_t> session_list;
+static std::vector<session_t> session_list;
 
 void
 session_init()
@@ -39,16 +40,16 @@ session_exit()
 }
 
 void
-start_session(const QString& name, const QString& filename)
+start_session(const gb::string& name, const gb::string& filename)
 {
-  session_list.append(session_t(name, filename));
+  session_list.emplace_back(name, filename);
 }
 
 const session_t*
 curr_session()
 {
-  if (!session_list.isEmpty()) {
-    return &session_list.last();
+  if (!session_list.empty()) {
+    return &session_list.back();
   } else {
     gbFatal("Attempt to fetch session outside of session range.\n");
   }

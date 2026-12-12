@@ -20,33 +20,30 @@
 
  */
 
-#include <cassert>                 // for assert
-#include <cmath>                   // for fabs
-#include <cstdio>                  // for snprintf, sscanf, fprintf, fputc, stderr
-#include <cstring>                 // for strncmp, strchr, strlen, strstr, memset, strrchr
-#include <iterator>                // for operator!=, reverse_iterator
+#include "nmea.h"
 
-#include <QByteArray>              // for QByteArray
-#include <QChar>                   // for QChar, operator==, operator!=
-#include <QDateTime>               // for QDateTime
-#include <QDebug>                  // for QDebug
-#include <QList>                   // for QList
-#include <QRegularExpression>      // for QRegularExpression
-#include <QString>                 // for QString
-#include <QStringList>             // for QStringList
-#include <QTextStream>             // for hex
-#include <QThread>                 // for QThread
-#include <QTime>                   // for QTime
-#include <QtGlobal>                // for qPrintable, foreach
+#include <algorithm>                   // for max, min
+#include <cassert>                     // for assert
+#include <charconv>
+#include <chrono>                      // for milliseconds
+#include <cmath>                       // for fabs, lround
+#include <cstdio>                      // for snprintf, sscanf, fprintf, fputc, stderr
+#include <cstdlib>                     // for strtol, strtod
+#include <cstring>                     // for strncmp, strchr, strlen, strstr, memset, strrchr
+#include <format>
+#include <iterator>                    // for operator!=, reverse_iterator
+#include <regex>                       // for regex, regex_replace
+#include <string>                      // for string
+#include <thread>                      // for sleep_for
+#include <vector>                      // for vector
 
 #include "defs.h"
-#include "nmea.h"
-#include "gbfile.h"                // for gbfprintf, gbfflush, gbfclose, gbfopen, gbfgetstr, gbfile
-#include "gbser.h"                 // for gbser_set_speed, gbser_flush, gbser_read_line, gbser_deinit, gbser_init, gbser_write
-#include "jeeps/gpsmath.h"         // for GPS_Lookup_Datum_Index, GPS_Math_Known_Datum_To_WGS84_M
-#include "mkshort.h"               // for MakeShort
-#include "src/core/datetime.h"     // for DateTime
-#include "src/core/logging.h"      // for Warning
+#include "gbfile.h"                    // for gbfprintf, gbfflush, gbfclose, gbfopen, gbfgetstr, gbfile
+#include "gbser.h"                     // for gbser_set_speed, gbser_flush, gbser_read_line, gbser_deinit, gbser_init, gbser_write
+#include "jeeps/gpsmath.h"             // for GPS_Lookup_Datum_Index, GPS_Math_Known_Datum_To_WGS84_M
+#include "mkshort.h"                   // for MakeShort
+#include "src/core/gbtypes.h"          // for gb::string, gb::Date, gb::Time, gb::DateTime
+#include "src/core/logging.h"          // for Warning, Fatal
 
 
 /**********************************************************
@@ -159,12 +156,12 @@ sentence is truncated - and missing part of the line, including the checksum.
  * Slightly different than the Magellan checksum fn.
  */
 int
-NmeaFormat::nmea_cksum(const char* const buf)
+NmeaFormat::nmea_cksum(std::string_view buf)
 {
-  int x = 0 ;
+  int x = 0;
 
-  for (const char* p = buf; *p; p++) {
-    x ^= *p;
+  for (char c : buf) {
+    x ^= static_cast<unsigned char>(c);
   }
   return x;
 }
@@ -215,7 +212,7 @@ NmeaFormat::nmea_release_wpt(Waypoint* wpt)
 }
 
 void
-NmeaFormat::rd_init(const QString& fname)
+NmeaFormat::rd_init(std::string_view fname)
 {
   curr_waypt = nullptr;
   last_waypt = nullptr;
@@ -271,13 +268,13 @@ NmeaFormat::rd_deinit()
 }
 
 void
-NmeaFormat::wr_init(const QString& fname)
+NmeaFormat::wr_init(std::string_view fname)
 {
   file_out = gbfopen(fname, opt_append ? "a+" : "w+");
 
   sleepms = -1;
   if (opt_sleep) {
-    if (!opt_sleep.isEmpty()) {
+    if (!opt_sleep.empty()) {
       sleepms = 1e3 * opt_sleep.get_result();
     } else {
       sleepms = -1;
@@ -303,28 +300,54 @@ NmeaFormat::wr_deinit()
 }
 
 void
-NmeaFormat::nmea_set_waypoint_time(Waypoint* wpt, QDateTime* prev, const QDate& date, const QTime& time)
+NmeaFormat::nmea_set_waypoint_time(Waypoint* wpt, gb::DateTime* prev, const gb::Date& date, const gb::Time& time)
 {
-  if (date.isValid()) {
-    wpt->SetCreationTime(QDateTime(date, time, QtUTC));
+  if (date.isValid() && time.isValid()) {
+    gb::DateTime dt(date, time);
+    wpt->SetCreationTime(dt);
     if (wpt->wpt_flags.fmt_use != 0) {
       wpt->wpt_flags.fmt_use = 0;
       without_date--;
     }
-    *prev = wpt->GetCreationTime();
-  } else if (prev->date().isValid()) {
-    wpt->SetCreationTime(QDateTime(prev->date(), time, QtUTC));
-    if (*prev > wpt->creation_time) {
+    *prev = dt;
+  } else if (date.isValid() && !time.isValid()) {
+    gb::DateTime dt(date, gb::Time(0, 0, 0));
+    wpt->SetCreationTime(dt);
+    if (wpt->wpt_flags.fmt_use != 0) {
+      wpt->wpt_flags.fmt_use = 0;
+      without_date--;
+    }
+    *prev = dt;
+  } else if (prev->date().isValid() && time.isValid()) {
+    gb::DateTime dt(prev->date(), time);
+    if (*prev > dt) {
       /* go over midnight ? */
-      wpt->creation_time = wpt->creation_time.addDays(1);
+      dt = dt.addDays(1);
     }
+    wpt->SetCreationTime(dt);
     if (wpt->wpt_flags.fmt_use != 0) {
       wpt->wpt_flags.fmt_use = 0;
       without_date--;
     }
-    *prev = wpt->GetCreationTime();
+    *prev = dt;
+  } else if (prev->date().isValid() && !time.isValid()) {
+    gb::DateTime dt(prev->date(), gb::Time(0, 0, 0));
+    wpt->SetCreationTime(dt);
+    if (wpt->wpt_flags.fmt_use != 0) {
+      wpt->wpt_flags.fmt_use = 0;
+      without_date--;
+    }
+  } else if (time.isValid()) {
+    // A time of day with no date.  It is not an instant, and it is not
+    // one yet: nmea_fix_timestamps() gives it a date when it finds one,
+    // or drops the points when it does not.
+    wpt->SetCreationTimeOfDay(time);
+    if (wpt->wpt_flags.fmt_use == 0) {
+      wpt->wpt_flags.fmt_use = 1;
+      without_date++;
+    }
   } else {
-    wpt->SetCreationTime(QDateTime(QDate(), time, QtUTC));
+    wpt->ClearCreationTime();
     if (wpt->wpt_flags.fmt_use == 0) {
       wpt->wpt_flags.fmt_use = 1;
       without_date++;
@@ -332,23 +355,33 @@ NmeaFormat::nmea_set_waypoint_time(Waypoint* wpt, QDateTime* prev, const QDate& 
   }
 }
 
-QTime NmeaFormat::nmea_parse_hms(const QString& str)
+gb::Time NmeaFormat::nmea_parse_hms(const gb::string& str)
 {
-  // QTime::fromString z expects 1 to 3 digit fractional part of seconds.
-  // It specifically does not accept 0 digits or > 3 digits.
-  // QTime::fromString zzz expects exactly 3 digits representing milliseconds.
-  QTime retval; /* invalid time */
-  const QStringList parts = str.trimmed().split('.');
+  gb::Time retval; /* invalid time */
+  const std::vector<gb::string> parts = str.trimmed().split('.');
   if ((parts.size() == 1) || (parts.size() == 2)) {
-    retval = QTime::fromString(parts.at(0), u"hhmmss");
-    if (retval.isValid() && parts.size() == 2) {
-      bool ok;
-      // prepend "0.".  prepending "." won't work if there are no trailing digits.
-      long msec = lround(1000.0 * QStringLiteral("0.%1").arg(parts.at(1)).toDouble(&ok));
-      if (ok) {
-        retval = retval.addMSecs(msec);
-      } else {
-        retval = QTime(); /* invalid time */
+    if (parts[0].size() == 6 &&
+        std::all_of(parts[0].begin(), parts[0].end(), ::isdigit)) {
+      int h = (parts[0][0] - '0') * 10 + (parts[0][1] - '0');
+      int m = (parts[0][2] - '0') * 10 + (parts[0][3] - '0');
+      int s = (parts[0][4] - '0') * 10 + (parts[0][5] - '0');
+      if (h < 24 && m < 60 && s < 60) {
+        retval = gb::Time(h, m, s, 0);
+        if (parts.size() == 2 && !parts[1].empty()) {
+          gb::string frac_str = parts[1].trimmed();
+          if (frac_str.empty()) {
+            return retval;
+          }
+          uint64_t val = 0;
+          auto res_fc = std::from_chars(frac_str.data(), frac_str.data() + frac_str.size(), val);
+          if (res_fc.ec == std::errc() && res_fc.ptr == frac_str.data() + frac_str.size()) {
+            double dval = static_cast<double>(val) / std::pow(10.0, frac_str.size());
+            long msec = lround(1000.0 * dval);
+            retval = retval.addMSecs(msec);
+          } else {
+            retval = gb::Time(); /* invalid time */
+          }
+        }
       }
     }
   }
@@ -356,27 +389,27 @@ QTime NmeaFormat::nmea_parse_hms(const QString& str)
 }
 
 void
-NmeaFormat::gpgll_parse(const QString& ibuf)
+NmeaFormat::gpgll_parse(const gb::string& ibuf)
 {
   if (trk_head == nullptr) {
     trk_head = new route_head;
     track_add_head(trk_head);
   }
 
-  const QStringList fields = ibuf.split(',');
+  const std::vector<gb::string> fields = ibuf.split(',');
 
   double latdeg = 0;
   if (fields.size() > 1) latdeg = fields[1].toDouble();
-  QChar latdir = 'N';
-  if ((fields.size() > 2) && (!fields[2].isEmpty())) latdir = fields[2][0];
+  char latdir = 'N';
+  if ((fields.size() > 2) && (!fields[2].empty())) latdir = fields[2][0];
   double lngdeg = 0;
   if (fields.size() > 3) lngdeg = fields[3].toDouble();
-  QChar lngdir = 'E';
-  if ((fields.size() > 4) && (!fields[4].isEmpty())) lngdir = fields[4][0];
-  QTime hms;
+  char lngdir = 'E';
+  if ((fields.size() > 4) && (!fields[4].empty())) lngdir = fields[4][0];
+  gb::Time hms;
   if (fields.size() > 5) hms = nmea_parse_hms(fields[5]);
   bool valid = false;
-  if (fields.size() > 6) valid = fields[6].startsWith('A');
+  if (fields.size() > 6) valid = fields[6].starts_with("A");
 
   if (!valid) {
     return;
@@ -386,7 +419,7 @@ NmeaFormat::gpgll_parse(const QString& ibuf)
 
   Waypoint* waypt = nmea_new_wpt();
 
-  nmea_set_waypoint_time(waypt, &prev_datetime, QDate(), hms);
+  nmea_set_waypoint_time(waypt, &prev_datetime, gb::Date(), hms);
 
   if (latdir == 'S') {
     latdeg = -latdeg;
@@ -403,38 +436,38 @@ NmeaFormat::gpgll_parse(const QString& ibuf)
 }
 
 void
-NmeaFormat::gpgga_parse(const QString& ibuf)
+NmeaFormat::gpgga_parse(const gb::string& ibuf)
 {
   if (trk_head == nullptr) {
     trk_head = new route_head;
     track_add_head(trk_head);
   }
 
-  const QStringList fields = ibuf.split(',');
-  QTime hms;
+  const std::vector<gb::string> fields = ibuf.split(',');
+  gb::Time hms;
   if (fields.size() > 1) hms = nmea_parse_hms(fields[1]);
   double latdeg = 0;
   if (fields.size() > 2) latdeg = fields[2].toDouble();
-  QChar latdir = 'N';
-  if ((fields.size() > 3) && (!fields[3].isEmpty())) latdir = fields[3][0];
+  char latdir = 'N';
+  if ((fields.size() > 3) && (!fields[3].empty())) latdir = fields[3][0];
   double lngdeg = 0;
   if (fields.size() > 4) lngdeg = fields[4].toDouble();
-  QChar lngdir = 'E';
-  if ((fields.size() > 5) && (!fields[5].isEmpty())) lngdir = fields[5][0];
+  char lngdir = 'E';
+  if ((fields.size() > 5) && (!fields[5].empty())) lngdir = fields[5][0];
   int fix = fix_unknown;
   if (fields.size() > 6) fix = fields[6].toInt();
   int nsats = 0;
   if (fields.size() > 7) nsats = fields[7].toInt();
   float hdop = 0;
-  if (fields.size() > 8) hdop = fields[8].toFloat();
+  if (fields.size() > 8) hdop = (float)fields[8].toDouble();
   double alt = unknown_alt;
   if (fields.size() > 9) alt = fields[9].toDouble();
-  QChar altunits ='M';
-  if ((fields.size() > 10) && (!fields[10].isEmpty())) altunits = fields[10][0];
+  [[maybe_unused]] char altunits = 'M';
+  if ((fields.size() > 10) && (!fields[10].empty())) altunits = fields[10][0];
   double geoidheight = unknown_alt;
   if (fields.size() > 11) geoidheight = fields[11].toDouble();
-  QChar geoidheightunits = 'M';
-  if ((fields.size() > 12) && (!fields[12].isEmpty())) geoidheightunits = fields[12][0];
+  [[maybe_unused]] char geoidheightunits = 'M';
+  if ((fields.size() > 12) && (!fields[12].empty())) geoidheightunits = fields[12][0];
 
   /*
    * In serial mode, allow the fix with an invalid position through
@@ -450,7 +483,7 @@ NmeaFormat::gpgga_parse(const QString& ibuf)
 
   Waypoint* waypt = nmea_new_wpt();
 
-  nmea_set_waypoint_time(waypt, &prev_datetime, QDate(), hms);
+  nmea_set_waypoint_time(waypt, &prev_datetime, gb::Date(), hms);
 
   if (latdir == 'S') {
     latdeg = -latdeg;
@@ -492,35 +525,39 @@ NmeaFormat::gpgga_parse(const QString& ibuf)
 }
 
 void
-NmeaFormat::gprmc_parse(const QString& ibuf)
+NmeaFormat::gprmc_parse(const gb::string& ibuf)
 {
   if (trk_head == nullptr) {
     trk_head = new route_head;
     track_add_head(trk_head);
   }
 
-  const QStringList fields = ibuf.split(',');
-  QTime hms;
+  const std::vector<gb::string> fields = ibuf.split(',');
+  gb::Time hms;
   if (fields.size() > 1) hms = nmea_parse_hms(fields[1]);
-  QChar fix = 'V'; // V == "Invalid"
-  if ((fields.size() > 2) && (!fields[2].isEmpty())) fix = fields[2][0];
+  char fix = 'V'; // V == "Invalid"
+  if ((fields.size() > 2) && (!fields[2].empty())) fix = fields[2][0];
   double latdeg = 0;
   if (fields.size() > 3) latdeg = fields[3].toDouble();
-  QChar latdir = 'N';
-  if ((fields.size() > 4) && (!fields[4].isEmpty())) latdir = fields[4][0];
+  char latdir = 'N';
+  if ((fields.size() > 4) && (!fields[4].empty())) latdir = fields[4][0];
   double lngdeg = 0;
   if (fields.size() > 5) lngdeg = fields[5].toDouble();
-  QChar lngdir = 'E';
-  if ((fields.size() > 6) && (!fields[6].isEmpty())) lngdir = fields[6][0];
+  char lngdir = 'E';
+  if ((fields.size() > 6) && (!fields[6].empty())) lngdir = fields[6][0];
   double speed = 0;
   if (fields.size() > 7) speed = fields[7].toDouble();
   double course = 0;
   if (fields.size() > 8) course = fields[8].toDouble();
-  QDate dmy;
-  if (fields.size() > 9) {
-    QString datestr(fields[9]);
-    datestr.insert(4, "20");
-    dmy = QDate::fromString(datestr, u"ddMMyyyy");
+  gb::Date dmy;
+  if (fields.size() > 9 && !fields[9].empty()) {
+    if (fields[9].size() == 6 &&
+        std::all_of(fields[9].begin(), fields[9].end(), ::isdigit)) {
+      int day = (fields[9][0] - '0') * 10 + (fields[9][1] - '0');
+      int mon = (fields[9][2] - '0') * 10 + (fields[9][3] - '0');
+      int yr  = (fields[9][4] - '0') * 10 + (fields[9][5] - '0');
+      dmy = gb::Date(2000 + yr, mon, day);
+    }
   }
   if (fix != 'A') {
     /* ignore this fix - it is invalid */
@@ -578,19 +615,19 @@ NmeaFormat::gprmc_parse(const QString& ibuf)
 }
 
 void
-NmeaFormat::gpwpl_parse(const QString& ibuf)
+NmeaFormat::gpwpl_parse(const gb::string& ibuf)
 {
-  const QStringList fields = ibuf.split(',');
+  const std::vector<gb::string> fields = ibuf.split(',');
 
   double latdeg = 0;
   if (fields.size() > 1) latdeg = fields[1].toDouble();
-  QChar latdir = 'N';
-  if ((fields.size() > 2) && (!fields[2].isEmpty())) latdir = fields[2][0];
+  char latdir = 'N';
+  if ((fields.size() > 2) && (!fields[2].empty())) latdir = fields[2][0];
   double lngdeg = 0;
   if (fields.size() > 3) lngdeg = fields[3].toDouble();
-  QChar lngdir = 'E';
-  if ((fields.size() > 4) && (!fields[4].isEmpty())) lngdir = fields[4][0];
-  QString sname;
+  char lngdir = 'E';
+  if ((fields.size() > 4) && (!fields[4].empty())) lngdir = fields[4][0];
+  gb::string sname;
   if (fields.size() > 5) sname = fields[5];
 
   if (latdir == 'S') {
@@ -610,17 +647,19 @@ NmeaFormat::gpwpl_parse(const QString& ibuf)
 }
 
 void
-NmeaFormat::gpzda_parse(const QString& ibuf)
+NmeaFormat::gpzda_parse(const gb::string& ibuf)
 {
-  const QStringList fields = ibuf.split(',');
+  const std::vector<gb::string> fields = ibuf.split(',');
   if (fields.size() > 4) {
-    QTime time = nmea_parse_hms(fields[1]);
-    QString datestr = QStringLiteral("%1%2%3").arg(fields[2], fields[3], fields[4]);
-    QDate date = QDate::fromString(datestr, u"ddMMyyyy");
+    gb::Time time = nmea_parse_hms(fields[1]);
+    int day = fields[2].toInt();
+    int mon = fields[3].toInt();
+    int yr = fields[4].toInt();
+    gb::Date date(yr, mon, day);
 
     // The prev_datetime data member might be used by
     // nmea_fix_timestamps and nmea_set_waypoint_time.
-    prev_datetime = QDateTime(date, time, QtUTC);
+    prev_datetime = gb::DateTime(date, time);
   }
 }
 
@@ -633,17 +672,17 @@ NmeaFormat::gpzda_parse(const QString& ibuf)
 // The numbering as per http://aprs.gids.nl/nmea/#gsa was the reference as
 // the field numbers conveniently match our index.
 void
-NmeaFormat::gpgsa_parse(const QString& ibuf) const
+NmeaFormat::gpgsa_parse(const gb::string& ibuf) const
 {
-  int  prn[12] = {0};
-  memset(prn,0xff,sizeof(prn));
+  int prn[12] = {0};
+  memset(prn, 0xff, sizeof(prn));
 
-  const QStringList fields = ibuf.split(',');
-  int nfields = fields.size();
+  const std::vector<gb::string> fields = ibuf.split(',');
+  int nfields = (int)fields.size();
   // 0 = "GPGSA"
   // 1 = Mode. Ignored
-  QChar fix;
-  if ((nfields > 2) && (!fields[2].isEmpty())) {
+  char fix = 0;
+  if ((nfields > 2) && (!fields[2].empty())) {
     fix = fields[2][0];
   }
 
@@ -655,15 +694,15 @@ NmeaFormat::gpgsa_parse(const QString& ibuf) const
   float pdop = 0;
   float hdop = 0;
   float vdop = 0;
-  if (nfields > 15) pdop = fields[15].toFloat();
-  if (nfields > 16) hdop = fields[16].toFloat();
-  if (nfields > 17) vdop = fields[17].toFloat();
+  if (nfields > 15) pdop = (float)fields[15].toDouble();
+  if (nfields > 16) hdop = (float)fields[16].toDouble();
+  if (nfields > 17) vdop = (float)fields[17].toDouble();
 
   if (curr_waypt) {
-    if (curr_waypt->fix!=fix_dgps) {
-      if (fix=='3') {
+    if (curr_waypt->fix != fix_dgps) {
+      if (fix == '3') {
         curr_waypt->fix = fix_3d;
-      } else if (fix=='2') {
+      } else if (fix == '2') {
         curr_waypt->fix = fix_2d;
       }
     }
@@ -678,13 +717,12 @@ NmeaFormat::gpgsa_parse(const QString& ibuf) const
       }
     }
   }
-
 }
 
 void
-NmeaFormat::gpvtg_parse(const QString& ibuf) const
+NmeaFormat::gpvtg_parse(const gb::string& ibuf) const
 {
-  const QStringList fields = ibuf.split(',');
+  const std::vector<gb::string> fields = ibuf.split(',');
   double course = 0;
   if (fields.size() > 1) course = fields[1].toDouble();
   double speed_n = 0;
@@ -700,7 +738,6 @@ NmeaFormat::gpvtg_parse(const QString& ibuf) const
       curr_waypt->set_speed(KNOTS_TO_MPS(speed_n));
     }
   }
-
 }
 
 /*
@@ -715,7 +752,7 @@ double NmeaFormat::pcmpt_deg(int d)
 }
 
 void
-NmeaFormat::pcmpt_parse(const char* ibuf)
+NmeaFormat::pcmpt_parse(const gb::string& ibuf)
 {
   int i;
   int j1;
@@ -738,7 +775,7 @@ NmeaFormat::pcmpt_parse(const char* ibuf)
 
   dmy = hms = 0;
 
-  sscanf(ibuf,"$PCMPT,%d,%d,%d,%c,%f,%d,%19[^,],%d,%f,%d,%f,%c,%d,%c,%d",
+  sscanf(ibuf.c_str(), "$PCMPT,%d,%d,%d,%c,%f,%d,%19[^,],%d,%f,%d,%f,%c,%d,%c,%d",
          &j1, &j2, &j3, &altflag, &alt, &j4, coords,
          &j5, &f1, &j6, &f2, &u1, &dmy, &u2, &hms);
 
@@ -774,20 +811,20 @@ NmeaFormat::pcmpt_parse(const char* ibuf)
     int min = hms % 100;
     hms = hms / 100;
     int hour =  hms % 100;
-    QTime time = QTime(hour, min, sec);
+    gb::Time time(hour, min, sec);
 
     int year = dmy % 10000;
     dmy = dmy / 10000;
     int mon  = dmy % 100;
     dmy = dmy / 100;
     int mday = dmy;
-    QDate date = QDate(year, mon, mday);
+    gb::Date date(year, mon, mday);
 
     nmea_set_waypoint_time(curr_waypt, &prev_datetime, date, time);
-    pcmpt_head.prepend(curr_waypt);
+    pcmpt_head.insert(pcmpt_head.begin(), curr_waypt);
   } else {
 
-    if (pcmpt_head.isEmpty()) {
+    if (pcmpt_head.empty()) {
       return;
     }
 
@@ -798,10 +835,10 @@ NmeaFormat::pcmpt_parse(const char* ibuf)
      */
     auto* trk_head_2 = new route_head;
     track_add_head(trk_head_2);
-    while (!pcmpt_head.isEmpty()) {
-      Waypoint* wpt = pcmpt_head.takeFirst();
+    for (Waypoint* wpt : pcmpt_head) {
       nmea_add_wpt(wpt, trk_head_2);
     }
+    pcmpt_head.clear();
   }
 }
 
@@ -820,19 +857,20 @@ NmeaFormat::nmea_fix_timestamps(route_head* track)
       return;
     }
 
-    QDateTime prev = QDateTime(opt_tm, QTime(0, 0), QtUTC);
+    gb::DateTime prev(opt_tm, gb::Time(0, 0, 0));
 
-    foreach (Waypoint* wpt, track->waypoint_list) {
-
-      wpt->creation_time.setDate(prev.date());
-      if (prev > wpt->creation_time) {
+    for (Waypoint* wpt : track->waypoint_list) {
+      gb::Time time = wpt->GetTimeOfDay();
+      gb::DateTime dt(prev.date(), time);
+      if (prev > dt) {
         /* go over midnight ? */
-        wpt->creation_time = wpt->creation_time.addDays(1);
+        dt = dt.addDays(1);
       }
-      prev = wpt->GetCreationTime();
+      wpt->SetCreationTime(dt);
+      prev = dt;
     }
   } else {
-    QDateTime prev = prev_datetime;
+    gb::DateTime prev = prev_datetime;
 
     /* go backward through the track and complete timestamps */
 
@@ -842,18 +880,22 @@ NmeaFormat::nmea_fix_timestamps(route_head* track)
       if (wpt->wpt_flags.fmt_use != 0) {
         wpt->wpt_flags.fmt_use = 0; /* reset flag */
 
-        wpt->creation_time.setDate(prev.date());
-        if (wpt->creation_time > prev) {
-          wpt->creation_time = wpt->creation_time.addDays(-1);
+        gb::Time time = wpt->GetTimeOfDay();
+        gb::DateTime dt(prev.date(), time);
+        if (dt > prev) {
+          dt = dt.addDays(-1);
         }
+        wpt->SetCreationTime(dt);
+        prev = dt;
+      } else {
+        prev = wpt->creation_time;
       }
-      prev = wpt->GetCreationTime();
     }
   }
 }
 
 bool
-NmeaFormat::notalkerid_strmatch(const QByteArray& s1, const char *sentenceFormatterMnemonicCode)
+NmeaFormat::notalkerid_strmatch(const gb::string& s1, const char *sentenceFormatterMnemonicCode)
 {
 /*
  * compare leading start of parametric sentence character ('$'), sentence
@@ -864,48 +906,48 @@ NmeaFormat::notalkerid_strmatch(const QByteArray& s1, const char *sentenceFormat
  * "IN" for Integrated Navigation can emit relevant sentences, so we ignore the
  * talker identifier mnemonic.
  */
-  return (s1.size() > 6) && (s1.at(0) == '$') && (s1.at(6) == ',') &&
-         (s1.mid(3,3) == sentenceFormatterMnemonicCode);
+  return (s1.size() > 6) && (s1[0] == '$') && (s1[6] == ',') &&
+         (s1.substr(3, 3) == sentenceFormatterMnemonicCode);
 }
 
 void
-NmeaFormat::nmea_parse_one_line(const QByteArray& ibuf)
+NmeaFormat::nmea_parse_one_line(const gb::string& ibuf)
 {
-  QByteArray tbuf = ibuf.trimmed();
+  gb::string tbuf = ibuf.trimmed();
 
   /*
    * GISTEQ PhotoTracker (stupidly) puts a bogus field in front
    * of the line.  Look for it and toss it.
    */
-  if (tbuf.startsWith("---,")) {
-    tbuf.remove(0, 4);
+  if (tbuf.starts_with("---,")) {
+    tbuf.erase(0, 4);
   }
 
-  if (tbuf.at(0) != '$') {
+  if (tbuf.empty() || tbuf[0] != '$') {
     return;
   }
 
-  if (int ckidx = tbuf.lastIndexOf('*'); ckidx >= 0) {
+  if (auto ckidx = tbuf.rfind('*'); ckidx != gb::string::npos) {
     bool checked = false;
     if ((ckidx + 2) < tbuf.size()) {
-      QByteArray ckstring = tbuf.mid(ckidx + 1, 2);
-      bool ok;
-      int ckcmp = ckstring.toInt(&ok, 16);
-      if (ok) {
-        int ckval = nmea_cksum(tbuf.mid(1, ckidx - 1));
-        if (ckval != ckcmp) {
-          Warning().nospace() << qSetFieldWidth(2) << qSetPadChar('0') <<  Qt::hex << "Invalid NMEA checksum.  Computed 0x" << ckval << " but found 0x" << ckcmp << ".  Ignoring sentence.";
+      std::string_view ckstring = std::string_view(tbuf).substr(ckidx + 1, 2);
+      unsigned int ckcmp = 0;
+      auto [p, ec] = std::from_chars(ckstring.data(), ckstring.data() + ckstring.size(), ckcmp, 16);
+      if (ec == std::errc{} && p == ckstring.data() + 2) {
+        int ckval = nmea_cksum(std::string_view(tbuf).substr(1, ckidx - 1));
+        if (ckval != static_cast<int>(ckcmp)) {
+          Warning() << "Invalid NMEA checksum. Computed 0x" << ckval << " but found 0x" << ckcmp << ". Ignoring sentence.";
           return;
         }
         checked = true;
       }
     }
     if (!checked) {
-      Warning().nospace()  << "Unrecoverable NMEA checksum in line " << tbuf << ". Ignoring sentence.";
+      Warning() << "Unrecoverable NMEA checksum in line " << tbuf << ". Ignoring sentence.";
       return;
     }
     // hide checksum from sentence parsers.
-    tbuf.truncate(ckidx);
+    tbuf.erase(ckidx);
     had_checksum = true;
   } else if (had_checksum) {
     /* we have had a checksum on all previous sentences, but not on this
@@ -914,7 +956,11 @@ NmeaFormat::nmea_parse_one_line(const QByteArray& ibuf)
     return;
   }
 
-  if (tbuf.count("$") > 1) {
+  size_t dollar_count = 0;
+  for (char c : tbuf) {
+    if (c == '$') dollar_count++;
+  }
+  if (dollar_count > 1) {
     /* If line has more than one $, there is probably an error in it. */
     return;
   }
@@ -925,7 +971,8 @@ NmeaFormat::nmea_parse_one_line(const QByteArray& ibuf)
      substitute a default value of zero for any missing field.
   */
   while (tbuf.contains(",,")) {
-    tbuf.replace(",,", ",0,");
+    size_t pos = tbuf.find(",,");
+    tbuf = tbuf.replace(pos, 2, ",0,");
   }
 
   if (notalkerid_strmatch(tbuf, "WPL")) {
@@ -948,13 +995,13 @@ NmeaFormat::nmea_parse_one_line(const QByteArray& ibuf)
     }
   } else if (notalkerid_strmatch(tbuf, "ZDA")) {
     gpzda_parse(tbuf);
-  } else if (tbuf.startsWith("$PCMPT,")) {
-    pcmpt_parse(tbuf.constData());
+  } else if (tbuf.starts_with("$PCMPT,")) {
+    pcmpt_parse(tbuf);
   } else if (opt_gpvtg && notalkerid_strmatch(tbuf, "VTG")) {
     gpvtg_parse(tbuf); /* speed and course */
   } else if (opt_gpgsa && notalkerid_strmatch(tbuf, "GSA")) {
     gpgsa_parse(tbuf); /* GPS fix */
-  } else if (tbuf.startsWith("$ADPMB,5,0")) {
+  } else if (tbuf.starts_with("$ADPMB,5,0")) {
     amod_waypoint = true;
   }
 }
@@ -963,14 +1010,14 @@ void
 NmeaFormat::read()
 {
   char* ibuf;
-  QTime lt;
+  gb::Time lt;
   int line = -1;
 
   posn_type = gp_unknown;
   trk_head = nullptr;
   without_date = 0;
-  prev_datetime = QDateTime();
-  opt_tm = QDate();
+  prev_datetime = gb::DateTime();
+  opt_tm = gb::Date();
 
   /* This was done in rd_init() */
   if (getposn) {
@@ -978,9 +1025,13 @@ NmeaFormat::read()
   }
 
   if (optdate) {
-    opt_tm = QDate::fromString(optdate, u"yyyyMMdd");
+    int val = optdate.get_result();
+    int y = val / 10000;
+    int m = (val / 100) % 100;
+    int d = val % 100;
+    opt_tm = gb::Date(y, m, d);
     if (!opt_tm.isValid()) {
-      gbFatal("Invalid date \"%s\"!\n", gbLogCStr(optdate));
+      gbFatal(FatalMsg() << "Invalid date \"" << optdate.get() << "\"!");
     }
   }
 
@@ -989,7 +1040,7 @@ NmeaFormat::read()
   while ((ibuf = gbfgetstr(file_in))) {
     line++;
 
-    if ((line == 0) && qstrnicmp(ibuf, "@SonyGPS/ver", 12) == 0) {
+    if ((line == 0) && gb::case_ignore_starts_with(ibuf, "@SonyGPS/ver")) {
       /* special hack for Sony GPS-CS1 files:
          they are fully (?) nmea compatible, but come with a header line like
          "@Sonygps/ver1.0/wgs-84". */
@@ -1030,33 +1081,32 @@ NmeaFormat::read()
 }
 
 void
-NmeaFormat::rd_position_init(const QString& fname)
+NmeaFormat::rd_position_init(std::string_view fname)
 {
-  if ((gbser_handle = gbser_init(qPrintable(fname))) != nullptr) {
+  if ((gbser_handle = gbser_init(fname)) != nullptr) {
     read_mode = rm_serial;
     gbser_set_speed(gbser_handle, 4800);
   } else {
-    gbFatal("Could not open '%s' for position tracking.\n", gbLogCStr(fname));
+    gbFatal(FatalMsg() << "Could not open '" << fname << "' for position tracking.");
   }
 
   gbser_flush(gbser_handle);
 
   if (opt_baud) {
     if (!gbser_set_speed(gbser_handle, opt_baud.get_result())) {
-      gbFatal("Unable to set baud rate %s\n", gbLogCStr(opt_baud));
+      gbFatal(FatalMsg() << "Unable to set baud rate " << opt_baud);
     }
   }
   posn_fname = fname;
 }
 
 void
-NmeaFormat::safe_print(const QString& b)
+NmeaFormat::safe_print(const gb::string& b)
 {
-  static const QRegularExpression re("[^[:print:]]");
-  assert(re.isValid());
-
-  QString str(b);
-  qDebug().noquote() << str.replace(re, ".");
+  static const std::regex re("[^[:print:]]");
+  std::string s = b;
+  s = std::regex_replace(s, re, ".");
+  Debug() << s;
 }
 
 int NmeaFormat::hunt_sirf()
@@ -1103,7 +1153,7 @@ Waypoint*
 NmeaFormat::rd_position(posn_status* /*unused*/)
 {
   char ibuf[1024];
-  static QTime lt;
+  static gb::Time lt;
   int am_sirf = 0;
 
   /*
@@ -1134,7 +1184,7 @@ NmeaFormat::rd_position(posn_status* /*unused*/)
           continue;
         }
       }
-      gbFatal("No data received on %s.\n", gbLogCStr(posn_fname));
+      gbFatal(FatalMsg() << "No data received on " << posn_fname << ".");
     }
     nmea_parse_one_line(ibuf);
     if (lt != last_read_time) {
@@ -1160,8 +1210,7 @@ NmeaFormat::rd_position_deinit()
 void
 NmeaFormat::nmea_wayptpr(const Waypoint* wpt) const
 {
-  char obuf[200];
-  QString s;
+  gb::string s;
 
   double lat = degrees2ddmm(wpt->latitude);
   double lon = degrees2ddmm(wpt->longitude);
@@ -1171,15 +1220,14 @@ NmeaFormat::nmea_wayptpr(const Waypoint* wpt) const
     s = mkshort_handle->mkshort(wpt->shortname);
   }
 
-  snprintf(obuf, sizeof(obuf),  "GPWPL,%08.3f,%c,%09.3f,%c,%s",
-           fabs(lat), lat < 0 ? 'S' : 'N',
-           fabs(lon), lon < 0 ? 'W' : 'E', CSTRc(s)
-          );
+  std::string obuf = std::format("GPWPL,{:08.3f},{},{:09.3f},{},{}",
+                                 fabs(lat), lat < 0 ? 'S' : 'N',
+                                 fabs(lon), lon < 0 ? 'W' : 'E', s);
   int cksum = nmea_cksum(obuf);
-  gbfprintf(file_out, "$%s*%02X\n", obuf, cksum);
+  gbfputs(std::format("${}*{:02X}\n", obuf, cksum), file_out);
   if (sleepms >= 0) {
     gbfflush(file_out);
-    QThread::msleep(sleepms);
+    std::this_thread::sleep_for(std::chrono::milliseconds(sleepms));
   }
 }
 
@@ -1200,27 +1248,43 @@ NmeaFormat::nmea_trackpt_pr(const Waypoint* wpt)
     gbfflush(file_out);
     if (!first_trkpt) {
       if (sleepms >= 0) {
-        QThread::msleep(sleepms);
+        std::this_thread::sleep_for(std::chrono::milliseconds(sleepms));
       } else {
         // wait_time will be 0 if either creation time is invalid.
-        long wait_time = last_write_time.msecsTo(wpt->GetCreationTime());
+        long wait_time = (wpt->GetCreationTime().isValid() && last_write_time.isValid())
+          ? (wpt->GetCreationTime().toMSecsSinceEpoch() - last_write_time.toMSecsSinceEpoch())
+          : 0;
         if (wait_time > 0) {
-          QThread::msleep(wait_time);
+          std::this_thread::sleep_for(std::chrono::milliseconds(wait_time));
         }
       }
     }
-    last_write_time = wpt->GetCreationTime();
+    last_write_time = gb::DateTime::fromMSecsSinceEpoch(wpt->GetCreationTime().toMSecsSinceEpoch());
     first_trkpt = false;
   }
 
   double lat = degrees2ddmm(wpt->latitude);
   double lon = degrees2ddmm(wpt->longitude);
 
-  QByteArray dmy("");
-  QByteArray hms("");
+  gb::string dmy("");
+  gb::string hms("");
   if (wpt->GetCreationTime().isValid()) {
-    dmy = wpt->GetCreationTime().toUTC().toString(u"ddMMyy").toUtf8();
-    hms = wpt->GetCreationTime().toUTC().toString(u"hhmmss.zzz").toUtf8();
+    gb::DateTime cdt = wpt->GetCreationTime().toUTC();
+    dmy = cdt.toString("%d%m%y");
+    char hms_buf[64];
+    auto dt = cdt;
+    snprintf(hms_buf, sizeof(hms_buf), "%02d%02d%02d.%03d",
+             dt.time().hour(), dt.time().minute(), dt.time().second(), dt.time().msec());
+    hms = hms_buf;
+  } else if (wpt->GetCreationTimeOfDay().isValid()) {
+    // A time of day with no date.  An RMC sentence can say the time
+    // and leave the date out, so we do.  We do not invent a date, and
+    // we do not move the time: we do not know the zone it is in.
+    gb::Time t = wpt->GetCreationTimeOfDay();
+    char hms_buf[64];
+    snprintf(hms_buf, sizeof(hms_buf), "%02d%02d%02d.%03d",
+             t.hour(), t.minute(), t.second(), t.msec());
+    hms = hms_buf;
   }
 
   switch (wpt->fix) {
@@ -1239,36 +1303,36 @@ NmeaFormat::nmea_trackpt_pr(const Waypoint* wpt)
   }
 
   if (opt_gprmc) {
-    snprintf(obuf, sizeof(obuf), "GPRMC,%s,%c,%08.3f,%c,%09.3f,%c,%.2f,%.2f,%s,,",
-             hms.constData(),
-             fix=='0' ? 'V' : 'A',
-             fabs(lat), lat < 0 ? 'S' : 'N',
-             fabs(lon), lon < 0 ? 'W' : 'E',
-             wpt->speed_has_value() ? MPS_TO_KNOTS(wpt->speed_value()):(0),
-             wpt->course_value_or(0),
-             dmy.constData());
-    cksum = nmea_cksum(obuf);
+    std::string rmc = std::format("GPRMC,{},{},{:08.3f},{},{:09.3f},{},{:.2f},{:.2f},{},,",
+                                  hms,
+                                  fix == '0' ? 'V' : 'A',
+                                  fabs(lat), lat < 0 ? 'S' : 'N',
+                                  fabs(lon), lon < 0 ? 'W' : 'E',
+                                  wpt->speed_has_value() ? MPS_TO_KNOTS(wpt->speed_value()) : 0.0,
+                                  wpt->course_value_or(0.0),
+                                  dmy);
+    int cksum = nmea_cksum(rmc);
 
     /* GISTeq doesn't care about the checksum, but wants this prefixed, so
      * we can write it with abandon.
      */
     if (opt_gisteq) {
-      gbfprintf(file_out, "---,");
+      gbfputs("---,", file_out);
     }
-    gbfprintf(file_out, "$%s*%02X\n", obuf, cksum);
+    gbfputs(std::format("${}*{:02X}\n", rmc, cksum), file_out);
   }
   if (opt_gpgga) {
-    snprintf(obuf, sizeof(obuf), "GPGGA,%s,%08.3f,%c,%09.3f,%c,%c,%02d,%.1f,%.3f,M,%.1f,M,,",
-             hms.constData(),
-             fabs(lat), lat < 0 ? 'S' : 'N',
-             fabs(lon), lon < 0 ? 'W' : 'E',
-             fix,
-             (wpt->sat>0)?(wpt->sat):(0),
-             (wpt->hdop>0)?(wpt->hdop):(0.0),
-             wpt->altitude == unknown_alt ? 0 : wpt->altitude,
-             wpt->geoidheight_value_or(0)); /* TODO: we could look up the geoidheight if needed */
-    cksum = nmea_cksum(obuf);
-    gbfprintf(file_out, "$%s*%02X\n", obuf, cksum);
+    std::string gga = std::format("GPGGA,{},{:08.3f},{},{:09.3f},{},{},{:02d},{:.1f},{:.3f},M,{:.1f},M,,",
+                                  hms,
+                                  fabs(lat), lat < 0 ? 'S' : 'N',
+                                  fabs(lon), lon < 0 ? 'W' : 'E',
+                                  fix,
+                                  (wpt->sat > 0) ? (wpt->sat) : 0,
+                                  (wpt->hdop > 0) ? (wpt->hdop) : 0.0,
+                                  wpt->altitude == unknown_alt ? 0.0 : wpt->altitude,
+                                  wpt->geoidheight_value_or(0.0));
+    int cksum = nmea_cksum(gga);
+    gbfputs(std::format("${}*{:02X}\n", gga, cksum), file_out);
   }
   if ((opt_gpvtg) && (wpt->course_has_value() || wpt->speed_has_value())) {
     snprintf(obuf,sizeof(obuf),"GPVTG,%.3f,T,0,M,%.3f,N,%.3f,K",
@@ -1322,7 +1386,7 @@ NmeaFormat::write()
 }
 
 void
-NmeaFormat::wr_position_init(const QString& fname)
+NmeaFormat::wr_position_init(std::string_view fname)
 {
   wr_init(fname);
 }
@@ -1386,6 +1450,6 @@ void NmeaFormat::reset_sirf_to_nmea(int br)
   pkt[27] = br & 0xff;
 
   sirf_write(pkt);
-  QThread::msleep(250);
+  std::this_thread::sleep_for(std::chrono::milliseconds(250));
   gbser_flush(gbser_handle);
 }

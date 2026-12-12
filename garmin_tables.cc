@@ -20,13 +20,11 @@
     Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
+#include <charconv>
 #include <cstdint>               // for int32_t
 #include <cstring>               // for strncpy, strchr, strlen, strncmp
-
-#include <QChar>                 // for operator==, QChar
-#include <QDebug>                // for QDebug
-#include <QVector>               // for QVector
-#include <Qt>                    // for CaseInsensitive
+#include <format>
+#include <vector>               // for std::vector
 
 #include "defs.h"
 #include "garmin_tables.h"
@@ -277,7 +275,7 @@ static const gt_country_code_t gt_country_codes[] = {
 };
 
 /* gt_waypt_classes: gdb internal order */
-const QStringList gt_waypt_class_names = {
+const std::vector<const char*> gt_waypt_class_names = {
   "User Waypoint",
   "Airport",
   "Intersection",
@@ -294,21 +292,22 @@ const QStringList gt_waypt_class_names = {
 };
 
 /* gt_display_mode_names: this order is used by most devices */
-const QStringList gt_display_mode_names = {
+static constexpr const char* const kGtDisplayModeNames[] = {
   "Symbol & Name",
   "Symbol",
   "Symbol & Description"
 };
+const std::span<const char* const> gt_display_mode_names = kGtDisplayModeNames;
 
 struct grid_mapping_t {
-  QString shortname;
-  QString longname;
+  const char* shortname;
+  const char* longname;
   grid_type grid;
 };
 
 /* gt_mps_grid_names: !!! degree sign substituted with '*' !!! */
 
-static const QVector<grid_mapping_t> gt_mps_grid_names = {
+static const std::vector<grid_mapping_t> gt_mps_grid_names = {
   { "ddd",	"Lat/Lon hddd.ddddd*",		grid_lat_lon_ddd },
   { "dmm",	"Lat/Lon hddd*mm.mmm'",		grid_lat_lon_dmm },
   { "dms",	"Lat/Lon hddd*mm'ss.s\"",	grid_lat_lon_dms },
@@ -320,12 +319,12 @@ static const QVector<grid_mapping_t> gt_mps_grid_names = {
 /* gt_mps_datum_names: */
 
 struct datum_mapping_t {
-  QString jeeps_name;
-  QString mps_name;
+  const char* jeeps_name;
+  const char* mps_name;
 };
 
 /* will be continued (when requested) */
-static const QVector<datum_mapping_t> gt_mps_datum_names = {
+static const std::vector<datum_mapping_t> gt_mps_datum_names = {
   { "Alaska-NAD27",	"NAD27 Alaska" },
   { "Bahamas NAD27",	"NAD27 Bahamas" },
   { "Canada_Mean(NAD27)",	"NAD27 Canada" },
@@ -341,11 +340,11 @@ static const QVector<datum_mapping_t> gt_mps_datum_names = {
 };
 
 struct garmin_color_t {
-  QString name;
+  const char* name;
   int32_t rgb;
 };
 
-static const QVector<garmin_color_t> gt_colors = {
+static const std::vector<garmin_color_t> gt_colors = {
   { "Unknown",		unknown_color },
   { "Black", 		0x000000 },
   { "DarkRed",		0x00008B },
@@ -424,15 +423,15 @@ gt_switch_display_mode_value(const unsigned char display_mode, const int protoid
   }
 }
 
-QString
+gb::string
 gt_find_desc_from_icon_number(const int icon, garmin_formats_e garmin_format)
 {
   if ((garmin_format == GDB) && (icon >= 500) && (icon <= 563)) {
-    return QStringLiteral("Custom %1").arg(icon - 500);
+    return std::format("Custom {}", icon - 500);
   }
 
   if ((garmin_format == PCX) && (icon >= 7680) && (icon <= 8191)) {
-    return QStringLiteral("Custom %1").arg(icon - 7680);
+    return std::format("Custom {}", icon - 7680);
   }
 
   for (const auto& icon_mapping : garmin_icon_table) {
@@ -456,12 +455,12 @@ gt_find_desc_from_icon_number(const int icon, garmin_formats_e garmin_format)
   return DEFAULT_ICON_DESCR;
 }
 
-int gt_find_icon_number_from_desc(const QString& desc, garmin_formats_e garmin_format)
+int gt_find_icon_number_from_desc(std::string_view desc, garmin_formats_e garmin_format)
 {
   static int find_flag = 0;
   int def_icon = DEFAULT_ICON_VALUE;
 
-  if (desc.isNull()) {
+  if (desc.empty()) {
     return def_icon;
   }
 
@@ -469,12 +468,13 @@ int gt_find_icon_number_from_desc(const QString& desc, garmin_formats_e garmin_f
    * If we were given a numeric icon number as a description
    * (i.e. 8255), just return that.
    */
-  int n = desc.toInt();
-  if (n)  {
+  int n = 0;
+  auto [ptr, ec] = std::from_chars(desc.data(), desc.data() + desc.size(), n);
+  if (ec == std::errc() && ptr == desc.data() + desc.size() && n != 0) {
     return n;
   }
 
-  if (desc.startsWith("Custom ", Qt::CaseInsensitive)) {
+  if (gb::case_ignore_starts_with(desc, "Custom ")) {
     int base = 0;
     if (garmin_format == GDB) {
       base = 500;
@@ -483,14 +483,16 @@ int gt_find_icon_number_from_desc(const QString& desc, garmin_formats_e garmin_f
       base = 7680;
     }
     if (base) {
-      n = desc.mid(7).toInt();
-      return n + base;
+      std::string_view num_str = desc.substr(7);
+      int custom_n = 0;
+      std::from_chars(num_str.data(), num_str.data() + num_str.size(), custom_n);
+      return custom_n + base;
     }
   }
 
   if (global_opts.smart_icons) {
     for (const auto& icon_mapping : garmin_smart_icon_table) {
-      if (desc.compare(icon_mapping.icon, Qt::CaseInsensitive) == 0) {
+      if (gb::case_ignore_equal(desc, icon_mapping.icon)) {
         switch (garmin_format) {
         case MAPSOURCE:
         case GDB:
@@ -505,7 +507,7 @@ int gt_find_icon_number_from_desc(const QString& desc, garmin_formats_e garmin_f
     }
   }
   for (const auto& icon_mapping : garmin_icon_table) {
-    if (desc.compare(icon_mapping.icon, Qt::CaseInsensitive) == 0) {
+    if (gb::case_ignore_equal(desc, icon_mapping.icon)) {
       switch (garmin_format) {
       case MAPSOURCE:
       case GDB:
@@ -525,17 +527,13 @@ int gt_find_icon_number_from_desc(const QString& desc, garmin_formats_e garmin_f
    */
 
   if (find_flag == 0) {
-    static const QStringList prefixes = {
+    static constexpr std::string_view prefixes[] = {
       "White ", "Red ", "Green ", "Blue ", "Black ",
     };
     // Rewrite "Green Square" to "Square, Green".
     for (const auto& prefix : prefixes) {
-      if (desc.startsWith(prefix, Qt::CaseInsensitive)) {
-        QString buff = desc;
-        buff.replace(prefix, "");
-        buff.append(", ");
-        buff.append(prefix);
-        buff = buff.trimmed();
+      if (gb::case_ignore_starts_with(desc, prefix)) {
+        gb::string buff = std::format("{}, {}", desc.substr(prefix.size()), prefix.substr(0, prefix.size() - 1));
 
         find_flag = 1;
         int result = gt_find_icon_number_from_desc(buff, garmin_format);
@@ -549,51 +547,59 @@ int gt_find_icon_number_from_desc(const QString& desc, garmin_formats_e garmin_f
 }
 
 const char*
-gt_get_icao_country(const QString& cc)
+gt_get_icao_country(std::string_view cc)
 {
-  const gt_country_code_t* x = &gt_country_codes[0];
-
-  if (cc.isEmpty()) {
+  // A country code is two characters.  Anything else can't match, and
+  // comparing against cc[1] would read past the end of a shorter string.
+  if (cc.size() < 2) {
     return nullptr;
   }
 
-  do {
+  const gt_country_code_t* x = &gt_country_codes[0];
+  while (x->cc != nullptr) {
+    // The code list is a comma separated list of two character codes,
+    // e.g. "WA,WI,WQ,WR,".  Stop at the end of the string, not just at
+    // the end of a comma: after the last comma ccx points at the
+    // terminating nul, and reading two characters from there runs off
+    // the end of the string literal.
     const char* ccx = x->cc;
-    const QString qccx = x->cc;
-    while (ccx != nullptr) {
-      if (qccx.left(2) == cc) {
+    while (*ccx != '\0') {
+      if (std::string_view(ccx, 2) == cc) {
         return x->country;
       }
       if ((ccx[0] == cc[0]) && (ccx[1] == '*')) {
         return x->country;
       }
-      ccx = strchr(ccx, ',');
-      if (ccx == nullptr) {
+      const char* comma = strchr(ccx, ',');
+      if (comma == nullptr) {
         break;
       }
-      ccx++;
+      ccx = comma + 1;
     }
     x++;
-  } while (x->cc != nullptr);
+  }
   return nullptr;
 }
 
 const char*
-gt_get_icao_cc(const QString& country, const QString& shortname)
+gt_get_icao_cc(std::string_view country, std::string_view shortname)
 {
   static char res[3];
   const gt_country_code_t* x = &gt_country_codes[0];
 
-  if (country.isEmpty()) {
-    if (shortname == nullptr) {
+  if (country.empty()) {
+    if (shortname.empty()) {
       return nullptr;
     }
     switch (shortname.length()) {
     case 3:
-      strncpy(res, CSTR(shortname), 1);
+      res[0] = shortname[0];
+      res[1] = '\0';
       break;
     case 4:
-      strncpy(res, CSTR(shortname), 2);
+      res[0] = shortname[0];
+      res[1] = shortname[1];
+      res[2] = '\0';
       break;
     default:
       return nullptr;
@@ -606,8 +612,8 @@ gt_get_icao_cc(const QString& country, const QString& shortname)
     }
   }
 
-  do {
-    if (country.compare(x->country, Qt::CaseInsensitive) != 0) {
+  while (x->cc != nullptr) {
+    if (!gb::case_ignore_equal(country, x->country)) {
       x++;
       continue;
     }
@@ -624,33 +630,36 @@ gt_get_icao_cc(const QString& country, const QString& shortname)
     if (shortname.length() == 4) {
       const char* ccx = x->cc;
 
-      strncpy(res, CSTR(shortname), 2);
+      res[0] = shortname[0];
+      res[1] = shortname[1];
       res[2] = '\0';
-      while (ccx != nullptr) {
+      // As above, stop at the end of the string, not just at the end of
+      // a comma.
+      while (*ccx != '\0') {
         if (strncmp(ccx, res, 2) == 0) {
           return res;
         }
         if ((ccx[0] == res[0]) && (ccx[1] == '*')) {
           return res;
         }
-        ccx = strchr(ccx, ',');
-        if (ccx == nullptr) {
+        const char* comma = strchr(ccx, ',');
+        if (comma == nullptr) {
           break;
         }
-        ccx++;
+        ccx = comma + 1;
       }
     }
     return nullptr;
-  } while (x->country != nullptr);
+  }
   return nullptr;
 }
 
 grid_type
-gt_lookup_grid_type(const QString& grid_name)
+gt_lookup_grid_type(std::string_view grid_name)
 {
   for (const auto& grid_mapping : gt_mps_grid_names) {
-    if (QString::compare(grid_name, grid_mapping.shortname, Qt::CaseInsensitive) == 0 ||
-        QString::compare(grid_name, grid_mapping.longname,Qt::CaseInsensitive) == 0) {
+    if (gb::case_ignore_equal(grid_name, grid_mapping.shortname) ||
+        gb::case_ignore_equal(grid_name, grid_mapping.longname)) {
       return grid_mapping.grid;
     }
   }
@@ -662,7 +671,7 @@ gt_lookup_grid_type(const QString& grid_name)
   return grid_unknown;	/* (warnings) */
 }
 
-QString
+const char*
 gt_get_mps_grid_longname(const grid_type grid)
 {
   if ((grid < GRID_INDEX_MIN) || (grid > GRID_INDEX_MAX)) {
@@ -673,13 +682,13 @@ gt_get_mps_grid_longname(const grid_type grid)
   return gt_mps_grid_names[grid].longname;
 }
 
-QString
+const char*
 gt_get_mps_datum_name(const int datum_index)
 {
-  QString result = GPS_Math_Get_Datum_Name(datum_index);
+  auto result = GPS_Math_Get_Datum_Name(datum_index);
 
   for (const auto& datum_mapping : gt_mps_datum_names) {
-    if (QString::compare(result, datum_mapping.jeeps_name, Qt::CaseInsensitive) == 0) {
+    if (gb::case_ignore_equal(result, datum_mapping.jeeps_name)) {
       return datum_mapping.mps_name;
     }
   }
@@ -688,12 +697,12 @@ gt_get_mps_datum_name(const int datum_index)
 }
 
 int
-gt_lookup_datum_index(const QString& datum_str)
+gt_lookup_datum_index(std::string_view datum_str)
 {
-  QString name = datum_str;
+  std::string name(datum_str);
 
   for (const auto& datum_mapping : gt_mps_datum_names) {
-    if (QString::compare(name, datum_mapping.mps_name, Qt::CaseInsensitive) == 0) {
+    if (gb::case_ignore_equal(name, datum_mapping.mps_name)) {
       name = datum_mapping.jeeps_name;
       break;
     }
@@ -703,7 +712,7 @@ gt_lookup_datum_index(const QString& datum_str)
 
   // Didn't get a hit?  Try again after modifying the lookup.
   if (result < 0) {
-    QString tmp = datum_str + " mean";
+    std::string tmp = std::string(datum_str) + " mean";
     result = GPS_Lookup_Datum_Index(tmp);
   }
 
@@ -726,10 +735,10 @@ gt_color_value(const unsigned int garmin_index)
 }
 
 uint32_t
-gt_color_value_by_name(const QString& name)
+gt_color_value_by_name(std::string_view name)
 {
   for (const auto& gt_color : gt_colors) {
-    if (QString::compare(gt_color.name, name, Qt::CaseInsensitive) == 0) {
+    if (gb::case_ignore_equal(gt_color.name, name)) {
       return gt_color.rgb;
     }
   }
@@ -738,11 +747,11 @@ gt_color_value_by_name(const QString& name)
 }
 
 int
-gt_color_index_by_name(const QString& name)
+gt_color_index_by_name(std::string_view name)
 {
-  for (int i = 0; i < gt_colors.size(); ++i) {
-    if (QString::compare(gt_colors[i].name, name, Qt::CaseInsensitive) == 0) {
-      return i;
+  for (size_t i = 0; i < gt_colors.size(); ++i) {
+    if (gb::case_ignore_equal(gt_colors[i].name, name)) {
+      return static_cast<int>(i);
     }
   }
 
@@ -752,16 +761,16 @@ gt_color_index_by_name(const QString& name)
 int
 gt_color_index_by_rgb(const int rgb)
 {
-  for (int i = 0; i < gt_colors.size(); ++i) {
+  for (size_t i = 0; i < gt_colors.size(); ++i) {
     if (rgb == gt_colors[i].rgb) {
-      return i;
+      return static_cast<int>(i);
     }
   }
 
   return 0; /* unknown */
 }
 
-QString
+gb::string
 gt_color_name(const unsigned int garmin_index)
 {
   if ((garmin_index < gt_colors.size())) {

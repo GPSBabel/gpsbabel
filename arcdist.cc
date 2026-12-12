@@ -22,16 +22,12 @@
 #include "arcdist.h"
 
 #include <cmath>                  // for round
+#include <cstdint>                // for int64_t
 #include <cstdio>                 // for sscanf
 #include <tuple>                  // for tie, tuple
 
-#include <QByteArray>             // for QByteArray
-#include <QString>                // for QString
-#include <QtGlobal>               // for foreach, qPrintable, qint64
-
 #include "defs.h"
 #include "grtcirc.h"              // for RAD, gcdist, linedistprj, radtomi
-#include "src/core/datetime.h"    // for DateTime
 #include "src/core/logging.h"     // for Fatal
 #include "src/core/textstream.h"  // for TextStream
 
@@ -49,7 +45,7 @@ void ArcDistanceFilter::arcdist_arc_disp_wpt_cb(const Waypoint* arcpt2)
   if (arcpt2 && arcpt2->latitude != BADVAL && arcpt2->longitude != BADVAL &&
       (ptsopt || (arcpt1 &&
                   (arcpt1->latitude != BADVAL && arcpt1->longitude != BADVAL)))) {
-    foreach (Waypoint* waypointp, *global_waypoint_list) {
+    for (Waypoint* waypointp : *global_waypoint_list) {
       extra_data* ed;
       if (waypointp->extra_data) {
         ed = (extra_data*) waypointp->extra_data;
@@ -108,32 +104,32 @@ void ArcDistanceFilter::process()
 
   if (arcfileopt) {
     int fileline = 0;
-    QString line;
 
     gpsbabel::TextStream stream;
-    stream.open(arcfileopt, QIODevice::ReadOnly);
+    stream.open_for_read(arcfileopt.get_view());
 
     auto* arcpt1 = new Waypoint;
     auto* arcpt2 = new Waypoint;
     arcdist_arc_disp_hdr_cb(nullptr);
 
     arcpt2->latitude = arcpt2->longitude = BADVAL;
-    while (stream.readLineInto(&line)) {
+    while (auto qline = stream.readLine()) {
+      gb::string& line = *qline;
       fileline++;
 
-      auto pound = line.indexOf('#');
-      if (pound >= 0) {
-        if (line.mid(pound, 6) == u"#break") {
+      auto pound = line.find('#');
+      if (pound != gb::string::npos) {
+        if (line.substr(pound, 6) == "#break") {
           arcdist_arc_disp_hdr_cb(nullptr);
         }
-        line.truncate(pound);
+        line.erase(pound);
       }
 
       arcpt2->latitude = arcpt2->longitude = BADVAL;
-      int argsfound = sscanf(CSTR(line), "%lf %lf", &arcpt2->latitude, &arcpt2->longitude);
+      int argsfound = sscanf(line.c_str(), "%lf %lf", &arcpt2->latitude, &arcpt2->longitude);
 
-      if ((argsfound != 2) && (!line.trimmed().isEmpty())) {
-        gbWarning("Warning: Arc file contains unusable vertex on line %d.\n", fileline);
+      if ((argsfound != 2) && (!line.trimmed().empty())) {
+        Warning() << "Warning: Arc file contains unusable vertex on line" << fileline;
       } else {
         Waypoint* arcpttmp = arcpt1;
         arcdist_arc_disp_wpt_cb(arcpt2);
@@ -152,7 +148,7 @@ void ArcDistanceFilter::process()
   }
 
   unsigned removed = 0;
-  foreach (Waypoint* wp, *global_waypoint_list) {
+  for (Waypoint* wp : *global_waypoint_list) {
     if (wp->extra_data) {
       auto* ed = (extra_data*) wp->extra_data;
       wp->extra_data = nullptr;
@@ -182,15 +178,15 @@ void ArcDistanceFilter::process()
             // Apply the multiplier to the difference between the times
             // of the two points.  Add that to the first for the
             // interpolated time.
-            qint64 span =
+            int64_t span =
               ed->arcpt1->GetCreationTime().msecsTo(ed->arcpt2->GetCreationTime());
-            qint64 offset = std::round(ed->frac * span);
+            int64_t offset = std::round(ed->frac * span);
             wp->SetCreationTime(ed->arcpt1->GetCreationTime().addMSecs(offset));
           }
         }
         if (global_opts.debug_level >= 1) {
-          gbWarning("Including waypoint %s at dist:%f lat:%f lon:%f\n",
-                  gbLogCStr(wp->shortname), ed->distance, wp->latitude, wp->longitude);
+          Warning() << "Including waypoint" << wp->shortname << "at dist:" << ed->distance
+                    << "lat:" << wp->latitude << "lon:" << wp->longitude;
         }
       }
       delete ed;
@@ -198,7 +194,7 @@ void ArcDistanceFilter::process()
   }
   del_marked_wpts();
   if (global_opts.verbose_status > 0) {
-    gbInfo("%u waypoint(s) removed.\n", removed);
+    Info() << removed << "waypoint(s) removed.";
   }
 }
 
@@ -207,14 +203,14 @@ void ArcDistanceFilter::init()
   if ((!arcfileopt && !rteopt && !trkopt) ||
       (arcfileopt && (rteopt || trkopt)) ||
       (rteopt && trkopt)) {
-    gbFatal("Incompatible or incomplete option values!\n");
+    gbFatal(FatalMsg() << "Incompatible or incomplete option values!");
   }
 
   pos_dist = 0.0;
 
   if (distopt) {
     if (parse_distance(distopt, &pos_dist, kMetersPerMile) == 0) {
-      gbFatal("No distance specified with distance option.\n");
+      gbFatal(FatalMsg() << "No distance specified with distance option.");
     }
   }
 }

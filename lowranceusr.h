@@ -90,13 +90,9 @@
 #include <cmath>                // for round, atan, exp, log, tan
 #include <cstdint>              // for int64_t
 #include <numbers>              // for pi
-
-#include <QList>                // for QList
-#include <QString>              // for QString
-#include <QTextCodec>           // for QTextCodec
-#include <QVector>              // for QVector
-#include <Qt>                   // for CaseInsensitive
-#include <QtGlobal>             // for uint
+#include <string>               // for string
+#include <string_view>          // for string_view
+#include <vector>               // for vector
 
 #include "defs.h"
 #include "format.h"
@@ -104,7 +100,7 @@
 #include "gbfile.h"             // for gbfgetint32, gbfputint32, gbfputint16, gbfgetc, gbfgetint16, gbfwrite, gbfputc, gbfeof, gbfgetflt, gbfclose, gbfgetdbl, gbfopen_le, gbfputdbl, gbfputs, gbfile, gbfputflt, gbfread, gbfseek
 #include "mkshort.h"            // for MakeShort
 #include "option.h"             // for OptionBool, OptionString
-#include "src/core/datetime.h"  // for DateTime
+#include "src/core/gbtypes.h"   // for gb::string
 
 
 class LowranceusrFormat : public Format
@@ -112,7 +108,7 @@ class LowranceusrFormat : public Format
 public:
   /* Member Functions */
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &lowranceusr_args;
   }
@@ -122,15 +118,15 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_ALL;
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
 
@@ -156,14 +152,14 @@ private:
       return new lowranceusr4_fsdata(*this);
     }
 
-    uint uid_unit{0};
-    uint uid_unit2{0};
+    unsigned int uid_unit{0};
+    unsigned int uid_unit2{0};
     int uid_seq_low{0};
     int uid_seq_high{0};
-    uint UUID1{0};
-    uint UUID2{0};
-    uint UUID3{0};
-    uint UUID4{0};
+    unsigned int UUID1{0};
+    unsigned int UUID2{0};
+    unsigned int UUID3{0};
+    unsigned int UUID4{0};
     int  flags{0};
     int  color{0};
     const char* color_desc{nullptr};
@@ -389,18 +385,18 @@ private:
 
   static bool same_points(const Waypoint* A, const Waypoint* B);
   void register_waypt(const Waypoint* wpt);
-  static const Waypoint* lowranceusr4_find_waypt(uint uid_unit, int uid_seq_low, int uid_seq_high);
-  static const Waypoint* lowranceusr4_find_global_waypt(uint id1, uint id2, uint id3, uint id4);
-  QString lowranceusr4_readstr(gbfile* file, int bytes_per_char) const;
-  void lowranceusr4_writestr(const QString& buf, gbfile* file, int bytes_per_char) const;
-  static gpsbabel::DateTime lowranceusr4_get_timestamp(unsigned int jd_number, unsigned int msecs);
-  static Lowranceusr4Timestamp lowranceusr4_jd_from_timestamp(const gpsbabel::DateTime& qdt);
-  static QString lowranceusr_find_desc_from_icon_number(int icon);
-  static int lowranceusr_find_icon_number_from_desc(const QString& desc);
-  static QString lowranceusr4_find_desc_from_icon_number(int icon);
-  static int lowranceusr4_find_icon_number_from_desc(const QString& desc);
+  static const Waypoint* lowranceusr4_find_waypt(unsigned int uid_unit, int uid_seq_low, int uid_seq_high);
+  static const Waypoint* lowranceusr4_find_global_waypt(unsigned int id1, unsigned int id2, unsigned int id3, unsigned int id4);
+  gb::string lowranceusr4_readstr(gbfile* file, int bytes_per_char) const;
+  void lowranceusr4_writestr(std::string_view buf, gbfile* file, int bytes_per_char) const;
+  static gb::DateTime lowranceusr4_get_timestamp(unsigned int jd_number, unsigned int msecs);
+  static Lowranceusr4Timestamp lowranceusr4_jd_from_timestamp(const gb::DateTime& qdt);
+  static gb::string lowranceusr_find_desc_from_icon_number(int icon);
+  static int lowranceusr_find_icon_number_from_desc(std::string_view desc);
+  static gb::string lowranceusr4_find_desc_from_icon_number(int icon);
+  static int lowranceusr4_find_icon_number_from_desc(std::string_view desc);
   static const char* lowranceusr4_find_color_from_icon_number_plus_color_index(int icon, int index);
-  static int lowranceusr4_find_index_from_icon_desc_and_color_desc(const QString& icon, const QString& color);
+  static int lowranceusr4_find_index_from_icon_desc_and_color_desc(std::string_view icon, std::string_view color);
   static double lon_mm_to_deg(double x);
   static double lat_mm_to_deg(double x);
   static long int lon_deg_to_mm(double x);
@@ -454,7 +450,7 @@ private:
   OptionInt  opt_serialnum;
   int            opt_serialnum_i{};
 
-  QList<const Waypoint*>* waypt_table{nullptr};
+  std::vector<const Waypoint*>* waypt_table{nullptr};
 
   unsigned short waypt_out_count{};
   int            trail_count{}, lowrance_route_count{};
@@ -465,10 +461,9 @@ private:
   int            reading_version{};
   int            rstream_version{};
   int            writing_version{};
-  QTextCodec*    utf16le_codec{nullptr};
 
   template <typename T>
-  static QString lowranceusr_common_find_desc_from_icon_number(const int icon, const T icon_value_table[])
+  static gb::string lowranceusr_common_find_desc_from_icon_number(const int icon, const T icon_value_table[])
   {
     for (const T* i = icon_value_table; i->icon; ++i) {
       if (icon == i->value) {
@@ -477,13 +472,13 @@ private:
     }
 
     // Didn't find it in table, default to leave it as the number found
-    return QStringLiteral("icon-%1").arg(icon);
+    return std::format("icon-{}", icon);
   }
 
   template <typename T>
-  static int lowranceusr_common_find_icon_number_from_desc(const QString& desc, const T icon_value_table[], const int def_icon)
+  static int lowranceusr_common_find_icon_number_from_desc(std::string_view desc, const T icon_value_table[], const int def_icon)
   {
-    if (desc.isNull()) {
+    if (desc.empty()) {
       return def_icon;
     }
 
@@ -493,13 +488,20 @@ private:
      * Also return the icon number for descriptions of "icon-"
      * followed by a numeric icon number.
      */
-    int n = desc.mid(desc.startsWith("icon-") ? 5 : 0).toInt();
-    if (n)  {
-      return n;
+    std::string_view num_part = desc;
+    if (num_part.starts_with("icon-")) {
+      num_part.remove_prefix(5);
     }
+    try {
+      size_t pos = 0;
+      int n = std::stoi(std::string(num_part), &pos);
+      if (pos == num_part.size() && n != 0) {
+        return n;
+      }
+    } catch (...) {}
 
     for (const T* i = icon_value_table; i->icon; ++i) {
-      if (desc.compare(i->icon,Qt::CaseInsensitive) == 0) {
+      if (gb::case_ignore_equal(desc, i->icon)) {
         return i->value;
       }
     }
@@ -509,45 +511,15 @@ private:
 
 // Combined arguments from previous lowranceusr and lowranceusr4 into single set.
 // Use output format specified to determine if args are ignored.
-  QVector<arglist_t> lowranceusr_args = {
-    {
-      // Ignore Event Marker ICONs in input data
-      "ignoreicons", &opt_ignoreicons, "(USR input) Ignore event marker icons on read",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      // Write Waypoint data as Event Marker ICONs
-      "writeasicons", &opt_writeasicons, "(USR output) Treat waypoints as icons on write",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "merge", &merge, "(USR output) Merge into one segmented trail",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "break", &opt_seg_break, "(USR input) Break segments into separate trails",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      // Specify the Output USR Version to be generated
-      "wversion", &opt_wversion, "(USR output) Write version",
-      "2", ARGTYPE_INT, "2", "4", nullptr
-    },
-    {
-      // Only used if Write Version is 4/5/6
-      "title", &opt_title, "(USR output) Output file title string",
-      "", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      // Only used if Write Version is 4/5/6
-      "serialnum", &opt_serialnum, "(USR output) Device serial number",
-      "0", ARGTYPE_INT, ARG_NOMINMAX, nullptr
-    },
-    {
-      // Only used if Write Version is 4/5/6
-      "description", &opt_content_descr, "(USR output) Output file content description",
-      "", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> lowranceusr_args = {
+    { .argstring = "ignoreicons", .argval = &opt_ignoreicons, .helpstring = "(USR input) Ignore event marker icons on read", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "writeasicons", .argval = &opt_writeasicons, .helpstring = "(USR output) Treat waypoints as icons on write", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "merge", .argval = &merge, .helpstring = "(USR output) Merge into one segmented trail", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "break", .argval = &opt_seg_break, .helpstring = "(USR input) Break segments into separate trails", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "wversion", .argval = &opt_wversion, .helpstring = "(USR output) Write version", .defaultvalue = "2", .argtype = ARGTYPE_INT, .minvalue = "2", .maxvalue = "4" },
+    { .argstring = "title", .argval = &opt_title, .helpstring = "(USR output) Output file title string", .defaultvalue = "", .argtype = ARGTYPE_STRING },
+    { .argstring = "serialnum", .argval = &opt_serialnum, .helpstring = "(USR output) Device serial number", .defaultvalue = "0", .argtype = ARGTYPE_INT },
+    { .argstring = "description", .argval = &opt_content_descr, .helpstring = "(USR output) Output file content description", .defaultvalue = "", .argtype = ARGTYPE_STRING },
 
   };
 };

@@ -20,15 +20,9 @@
 
 #include "vcf.h"
 
-#include <QChar>                  // for QChar
-#include <QIODevice>              // for QIODevice
-#include <QString>                // for QString
-#include <QStringLiteral>         // for qMakeStringPrivate, QStringLiteral
-#include <QTextStream>            // for QTextStream
-#include <Qt>                     // for CaseSensitivity
-
 #include <cmath>                  // for fabs
 #include <cstdlib>                // for abs
+#include <string_view>
 
 #include "defs.h"                 // for Waypoint, UrlLink, rot13, waypt_disp_all
 #include "geocache.h"             // for Geocache
@@ -36,10 +30,10 @@
 
 
 void
-VcfFormat::wr_init(const QString& fname)
+VcfFormat::wr_init(std::string_view fname)
 {
   file_out = new gpsbabel::TextStream;
-  file_out->open(fname, QIODevice::WriteOnly | QIODeviceBase::Text);
+  file_out->open_for_write(fname);
 }
 
 void
@@ -57,30 +51,48 @@ VcfFormat::wr_deinit()
 void
 VcfFormat::vcf_print_utf(const Geocache::UtfString& s)
 {
-  if (s.utf_string.isEmpty()) {
+  if (s.utf_string.empty()) {
     return;
   }
 
-  QString stripped_html = s.strip_html();
+  gb::string stripped_html = s.strip_html();
 
-  stripped_html.replace("\n", "\\n", Qt::CaseInsensitive);
-  stripped_html.replace("<p>", "\\n", Qt::CaseInsensitive);
-  stripped_html.replace(";", "\\;");
-  stripped_html.replace(",", "\\,");
+  gb::string result;
+  for (size_t i = 0; i < stripped_html.size(); ++i) {
+    if (stripped_html[i] == '\n') {
+      result.append("\\n");
+    } else if (stripped_html.compare(i, 3, "<p>") == 0 || stripped_html.compare(i, 3, "<P>") == 0) {
+      result.append("\\n");
+      i += 2;
+    } else if (stripped_html[i] == ';') {
+      result.append("\\;");
+    } else if (stripped_html[i] == ',') {
+      result.append("\\,");
+    } else {
+      result.push_back(stripped_html[i]);
+    }
+  }
 
-  *file_out << stripped_html;
+  *file_out << result;
 }
 
 void
-VcfFormat::vcf_print(const QString& s)
+VcfFormat::vcf_print(std::string_view s)
 {
-  if (s.isEmpty()) {
+  if (s.empty()) {
     return;
   }
 
-  QString cleaned = s;
-  cleaned.replace("\n", "\\n", Qt::CaseInsensitive);
-  cleaned.replace(",", "\\,");
+  gb::string cleaned;
+  for (char c : s) {
+    if (c == '\n') {
+      cleaned.append("\\n");
+    } else if (c == ',') {
+      cleaned.append("\\,");
+    } else {
+      cleaned.push_back(c);
+    }
+  }
 
   *file_out << cleaned;
 }
@@ -93,9 +105,11 @@ VcfFormat::vcf_disp(const Waypoint* wpt)
 
   *file_out << "BEGIN:VCARD\nVERSION:3.0\n";
   *file_out << "N:" << wpt->description << ";" << wpt->shortname << ";;;\n";
-  *file_out << QStringLiteral("ADR:%1%2 %3 %4%5 %6\n")
-            .arg(wpt->latitude < 0 ? 'S' : 'N').arg(abs(latint)).arg(60.0 * (fabs(wpt->latitude) - latint), 6, 'f', 3, QChar('0'))
-            .arg(wpt->longitude < 0 ? 'W' : 'E').arg(abs(lonint)).arg(60.0 * (fabs(wpt->longitude) - lonint), 6, 'f', 3, QChar('0'));
+  char adr_buf[128];
+  snprintf(adr_buf, sizeof(adr_buf), "ADR:%c%d %06.3f %c%d %06.3f\n",
+           wpt->latitude < 0 ? 'S' : 'N', abs(latint), 60.0 * (std::fabs(wpt->latitude) - latint),
+           wpt->longitude < 0 ? 'W' : 'E', abs(lonint), 60.0 * (std::fabs(wpt->longitude) - lonint));
+  *file_out << adr_buf;
 
   if (wpt->HasUrlLink()) {
     const UrlLink& link = wpt->GetUrlLink();

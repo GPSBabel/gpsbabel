@@ -19,7 +19,7 @@
 #ifndef FORMAT_SKELETON_H_INCLUDED_
 #define FORMAT_SKELETON_H_INCLUDED_
 
-#include <QVector>           // for QVector
+#include <vector>           // for std::vector
 
 #include "defs.h"
 #include "format.h"          // for Format
@@ -35,7 +35,7 @@ public:
 
 // This is needed only if you have command line options for your
 // format.
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &format_skeleton_args;
   }
@@ -50,7 +50,7 @@ public:
 // please change this depending on your new module
 
 // This is required.
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       (ff_cap)(ff_cap_read | ff_cap_write)  /* waypoints */,
@@ -61,10 +61,10 @@ public:
 
 // These are all optional, but you will need at least one of them
 // to do anything.
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
   void exit() override;
@@ -95,11 +95,11 @@ private:
 // need this at all. These are just examples.
 // Any element in this vector will appear in command line help.
 // Values for ARGTYPE_xxx can be found in defs.h and are used to select the type of option.
-//  QVector<arglist_t> format_skeleton_args = {
-//    {"icon", &opt_icon, "Icon name", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr},
-//    {"utc", &opt_utc, "Offset from UTC in hours", nullptr, ARGTYPE_INT, "-14", "+14", nullptr},
-//    {"white", &opt_white, "Allow whitespace synth. shortnames", nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr},
-//    {"lat", &opt_lat, "Latitude for center point (D.DDDDD)", nullptr, ARGTYPE_FLOAT | ARGTYPE_REQUIRED, ARG_NOMINMAX, nullptr},
+//  std::vector<arglist_t> format_skeleton_args = {
+//    { .argstring = "icon", .argval = &opt_icon, .helpstring = "Icon name", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+//    { .argstring = "utc", .argval = &opt_utc, .helpstring = "Offset from UTC in hours", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "-14", .maxvalue = "+14" },
+//    { .argstring = "white", .argval = &opt_white, .helpstring = "Allow whitespace synth. shortnames", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+//    { .argstring = "lat", .argval = &opt_lat, .helpstring = "Latitude for center point (D.DDDDD)", .defaultvalue = nullptr, .argtype = ARGTYPE_FLOAT | ARGTYPE_REQUIRED },
 //  };
 };
 #endif // FORMAT_SKELETON_H_INCLUDED_

@@ -25,17 +25,11 @@
 #include <cstdint>             // for uint8_t, uint16_t, uint32_t, int32_t, int8_t, uint64_t
 #include <cstdio>              // for EOF, SEEK_SET, snprintf
 #include <deque>               // for deque, _Deque_iterator, operator!=
+#include <filesystem>
+#include <iomanip>
 #include <string>              // for operator+, to_string, char_traits
 #include <utility>             // for pair
 #include <vector>              // for vector
-
-#include <QByteArray>          // for QByteArray
-#include <QDateTime>           // for QDateTime
-#include <QFileInfo>           // for QFileInfo
-#include <QLatin1Char>         // for QLatin1Char
-#include <QString>             // for QString
-#include <Qt>                  // for CaseInsensitive
-#include <QtGlobal>            // for uint, qint64
 
 #include "defs.h"
 #include "garmin_fit.h"
@@ -49,7 +43,7 @@
 *******************************************************************************/
 
 void
-GarminFitFormat::rd_init(const QString& fname)
+GarminFitFormat::rd_init(std::string_view fname)
 {
   fin = gbfopen_le(fname, "rb");
 }
@@ -63,7 +57,7 @@ GarminFitFormat::rd_deinit()
 }
 
 void
-GarminFitFormat::wr_init(const QString& fname)
+GarminFitFormat::wr_init(std::string_view fname)
 {
   fout = gbfopen_le(fname, "w+b");
 }
@@ -126,7 +120,7 @@ GarminFitFormat::fit_parse_header()
       for (unsigned int i = 0; i < kReadHeaderCrcLen; ++i) {
         int data = gbfgetc(fin);
         if (data == EOF) {
-          gbFatal("File %s truncated\n", gbLogCStr(fin->name));
+          gbFatal(FatalMsg().nospace() << "File " << fin->name << " truncated");
         }
         crc = fit_crc16(data, crc);
       }
@@ -141,9 +135,8 @@ GarminFitFormat::fit_parse_header()
     }
   }
 
-  QFileInfo fi(fin->name);
-  qint64 size = fi.size();
-  if ((len + fit_data.len + 2) != size) {
+  auto size = std::filesystem::file_size(fin->name);
+  if (static_cast<uintmax_t>(len + fit_data.len + 2) != size) {
     Warning().nospace() << "File size " << size << " is not expected given header len " << len << ", data length " << fit_data.len << " and a 2 byte file CRC.";
   } else if (global_opts.debug_level >= 1) {
     Debug(1) << "File size matches expectations from information in the header.";
@@ -208,19 +201,23 @@ GarminFitFormat::fit_getuint32()
   }
 }
 
-QString
+gb::string
 GarminFitFormat::fit_getstring(int size)
 {
   if (fit_data.len < size) {
     throw ReaderException("record truncated: expecting " + std::to_string(size) + " bytes, but only got " + std::to_string(fit_data.len) + ".");
   }
-  QByteArray buf(size + 1, 0); // almost certainly an extra byte, QByteArray should guarnatee a terminator.
+  std::string buf(size, '\0');
   gbsize_t count = gbfread(buf.data(), size, 1, fin);
   if (count != 1) {
     throw ReaderException("unexpected end of file with fit_data.len=" + std::to_string(fit_data.len) + ".");
   }
   fit_data.len -= size;
-  return QString(buf.constData());
+  auto null_pos = buf.find('\0');
+  if (null_pos != std::string::npos) {
+    buf.erase(null_pos);
+  }
+  return buf;
 }
 
 void
@@ -231,12 +228,13 @@ GarminFitFormat::fit_parse_definition_message(uint8_t header)
 
   // first byte is reserved.  It's usually 0 and we don't know what it is,
   // but we've seen some files that are 0x40.  So we just read it and toss it.
-  (void) fit_getuint8();
+  [[maybe_unused]] auto reserved = fit_getuint8();
 
   // second byte is endianness
   def.endian = fit_getuint8();
   if (def.endian > 1) {
-    throw ReaderException(QStringLiteral("Bad endian field 0x%1 at file position 0x%2.").arg(def.endian, 0, 16).arg(gbftell(fin) - 1, 0, 16).toStdString());
+    throw ReaderException(std::format("Bad endian field 0x{:x} at file position 0x{:x}.",
+                                      def.endian, static_cast<long>(gbftell(fin) - 1)));
   }
   fit_data.endian = def.endian;
 
@@ -260,7 +258,7 @@ GarminFitFormat::fit_parse_definition_message(uint8_t header)
                << field.size << "  TYPE: " << field.type << "  fit_data.len="
                << fit_data.len;
     }
-    def.fields.append(field);
+    def.fields.push_back(field);
   }
 
   // If we have developer fields (since version 2.0) they must be read too
@@ -305,15 +303,15 @@ GarminFitFormat::fit_parse_definition_message(uint8_t header)
         // Because we parse developer fields like normal fields and we do not want
         // that the field id interfere which valid id's from the normal fields
         field.id = kFieldInvalid;
-        def.fields.append(field);
+        def.fields.push_back(field);
       }
     }
   }
 
-  fit_data.message_def.insert(local_id, def);
+  fit_data.message_def[local_id] = def;
 }
 
-QVariant
+GarminFitFormat::FitFieldValue
 GarminFitFormat::fit_read_field(const fit_field_t& f)
 {
   /* https://forums.garmin.com/showthread.php?223645-Vivoactive-problems-plus-suggestions-for-future-firmwares&p=610929#post610929
@@ -328,15 +326,15 @@ GarminFitFormat::fit_read_field(const fit_field_t& f)
 
   if (global_opts.debug_level >= 8) {
     Debug(8) << "fit_read_field: read data field with f.type=0x" <<
-             Qt::hex << f.type << " and f.size=" <<
-             Qt::dec << f.size << " fit_data.len=" << fit_data.len;
+             std::hex << f.type << " and f.size=" <<
+             std::dec << f.size << " fit_data.len=" << fit_data.len;
   }
   switch (f.type) {
   case 0: // enum
   case 1: // sint8
   case 2: // uint8
     if (f.size == 1) {
-      return fit_getuint8();
+      return FitFieldValue{static_cast<uint32_t>(fit_getuint8())};
     } else { // ignore array data
       for (int i = 0; i < f.size; ++i) {
         fit_getuint8();
@@ -344,15 +342,15 @@ GarminFitFormat::fit_read_field(const fit_field_t& f)
       if (global_opts.debug_level >= 8) {
         Debug(8) << "fit_read_field: skipping 1-byte array data";
       }
-      return -1;
+      return FitFieldValue{static_cast<uint32_t>(-1)};
     }
   case 0x7:
-    return fit_getstring(f.size);
+    return FitFieldValue{fit_getstring(f.size)};
 
   case 0x83: // sint16
   case 0x84: // uint16
     if (f.size == 2) {
-      return fit_getuint16();
+      return FitFieldValue{static_cast<uint32_t>(fit_getuint16())};
     } else { // ignore array data
       for (int i = 0; i < f.size; ++i) {
         fit_getuint8();
@@ -360,12 +358,12 @@ GarminFitFormat::fit_read_field(const fit_field_t& f)
       if (global_opts.debug_level >= 8) {
         Debug(8) << "fit_read_field: skipping 2-byte array data";
       }
-      return -1;
+      return FitFieldValue{static_cast<uint32_t>(-1)};
     }
   case 0x85: // sint32
   case 0x86: // uint32
     if (f.size == 4) {
-      return fit_getuint32();
+      return FitFieldValue{fit_getuint32()};
     } else { // ignore array data
       for (int i = 0; i < f.size; ++i) {
         fit_getuint8();
@@ -373,7 +371,7 @@ GarminFitFormat::fit_read_field(const fit_field_t& f)
       if (global_opts.debug_level >= 8) {
         Debug(8) << "fit_read_field: skipping 4-byte array data";
       }
-      return -1;
+      return FitFieldValue{static_cast<uint32_t>(-1)};
     }
   default: // Ignore everything else for now.
     for (int i = 0; i < f.size; ++i) {
@@ -382,7 +380,7 @@ GarminFitFormat::fit_read_field(const fit_field_t& f)
     if (global_opts.debug_level >= 8) {
       Debug(8) << "fit_read_field: skipping unrecognized data type";
     }
-    return -1;
+    return FitFieldValue{static_cast<uint32_t>(-1)};
   }
 }
 
@@ -405,22 +403,19 @@ GarminFitFormat::fit_parse_data(const fit_message_def& def, int time_offset)
   //uint32_t starttime = 0; // ??? default ?
   uint8_t event = 0xff;
   uint8_t eventtype = 0xff;
-  QString name;
-  QString description;
+  gb::string name;
+  gb::string description;
 
   if (global_opts.debug_level >= 7) {
     Debug(7) << "parsing fit data ID " << def.global_id << " with num_fields=" << def.fields.size();
   }
-  for (int i = 0; i < def.fields.size(); ++i) {
+  for (size_t i = 0; i < def.fields.size(); ++i) {
     if (global_opts.debug_level >= 7) {
       Debug(7) << "parsing field " << i;
     }
     const fit_field_t& f = def.fields.at(i);
-    QVariant field = fit_read_field(f);
-    uint32_t val = -1;
-    if (field.canConvert<uint>()) {
-      val = field.toUInt();
-    }
+    FitFieldValue field = fit_read_field(f);
+    uint32_t val = field.to_uint();
     if (f.id == kFieldTimestamp) {
       if (global_opts.debug_level >= 7) {
         Debug(7) << "parsing fit data: timestamp=" << static_cast<int32_t>(val);
@@ -630,13 +625,13 @@ GarminFitFormat::fit_parse_data(const fit_message_def& def, int time_offset)
           }
           break;
         case kFieldLocationName:
-          name = field.toString();
+          name = field.to_string();
           if (global_opts.debug_level >= 7) {
             Debug(7) << "parsing fit data: location name=" << name;
           }
           break;
         case kFieldLocationDescription:
-          description = field.toString();
+          description = field.to_string();
           if (global_opts.debug_level >= 7) {
             Debug(7) << "parsing fit data: location description=" << description;
           }
@@ -672,7 +667,7 @@ GarminFitFormat::fit_parse_data(const fit_message_def& def, int time_offset)
     auto* lappt = new Waypoint;
     lappt->latitude = GPS_Math_Semi_To_Deg(endlat);
     lappt->longitude = GPS_Math_Semi_To_Deg(endlon);
-    lappt->shortname = QStringLiteral("LAP%1").arg(++lap_ct, 3, 10, QLatin1Char('0'));
+    lappt->shortname = std::format("LAP{:03d}", ++lap_ct);
     waypt_add(lappt);
   }
   break;
@@ -748,12 +743,12 @@ void
 GarminFitFormat::fit_parse_data_message(uint8_t header)
 {
   int local_id = header & 0x0f;
-  if (fit_data.message_def.contains(local_id)) {
-    fit_parse_data(fit_data.message_def.value(local_id), 0);
+  auto it = fit_data.message_def.find(local_id);
+  if (it != fit_data.message_def.end()) {
+    fit_parse_data(it->second, 0);
   } else {
-    throw ReaderException(
-      QStringLiteral("Message %1 hasn't been defined before being used at file position 0x%2.").
-      arg(local_id).arg(gbftell(fin) - 1, 0, 16).toStdString());
+    throw ReaderException(std::format("Message {} hasn't been defined before being used at file position 0x{:x}.",
+                                      local_id, static_cast<long>(gbftell(fin) - 1)));
   }
 }
 
@@ -761,12 +756,12 @@ void
 GarminFitFormat::fit_parse_compressed_message(uint8_t header)
 {
   int local_id = (header >> 5) & 3;
-  if (fit_data.message_def.contains(local_id)) {
-    fit_parse_data(fit_data.message_def.value(local_id), header & 0x1f);
+  auto it = fit_data.message_def.find(local_id);
+  if (it != fit_data.message_def.end()) {
+    fit_parse_data(it->second, header & 0x1f);
   } else {
-    throw ReaderException(
-      QStringLiteral("Compressed message %1 hasn't been defined before being used at file position 0x%2.").
-      arg(local_id).arg(gbftell(fin) - 1, 0, 16).toStdString());
+    throw ReaderException(std::format("Compressed message {} hasn't been defined before being used at file position 0x{:x}.",
+                                      local_id, static_cast<long>(gbftell(fin) - 1)));
   }
 }
 
@@ -789,22 +784,22 @@ GarminFitFormat::fit_parse_record()
   if (header & 0x80) {
     if (global_opts.debug_level >= 6) {
       Debug(6) << "got compressed message at file position 0x" <<
-               Qt::hex << position << ", fit_data.len=" << Qt::dec << fit_data.len
-               << " ...local message type 0x" << Qt::hex << (header & 0x0f);
+               std::hex << position << ", fit_data.len=" << std::dec << fit_data.len
+               << " ...local message type 0x" << std::hex << (header & 0x0f);
     }
     fit_parse_compressed_message(header);
   } else if (header & 0x40) {
     if (global_opts.debug_level >= 6) {
       Debug(6) << "got definition message at file position 0x" <<
-               Qt::hex << position << ", fit_data.len=" << Qt::dec << fit_data.len
-               << " ...local message type 0x" << Qt::hex << (header & 0x0f);
+               std::hex << position << ", fit_data.len=" << std::dec << fit_data.len
+               << " ...local message type 0x" << std::hex << (header & 0x0f);
     }
     fit_parse_definition_message(header);
   } else {
     if (global_opts.debug_level >= 6) {
       Debug(6) << "got data message at file position 0x" <<
-               Qt::hex << position << ", fit_data.len=" << Qt::dec << fit_data.len
-               << " ...local message type 0x" << Qt::hex << (header & 0x0f);
+               std::hex << position << ", fit_data.len=" << std::dec << fit_data.len
+               << " ...local message type 0x" << std::hex << (header & 0x0f);
     }
     fit_parse_data_message(header);
   }
@@ -902,11 +897,11 @@ GarminFitFormat::fit_crc16(uint8_t data, uint16_t crc)
 }
 
 void
-GarminFitFormat::fit_write_timestamp(const gpsbabel::DateTime& t) const
+GarminFitFormat::fit_write_timestamp(const gb::DateTime& t) const
 {
   uint32_t t_fit;
-  if (t.isValid() && t.toTime_t() >= (unsigned int)GPS_Math_Gtime_To_Utime(0)) {
-    t_fit = GPS_Math_Utime_To_Gtime(t.toTime_t());
+  if (t.isValid() && t.toSecsSinceEpoch() >= (int64_t)GPS_Math_Gtime_To_Utime(0)) {
+    t_fit = GPS_Math_Utime_To_Gtime(t.toSecsSinceEpoch());
   } else {
     t_fit = 0xffffffff;
   }
@@ -914,26 +909,16 @@ GarminFitFormat::fit_write_timestamp(const gpsbabel::DateTime& t) const
 }
 
 void
-GarminFitFormat::fit_write_fixed_string(const QString& s, unsigned int len) const
+GarminFitFormat::fit_write_fixed_string(std::string_view s, unsigned int len) const
 {
-  QString trimmed(s);
-  QByteArray u8buf;
-
-  // Truncate if too long, making sure not to chop in the middle of a UTF-8
-  // character (i.e. we chop the unicode string and then check whether its
-  // UTF-8 representation fits)
-  while (true) {
-    u8buf = trimmed.toUtf8();
-    if (static_cast<unsigned int>(u8buf.size()) < len) {
-      break;
-    }
-    trimmed.chop(1);
+  std::string_view trimmed = s;
+  if (trimmed.size() >= len) {
+    trimmed = trimmed.substr(0, len - 1);
   }
-  // If the string was too short initially or we had to chop multibyte
-  // characters, the UTF-8 representation might be too short now, so pad
-  // it.
-  u8buf.append(len - u8buf.size(), '\0');
-  gbfwrite(u8buf.data(), len, 1, fout);
+  gbfwrite(trimmed.data(), 1, trimmed.size(), fout);
+  for (unsigned int i = trimmed.size(); i < len; ++i) {
+    gbfputc(0, fout);
+  }
 }
 
 void
@@ -950,7 +935,7 @@ GarminFitFormat::fit_write_position(double pos) const
 // the message field definitions in fit_msg_fields_* above!
 void
 GarminFitFormat::fit_write_msg_file_id(uint8_t type, uint16_t manufacturer, uint16_t product,
-                                       const gpsbabel::DateTime& time_created) const
+                                       const gb::DateTime& time_created) const
 {
   gbfputc(kWriteLocalIdFileId, fout);
   gbfputc(type, fout);
@@ -960,7 +945,7 @@ GarminFitFormat::fit_write_msg_file_id(uint8_t type, uint16_t manufacturer, uint
 }
 
 void
-GarminFitFormat::fit_write_msg_course(const QString& name, uint8_t sport) const
+GarminFitFormat::fit_write_msg_course(std::string_view name, uint8_t sport) const
 {
   gbfputc(kWriteLocalIdCourse, fout);
   fit_write_fixed_string(name, 0x10);
@@ -968,7 +953,7 @@ GarminFitFormat::fit_write_msg_course(const QString& name, uint8_t sport) const
 }
 
 void
-GarminFitFormat::fit_write_msg_lap(const gpsbabel::DateTime& timestamp, const gpsbabel::DateTime& start_time,
+GarminFitFormat::fit_write_msg_lap(const gb::DateTime& timestamp, const gb::DateTime& start_time,
                                    double start_position_lat, double start_position_long,
                                    double end_position_lat, double end_position_long,
                                    uint32_t total_elapsed_time_s, double total_distance_m,
@@ -1006,7 +991,7 @@ GarminFitFormat::fit_write_msg_lap(const gpsbabel::DateTime& timestamp, const gp
 }
 
 void
-GarminFitFormat::fit_write_msg_event(const gpsbabel::DateTime& timestamp,
+GarminFitFormat::fit_write_msg_event(const gb::DateTime& timestamp,
                                      uint8_t event, uint8_t event_type, uint8_t event_group) const
 {
   gbfputc(kWriteLocalIdEvent, fout);
@@ -1017,9 +1002,9 @@ GarminFitFormat::fit_write_msg_event(const gpsbabel::DateTime& timestamp,
 }
 
 void
-GarminFitFormat::fit_write_msg_course_point(const gpsbabel::DateTime& timestamp,
+GarminFitFormat::fit_write_msg_course_point(const gb::DateTime& timestamp,
     double position_lat, double position_long,
-    double distance_m, const QString& name,
+    double distance_m, std::string_view name,
     uint8_t type) const
 {
   gbfputc(kWriteLocalIdCoursePoint, fout);
@@ -1036,7 +1021,7 @@ GarminFitFormat::fit_write_msg_course_point(const gpsbabel::DateTime& timestamp,
 }
 
 void
-GarminFitFormat::fit_write_msg_record(const gpsbabel::DateTime& timestamp,
+GarminFitFormat::fit_write_msg_record(const gb::DateTime& timestamp,
                                       double position_lat, double position_long,
                                       double distance_m, double altitude,
                                       double speed_ms) const
@@ -1074,7 +1059,7 @@ GarminFitFormat::fit_write_file_header(uint32_t file_size, uint16_t crc) const
 }
 
 void
-GarminFitFormat::fit_write_header_msgs(const gpsbabel::DateTime& ctime, const QString& name) const
+GarminFitFormat::fit_write_header_msgs(const gb::DateTime& ctime, std::string_view name) const
 {
   fit_write_message_def(kWriteLocalIdFileId, kIdFileId, fit_msg_fields_file_id);
   fit_write_message_def(kWriteLocalIdCourse, kIdCourse, fit_msg_fields_course);
@@ -1093,7 +1078,7 @@ GarminFitFormat::fit_write_file_finish() const
   // Update data records size in file header
   gbsize_t file_size = gbftell(fout);
   if (file_size < kWriteHeaderCrcLen) {
-    gbFatal("File %s truncated\n", gbLogCStr(fout->name));
+    gbFatal(FatalMsg().nospace() << "File " << fout->name << " truncated");
   }
   gbfseek(fout, 0, SEEK_SET);
   fit_write_file_header(file_size - kWriteHeaderCrcLen, 0);
@@ -1104,7 +1089,7 @@ GarminFitFormat::fit_write_file_finish() const
   for (unsigned int i = 0; i < kWriteHeaderLen; ++i) {
     int data = gbfgetc(fout);
     if (data == EOF) {
-      gbFatal("File %s truncated\n", gbLogCStr(fout->name));
+      gbFatal(FatalMsg().nospace() << "File " << fout->name << " truncated");
     }
     crc = fit_crc16(data, crc);
   }
@@ -1151,7 +1136,7 @@ GarminFitFormat::fit_collect_track_tlr(const route_head* rte)
   double prev_lat = 999;
   double prev_lon = 999;
   double max_speed = 0;
-  gpsbabel::DateTime prev_time;
+  gb::DateTime prev_time;
   for (auto& crpt: course) {
     // Distance to prev. point
     double dist;
@@ -1214,9 +1199,9 @@ GarminFitFormat::fit_collect_track_tlr(const route_head* rte)
   }
 
   // Use current time as creation time if we have nothing better
-  gpsbabel::DateTime track_date_time;
-  gpsbabel::DateTime track_end_date_time;
-  gpsbabel::DateTime creation_time;
+  gb::DateTime track_date_time;
+  gb::DateTime track_end_date_time;
+  gb::DateTime creation_time;
   double first_lat = 999;
   double first_lon = 999;
   double last_lat = 999;
@@ -1229,7 +1214,7 @@ GarminFitFormat::fit_collect_track_tlr(const route_head* rte)
     last_lat = course.back().lat;
     last_lon = course.back().lon;
   } else {
-    creation_time = gpsbabel::DateTime::currentDateTimeUtc();
+    creation_time = current_time();
   }
   uint32_t total_time = track_date_time.secsTo(track_end_date_time);
 
@@ -1280,7 +1265,7 @@ GarminFitFormat::fit_collect_waypt(const Waypoint* waypointp)
   // Try to find a better course point type than "generic", based on the
   // course point name
   for (const auto& cptm: kCoursePointTypeMapping) {
-    if (crpt.shortname.contains(cptm.first, Qt::CaseInsensitive)) {
+    if (gb::case_ignore_find(crpt.shortname, cptm.first) != gb::string::npos) {
       crpt.course_point_type = cptm.second;
       break;
     }

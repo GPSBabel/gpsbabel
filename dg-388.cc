@@ -24,28 +24,47 @@
 
 #include "dg-388.h"
 
-#include <QChar>               // for QChar
-#include <QDate>               // for QDate
-#include <QDataStream>         // for QDataStream
-#include <QDateTime>           // for QDateTime
-#include <QIODevice>           // for QIODevice
-#include <QLatin1Char>         // for QLatin1Char
-#include <QString>             // for QString
-#include <QStringLiteral>      // for QStringLiteral
-#include <QTime>               // for QTime
+#include <bit>
+#include <cstdio>                      // for snprintf
+#include <cstring>                     // for memcpy
 
 #include "defs.h"              // for Waypoint, route_head, waypt_add,
                                //     track_add_head, track_add_wpt,
-                               //     KPH_TO_MPS, QtUTC
-#include "src/core/file.h"     // for File
+                               //     KPH_TO_MPS,
+#include "src/core/file.h"
+#include "src/core/gbtypes.h"          // for gb::DateTime     // for File
 #include "src/core/logging.h"  // for Warning
+
+namespace {
+
+template <typename T>
+T le_to_native(T val) {
+  if constexpr (std::endian::native == std::endian::little) {
+    return val;
+  } else if constexpr (sizeof(T) == 2) {
+    auto u = static_cast<uint16_t>(val);
+    uint16_t swapped = ((u & 0x00ffU) << 8) | ((u & 0xff00U) >> 8);
+    return static_cast<T>(swapped);
+  } else if constexpr (sizeof(T) == 4) {
+    auto u = static_cast<uint32_t>(val);
+    uint32_t swapped = ((u & 0x000000ffU) << 24) |
+                       ((u & 0x0000ff00U) << 8)  |
+                       ((u & 0x00ff0000U) >> 8)  |
+                       ((u & 0xff000000U) >> 24);
+    return static_cast<T>(swapped);
+  } else {
+    return val;
+  }
+}
+
+} // namespace
 
 
 void
-Dg388Format::rd_init(const QString& fname)
+Dg388Format::rd_init(std::string_view fname)
 {
-  fin = new gpsbabel::File(fname);
-  fin->open(QIODevice::ReadOnly);
+  fin = new gb::File(fname);
+  fin->open(gb::File::ReadOnly);
 }
 
 void
@@ -71,7 +90,7 @@ Dg388Format::is_valid_record(const Dg388Format::record& buf)
     return false;
   }
 
-  /* Validate date and time via QDateTime */
+  /* Validate date and time via gb::DateTime */
   int year   = buf.date_int / 10000;
   int month  = (buf.date_int / 100) % 100;
   int day    = buf.date_int % 100;
@@ -79,9 +98,9 @@ Dg388Format::is_valid_record(const Dg388Format::record& buf)
   int minute = (buf.time_int / 100) % 100;
   int second = buf.time_int % 100;
 
-  QDate date(year, month, day);
-  QTime time(hour, minute, second);
-  QDateTime dt(date, time, QtUTC);
+  gb::Date date(year, month, day);
+  gb::Time time(hour, minute, second);
+  gb::DateTime dt(date, time);
   if (!dt.isValid()) {
     return false;
   }
@@ -112,9 +131,9 @@ Dg388Format::record_to_waypoint(const Dg388Format::record& buf)
   int minute = (buf.time_int / 100) % 100;
   int second = buf.time_int % 100;
 
-  QDate date(year, month, day);
-  QTime time(hour, minute, second);
-  QDateTime dt(date, time, QtUTC);
+  gb::Date date(year, month, day);
+  gb::Time time(hour, minute, second);
+  gb::DateTime dt(date, time);
 
   auto* wpt = new Waypoint;
 
@@ -145,28 +164,24 @@ Dg388Format::read()
   record buf;
   int waypoint_count = 0;
 
-  QDataStream stream(fin);
-  stream.setByteOrder(QDataStream::LittleEndian);
-
-  while (!stream.atEnd()) {
-    stream >> buf.date_int;
-    stream >> buf.time_int;
-    stream >> buf.lat_raw;
-    stream >> buf.lon_raw;
-    stream >> buf.alt_raw;
-    stream >> buf.speed_raw;
-    stream >> buf.hdg_raw;
-    stream >> buf.flag;
-
-    // Make sure we didn't read passed the end.
-    if (auto sts = stream.status(); sts != QDataStream::Ok) {
-      if (sts == QDataStream::ReadPastEnd) {
-        Warning() << "Warning: Partial record at end of input ignored!";
-      } else {
-        Warning() << "Read Error!";
-      }
+  while (true) {
+    size_t bytes_read = fin->read(reinterpret_cast<char*>(&buf), sizeof(buf));
+    if (bytes_read == 0) {
       break;
     }
+    if (bytes_read < sizeof(buf)) {
+      Warning() << "Warning: Partial record at end of input ignored!";
+      break;
+    }
+
+    buf.date_int = le_to_native(buf.date_int);
+    buf.time_int = le_to_native(buf.time_int);
+    buf.lat_raw = le_to_native(buf.lat_raw);
+    buf.lon_raw = le_to_native(buf.lon_raw);
+    buf.alt_raw = le_to_native(buf.alt_raw);
+    buf.speed_raw = le_to_native(buf.speed_raw);
+    buf.hdg_raw = le_to_native(buf.hdg_raw);
+    buf.flag = le_to_native(buf.flag);
 
     if (!is_valid_record(buf)) {
       continue;
@@ -177,14 +192,13 @@ Dg388Format::read()
     if (buf.flag == FLAG_WAYPOINT) {
       /* Manual waypoint: give it a sequential name */
       waypoint_count++;
-      wpt->shortname = QStringLiteral("WPT-%1")
-                          .arg(waypoint_count, 3, 10, QLatin1Char('0'));
+      wpt->shortname = std::format("WPT-{:03d}", waypoint_count);
       waypt_add(wpt);
     } else {
       /* Track point (flag == FLAG_AUTO or any other value) */
       if (track == nullptr) {
         track = new route_head;
-        track->rte_name = QStringLiteral("DG-388 Track");
+        track->rte_name = "DG-388 Track";
         track_add_head(track);
       }
       track_add_wpt(track, wpt);

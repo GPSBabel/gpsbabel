@@ -23,19 +23,15 @@
 #define KML_H_INCLUDED_
 
 #include <bitset>                      // for bitset
+#include <filesystem>
 #include <tuple>                       // for tuple, make_tuple, tie
+#include <unordered_map>
 
-#include <QHash>                       // for QHash
-#include <QList>                       // for QList
-#include <QString>                     // for QString, QStringLiteral, operator+, operator!=
-#include <QStringList>                 // for QStringList
-#include <QVector>                     // for QVector
-#include <QXmlStreamAttributes>        // for QXmlStreamAttributes
+#include <vector>                     // for std::vector
 
 #include "defs.h"
 #include "format.h"
 #include "option.h"                    // for OptionBool, OptionString
-#include "src/core/datetime.h"         // for DateTime
 #include "src/core/file.h"             // for File
 #include "src/core/xmlstreamwriter.h"  // for XmlStreamWriter
 #include "units.h"                     // for UnitsFormatter
@@ -45,7 +41,7 @@
 class KmlFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &kml_args;
   }
@@ -55,18 +51,18 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_ALL;
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
-  void wr_position_init(const QString& fname) override;
+  void wr_position_init(std::string_view fname) override;
   void wr_position(Waypoint* wpt) override;
   void wr_position_deinit() override;
 
@@ -106,9 +102,9 @@ private:
 
   struct mt_field_t {
     wp_field id;
-    const QString name;
-    const QString displayName;
-    const QString type;
+    const gb::string name;
+    const gb::string displayName;
+    const gb::string type;
   };
 
   using track_trait_t = std::bitset<number_wp_fields>;
@@ -125,26 +121,26 @@ private:
     return (blue)<<16 | (green)<<8 | (red);
   }
   void kml_step_color();
-  void wpt_s(const QString& args, const QXmlStreamAttributes* attrs);
-  void wpt_e(const QString& args, const QXmlStreamAttributes* attrs);
-  void wpt_name(const QString& args, const QXmlStreamAttributes* attrs);
-  void wpt_desc(const QString& args, const QXmlStreamAttributes* attrs);
-  void wpt_coord(const QString& args, const QXmlStreamAttributes* attrs);
-  void wpt_icon(const QString& args, const QXmlStreamAttributes* attrs);
-  void trk_coord(const QString& args, const QXmlStreamAttributes* attrs);
-  void wpt_time(const QString& args, const QXmlStreamAttributes* attrs);
-  void wpt_ts_begin(const QString& args, const QXmlStreamAttributes* attrs);
-  void wpt_ts_end(const QString& args, const QXmlStreamAttributes* attrs);
-  void gx_trk_s(const QString& args, const QXmlStreamAttributes* attrs);
-  void gx_trk_e(const QString& args, const QXmlStreamAttributes* attrs);
-  void gx_trk_when(const QString& args, const QXmlStreamAttributes* attrs);
-  void gx_trk_coord(const QString& args, const QXmlStreamAttributes* attrs);
-  void kml_output_linestyle(const QString& color, int width) const;
-  void kml_write_bitmap_style_(const QString& style, const QString& bitmap, bool highlighted, bool force_heading) const;
-  void kml_write_bitmap_style(kml_point_type pt_type, const QString& bitmap, const QString& customstyle) const;
+  void wpt_s(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void wpt_e(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void wpt_name(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void wpt_desc(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void wpt_coord(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void wpt_icon(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void trk_coord(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void wpt_time(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void wpt_ts_begin(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void wpt_ts_end(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gx_trk_s(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gx_trk_e(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gx_trk_when(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gx_trk_coord(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void kml_output_linestyle(std::string_view color, int width) const;
+  void kml_write_bitmap_style_(std::string_view style, std::string_view bitmap, bool highlighted, bool force_heading) const;
+  void kml_write_bitmap_style(kml_point_type pt_type, std::string_view bitmap, std::string_view customstyle) const;
   void kml_output_timestamp(const Waypoint* waypointp) const;
-  static void kml_td(gpsbabel::XmlStreamWriter& hwriter, const QString& boldData, const QString& data);
-  static void kml_td(gpsbabel::XmlStreamWriter& hwriter, const QString& data);
+  static void kml_td(gpsbabel::XmlStreamWriter& hwriter, std::string_view boldData, std::string_view data);
+  static void kml_td(gpsbabel::XmlStreamWriter& hwriter, std::string_view data);
   void kml_output_trkdescription(const route_head* header, const computed_trkdata* td) const;
   void kml_output_header(const route_head* header, const computed_trkdata* td) const;
   static bool kml_altitude_known(const Waypoint* waypoint);
@@ -156,23 +152,23 @@ private:
   void kml_add_to_bounds(const Waypoint* waypointp);
   void kml_output_point(const Waypoint* waypointp, kml_point_type pt_type) const;
   void kml_output_tailer(const route_head* header);
-  static void kml_gc_all_tabs_text(QString& cdataStr);
+  static void kml_gc_all_tabs_text(std::string& cdataStr);
   void kml_gc_make_balloonstyletext() const;
   void kml_gc_make_balloonstyle() const;
-  static QString kml_lookup_gc_icon(const Waypoint* waypointp);
+  static std::string kml_lookup_gc_icon(const Waypoint* waypointp);
   static const char* kml_lookup_gc_container(const Waypoint* waypointp);
-  static QString kml_gc_mkstar(int rating);
-  static QString kml_geocache_get_logs(const Waypoint* wpt);
-  void kml_write_data_element(const QString& name, const QString& value) const;
-  void kml_write_data_element(const QString& name, int value) const;
-  void kml_write_data_element(const QString& name, double value) const;
-  void kml_write_cdata_element(const QString& name, const QString& value) const;
+  static std::string kml_gc_mkstar(int rating);
+  static std::string kml_geocache_get_logs(const Waypoint* wpt);
+  void kml_write_data_element(const std::string& name, std::string_view value) const;
+  void kml_write_data_element(const std::string& name, int value) const;
+  void kml_write_data_element(const std::string& name, double value) const;
+  void kml_write_cdata_element(const std::string& name, std::string_view value) const;
   void kml_geocache_pr(const Waypoint* waypointp) const;
   void kml_waypt_pr(const Waypoint* waypointp) const;
   void kml_track_hdr(const route_head* header) const;
   void kml_track_disp(const Waypoint* waypointp) const;
   void kml_track_tlr(const route_head* header);
-  void kml_mt_simple_array(const route_head* header, const QString& name, wp_field member) const;
+  void kml_mt_simple_array(const route_head* header, const gb::string& name, wp_field member) const;
   static bool track_has_time(const route_head* header);
   void write_as_linestring(const route_head* header);
   void kml_accumulate_track_traits(const route_head* rte);
@@ -182,16 +178,16 @@ private:
   void kml_route_disp(const Waypoint* waypointp) const;
   void kml_route_tlr(const route_head* header);
   void kml_write_AbstractView();
-  void kml_mt_array_schema(const QString& field_name, const QString& display_name, const QString& type) const;
-  static QString kml_get_posn_icon(int freshness);
+  void kml_mt_array_schema(const gb::string& field_name, const gb::string& display_name, const gb::string& type) const;
+  static gb::string kml_get_posn_icon(int freshness);
 
   /* Data Members */
 
-  static const QStringList kml_tags_to_ignore;
-  static const QStringList kml_tags_to_skip;
-  static const QVector<mt_field_t> mt_fields_def;
+  static const std::vector<const char*> kml_tags_to_ignore;
+  static const std::vector<const char*> kml_tags_to_skip;
+  static const std::vector<mt_field_t> mt_fields_def;
   track_trait_t kml_track_traits;
-  QHash<const route_head*, track_trait_t> kml_track_traits_hash;
+  std::unordered_map<const route_head*, track_trait_t> kml_track_traits_hash;
 
   // options
   OptionString opt_deficon;
@@ -223,12 +219,12 @@ private:
 
   Waypoint* wpt_tmp{nullptr};
   bool wpt_tmp_queued{false};
-  QString posnfilename;
-  QString posnfilenametmp;
+  std::filesystem::path posnfilename;
+  std::filesystem::path posnfilenametmp;
 
   route_head* gx_trk_head{nullptr};
-  QList<gpsbabel::DateTime>* gx_trk_times{nullptr};
-  QList<std::tuple<int, double, double, double>>* gx_trk_coords{nullptr};
+  std::vector<gb::DateTime>* gx_trk_times{nullptr};
+  std::vector<std::tuple<int, double, double, double>>* gx_trk_coords{nullptr};
 
   UnitsFormatter* unitsformatter{nullptr};
   gpsbabel::File* oqfile{nullptr};
@@ -236,81 +232,25 @@ private:
 
   bool realtime_positioning{};
   bounds kml_bounds{};
-  gpsbabel::DateTime kml_time_max;
-  gpsbabel::DateTime kml_time_min;
+  gb::DateTime kml_time_max;
+  gb::DateTime kml_time_min;
 
-  QVector<arglist_t> kml_args = {
-    {"deficon", &opt_deficon, "Default icon name", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
-    {
-      "lines", &opt_export_lines,
-      "Export linestrings for tracks and routes",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr,
-    },
-    {
-      "points", &opt_export_points,
-      "Export placemarks for tracks and routes",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "line_width", &opt_line_width,
-      "Width of lines, in pixels",
-      "6", ARGTYPE_INT, ARG_NOMINMAX, nullptr
-    },
-    {
-      "line_color", &opt_line_color,
-      "Line color, specified in hex AABBGGRR",
-      "99ffac59", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "floating", &opt_floating,
-      "Altitudes are absolute and not clamped to ground",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "extrude", &opt_extrude,
-      "Draw extrusion line from trackpoint to ground",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "track", &opt_export_track,
-      "Write KML track (default = 0)",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "trackdata", &opt_trackdata,
-      "Include extended data for trackpoints (default = 1)",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "trackdirection", &opt_trackdirection,
-      "Indicate direction of travel in track icons (default = 0)",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "units", &opt_units,
-      "Units used when writing comments ('s'tatute, 'm'etric,' 'n'autical, 'a'viation)",
-      "s", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "labels", &opt_labels,
-      "Display labels on track and routepoints  (default = 1)",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "max_position_points", &opt_max_position_points,
-      "Retain at most this number of position points  (0 = unlimited)",
-      "0", ARGTYPE_INT, ARG_NOMINMAX, nullptr
-    },
-    {
-      "rotate_colors", &opt_rotate_colors,
-      "Rotate colors for tracks and routes (default automatic)",
-      nullptr, ARGTYPE_FLOAT, "0", "360", nullptr
-    },
-    {
-      "prec", &opt_precision,
-      "Precision of coordinates, number of decimals",
-      default_precision, ARGTYPE_INT, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> kml_args = {
+    { .argstring = "deficon", .argval = &opt_deficon, .helpstring = "Default icon name", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "lines", .argval = &opt_export_lines, .helpstring = "Export linestrings for tracks and routes", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "points", .argval = &opt_export_points, .helpstring = "Export placemarks for tracks and routes", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "line_width", .argval = &opt_line_width, .helpstring = "Width of lines, in pixels", .defaultvalue = "6", .argtype = ARGTYPE_INT },
+    { .argstring = "line_color", .argval = &opt_line_color, .helpstring = "Line color, specified in hex AABBGGRR", .defaultvalue = "99ffac59", .argtype = ARGTYPE_STRING },
+    { .argstring = "floating", .argval = &opt_floating, .helpstring = "Altitudes are absolute and not clamped to ground", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "extrude", .argval = &opt_extrude, .helpstring = "Draw extrusion line from trackpoint to ground", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "track", .argval = &opt_export_track, .helpstring = "Write KML track (default = 0)", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "trackdata", .argval = &opt_trackdata, .helpstring = "Include extended data for trackpoints (default = 1)", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "trackdirection", .argval = &opt_trackdirection, .helpstring = "Indicate direction of travel in track icons (default = 0)", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "units", .argval = &opt_units, .helpstring = "Units used when writing comments ('s'tatute, 'm'etric,' 'n'autical, 'a'viation)", .defaultvalue = "s", .argtype = ARGTYPE_STRING },
+    { .argstring = "labels", .argval = &opt_labels, .helpstring = "Display labels on track and routepoints  (default = 1)", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "max_position_points", .argval = &opt_max_position_points, .helpstring = "Retain at most this number of position points  (0 = unlimited)", .defaultvalue = "0", .argtype = ARGTYPE_INT },
+    { .argstring = "rotate_colors", .argval = &opt_rotate_colors, .helpstring = "Rotate colors for tracks and routes (default automatic)", .defaultvalue = nullptr, .argtype = ARGTYPE_FLOAT, .minvalue = "0", .maxvalue = "360" },
+    { .argstring = "prec", .argval = &opt_precision, .helpstring = "Precision of coordinates, number of decimals", .defaultvalue = default_precision, .argtype = ARGTYPE_INT },
   };
 
   struct {
@@ -319,7 +259,7 @@ private:
     gb_color color;
   } kml_color_sequencer;
 
-  QList<XmlGenericReader::xg_fmt_map_entry<KmlFormat>> kml_map = {
+  std::vector<XmlGenericReader::xg_fmt_map_entry<KmlFormat>> kml_map = {
     {&KmlFormat::wpt_s, xg_cb_type::cb_start, "/Placemark"},
     {&KmlFormat::wpt_e, xg_cb_type::cb_end, "/Placemark"},
     {&KmlFormat::wpt_name, xg_cb_type::cb_cdata, "/Placemark/name"},
@@ -345,9 +285,9 @@ private:
   XmlGenericReader* xml_reader{nullptr};
 
   // The TimeSpan/begin and TimeSpan/end DateTimes:
-  gpsbabel::DateTime wpt_timespan_begin, wpt_timespan_end;
+  gb::DateTime wpt_timespan_begin, wpt_timespan_end;
 
-  static const QString map_templates[];
+  static const gb::string map_templates[];
 
   route_head* posn_trk_head{nullptr};
 };

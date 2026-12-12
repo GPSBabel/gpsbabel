@@ -26,27 +26,20 @@
 
 #include "gtrnctr.h"
 
-#include <QChar>                 // for QChar
-#include <QDateTime>             // for operator>, QDateTime
-#include <QDebug>                // for QDebug
-#include <QIODevice>             // for QIODevice, operator|
-#include <QLatin1Char>           // for QLatin1Char
-#include <QStringLiteral>        // for qMakeStringPrivate, QStringLiteral
-#include <QXmlStreamAttributes>  // for QXmlStreamAttributes
-#include <Qt>                    // for CaseSensitivity
-#include <QtGlobal>              // for qRound
-
+#include <cmath>                 // for lround
+#include <format>
 #include <optional>              // for optional
+#include <string>                // for string
 
 #include "defs.h"                // for Waypoint, route_head, computed_trkdata, waypt_add, route_disp, track_disp_all, gbFatal, track_add_head, track_add_wpt, track_recompute, xml_parse_time, unknown_alt, wp_flags
 #include "src/core/logging.h"    // for Warning, FatalMsg
 #include "xmlgeneric.h"          // for XmlGenericReader
 
 
-const QString GtrnctrFormat::activity_extension_ns_uri = QStringLiteral("http://www.garmin.com/xmlschemas/ActivityExtension/v2");
-const QString GtrnctrFormat::xsi_ns_uri = QStringLiteral("http://www.w3.org/2001/XMLSchema-instance");
+const std::string GtrnctrFormat::activity_extension_ns_uri = "http://www.garmin.com/xmlschemas/ActivityExtension/v2";
+const std::string GtrnctrFormat::xsi_ns_uri = "http://www.w3.org/2001/XMLSchema-instance";
 
-const QStringList GtrnctrFormat::gtc_tags_to_ignore = {
+const std::vector<const char*> GtrnctrFormat::gtc_tags_to_ignore = {
   "TrainingCenterDatabase",
   "CourseFolder",
   "Running",
@@ -55,10 +48,10 @@ const QStringList GtrnctrFormat::gtc_tags_to_ignore = {
   "Multisport"
 };
 
-const QStringList GtrnctrFormat::gtc_sportlist = { "Biking", "Running", "Other" };
+const std::vector<const char*> GtrnctrFormat::gtc_sportlist = { "Biking", "Running", "Other" };
 
 void
-GtrnctrFormat::rd_init(const QString& fname)
+GtrnctrFormat::rd_init(std::string_view fname)
 {
   xml_reader = new XmlGenericReader;
   xml_reader->xml_init(fname, this, gtc_map, nullptr, gtc_tags_to_ignore);
@@ -78,14 +71,14 @@ GtrnctrFormat::rd_deinit()
 }
 
 void
-GtrnctrFormat::wr_init(const QString& fname)
+GtrnctrFormat::wr_init(std::string_view fname)
 {
   oops_point_without_time = false;
   oops_track_without_times = false;
 
   gtc_fname = fname;
   ofile = new gpsbabel::File(fname);
-  ofile->open(QIODevice::WriteOnly | QIODevice::Text);
+  ofile->open_for_write(true);
 
   fout = new gpsbabel::XmlStreamWriter(ofile);
   fout->setAutoFormatting(true);
@@ -93,18 +86,17 @@ GtrnctrFormat::wr_init(const QString& fname)
 
   if (opt_sport) {
     gtc_sport = -1;
-    if (!opt_sport.isEmpty()) {
-      for (int i = 0; i < gtc_sportlist.size(); ++i) {
-        const auto& item = gtc_sportlist.at(i);
-        if (item.startsWith(opt_sport, Qt::CaseInsensitive)) {
-          gtc_sport = i;
+    if (!opt_sport.empty()) {
+      for (size_t i = 0; i < gtc_sportlist.size(); ++i) {
+        if (gb::case_ignore_starts_with(gtc_sportlist[i], opt_sport.get_view())) {
+          gtc_sport = static_cast<int>(i);
           break;
         }
       }
     }
     if (gtc_sport < 0) {
-      gbFatal(FatalMsg().nospace() << "Invalid sport: " << opt_sport.get() <<
-              ".  Valid sports are : " << gtc_sportlist.join(u", "));
+      gbFatal(FatalMsg().nospace() << "Invalid sport: " << opt_sport.get_view() <<
+              ".  Valid sports are : Biking, Running, Other");
     }
   } else {
     gtc_sport = 0;
@@ -139,8 +131,8 @@ GtrnctrFormat::wr_deinit()
 void
 GtrnctrFormat::gtc_lap_start(const route_head* /*unused*/)
 {
-  gtc_least_time = gpsbabel::DateTime();
-  gtc_most_time = gpsbabel::DateTime();
+  gtc_least_time = gb::DateTime();
+  gtc_most_time = gb::DateTime();
 }
 
 computed_trkdata
@@ -169,7 +161,7 @@ GtrnctrFormat::gtc_study_lap(const Waypoint* wpt)
 void
 GtrnctrFormat::gtc_waypt_pr(const Waypoint* wpt)
 {
-  fout->writeStartElement(QStringLiteral("Trackpoint"));
+  fout->writeStartElement("Trackpoint");
   // gpsbabel <= 1.10.0 conditionally wrote the split attribute, but
   // it violates the schema.
   //if (wpt->wpt_flags.is_split != 0) {
@@ -178,50 +170,58 @@ GtrnctrFormat::gtc_waypt_pr(const Waypoint* wpt)
 
   // FIXME: Time is a required child of Trackpoint.
   if (wpt->creation_time.isValid()) {
-    fout->writeOptionalTextElement(QStringLiteral("Time"), wpt->CreationTimeXML());
+    fout->writeOptionalTextElement("Time", wpt->CreationTimeXML());
   } else {
     oops_point_without_time = true;
   }
   if (wpt->latitude && wpt->longitude) {
-    fout->writeStartElement(QStringLiteral("Position"));
-    fout->writeTextElement(QStringLiteral("LatitudeDegrees"), QString::number(wpt->latitude, 'f', 7));
-    fout->writeTextElement(QStringLiteral("LongitudeDegrees"), QString::number(wpt->longitude, 'f', 7));
+    fout->writeStartElement("Position");
+    fout->writeTextElement("LatitudeDegrees", std::format("{:.7f}", wpt->latitude));
+    fout->writeTextElement("LongitudeDegrees", std::format("{:.7f}", wpt->longitude));
     fout->writeEndElement(); // Position
   }
   if (wpt->altitude != unknown_alt) {
-    fout->writeTextElement(QStringLiteral("AltitudeMeters"), QString::number(wpt->altitude, 'f', 1));
+    fout->writeTextElement("AltitudeMeters", std::format("{:.1f}", wpt->altitude));
   }
   if (wpt->odometer_distance) {
-    fout->writeTextElement(QStringLiteral("DistanceMeters"), QString::number(wpt->odometer_distance, 'f', 2));
+    fout->writeTextElement("DistanceMeters", std::format("{:.2f}", wpt->odometer_distance));
   }
   // TODO: find a schema extension to include wpt->course and wpt->temperature
   if (wpt->heartrate) {
-    fout->writeStartElement(QStringLiteral("HeartRateBpm"));
+    fout->writeStartElement("HeartRateBpm");
     // mimic gpsbabel <= 1.10.0 writing of xsi:type attribute.
-    fout->writeAttribute(xsi_ns_uri, QStringLiteral("type"), QStringLiteral("HeartRateInBeatsPerMinute_t"));
-    fout->writeTextElement(QStringLiteral("Value"), QString::number(wpt->heartrate));
+    fout->writeAttribute("xsi:type", "HeartRateInBeatsPerMinute_t");
+    fout->writeTextElement("Value", std::to_string(wpt->heartrate));
     fout->writeEndElement(); // HeartRateBpm
   }
   if (wpt->cadence) {
-    fout->writeTextElement(QStringLiteral("Cadence"), QString::number(wpt->cadence));
+    fout->writeTextElement("Cadence", std::to_string(wpt->cadence));
   }
   if (wpt->speed_has_value() || wpt->power) {
-    fout->writeStartElement(QStringLiteral("Extensions"));
+    fout->writeStartElement("Extensions");
     // mimic our <= 1.10.0 writer which declared a new default namespace with the TPX element,
     // as opposed to more modern Garmin writers that use a prefix corresponding to an initially
     // declared non-default namespace.
     if (opt_global_ns) {
-      fout->writeStartElement(activity_extension_ns_uri, QStringLiteral("TPX"));
+      fout->writeStartElement("ns3:TPX");
     } else {
-      fout->writeStartElement(QStringLiteral("TPX"));
+      fout->writeStartElement("TPX");
       fout->writeDefaultNamespace(activity_extension_ns_uri);
     }
     /* see http://www8.garmin.com/xmlschemas/ActivityExtensionv2.xsd */
     if (wpt->speed_has_value()) {
-      fout->writeTextElement(activity_extension_ns_uri, QStringLiteral("Speed"), QString::number(wpt->speed_value(), 'f', 3));
+      if (opt_global_ns) {
+        fout->writeTextElement("ns3:Speed", std::format("{:.3f}", wpt->speed_value()));
+      } else {
+        fout->writeTextElement("Speed", std::format("{:.3f}", wpt->speed_value()));
+      }
     }
     if (wpt->power) {
-      fout->writeTextElement(activity_extension_ns_uri, QStringLiteral("Watts"), QString::number(wpt->power, 'f', 0));
+      if (opt_global_ns) {
+        fout->writeTextElement("ns3:Watts", std::format("{:.0f}", wpt->power));
+      } else {
+        fout->writeTextElement("Watts", std::format("{:.0f}", wpt->power));
+      }
     }
     fout->writeEndElement(); // TPX
     fout->writeEndElement(); // Extensions
@@ -243,45 +243,45 @@ GtrnctrFormat::gtc_fake_hdr(const computed_trkdata& tdata)
   }
 
   /* write these in either case, course or activity format */
-  fout->writeTextElement(QStringLiteral("TotalTimeSeconds"), QString::number(secs));
-  fout->writeTextElement(QStringLiteral("DistanceMeters"), QString::number(tdata.distance_meters, 'f', 2));
+  fout->writeTextElement("TotalTimeSeconds", std::to_string(secs));
+  fout->writeTextElement("DistanceMeters", std::format("{:.2f}", tdata.distance_meters));
   if (gtc_course_flag) { /* course format */
-    fout->writeStartElement(QStringLiteral("BeginPosition"));
-    fout->writeTextElement(QStringLiteral("LatitudeDegrees"), QString::number(gtc_start_lat, 'f'));
-    fout->writeTextElement(QStringLiteral("LongitudeDegrees"), QString::number(gtc_start_long, 'f'));
+    fout->writeStartElement("BeginPosition");
+    fout->writeTextElement("LatitudeDegrees", std::format("{:f}", gtc_start_lat));
+    fout->writeTextElement("LongitudeDegrees", std::format("{:f}", gtc_start_long));
     fout->writeEndElement(); // BeginPosition
-    fout->writeStartElement(QStringLiteral("EndPosition"));
-    fout->writeTextElement(QStringLiteral("LatitudeDegrees"), QString::number(gtc_end_lat, 'f'));
-    fout->writeTextElement(QStringLiteral("LongitudeDegrees"), QString::number(gtc_end_long, 'f'));
+    fout->writeStartElement("EndPosition");
+    fout->writeTextElement("LatitudeDegrees", std::format("{:f}", gtc_end_lat));
+    fout->writeTextElement("LongitudeDegrees", std::format("{:f}", gtc_end_long));
     fout->writeEndElement(); // EndPosition
 
   } else {  /* activity (history) format */
     if (tdata.max_spd) {
-      fout->writeTextElement(QStringLiteral("MaximumSpeed"), QString::number(*tdata.max_spd, 'f', 3));
+      fout->writeTextElement("MaximumSpeed", std::format("{:.3f}", *tdata.max_spd));
     }
-    fout->writeTextElement(QStringLiteral("Calories"), QStringLiteral("0")); /* element is required */
+    fout->writeTextElement("Calories", "0"); /* element is required */
   }
   if (tdata.avg_hrt) {
-    fout->writeStartElement(QStringLiteral("AverageHeartRateBpm"));
+    fout->writeStartElement("AverageHeartRateBpm");
     // mimic gpsbabel <= 1.10.0 writing of xsi:type attribute.
-    fout->writeAttribute(xsi_ns_uri, QStringLiteral("type"), QStringLiteral("HeartRateInBeatsPerMinute_t"));
-    fout->writeTextElement(QStringLiteral("Value"), QString::number(qRound(*tdata.avg_hrt)));
+    fout->writeAttribute("xsi:type", "HeartRateInBeatsPerMinute_t");
+    fout->writeTextElement("Value", std::to_string(std::lround(*tdata.avg_hrt)));
     fout->writeEndElement(); // AverageHeartRateBpm
   }
   if (tdata.max_hrt) {
-    fout->writeStartElement(QStringLiteral("MaximumHeartRateBpm"));
+    fout->writeStartElement("MaximumHeartRateBpm");
     // mimic gpsbabel <= 1.10.0 writing of xsi:type attribute.
-    fout->writeAttribute(xsi_ns_uri, QStringLiteral("type"), QStringLiteral("HeartRateInBeatsPerMinute_t"));
-    fout->writeTextElement(QStringLiteral("Value"), QString::number(*tdata.max_hrt));
+    fout->writeAttribute("xsi:type", "HeartRateInBeatsPerMinute_t");
+    fout->writeTextElement("Value", std::to_string(*tdata.max_hrt));
     fout->writeEndElement(); // MaximumHeartRateBpm
   }
-  fout->writeTextElement(QStringLiteral("Intensity"), QStringLiteral("Active"));
+  fout->writeTextElement("Intensity", "Active");
   if (tdata.avg_cad) {
-    fout->writeTextElement(QStringLiteral("Cadence"), QString::number(qRound(*tdata.avg_cad)));
+    fout->writeTextElement("Cadence", std::to_string(std::lround(*tdata.avg_cad)));
   }
 
   if (!gtc_course_flag) { /* activity (history) format */
-    fout->writeTextElement(QStringLiteral("TriggerMethod"), QStringLiteral("Manual"));
+    fout->writeTextElement("TriggerMethod", "Manual");
   }
 
 }
@@ -289,8 +289,8 @@ GtrnctrFormat::gtc_fake_hdr(const computed_trkdata& tdata)
 void
 GtrnctrFormat::gtc_act_hdr(const route_head* rte)
 {
-  fout->writeStartElement(QStringLiteral("Activity"));
-  fout->writeAttribute(QStringLiteral("Sport"), gtc_sportlist[gtc_sport]);
+  fout->writeStartElement("Activity");
+  fout->writeAttribute("Sport", gtc_sportlist[gtc_sport]);
 
   gtc_lap_start(nullptr);
   computed_trkdata tdata = gtc_new_study_lap(rte);
@@ -302,15 +302,15 @@ GtrnctrFormat::gtc_act_hdr(const route_head* rte)
   // FIXME: Id is required child of Activity.
   // FIXME: Lap must have a StartTime attribute.
   if (gtc_least_time.isValid()) {
-    fout->writeTextElement(QStringLiteral("Id"), gtc_least_time.toPrettyString());
-    fout->writeStartElement(QStringLiteral("Lap"));
-    fout->writeAttribute(QStringLiteral("StartTime"), gtc_least_time.toPrettyString());
+    fout->writeTextElement("Id", gtc_least_time.toPrettyString());
+    fout->writeStartElement("Lap");
+    fout->writeAttribute("StartTime", gtc_least_time.toPrettyString());
   } else {
     oops_track_without_times = true;
-    fout->writeStartElement(QStringLiteral("Lap"));
+    fout->writeStartElement("Lap");
   }
   gtc_fake_hdr(tdata);
-  fout->writeStartElement(QStringLiteral("Track"));
+  fout->writeStartElement("Track");
 }
 
 void
@@ -324,7 +324,7 @@ GtrnctrFormat::gtc_act_ftr(const route_head* /*unused*/)
 void
 GtrnctrFormat::gtc_crs_hdr(const route_head* rte)
 {
-  fout->writeStartElement(QStringLiteral("Course"));
+  fout->writeStartElement("Course");
 
   gtc_lap_start(nullptr);
   computed_trkdata tdata = gtc_new_study_lap(rte);
@@ -333,17 +333,16 @@ GtrnctrFormat::gtc_crs_hdr(const route_head* rte)
   };
   route_disp(rte, gtc_study_lap_lambda);
 
-  if (!rte->rte_name.isEmpty()) {
-    QString name = rte->rte_name.left(kGtcMaxNameLen);
-    fout->writeTextElement(QStringLiteral("Name"), name);
+  if (!rte->rte_name.empty()) {
+    fout->writeTextElement("Name", rte->rte_name.left(kGtcMaxNameLen));
   } else {
-    fout->writeTextElement(QStringLiteral("Name"), QStringLiteral("New Course"));
+    fout->writeTextElement("Name", "New Course");
   }
   /* write_optional_xml_entity(ofd, "      ", "Name", rte->rte_name); */
-  fout->writeStartElement(QStringLiteral("Lap"));
+  fout->writeStartElement("Lap");
   gtc_fake_hdr(tdata);
   fout->writeEndElement(); // Lap
-  fout->writeStartElement(QStringLiteral("Track"));
+  fout->writeStartElement("Track");
 }
 
 void
@@ -357,22 +356,22 @@ GtrnctrFormat::gtc_crs_ftr(const route_head* /*unused*/)
 void
 GtrnctrFormat::write()
 {
-  fout->writeStartDocument(QStringLiteral("1.0"), false);
-  fout->writeDefaultNamespace(QStringLiteral("http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"));
-  fout->writeNamespace(xsi_ns_uri, QStringLiteral("xsi"));
+  fout->writeStartDocument("1.0", false);
+  fout->writeDefaultNamespace("http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2");
+  fout->writeNamespace(xsi_ns_uri, "xsi");
   // See other comment "mimic our <= 1.10.0 writer which declared a new default namespace ..."
   if (opt_global_ns) {
-    fout->writeNamespace(activity_extension_ns_uri, QStringLiteral("ns3"));
+    fout->writeNamespace(activity_extension_ns_uri, "ns3");
   }
-  fout->writeStartElement(QStringLiteral("TrainingCenterDatabase"));
-  fout->writeAttribute(QStringLiteral("xsi:schemaLocation"),
-                       QStringLiteral("http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2 http://www.garmin.com/xmlschemas/TrainingCenterDatabasev2.xsd"));
+  fout->writeStartElement("TrainingCenterDatabase");
+  fout->writeAttribute("xsi:schemaLocation",
+                       "http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2 http://www.garmin.com/xmlschemas/TrainingCenterDatabasev2.xsd");
 
   auto gtc_waypt_pr_lambda = [this](const Waypoint* waypointp)->void {
     gtc_waypt_pr(waypointp);
   };
   if (gtc_course_flag) {
-    fout->writeStartElement(QStringLiteral("Courses"));
+    fout->writeStartElement("Courses");
     auto gtc_crs_hdr_lambda = [this](const route_head* rte)->void {
       gtc_crs_hdr(rte);
     };
@@ -382,7 +381,7 @@ GtrnctrFormat::write()
     track_disp_all(gtc_crs_hdr_lambda, gtc_crs_ftr_lambda, gtc_waypt_pr_lambda);
     fout->writeEndElement(); // Courses
   } else {
-    fout->writeStartElement(QStringLiteral("Activities"));
+    fout->writeStartElement("Activities");
     auto gtc_act_hdr_lambda = [this](const route_head* rte)->void {
       gtc_act_hdr(rte);
     };
@@ -397,46 +396,46 @@ GtrnctrFormat::write()
 }
 
 void
-GtrnctrFormat::gtc_trk_s(const QString& /*unused*/, const QXmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_s([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   trk_head = new route_head;
   track_add_head(trk_head);
 }
 
 void
-GtrnctrFormat::gtc_trk_ident(const QString& args, const QXmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_ident(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   trk_head->rte_name = args;
 }
 
 void
-GtrnctrFormat::gtc_trk_lap_s(const QString& /*unused*/, const QXmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_lap_s([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   lap_ct++;
   lap_s = 1;
 }
 
 void
-GtrnctrFormat::gtc_trk_lap_e(const QString& /*unused*/, const QXmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_lap_e([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   lap_s = 0;
 }
 
 void
-GtrnctrFormat::gtc_trk_pnt_s(const QString& /*unused*/, const QXmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_pnt_s([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp = new Waypoint;
 }
 
 void
-GtrnctrFormat::gtc_trk_pnt_e(const QString& /*unused*/, const QXmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_pnt_e([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (wpt_tmp->longitude != 0. && wpt_tmp->latitude != 0.) {
     if (lap_s) {
       /* Add the first point of an ActivityLap as
       a waypoint as well as a trackpoint. */
       auto* wpt_lap_s = new Waypoint(*wpt_tmp);
-      wpt_lap_s->shortname = QStringLiteral("LAP%1").arg(lap_ct, 3, 10, QLatin1Char('0'));
+      wpt_lap_s->shortname = std::format("LAP{:03d}", lap_ct);
       waypt_add(wpt_lap_s);
       lap_s = 0;
     }
@@ -450,62 +449,62 @@ GtrnctrFormat::gtc_trk_pnt_e(const QString& /*unused*/, const QXmlStreamAttribut
 }
 
 void
-GtrnctrFormat::gtc_trk_utc(const QString& args, const QXmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_utc(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->creation_time = xml_parse_time(args);
 }
 
 void
-GtrnctrFormat::gtc_trk_lat(const QString& args, const QXmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_lat(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->latitude = args.toDouble();
 }
 
 void
-GtrnctrFormat::gtc_trk_long(const QString& args, const QXmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_long(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->longitude = args.toDouble();
 }
 
 void
-GtrnctrFormat::gtc_trk_alt(const QString& args, const QXmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_alt(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->altitude = args.toDouble();
 }
 
-void GtrnctrFormat::gtc_trk_dist(const QString& args, const QXmlStreamAttributes* /*unused*/)
+void GtrnctrFormat::gtc_trk_dist(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->odometer_distance = args.toDouble();
 }
-void GtrnctrFormat::gtc_trk_hr(const QString& args, const QXmlStreamAttributes* /*unused*/)
+void GtrnctrFormat::gtc_trk_hr(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->heartrate = args.toDouble();
 }
-void GtrnctrFormat::gtc_trk_cad(const QString& args, const QXmlStreamAttributes* /*unused*/)
+void GtrnctrFormat::gtc_trk_cad(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->cadence = args.toDouble();
 }
 
 void
-GtrnctrFormat::gtc_trk_pwr(const QString& args, const QXmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_pwr(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->power = args.toDouble();
 }
 
 void
-GtrnctrFormat::gtc_trk_spd(const QString& args, const QXmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_trk_spd(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->set_speed(args.toDouble());
 }
 
 void
-GtrnctrFormat::gtc_wpt_crs_s(const QString& /*unused*/, const QXmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_wpt_crs_s([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp = new Waypoint;
 }
 
 void
-GtrnctrFormat::gtc_wpt_crs_e(const QString& /*unused*/, const QXmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_wpt_crs_e([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (wpt_tmp->longitude != 0. && wpt_tmp->latitude != 0.) {
     waypt_add(wpt_tmp);
@@ -517,19 +516,19 @@ GtrnctrFormat::gtc_wpt_crs_e(const QString& /*unused*/, const QXmlStreamAttribut
 }
 
 void
-GtrnctrFormat::gtc_wpt_pnt_s(const QString& /*unused*/, const QXmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_wpt_pnt_s([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp = new Waypoint;
   lap_ct++;
 }
 
 void
-GtrnctrFormat::gtc_wpt_pnt_e(const QString& /*unused*/, const QXmlStreamAttributes* /*unused*/)
+GtrnctrFormat::gtc_wpt_pnt_e([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (wpt_tmp->longitude != 0. && wpt_tmp->latitude != 0.) {
     /* Add the begin position of a CourseLap as
     a waypoint. */
-    wpt_tmp->shortname = QString::asprintf("LAP%03d", lap_ct);
+    wpt_tmp->shortname = std::format("LAP{:03d}", lap_ct);
     waypt_add(wpt_tmp);
   } else {
     delete wpt_tmp;
@@ -538,25 +537,25 @@ GtrnctrFormat::gtc_wpt_pnt_e(const QString& /*unused*/, const QXmlStreamAttribut
   wpt_tmp = nullptr;
 }
 
-void GtrnctrFormat::gtc_wpt_ident(const QString& args, const QXmlStreamAttributes* /*unused*/)
+void GtrnctrFormat::gtc_wpt_ident(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
-  wpt_tmp->shortname = (args);
+  wpt_tmp->shortname = args;
   /* Set also as notes for compatibility with garmin usb format */
-  wpt_tmp->notes = (args);
+  wpt_tmp->notes = args;
 }
-void GtrnctrFormat::gtc_wpt_lat(const QString& args, const QXmlStreamAttributes* /*unused*/)
+void GtrnctrFormat::gtc_wpt_lat(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->latitude = args.toDouble();
 }
-void GtrnctrFormat::gtc_wpt_long(const QString& args, const QXmlStreamAttributes* /*unused*/)
+void GtrnctrFormat::gtc_wpt_long(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->longitude = args.toDouble();
 }
-void GtrnctrFormat::gtc_wpt_icon(const QString& args, const QXmlStreamAttributes* /*unused*/)
+void GtrnctrFormat::gtc_wpt_icon(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->icon_descr = args;
 }
-void GtrnctrFormat::gtc_wpt_notes(const QString& args, const QXmlStreamAttributes* /*unused*/)
+void GtrnctrFormat::gtc_wpt_notes(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_tmp->description = args;
 }

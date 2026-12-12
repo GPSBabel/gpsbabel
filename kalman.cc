@@ -20,19 +20,20 @@
 
 #include <algorithm>            // for nth_element
 #include <cmath>                // for round, floor
+#include <cstdint>              // for int64_t
+#include <format>
 #include <iterator>             // for prev
+#include <sstream>              // for ostringstream
+#include <string>
+#include <string_view>
+#include <unordered_map>
 #include <utility>              // for as_const
 #include <vector>               // for vector
 
-#include <QDebug>               // for QDebug
-#include <QHash>                // for QHash
-#include <QTextStream>          // for qSetRealNumberPrecision, fixed
-#include <QtGlobal>             // for qDebug, qRound64, qint64
-
 #include "defs.h"               // Waypoint, WaypointList, route_head, wp_flags, RouteList, global_options, global_opts, gbFatal, track_add_wpt, unknown_alt, arglist_t
 #include "option.h"             // for OptionDouble, OptionString
-#include "src/core/datetime.h"  // for DateTime
-#include "src/core/logging.h"   // for FatalMsg
+#include "src/core/gbtypes.h"   // for gb::string
+#include "src/core/logging.h"   // for Debug, FatalMsg
 #include "src/core/nvector.h"   // for NVector
 #include "src/core/vector3d.h"  // for Vector3D
 
@@ -41,30 +42,22 @@ extern RouteList* global_track_list;
 
 #if FILTERS_ENABLED
 
-// define an operator to send Waypoint identification to a QDebug output stream.
-static QDebug operator<< (QDebug debug, const Waypoint& wpt)
+static inline std::string mat_to_str(const Matrix& m)
 {
-  QDebugStateSaver saver(debug);
-  debug << wpt.GetCreationTime().toString() << wpt.shortname
-        << Qt::fixed << qSetRealNumberPrecision(7)
-        << "lat:" << wpt.latitude << "lon:" << wpt.longitude;
-  return debug;
+  std::ostringstream oss;
+  oss << m;
+  return oss.str();
 }
 
-/* Helper to stream a waypoint to FatalMsg() for use with gbFatal().
- * This works best with FatalMsg().noquote().
- * This avoids lost messages due to copies of QDebug created by the out of
- * class streaming output operator for Waypoints!
- */
-QString Kalman::toString(const Waypoint& wpt)
+
+std::string Kalman::toString(const Waypoint& wpt)
 {
-  QString str;
-  QDebug dbgstr(&str);
-  dbgstr << wpt;
-  return str;
+  return std::format("\"{}\" \"{}\" lat: {:.7f} lon: {:.7f} ",
+                     wpt.GetCreationTime().toUTC().toString("%a %b %-d %H:%M:%S %Y GMT"),
+                     wpt.shortname, wpt.latitude, wpt.longitude);
 }
 
-QVector<arglist_t>* Kalman::get_args() {
+std::vector<arglist_t>* Kalman::get_args() {
     return &args;
 }
 
@@ -77,7 +70,7 @@ void Kalman::process() {
         double interp_max_dt; // seconds
         double interp_min_multiplier;
     };
-    static const QHash<QString, profile_params_t> profile_params = {
+    static const std::unordered_map<gb::string, profile_params_t> profile_params = {
     //    profile     max_speed r_scale q_scale_pos q_scal_vel interp_max_dt interp_min_multiplier
         {"walking", {       2.0,  100.0,       0.01,     0.001,         60.0,                  2.0}},
         {"running", {      10.0,   10.0,        0.1,      0.01,        120.0,                  1.8}},
@@ -102,7 +95,7 @@ void Kalman::process() {
         // Per-track state initialization
         is_initialized_ = false;
         initial_velocity_estimated_ = false;
-        last_timestamp_ = QDateTime();
+        last_timestamp_ = gb::DateTime();
         last_nvector_ = gpsbabel::NVector();
         x_ = Matrix(STATE_SIZE, 1);
         P_ = Matrix::identity(STATE_SIZE) * INITIAL_UNCERTAINTY;
@@ -116,7 +109,7 @@ void Kalman::process() {
         // Calculate track statistics for auto-profile inference
         // Also validate that all points have valid times, and that they increase.
         std::vector<double> speed_samples_for_stats;
-        QDateTime prev_time_for_stats;
+        gb::DateTime prev_time_for_stats;
         gpsbabel::NVector prev_nvector_for_stats;
         bool first_point_for_stats = true;
         Waypoint* prev_wpt = nullptr;
@@ -127,7 +120,7 @@ void Kalman::process() {
                                    << toString(*wpt_stats));
             }
 
-            const QDateTime cur_time_for_stats = wpt_stats->GetCreationTime();
+            const gb::DateTime cur_time_for_stats = wpt_stats->GetCreationTime();
             const gpsbabel::NVector cur_nvector_for_stats(wpt_stats->latitude, wpt_stats->longitude);
 
             if (!first_point_for_stats) {
@@ -150,7 +143,7 @@ void Kalman::process() {
         double median_speed = speed_samples_for_stats.empty()? 0.0 : median(speed_samples_for_stats);
 
         // Auto-profile inference logic (moved here)
-        QString current_profile = profile_option_.get(); // Use a new variable to avoid confusion
+        gb::string current_profile = profile_option_.get(); // Use a new variable to avoid confusion
         if (current_profile == "auto") {
             if (median_speed <= 2.0) { // Walking speed
                 current_profile = "walking";
@@ -165,8 +158,9 @@ void Kalman::process() {
             }
         }
 
-        if (profile_params.contains(current_profile)) {
-            auto params = profile_params.value(current_profile);
+        auto it = profile_params.find(current_profile);
+        if (it != profile_params.end()) {
+            auto params = it->second;
             if (max_speed_option_.isDefaulted()) {
                 max_speed_ = params.max_speed;
             }
@@ -190,7 +184,7 @@ void Kalman::process() {
         }
 
         if (global_opts.debug_level >= debugLevelInfo) {
-            qDebug().nospace() << "Using profile " << current_profile
+            Debug().nospace() << "Using profile " << current_profile
                                << " with max_speed " << max_speed_ << (max_speed_option_.isDefaulted()? "":"*")
                                << ", r_scale " << r_scale_ << (r_scale_option_.isDefaulted()? "":"*")
                                << ", q_scale_pos " << q_scale_pos_ << (q_scale_pos_option_.isDefaulted()? "":"*")
@@ -198,7 +192,7 @@ void Kalman::process() {
                                << ", interp_max_dt " << interp_max_dt_ << (interp_max_dt_option_.isDefaulted()? "":"*")
                                << ", interp_min_multiplier " << interp_min_multiplier_ << (interp_min_multiplier_option_.isDefaulted()? "":"*")
                                << " (* default overridden)";
-            qDebug().nospace() << "Using gap_factor " << gap_factor_ << (gap_factor_option_.isDefaulted()? "":"*") << " (* default overridden)";
+            Debug().nospace() << "Using gap_factor " << gap_factor_ << (gap_factor_option_.isDefaulted()? "":"*") << " (* default overridden)";
         }
 
         R_ = Matrix::identity(MEAS_SIZE) * MEASUREMENT_NOISE_SCALE * r_scale_;
@@ -207,7 +201,7 @@ void Kalman::process() {
         // 1) First pass: detect spikes and gaps, mark culprit waypoint(s)
         // ---------------------------
         enum class PreFilterState { NORMAL, RECOVERY, FIRST_GOOD_SEEN_IN_RECOVERY };
-        auto state_name_lambda = [](PreFilterState state)->QString {
+        auto state_name_lambda = [](PreFilterState state) -> std::string_view {
             if (state == PreFilterState::NORMAL) {
                 return "NORMAL";
             } else if (state == PreFilterState::RECOVERY) {
@@ -247,15 +241,14 @@ void Kalman::process() {
                     current_wpt->wpt_flags.marked_for_deletion = true;
                     extra_data->is_zinger_deletion = true; // Mark as zinger deletion
                     if (global_opts.debug_level >= debugLevelTrace) {
-                        auto dbg = qDebug();
-                        dbg << "[DEL0] deleted point at" << *current_wpt
+                        auto dbg = Debug();
+                        dbg << "[DEL0] deleted point at" << toString(*current_wpt)
                             << state_name_lambda(state);
-                        dbg.nospace() << qSetRealNumberPrecision(4);
                         if (dt >= gap_factor_) {
-                            dbg << "delta t (" << dt << ") >= gap factor (" << gap_factor_ << ") ";
+                            dbg.nospace() << std::format("delta t ({:.4f}) >= gap factor ({:.4f}) ", dt, gap_factor_);
                         }
                         if (speed > max_speed_) {
-                            dbg << "speed (" << speed << ") > max speed (" << max_speed_ << ") ";
+                            dbg.nospace() << std::format("speed ({:.4f}) > max speed ({:.4f}) ", speed, max_speed_);
                         }
                     }
                     state = PreFilterState::RECOVERY;
@@ -277,18 +270,17 @@ void Kalman::process() {
                     current_wpt->wpt_flags.marked_for_deletion = true;
                     extra_data->is_zinger_deletion = true; // Mark as zinger deletion
                         if (global_opts.debug_level >= debugLevelTrace) {
-                            auto dbg = qDebug();
-                            dbg << "[DEL1] deleted point at" << *current_wpt
+                            auto dbg = Debug();
+                            dbg << "[DEL1] deleted point at" << toString(*current_wpt)
                                 << state_name_lambda(state);
-                            dbg.nospace() << qSetRealNumberPrecision(4);
                             if (dt_consecutive > gap_factor_) {
-                                dbg << "delta t consecutive (" << dt_consecutive << ") > gap factor (" << gap_factor_ << ") ";
+                                dbg.nospace() << std::format("delta t consecutive ({:.4f}) > gap factor ({:.4f}) ", dt_consecutive, gap_factor_);
                             }
                             if (speed_consecutive > max_speed_) {
-                                dbg << "speed consecutive (" << speed_consecutive << ") > max speed (" << max_speed_ << ") ";
+                                dbg.nospace() << std::format("speed consecutive ({:.4f}) > max speed ({:.4f}) ", speed_consecutive, max_speed_);
                             }
                             if (speed_from_anchor > max_speed_) {
-                                dbg << "speed from anchor (" << speed_from_anchor << ") > max speed (" << max_speed_ << ") ";
+                                dbg.nospace() << std::format("speed from anchor ({:.4f}) > max speed ({:.4f}) ", speed_from_anchor, max_speed_);
                             }
                         }
                     state = PreFilterState::RECOVERY;
@@ -297,7 +289,7 @@ void Kalman::process() {
                         current_wpt->wpt_flags.marked_for_deletion = true;
                         extra_data->is_zinger_deletion = true; // Mark as zinger deletion
                         if (global_opts.debug_level >= debugLevelTrace) {
-                            qDebug() << "[DEL2] deleted point at" << *current_wpt
+                            Debug() << "[DEL2] deleted point at" << toString(*current_wpt)
                                      << state_name_lambda(state);
                         }
                         last_accepted_wpt = current_wpt;
@@ -358,7 +350,7 @@ void Kalman::process() {
             } else {
                 // This is a good point, consider interpolation if there was a previously kept point
                 if (last_kept_for_interp) {
-                    const qint64 gap = last_kept_for_interp->GetCreationTime().msecsTo(current_original_wpt->GetCreationTime());
+                    const int64_t gap = last_kept_for_interp->GetCreationTime().msecsTo(current_original_wpt->GetCreationTime());
 
                     if (gap >= interp_min_multiplier_ * median_dt && gap <= interp_max_dt_ * 1000.0) {
                         const int n_insert = static_cast<int>(std::floor(gap / median_dt)) - 1;
@@ -375,7 +367,7 @@ void Kalman::process() {
                                 const gpsbabel::NVector nb(current_original_wpt->latitude, current_original_wpt->longitude);
                                 const gpsbabel::NVector interpolated_nvector = gpsbabel::NVector::linepart(na, nb, frac);
 
-                                const QDateTime gen_time = last_kept_for_interp->GetCreationTime().addMSecs(qRound64(frac * gap));
+                                const gb::DateTime gen_time = last_kept_for_interp->GetCreationTime().addMSecs(static_cast<int64_t>(std::round(frac * gap)));
 
                                 auto* const new_wpt = new Waypoint();
                                 new_wpt->latitude = interpolated_nvector.latitude();
@@ -384,12 +376,12 @@ void Kalman::process() {
                                   new_wpt->altitude = last_alt + frac * (current_alt - last_alt);
                                 }
                                 new_wpt->SetCreationTime(gen_time);
-                                new_wpt->shortname = "interpolated" + QString::number(i) + "-" + QString::number(k);
+                                new_wpt->shortname = "interpolated" + std::to_string(i) + "-" + std::to_string(k);
                                 new_wpt->extra_data = new KalmanExtraData(); // Default to false
 
                                 track_add_wpt(rte, new_wpt);
                                 if (global_opts.debug_level >= debugLevelTrace) {
-                                    qDebug() << "[GEN] interpolated point at" << *new_wpt;
+                                    Debug() << "[GEN] interpolated point at" << toString(*new_wpt);
                                 }
                             }
                         }
@@ -424,7 +416,7 @@ void Kalman::kalman_point_cb(Waypoint* wpt) {
     // https://github.com/mintisan/awesome-kalman-filter
 
     const gpsbabel::NVector current_nvector(wpt->latitude, wpt->longitude);
-    const QDateTime current_timestamp = wpt->GetCreationTime();
+    const gb::DateTime current_timestamp = wpt->GetCreationTime();
 
     if (!is_initialized_) {
         // First point: store it and wait for the second point to estimate initial velocity
@@ -473,10 +465,10 @@ void Kalman::kalman_point_cb(Waypoint* wpt) {
     }
 
     if (global_opts.debug_level >= debugLevelVerboseTrace) {
-        qDebug() << "[Q, process noise covariance]" << Q_;
-        qDebug() << "[R, observation noise covariance]" << R_;
-        qDebug() << "[x, a priori predicted state estimate]" << x_;
-        qDebug() << "[P, a priori predicted estimate covariance]" << P_;
+        Debug() << "[Q, process noise covariance]" << mat_to_str(Q_);
+        Debug() << "[R, observation noise covariance]" << mat_to_str(R_);
+        Debug() << "[x, a priori predicted state estimate]" << mat_to_str(x_);
+        Debug() << "[P, a priori predicted estimate covariance]" << mat_to_str(P_);
     }
 
     // Update
@@ -498,12 +490,12 @@ void Kalman::kalman_point_cb(Waypoint* wpt) {
     const double d_squared = d_squared_matrix(0, 0);
 
     if (global_opts.debug_level >= debugLevelVerboseTrace) {
-        qDebug().noquote() << "[t, time]" << current_timestamp.toString(Qt::ISODateWithMs);
-        qDebug() << "[z, observation]" << z;
-        qDebug() << "[y, Innovation]" << y;
-        qDebug() << "[S, Innovation covariance]" << S;
-        qDebug() << "[S^-1, inverse Innovation covariance]" << S_inv;
-        qDebug() << "[NIS]" << d_squared;
+        Debug().noquote() << "[t, time]" << current_timestamp.toPrettyString();
+        Debug() << "[z, observation]" << mat_to_str(z);
+        Debug() << "[y, Innovation]" << mat_to_str(y);
+        Debug() << "[S, Innovation covariance]" << mat_to_str(S);
+        Debug() << "[S^-1, inverse Innovation covariance]" << mat_to_str(S_inv);
+        Debug() << "[NIS]" << d_squared;
     }
 
     if (d_squared < CHI_SQUARED_THRESHOLD) {
@@ -514,10 +506,10 @@ void Kalman::kalman_point_cb(Waypoint* wpt) {
     }
 
     if (global_opts.debug_level >= debugLevelVerboseTrace) {
-        qDebug() << "[x, a posteriori state estimate]" << x_;
-        qDebug() << "[P, a posteriori estimate covariance]" << P_;
+        Debug() << "[x, a posteriori state estimate]" << mat_to_str(x_);
+        Debug() << "[P, a posteriori estimate covariance]" << mat_to_str(P_);
         Matrix ypost = z - (H_ * x_);
-        qDebug() << "[y, measurement post-fit residual]" << ypost;
+        Debug() << "[y, measurement post-fit residual]" << mat_to_str(ypost);
     }
 
     gpsbabel::Vector3D filtered_position(x_(0, 0), x_(1, 0), x_(2, 0));

@@ -22,11 +22,9 @@
 #ifndef POLYGON_H_INCLUDED_
 #define POLYGON_H_INCLUDED_
 
-#include <QList>     // for QList
-#include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 
-#include "defs.h"    // for ARG_NOMINMAX, arglist_t, ARGTYPE_BOOL, ARGTYPE_FILE
+#include "defs.h"    // for arglist_t, ARGTYPE_BOOL, ARGTYPE_FILE
 #include "filter.h"  // for Filter
 #include "option.h"  // for OptionBool, OptionString
 
@@ -35,7 +33,7 @@
 class PolygonFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -61,15 +59,9 @@ private:
   OptionString polyfileopt;
   OptionBool exclopt;
 
-  QVector<arglist_t> args = {
-    {
-      "file", &polyfileopt,  "File containing vertices of polygon",
-      nullptr, ARGTYPE_FILE | ARGTYPE_REQUIRED, ARG_NOMINMAX, nullptr
-    },
-    {
-      "exclude", &exclopt, "Exclude points inside the polygon",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> args = {
+    { .argstring = "file", .argval = &polyfileopt, .helpstring = "File containing vertices of polygon", .defaultvalue = nullptr, .argtype = ARGTYPE_FILE | ARGTYPE_REQUIRED },
+    { .argstring = "exclude", .argval = &exclopt, .helpstring = "Exclude points inside the polygon", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
   };
 
 };

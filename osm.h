@@ -22,13 +22,11 @@
 #ifndef OSM_H_INCLUDED_
 #define OSM_H_INCLUDED_
 
-#include <QHash>                       // for QHash
-#include <QList>                       // for QList
-#include <QPair>                       // for QPair
-#include <QString>                     // for QString
-#include <QStringList>                 // for QStringList
-#include <QVector>                     // for QVector
-#include <QXmlStreamAttributes>        // for QXmlStreamAttributes
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>                     // for std::pair
+#include <vector>                      // for std::vector
 
 #include "defs.h"
 #include "format.h"                    // for Format
@@ -43,7 +41,7 @@ class OsmFormat : public Format
 public:
   /* Member Functions */
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &osm_args;
   }
@@ -53,7 +51,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       (ff_cap)(ff_cap_read | ff_cap_write)	/* waypoints */,
@@ -62,10 +60,10 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
   void exit() override;
@@ -75,35 +73,35 @@ private:
 
   struct osm_icon_mapping_t {
     int key;
-    QString value;
-    QString icon;
+    const char* value;
+    const char* icon;
   };
 
   /* Constants */
 
-  static const QStringList osm_features;
-  static const QVector<osm_icon_mapping_t> osm_icon_mappings;
+  static const std::vector<const char*> osm_features;
+  static const std::vector<osm_icon_mapping_t> osm_icon_mappings;
 
   /* Member Functions */
 
   void osm_features_init();
-  int osm_feature_ikey(const QString& key) const;
-  QString osm_feature_symbol(int ikey, const QString& value) const;
-  static QString osm_strip_html(const QString& str);
-  void osm_node_end(const QString& /* unused */, const QXmlStreamAttributes* /* unused */);
-  void osm_node(const QString& /* unused */, const QXmlStreamAttributes* attrv);
-  void osm_node_tag(const QString& /* unused */, const QXmlStreamAttributes* attrv);
-  void osm_way(const QString& /* unused */, const QXmlStreamAttributes* attrv);
-  void osm_way_nd(const QString& /* unused */, const QXmlStreamAttributes* attrv);
-  void osm_way_tag(const QString& /* unused */, const QXmlStreamAttributes* attrv);
-  void osm_way_center(const QString& /* unused */, const QXmlStreamAttributes* attrv);
-  void osm_way_end(const QString& /* unused */, const QXmlStreamAttributes* /* unused */);
+  int osm_feature_ikey(std::string_view key) const;
+  gb::string osm_feature_symbol(int ikey, std::string_view value) const;
+  static gb::string osm_strip_html(std::string_view str);
+  void osm_node_end(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
+  void osm_node(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
+  void osm_node_tag(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
+  void osm_way(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
+  void osm_way_nd(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
+  void osm_way_tag(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
+  void osm_way_center(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
+  void osm_way_end(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrv);
   void osm_init_icons();
-  void osm_write_tag(const QString& key, const QString& value) const;
+  void osm_write_tag(std::string_view key, std::string_view value) const;
   void osm_disp_feature(const Waypoint* waypoint) const;
-  void osm_write_opt_tag(const QString& atag);
+  void osm_write_opt_tag(std::string_view atag);
   static void osm_release_ids(const Waypoint* waypoint);
-  static QString osm_name_from_wpt(const Waypoint* waypoint);
+  static gb::string osm_name_from_wpt(const Waypoint* waypoint);
   void osm_waypt_disp(const Waypoint* waypoint);
   void osm_rte_disp_head(const route_head* route);
   void osm_rtept_disp(const Waypoint* wpt_ref) const;
@@ -115,17 +113,25 @@ private:
   OptionString opt_tagnd;
   OptionString created_by;
 
-  QVector<arglist_t> osm_args = {
-    { "tag", &opt_tag, 	"Write additional way tag key/value pairs", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr},
-    { "tagnd", &opt_tagnd,	"Write additional node tag key/value pairs", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
-    { "created_by", &created_by, "Use this value as custom created_by value","GPSBabel", ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
+  std::vector<arglist_t> osm_args = {
+    { .argstring = "tag", .argval = &opt_tag, .helpstring = "Write additional way tag key/value pairs", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "tagnd", .argval = &opt_tagnd, .helpstring = "Write additional node tag key/value pairs", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "created_by", .argval = &created_by, .helpstring = "Use this value as custom created_by value", .defaultvalue = "GPSBabel", .argtype = ARGTYPE_STRING },
   };
 
-  QHash<QString, const Waypoint*> waypoints;
+  struct PairIntStringHash {
+    size_t operator()(const std::pair<int, gb::string>& p) const noexcept {
+      size_t h1 = std::hash<int>{}(p.first);
+      size_t h2 = std::hash<std::string>{}(p.second);
+      return h1 ^ (h2 << 1);
+    }
+  };
 
-  QHash<QString, int> keys;
-  QHash<QPair<int, QString>, const osm_icon_mapping_t*> values;
-  QHash<QString, const osm_icon_mapping_t*> icons;
+  std::unordered_map<gb::string, const Waypoint*> waypoints;
+
+  std::unordered_map<gb::string, int> keys;
+  std::unordered_map<std::pair<int, gb::string>, const osm_icon_mapping_t*, PairIntStringHash> values;
+  std::unordered_map<gb::string, const osm_icon_mapping_t*> icons;
 
   gpsbabel::File* ofile{nullptr};
   gpsbabel::XmlStreamWriter* fout{nullptr};
@@ -135,7 +141,7 @@ private:
   route_head* rte{};
   Waypoint* wpt{};
 
-  QList<XmlGenericReader::xg_fmt_map_entry<OsmFormat>> osm_map  {
+  std::vector<XmlGenericReader::xg_fmt_map_entry<OsmFormat>> osm_map = {
     {&OsmFormat::osm_node, xg_cb_type::cb_start,	"/osm/node"},
     {&OsmFormat::osm_node_tag, xg_cb_type::cb_start,	"/osm/node/tag"},
     {&OsmFormat::osm_node_end, xg_cb_type::cb_end,		"/osm/node"},

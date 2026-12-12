@@ -22,12 +22,10 @@
 #ifndef POSITION_H_INCLUDED_
 #define POSITION_H_INCLUDED_
 
-#include <QList>     // for QList
-#include <QString>    // for QString
-#include <QVector>    // for QVector
-#include <QtGlobal>   // for qint64
+#include <cstdint>   // for int64_t
+#include <vector>    // for std::vector
 
-#include "defs.h"     // for arglist_t, route_head (ptr only), ARG_NOMINMAX, ARGTYPE_FLOAT, ARGTYPE_REQUIRED, ARGTYPE_BOOL, Waypoint, WaypointList (ptr only)
+#include "defs.h"     // for arglist_t, route_head (ptr only), ARGTYPE_FLOAT, ARGTYPE_REQUIRED, ARGTYPE_BOOL, Waypoint, WaypointList (ptr only)
 #include "filter.h"   // for Filter
 #include "option.h"  // for OptionString, OptionBool
 
@@ -37,7 +35,7 @@
 class PositionFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -63,26 +61,16 @@ private:
   /* Data Members */
 
   double pos_dist{};
-  qint64 max_diff_time{};
+  int64_t max_diff_time{};
   OptionDouble distopt{true};
   OptionDouble timeopt;
   OptionBool purge_duplicates;
   bool check_time{};
 
-  QVector<arglist_t> args = {
-    {
-      "distance", &distopt, "Maximum positional distance",
-      nullptr, ARGTYPE_STRING | ARGTYPE_REQUIRED, ARG_NOMINMAX, nullptr
-    },
-    {
-      "all", &purge_duplicates,
-      "Suppress all points close to other points",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "time", &timeopt, "Maximum time in seconds between two points",
-      nullptr, ARGTYPE_FLOAT | ARGTYPE_REQUIRED, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> args = {
+    { .argstring = "distance", .argval = &distopt, .helpstring = "Maximum positional distance", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING | ARGTYPE_REQUIRED },
+    { .argstring = "all", .argval = &purge_duplicates, .helpstring = "Suppress all points close to other points", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "time", .argval = &timeopt, .helpstring = "Maximum time in seconds between two points", .defaultvalue = nullptr, .argtype = ARGTYPE_FLOAT | ARGTYPE_REQUIRED },
   };
 
 };

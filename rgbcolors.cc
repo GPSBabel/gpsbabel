@@ -20,14 +20,12 @@
  */
 
 #include <cassert>             // for assert
-
-#include <QByteArray>          // for QByteArray
-#include <QHash>               // for QHash
-#include <QRegularExpression>  // for QRegularExpression, QRegularExpressionMatch
-#include <QString>             // for QString, QTypeInfo<>::isRelocatable
-#include <QtGlobal>            // for qPrintable
+#include <regex>
+#include <string>
+#include <unordered_map>
 
 #include "defs.h"              // for gbFatal, color_to_bbggrr
+#include "src/core/gbtypes.h"   // for gb::string
 
 /*
  * Colors derived from http://www.w3.org/TR/SVG/types.html#ColorKeywords
@@ -41,7 +39,7 @@ struct rgb_t {
   unsigned char b;
 };
 
-static const QHash<QString, rgb_t> color_table = {
+static const std::unordered_map<gb::string, rgb_t> color_table = {
   {"aliceblue", {240, 248, 255}},
   {"antiquewhite", {250, 235, 215}},
   {"aqua", { 0, 255, 255}},
@@ -205,28 +203,32 @@ static const QHash<QString, rgb_t> color_table = {
  */
 
 int
-color_to_bbggrr(const QString& cname)
+color_to_bbggrr(std::string_view cname)
 {
-  bool ok;
-  int color_num = cname.toInt(&ok);
-
-  if (ok) {
-    return color_num;
+  std::string s(cname);
+  try {
+    size_t pos = 0;
+    int color_num = std::stoi(s, &pos, 10);
+    if (pos == s.size()) {
+      return color_num;
+    }
+  } catch (...) {
   }
 
-  static const QRegularExpression re("^#(?<red>[[:xdigit:]]{2})(?<green>[[:xdigit:]]{2})(?<blue>[[:xdigit:]]{2})$");
-  assert(re.isValid());
-  if (QRegularExpressionMatch match = re.match(cname); match.hasMatch()) {
-    return (match.captured("red").toInt(nullptr, 16) +
-            (match.captured("green").toInt(nullptr, 16) << 8) +
-            (match.captured("blue").toInt(nullptr, 16) << 16));
+  static const std::regex re("^#([[:xdigit:]]{2})([[:xdigit:]]{2})([[:xdigit:]]{2})$");
+  std::smatch match;
+  if (std::regex_match(s, match, re)) {
+    return (std::stoi(match[1].str(), nullptr, 16) +
+            (std::stoi(match[2].str(), nullptr, 16) << 8) +
+            (std::stoi(match[3].str(), nullptr, 16) << 16));
   }
 
-  if (color_table.contains(cname)) {
-    auto entry = color_table.value(cname);
+  auto it = color_table.find(s);
+  if (it != color_table.end()) {
+    const auto& entry = it->second;
     return (entry.b << 16) + (entry.g << 8) + entry.r;
   }
 
-  gbFatal("unrecognized color name %s\n", gbLogCStr(cname));
+  gbFatal("unrecognized color name %.*s\n", static_cast<int>(cname.size()), cname.data());
   return -1;
 }

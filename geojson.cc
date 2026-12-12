@@ -17,47 +17,39 @@
 
  */
 
-#include <QByteArray>              // for QByteArray
-#include <QIODevice>               // for QIODevice, QIODevice::ReadOnly, QIODevice::WriteOnly
-#include <QJsonArray>              // for QJsonArray
-#include <QJsonDocument>           // for QJsonDocument, QJsonDocument::Compact, QJsonDocument::Indented, QJsonDocument::JsonFormat
-#include <QJsonObject>             // for QJsonObject
-#include <QJsonParseError>         // for QJsonParseError
-#include <QJsonValue>              // for QJsonValue
-#include <QJsonValueRef>           // for QJsonValueRef
-
 #include "defs.h"
 #include "geojson.h"
 #include "src/core/file.h"         // for File
+#include "src/core/json_shim.h"
 #include "src/core/logging.h"      // for Fatal
 
 
 void
-GeoJsonFormat::rd_init(const QString& fname)
+GeoJsonFormat::rd_init(std::string_view fname)
 {
-  ifd = new gpsbabel::File(fname);
+  ifd = new gb::File(fname);
   /*
-   * Deliberately not QIODevice::Text: it translates line endings on read, so
+   * Deliberately not gb::File::Text: it translates line endings on read, so
    * the parser would not see the bytes that are actually on disk. JSON treats
    * CR and LF alike as whitespace, so the translation gains nothing.
    */
-  ifd->open(QIODevice::ReadOnly);
+  ifd->open(gb::File::ReadOnly);
 }
 
 void
-GeoJsonFormat::wr_init(const QString& fname)
+GeoJsonFormat::wr_init(std::string_view fname)
 {
-  feature_collection = new QJsonArray;
-  ofd = new gpsbabel::File(fname);
-  ofd->open(QIODevice::WriteOnly);
+  feature_collection = new gb::JsonArray;
+  ofd = new gb::File(fname);
+  ofd->open(gb::File::WriteOnly);
 }
 
 void
 GeoJsonFormat::geojson_waypt_pr(const Waypoint* waypoint) const
 {
-  QJsonObject geometry;
+  gb::JsonObject geometry;
   geometry[TYPE] = POINT;
-  QJsonArray coordinates;
+  gb::JsonArray coordinates;
   coordinates.append(waypoint->longitude);
   coordinates.append(waypoint->latitude);
   if (waypoint->altitude != unknown_alt && waypoint->altitude != 0) {
@@ -65,24 +57,24 @@ GeoJsonFormat::geojson_waypt_pr(const Waypoint* waypoint) const
   }
   geometry[COORDINATES] = coordinates;
 
-  QJsonObject feature;
+  gb::JsonObject feature;
   feature[TYPE] = FEATURE;
   feature[GEOMETRY] = geometry;
 
   // Build up the properties.
-  QJsonObject properties;
-  if (!waypoint->shortname.isEmpty()) {
-    properties[name_opt] = waypoint->shortname;
+  gb::JsonObject properties;
+  if (!waypoint->shortname.empty()) {
+    properties[name_opt.get()] = waypoint->shortname;
   }
-  if (!waypoint->description.isEmpty()) {
-    properties[desc_opt] = waypoint->description;
+  if (!waypoint->description.empty()) {
+    properties[desc_opt.get()] = waypoint->description;
   }
   if (waypoint->HasUrlLink()) {
     const UrlLink& link = waypoint->GetUrlLink();
-    if (!link.url_.isEmpty()) {
+    if (!link.url_.empty()) {
       properties[URL] = link.url_;
     }
-    if (!link.url_link_text_.isEmpty()) {
+    if (!link.url_link_text_.empty()) {
       properties[URLNAME] = link.url_link_text_;
     }
   }
@@ -104,13 +96,12 @@ GeoJsonFormat::rd_deinit()
 void
 GeoJsonFormat::wr_deinit()
 {
-  QJsonObject object;
+  gb::JsonObject object;
   object[TYPE] = FEATURE_COLLECTION;
   object[FEATURES]  = *feature_collection;
 
-  QJsonDocument save(object);
-  QJsonDocument::JsonFormat style = compact_opt ? QJsonDocument::Compact : QJsonDocument::Indented;
-  ofd->write(save.toJson(style));
+  std::string json_str = gb::dump_json(object, compact_opt);
+  ofd->write(json_str);
   ofd->close();
 
   delete ofd;
@@ -120,7 +111,7 @@ GeoJsonFormat::wr_deinit()
 }
 
 Waypoint*
-GeoJsonFormat::waypoint_from_coordinates(const QJsonArray& coordinates)
+GeoJsonFormat::waypoint_from_coordinates(const gb::JsonArray& coordinates)
 {
   auto* waypoint = new Waypoint();
   waypoint->latitude = coordinates.at(1).toDouble();
@@ -132,13 +123,13 @@ GeoJsonFormat::waypoint_from_coordinates(const QJsonArray& coordinates)
 }
 
 void
-GeoJsonFormat::routes_from_polygon_coordinates(const QJsonArray& polygon)
+GeoJsonFormat::routes_from_polygon_coordinates(const gb::JsonArray& polygon)
 {
-  for (auto&& lineStringIterator : polygon) {
-    QJsonArray coordinates = (lineStringIterator).toArray();
+  for (const auto& lineString : polygon) {
+    gb::JsonArray coordinates = lineString.toArray();
     auto* route = new route_head;
     route_add_head(route);
-    for (auto&& coordinate : coordinates) {
+    for (const auto& coordinate : coordinates) {
       auto* waypoint = waypoint_from_coordinates(coordinate.toArray());
       route_add_wpt(route, waypoint);
     }
@@ -153,44 +144,45 @@ GeoJsonFormat::read()
    * toUtf8() copies the whole buffer an extra time and, worse, launders invalid
    * UTF-8: the decode substitutes U+FFFD, so a corrupt file parses
    * "successfully" and the damage lands silently in the output. Parsing the
-   * QByteArray reports QJsonParseError::IllegalUTF8String instead.
+   * QByteArray reports gb::JsonParseError::IllegalUTF8String instead.
    */
-  QJsonParseError error{};
-  QJsonDocument document = QJsonDocument::fromJson(ifd->readAll(), &error);
-  if (error.error != QJsonParseError::NoError) {
-    gbFatal(FatalMsg().nospace() << "GeoJSON parse error in " << ifd->fileName() << ": " << error.errorString());
+  std::string error_msg;
+  gb::JsonObject rootObject = gb::parse_json(ifd->readAll(), error_msg);
+  if (!error_msg.empty()) {
+    gbFatal(FatalMsg().nospace() << "GeoJSON parse error in " << ifd->fileName() << ": " << error_msg);
   }
-  QJsonObject rootObject = document.object();
 
   if (rootObject[TYPE] != FEATURE_COLLECTION) {
     return;
   }
-  QJsonArray features = rootObject.value(FEATURES).toArray();
-  for (auto&& iterator : features) {
-    QJsonObject feature = iterator.toObject();
-    QJsonObject properties = (feature.value(PROPERTIES)).toObject();
-    QString name;
-    QString description;
+  gb::JsonArray features = rootObject.value(FEATURES).toArray();
+  for (const auto& featureRef : features) {
+    gb::JsonObject feature = featureRef.toObject();
+    gb::JsonObject properties = feature.value(PROPERTIES).toObject();
+    gb::string name;
+    gb::string description;
     if (!properties.empty()) {
-      if (properties.contains(name_opt)) {
-        name = properties[name_opt].toString();
+      auto name_key = name_opt.get();
+      auto desc_key = desc_opt.get();
+      if (properties.contains(name_key)) {
+        name = properties[name_key].toString();
       }
-      if (properties.contains(desc_opt)) {
-        description = properties[desc_opt].toString();
+      if (properties.contains(desc_key)) {
+        description = properties[desc_key].toString();
       }
     }
 
-    QJsonObject geometry = feature.value(GEOMETRY).toObject();
+    gb::JsonObject geometry = feature.value(GEOMETRY).toObject();
     auto geometry_type = geometry[TYPE];
     if (geometry_type == POINT) {
-      QJsonArray coordinates = geometry.value(COORDINATES).toArray();
+      gb::JsonArray coordinates = geometry.value(COORDINATES).toArray();
       auto* waypoint = waypoint_from_coordinates(coordinates);
       waypoint->shortname = name;
       waypoint->description = description;
       if (properties.contains(URL)) {
-        QString url = properties[URL].toString();
+        gb::string url = properties[URL].toString();
         if (properties.contains(URLNAME)) {
-          QString url_text = properties[URLNAME].toString();
+          gb::string url_text = properties[URLNAME].toString();
           waypoint->AddUrlLink(UrlLink(url, url_text));
         } else {
           waypoint->AddUrlLink(UrlLink(url));
@@ -198,37 +190,36 @@ GeoJsonFormat::read()
       }
       waypt_add(waypoint);
     } else if (geometry_type == MULTIPOINT) {
-      QJsonArray coordinates = geometry.value(COORDINATES).toArray();
-      for (auto&& coordinate : coordinates) {
+      gb::JsonArray coordinates = geometry.value(COORDINATES).toArray();
+      for (const auto& coordinate : coordinates) {
         auto* waypoint = waypoint_from_coordinates(coordinate.toArray());
         waypt_add(waypoint);
       }
     } else if (geometry_type == LINESTRING) {
-      QJsonArray coordinates = geometry.value(COORDINATES).toArray();
+      gb::JsonArray coordinates = geometry.value(COORDINATES).toArray();
       auto* route = new route_head;
       route->rte_name = name;
       route_add_head(route);
-      for (auto&& coordinate : coordinates) {
+      for (const auto& coordinate : coordinates) {
         auto* waypoint = waypoint_from_coordinates(coordinate.toArray());
         route_add_wpt(route, waypoint);
       }
     } else if (geometry_type == POLYGON) {
-      QJsonArray polygon = geometry.value(COORDINATES).toArray();
+      gb::JsonArray polygon = geometry.value(COORDINATES).toArray();
       routes_from_polygon_coordinates(polygon);
     } else if (geometry_type == MULTIPOLYGON) {
-      QJsonArray polygons = geometry.value(COORDINATES).toArray();
-      for (auto&& polygons_iterator : polygons) {
-        QJsonArray polygon = polygons_iterator.toArray();
-        routes_from_polygon_coordinates(polygon);
+      gb::JsonArray polygons = geometry.value(COORDINATES).toArray();
+      for (const auto& polygonRef : polygons) {
+        routes_from_polygon_coordinates(polygonRef.toArray());
       }
     } else if (geometry_type == MULTILINESTRING) {
-      QJsonArray line_strings = geometry.value(COORDINATES).toArray();
-      for (auto&& line_string : line_strings) {
-        QJsonArray coordinates = line_string.toArray();
+      gb::JsonArray line_strings = geometry.value(COORDINATES).toArray();
+      for (const auto& line_string : line_strings) {
+        gb::JsonArray coordinates = line_string.toArray();
         auto* route = new route_head;
         route->rte_name = name;
         track_add_head(route);
-        for (auto&& coordinate : coordinates) {
+        for (const auto& coordinate : coordinates) {
           auto* waypoint = waypoint_from_coordinates(coordinate.toArray());
           route_add_wpt(route, waypoint);
         }
@@ -240,14 +231,14 @@ GeoJsonFormat::read()
 
 void GeoJsonFormat::geojson_track_hdr(const route_head* track)
 {
-  track_object = new QJsonObject();
+  track_object = new gb::JsonObject();
 
   (*track_object)[TYPE] = FEATURE;
-  track_coords = new QJsonArray();
+  track_coords = new gb::JsonArray();
 
-  QJsonObject properties;
-  if (!track->rte_name.isEmpty()) {
-    properties[name_opt] = track->rte_name;
+  gb::JsonObject properties;
+  if (!track->rte_name.empty()) {
+    properties[name_opt.get()] = track->rte_name;
   }
   properties["gpsbabel_feature"] = "track";
   (*track_object)[PROPERTIES] = properties;
@@ -256,7 +247,7 @@ void GeoJsonFormat::geojson_track_hdr(const route_head* track)
 void GeoJsonFormat::geojson_track_disp(const Waypoint* trackpoint) const
 {
 
-  QJsonArray coords;
+  gb::JsonArray coords;
   coords.append(trackpoint->longitude);
   coords.append(trackpoint->latitude);
   if (trackpoint->altitude != unknown_alt && trackpoint->altitude != 0) {
@@ -267,7 +258,7 @@ void GeoJsonFormat::geojson_track_disp(const Waypoint* trackpoint) const
 
 void GeoJsonFormat::geojson_track_tlr(const route_head* /*unused*/)
 {
-  QJsonObject geometry;
+  gb::JsonObject geometry;
   geometry[TYPE] = LINESTRING;
   geometry[COORDINATES] = *track_coords;
   (*track_object)[GEOMETRY] = geometry;
@@ -280,13 +271,13 @@ void GeoJsonFormat::geojson_track_tlr(const route_head* /*unused*/)
 
 void GeoJsonFormat::geojson_route_hdr(const route_head* route)
 {
-  route_object = new QJsonObject();
+  route_object = new gb::JsonObject();
   (*route_object)[TYPE] = FEATURE;
-  route_coords = new QJsonArray();
+  route_coords = new gb::JsonArray();
 
-  QJsonObject properties;
-  if (!route->rte_name.isEmpty()) {
-    properties[name_opt] = route->rte_name;
+  gb::JsonObject properties;
+  if (!route->rte_name.empty()) {
+    properties[name_opt.get()] = route->rte_name;
   }
   properties["gpsbabel_feature"] = "route";
   (*route_object)[PROPERTIES] = properties;
@@ -294,7 +285,7 @@ void GeoJsonFormat::geojson_route_hdr(const route_head* route)
 
 void GeoJsonFormat::geojson_route_disp(const Waypoint* routepoint) const
 {
-  QJsonArray coords;
+  gb::JsonArray coords;
   coords.append(routepoint->longitude);
   coords.append(routepoint->latitude);
   if (routepoint->altitude != unknown_alt && routepoint->altitude != 0) {
@@ -302,9 +293,9 @@ void GeoJsonFormat::geojson_route_disp(const Waypoint* routepoint) const
   }
   route_coords->append(coords);
 
-  QJsonObject props = (*route_object)[PROPERTIES].toObject();
-  QJsonArray routepoints_array = props["routepoints"].toArray();
-  QJsonObject pt_obj;
+  gb::JsonObject props = (*route_object)[PROPERTIES].toObject();
+  gb::JsonArray routepoints_array = props["routepoints"].toArray();
+  gb::JsonObject pt_obj;
   pt_obj["lat"] = routepoint->latitude;
   pt_obj["lng"] = routepoint->longitude;
   pt_obj["name"] = routepoint->shortname;
@@ -315,7 +306,7 @@ void GeoJsonFormat::geojson_route_disp(const Waypoint* routepoint) const
 
 void GeoJsonFormat::geojson_route_tlr(const route_head* /*unused*/)
 {
-  QJsonObject geometry;
+  gb::JsonObject geometry;
   geometry[TYPE] = LINESTRING;
   geometry[COORDINATES] = *route_coords;
   (*route_object)[GEOMETRY] = geometry;

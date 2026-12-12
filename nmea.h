@@ -22,19 +22,15 @@
 #ifndef NMEA_H_INCLUDED_
 #define NMEA_H_INCLUDED_
 
-#include <QByteArray>  // for QByteArray
-#include <QDate>       // for QDate
-#include <QDateTime>   // for QDateTime
-#include <QList>       // for QList
-#include <QString>     // for QString
-#include <QTime>       // for QTime
-#include <QVector>     // for QVector
+#include <string_view>                 // for std::string_view
+#include <vector>                      // for std::vector
 
 #include "defs.h"
-#include "format.h"    // for Format
-#include "gbfile.h"    // for gbfile
-#include "mkshort.h"   // for MakeShort
-#include "option.h"    // for OptionBool, OptionString
+#include "format.h"                    // for Format
+#include "gbfile.h"                    // for gbfile
+#include "mkshort.h"                   // for MakeShort
+#include "option.h"                    // for OptionBool, OptionString, OptionInt
+#include "src/core/gbtypes.h"          // for gb::string, gb::Date, gb::Time, gb::DateTime
 
 
 class NmeaFormat : public Format
@@ -42,7 +38,7 @@ class NmeaFormat : public Format
 public:
   /* Member Functions */
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &nmea_args;
   }
@@ -52,7 +48,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       (ff_cap)(ff_cap_read | ff_cap_write),
@@ -61,20 +57,20 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
-  void rd_position_init(const QString& fname) override;
+  void rd_position_init(std::string_view fname) override;
   Waypoint* rd_position(posn_status* status) override;
   void rd_position_deinit() override;
-  void wr_position_init(const QString& fname) override;
+  void wr_position_init(std::string_view fname) override;
   void wr_position(Waypoint* wpt) override;
   void wr_position_deinit() override;
 
-  static int nmea_cksum(const char* buf);
+  static int nmea_cksum(std::string_view buf);
 
 private:
   /* Types */
@@ -97,21 +93,21 @@ private:
   Waypoint* nmea_new_wpt();
   void nmea_add_wpt(Waypoint* wpt, route_head* trk) const;
   static void nmea_release_wpt(Waypoint* wpt);
-  void nmea_set_waypoint_time(Waypoint* wpt, QDateTime* prev, const QDate& date, const QTime& time);
-  static QTime nmea_parse_hms(const QString& str);
-  void gpgll_parse(const QString& ibuf);
-  void gpgga_parse(const QString& ibuf);
-  void gprmc_parse(const QString& ibuf);
-  void gpwpl_parse(const QString& ibuf);
-  void gpzda_parse(const QString& ibuf);
-  void gpgsa_parse(const QString& ibuf) const;
-  void gpvtg_parse(const QString& ibuf) const;
+  void nmea_set_waypoint_time(Waypoint* wpt, gb::DateTime* prev, const gb::Date& date, const gb::Time& time);
+  static gb::Time nmea_parse_hms(const gb::string& str);
+  void gpgll_parse(const gb::string& ibuf);
+  void gpgga_parse(const gb::string& ibuf);
+  void gprmc_parse(const gb::string& ibuf);
+  void gpwpl_parse(const gb::string& ibuf);
+  void gpzda_parse(const gb::string& ibuf);
+  void gpgsa_parse(const gb::string& ibuf) const;
+  void gpvtg_parse(const gb::string& ibuf) const;
   static double pcmpt_deg(int d);
-  void pcmpt_parse(const char* ibuf);
+  void pcmpt_parse(const gb::string& ibuf);
   void nmea_fix_timestamps(route_head* track);
-  static bool notalkerid_strmatch(const QByteArray& s1, const char* sentenceFormatterMnemonicCode);
-  void nmea_parse_one_line(const QByteArray& ibuf);
-  static void safe_print(const QString& b);
+  static bool notalkerid_strmatch(const gb::string& s1, const char* sentenceFormatterMnemonicCode);
+  void nmea_parse_one_line(const gb::string& ibuf);
+  static void safe_print(const gb::string& b);
   int hunt_sirf();
   void nmea_wayptpr(const Waypoint* wpt) const;
   void nmea_track_init(const route_head* unused);
@@ -126,15 +122,15 @@ private:
   MakeShort* mkshort_handle{};
   preferred_posn_type posn_type{};
   read_mode_type read_mode{};
-  QDateTime prev_datetime;
+  gb::DateTime prev_datetime;
   Waypoint* curr_waypt{};
   Waypoint* last_waypt{};
   void* gbser_handle{};
-  QString posn_fname;
-  QList<Waypoint*> pcmpt_head;
+  gb::string posn_fname;
+  std::vector<Waypoint*> pcmpt_head;
 
   int without_date{};	/* number of created trackpoints without a valid date */
-  QDate opt_tm;	/* converted "date" parameter */
+  gb::Date opt_tm;	/* converted "date" parameter */
 
   OptionBool opt_gprmc;
   OptionBool opt_gpgga;
@@ -153,30 +149,27 @@ private:
   int getposn{};
   bool amod_waypoint{};
 
-  QDateTime last_write_time;
+  gb::DateTime last_write_time;
   bool first_trkpt{};
-  QTime last_read_time;   /* Last timestamp of GGL, GGA or RMC */
+  gb::Time last_read_time;   /* Last timestamp of GGL, GGA or RMC */
   int datum{};
   bool had_checksum{};
 
   int wpt_not_added_yet{};
 
-  QVector<arglist_t> nmea_args = {
-    {"snlen", &snlenopt, "Max length of waypoint name to write", "6", ARGTYPE_INT, "1", "64", nullptr },
-    {"gprmc", &opt_gprmc, "Read/write GPRMC sentences", "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr },
-    {"gpgga", &opt_gpgga, "Read/write GPGGA sentences", "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr },
-    {"gpvtg", &opt_gpvtg, "Read/write GPVTG sentences", "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr },
-    {"gpgsa", &opt_gpgsa, "Read/write GPGSA sentences", "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr },
-    {"date", &optdate, "Complete date-free tracks with given date (YYYYMMDD).", nullptr, ARGTYPE_INT, ARG_NOMINMAX, nullptr },
-    {
-      "get_posn", &getposnarg, "Return current position as a waypoint",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {"pause", &opt_sleep, "Decimal seconds to pause between groups of strings", nullptr, ARGTYPE_INT, ARG_NOMINMAX, nullptr},
-    {"append_positioning", &opt_append, "Append realtime positioning data to the output file instead of truncating", "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr},
-    {"baud", &opt_baud, "Speed in bits per second of serial port (baud=4800)", nullptr, ARGTYPE_INT, ARG_NOMINMAX, nullptr },
-    {"gisteq", &opt_gisteq, "Write tracks for Gisteq Phototracker", "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr},
-    {"ignore_fix", &opt_ignorefix, "Accept position fixes in gpgga marked invalid", "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr},
+  std::vector<arglist_t> nmea_args = {
+    { .argstring = "snlen", .argval = &snlenopt, .helpstring = "Max length of waypoint name to write", .defaultvalue = "6", .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = "64" },
+    { .argstring = "gprmc", .argval = &opt_gprmc, .helpstring = "Read/write GPRMC sentences", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "gpgga", .argval = &opt_gpgga, .helpstring = "Read/write GPGGA sentences", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "gpvtg", .argval = &opt_gpvtg, .helpstring = "Read/write GPVTG sentences", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "gpgsa", .argval = &opt_gpgsa, .helpstring = "Read/write GPGSA sentences", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "date", .argval = &optdate, .helpstring = "Complete date-free tracks with given date (YYYYMMDD).", .defaultvalue = nullptr, .argtype = ARGTYPE_INT },
+    { .argstring = "get_posn", .argval = &getposnarg, .helpstring = "Return current position as a waypoint", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "pause", .argval = &opt_sleep, .helpstring = "Decimal seconds to pause between groups of strings", .defaultvalue = nullptr, .argtype = ARGTYPE_INT },
+    { .argstring = "append_positioning", .argval = &opt_append, .helpstring = "Append realtime positioning data to the output file instead of truncating", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "baud", .argval = &opt_baud, .helpstring = "Speed in bits per second of serial port (baud=4800)", .defaultvalue = nullptr, .argtype = ARGTYPE_INT },
+    { .argstring = "gisteq", .argval = &opt_gisteq, .helpstring = "Write tracks for Gisteq Phototracker", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "ignore_fix", .argval = &opt_ignorefix, .helpstring = "Accept position fixes in gpgga marked invalid", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
   };
 
 };

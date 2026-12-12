@@ -45,7 +45,8 @@ class Format
 {
 public:
   Format() = default;
-  Format(const QString& filename) : fname{filename} {}
+  Format(const gb::string& filename) : fname{filename} {}
+  Format(std::string_view filename) : fname{filename} {}
   // Provide virtual public destructor to avoid undefined behavior when
   // an object of derived class type is deleted through a pointer to
   // its base class type.
@@ -63,7 +64,7 @@ public:
   * %%%        global callbacks called by gpsbabel main process              %%% *
   *******************************************************************************/
 
-  virtual void rd_init(const QString& /* fname */)
+  virtual void rd_init(std::string_view /* fname */)
   {
     gbFatal("Format does not support reading.\n");
 //	fin = gbfopen(fname, "r");
@@ -106,9 +107,10 @@ public:
 //
 // Tracks are just like routes, except the word "track" replaces "routes".
 //
+//
   }
 
-  virtual void wr_init(const QString& /* fname */)
+  virtual void wr_init(std::string_view /* fname */)
   {
     gbFatal("Format does not support writing.\n");
 //	fout = gbfopen(fname, "w");
@@ -131,7 +133,7 @@ public:
   {
   }
 
-  virtual void rd_position_init(const QString& /* fname */)
+  virtual void rd_position_init(std::string_view /* fname */)
   {
     gbFatal("Realtime tracking (-T) is not supported by this input type.\n");
   }
@@ -145,7 +147,7 @@ public:
   {
   }
 
-  virtual void wr_position_init(const QString& /* fname */)
+  virtual void wr_position_init(std::string_view /* fname */)
   {
   }
 
@@ -162,15 +164,15 @@ public:
   * %%%                          Accessors                                   %%% *
   *******************************************************************************/
 
-  virtual QVector<arglist_t>* get_args()
+  virtual std::vector<arglist_t>* get_args()
   {
     return nullptr;
   }
 
   virtual ff_type get_type() const = 0;
-  virtual QVector<ff_cap> get_cap() const = 0;
+  virtual std::vector<ff_cap> get_cap() const = 0;
 
-  QString fname;
+  gb::string fname;
 
 protected:
   template <class MyFormat>
@@ -206,4 +208,5 @@ protected:
   };
 
 };
+
 #endif // FORMAT_H_INCLUDED_

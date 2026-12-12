@@ -25,13 +25,10 @@
 #include <stdexcept>               // for invalid_argument, out_of_range
 #include <string>                  // for stod
 
-#include <QLatin1String>           // for QLatin1String
-#include <QString>                 // for QString
-#include <Qt>                      // for CaseSensitivity
-
 #include "parse.h"                 // for parse_double, parse_integer
-#include "defs.h"                  // for gbFatal, grid_type, KPH_TO_MPS, MPH_TO_MPS, gbWarning, FEET_TO_METERS, KNOTS_TO_MPS, kDatumWGS84, FATHOMS_TO_METERS, MILES_TO_METERS, NMILES_TO_METERS, parse_coordinates, CSTR, parse_distance, parse_speed
+#include "defs.h"                  // for gbFatal, grid_type, KPH_TO_MPS, MPH_TO_MPS, gbWarning, FEET_TO_METERS, KNOTS_TO_MPS, kDatumWGS84, FATHOMS_TO_METERS, MILES_TO_METERS, NMILES_TO_METERS, parse_coordinates, parse_distance, parse_speed
 #include "jeeps/gpsmath.h"         // for GPS_Math_Known_Datum_To_WGS84_M, GPS_Math_Swiss_EN_To_WGS84, GPS_Math_UKOSMap_To_WGS84_H, GPS_Math_UTM_EN_To_Known_Datum
+#include "src/core/logging.h"      // for FatalMsg, Warning
 
 
 /*
@@ -46,50 +43,54 @@
  *  base:    conversion base
  */
 
-int parse_integer(const QString& str, const QString& id, bool* ok, QString* end, int base)
+int parse_integer(std::string_view str, std::string_view id, bool* ok, std::string* end, int base)
 {
-  auto ss = str.toStdString();
+  std::string ss(str);
   size_t pos = 0;
   int result = 0;
   try {
-    result = stoi(ss, &pos, base);
+    result = std::stoi(ss, &pos, base);
   } catch (const std::invalid_argument&) {
     if (ok == nullptr) {
-      gbFatal("%s: conversion to integer failed: invalid argument \"%s\".\n",
-            gbLogCStr(id), gbLogCStr(str));
+      gbFatal(FatalMsg() << id << ": conversion to integer failed: invalid argument \"" << ss << "\".");
     } else {
       *ok = false;
       return 0;
     }
   } catch (const std::out_of_range&) {
     if (ok == nullptr) {
-      gbFatal("%s: conversion to integer failed: out of range \"%s\".\n",
-            gbLogCStr(id), gbLogCStr(str));
+      gbFatal(FatalMsg() << id << ": conversion to integer failed: out of range \"" << ss << "\".");
     } else {
       *ok = false;
       return 0;
     }
   } catch (...) {
     if (ok == nullptr) {
-      gbFatal("%s: conversion to integer failed: unknown exception \"%s\".\n",
-            gbLogCStr(id), gbLogCStr(str));
+      gbFatal(FatalMsg() << id << ": conversion to integer failed: unknown exception \"" << ss << "\".");
     } else {
       *ok = false;
       return 0;
     }
   }
 
-  QString remainder = QString::fromStdString(ss.erase(0, pos));
-  if ((end == nullptr) && !remainder.trimmed().isEmpty()) {
+  std::string remainder = ss.substr(pos);
+  bool non_space = false;
+  for (char c : remainder) {
+    if (!isspace(static_cast<unsigned char>(c))) {
+      non_space = true;
+      break;
+    }
+  }
+  if ((end == nullptr) && non_space) {
     if (ok == nullptr) {
-      gbFatal("%s: conversion to integer failed: conversion of \"%s\" failed due to unexpected trailing data \"%s\".\n",
-            gbLogCStr(id), gbLogCStr(str), gbLogCStr(remainder));
+      gbFatal(FatalMsg() << id << ": conversion to integer failed: conversion of \"" << ss
+                         << "\" failed due to unexpected trailing data \"" << remainder << "\".");
     } else {
       *ok = false;
       return 0;
     }
   }
-  if (end != nullptr) { // return possibly empty trailing portion of str
+  if (end != nullptr) {
     *end = remainder;
   }
 
@@ -113,50 +114,54 @@ int parse_integer(const QString& str, const QString& id, bool* ok, QString* end,
  *
  */
 
-double parse_double(const QString& str, const QString& id, bool* ok, QString* end)
+double parse_double(std::string_view str, std::string_view id, bool* ok, std::string* end)
 {
-  auto ss = str.toStdString();
+  std::string ss(str);
   size_t pos = 0;
   double result = 0.0;
   try {
-    result = stod(ss, &pos);
+    result = std::stod(ss, &pos);
   } catch (const std::invalid_argument&) {
     if (ok == nullptr) {
-      gbFatal("%s: conversion to double failed: invalid argument \"%s\".\n",
-            gbLogCStr(id), gbLogCStr(str));
+      gbFatal(FatalMsg() << id << ": conversion to double failed: invalid argument \"" << ss << "\".");
     } else {
       *ok = false;
       return 0.0;
     }
   } catch (const std::out_of_range&) {
     if (ok == nullptr) {
-      gbFatal("%s: conversion to double failed: out of range \"%s\".\n",
-            gbLogCStr(id), gbLogCStr(str));
+      gbFatal(FatalMsg() << id << ": conversion to double failed: out of range \"" << ss << "\".");
     } else {
       *ok = false;
       return 0.0;
     }
   } catch (...) {
     if (ok == nullptr) {
-      gbFatal("%s: conversion to double failed: unknown exception \"%s\".\n",
-            gbLogCStr(id), gbLogCStr(str));
+      gbFatal(FatalMsg() << id << ": conversion to double failed: unknown exception \"" << ss << "\".");
     } else {
       *ok = false;
       return 0.0;
     }
   }
 
-  QString remainder = QString::fromStdString(ss.erase(0, pos));
-  if ((end == nullptr) && !remainder.trimmed().isEmpty()) {
+  std::string remainder = ss.substr(pos);
+  bool non_space = false;
+  for (char c : remainder) {
+    if (!isspace(static_cast<unsigned char>(c))) {
+      non_space = true;
+      break;
+    }
+  }
+  if ((end == nullptr) && non_space) {
     if (ok == nullptr) {
-      gbFatal("%s: conversion to double failed: conversion of \"%s\" failed due to unexpected trailing data \"%s\".\n",
-            gbLogCStr(id), gbLogCStr(str), gbLogCStr(remainder));
+      gbFatal(FatalMsg() << id << ": conversion to double failed: conversion of \"" << ss
+                         << "\" failed due to unexpected trailing data \"" << remainder << "\".");
     } else {
       *ok = false;
       return 0.0;
     }
   }
-  if (end != nullptr) { // return possibly empty trailing portion of str
+  if (end != nullptr) {
     *end = remainder;
   }
 
@@ -176,13 +181,13 @@ double parse_double(const QString& str, const QString& id, bool* ok, QString* en
  */
 
 int
-parse_distance(const QString& str, double* val, double scale)
+parse_distance(std::string_view str, double* val, double scale)
 {
-  if (str.isEmpty()) {
+  if (str.empty()) {
     return 0;
   }
 
-  QString unit;
+  std::string unit;
   constexpr bool* dieonfailure = nullptr;
   *val = parse_double(str, "", dieonfailure, &unit);
 
@@ -190,30 +195,30 @@ parse_distance(const QString& str, double* val, double scale)
     return 0; /* not only Garmin uses this as 'unknown value' */
   }
 
-  unit = unit.trimmed();
+  gb::string trimmed_unit = gb::string(unit).trimmed();
 
-  if (unit.isEmpty()) {
+  if (trimmed_unit.empty()) {
     *val *= scale;
     return 1;
   }
 
-  if (unit.compare(QLatin1String("m"), Qt::CaseInsensitive) == 0) /* do nothing, that's our standard */;
-  else if (unit.compare(QLatin1String("ft"), Qt::CaseInsensitive) == 0) {
+  if (gb::case_ignore_equal(trimmed_unit, "m")) /* do nothing, that's our standard */;
+  else if (gb::case_ignore_equal(trimmed_unit, "ft")) {
     *val = FEET_TO_METERS(*val);
-  } else if (unit.compare(QLatin1String("feet"), Qt::CaseInsensitive) == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "feet")) {
     *val = FEET_TO_METERS(*val);
-  } else if (unit.compare(QLatin1String("k"), Qt::CaseInsensitive) == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "k")) {
     *val *= 1000.0;
-  } else if (unit.compare(QLatin1String("km"), Qt::CaseInsensitive) == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "km")) {
     *val *= 1000.0;
-  } else if (unit.compare(QLatin1String("nm"), Qt::CaseInsensitive) == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "nm")) {
     *val = NMILES_TO_METERS(*val);
-  } else if (unit.compare(QLatin1String("mi"), Qt::CaseInsensitive) == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "mi")) {
     *val = MILES_TO_METERS(*val);
-  } else if (unit.compare(QLatin1String("fa"), Qt::CaseInsensitive) == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "fa")) {
     *val = FATHOMS_TO_METERS(*val);
   } else {
-    gbFatal("Unsupported distance unit in item '%s'!\n", gbLogCStr(str));
+    gbFatal("Unsupported distance unit in item '%.*s'!\n", static_cast<int>(str.size()), str.data());
   }
   return 2;
 }
@@ -226,44 +231,46 @@ parse_distance(const QString& str, double* val, double scale)
  *  scale:   scaling parameter for unit-less values
  */
 int
-parse_speed(const QString& str, double* val, const double scale)
+parse_speed(std::string_view str, double* val, const double scale)
 {
 
-  if (str.isEmpty()) {
+  if (str.empty()) {
     return 0;
   }
 
-  QString unit;
+  std::string unit;
   constexpr bool* dieonfailure = nullptr;
   *val = parse_double(str, "", dieonfailure, &unit);
 
-  unit = unit.trimmed();
+  gb::string trimmed_unit = gb::string(unit).trimmed();
 
-  if (unit.isEmpty()) {
+  if (trimmed_unit.empty()) {
     *val *= scale;
     return 1;
   }
 
-  if (unit.compare(QLatin1String("m/s"), Qt::CaseInsensitive) == 0) ;
-  else if (unit.compare(QLatin1String("mps"), Qt::CaseInsensitive) == 0) ;
-  else if (unit.compare(QLatin1String("kph"), Qt::CaseInsensitive) == 0) {
+  if (gb::case_ignore_equal(trimmed_unit, "m/s")) ;
+  else if (gb::case_ignore_equal(trimmed_unit, "mps")) ;
+  else if (gb::case_ignore_equal(trimmed_unit, "kph")) {
     *val = KPH_TO_MPS(*val);
-  } else if (unit.compare(QLatin1String("km/h"), Qt::CaseInsensitive) == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "km/h")) {
     *val = KPH_TO_MPS(*val);
-  } else if (unit.compare(QLatin1String("kmh"), Qt::CaseInsensitive) == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "kmh")) {
     *val = KPH_TO_MPS(*val);
-  } else if (unit.compare(QLatin1String("kt"), Qt::CaseInsensitive) == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "kt")) {
     *val = KNOTS_TO_MPS(*val);
-  } else if (unit.compare(QLatin1String("knot"), Qt::CaseInsensitive) == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "knot")) {
     *val = KNOTS_TO_MPS(*val);
-  } else if (unit.compare(QLatin1String("mph"), Qt::CaseInsensitive) == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "mph")) {
     *val = MPH_TO_MPS(*val);
-  } else if (unit.compare(QLatin1String("mi/h"), Qt::CaseInsensitive) == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "mi/h")) {
     *val = MPH_TO_MPS(*val);
-  } else if (unit.compare(QLatin1String("mih"), Qt::CaseInsensitive) == 0) {
+  } else if (gb::case_ignore_equal(trimmed_unit, "mih")) {
     *val = MPH_TO_MPS(*val);
   } else {
-    gbWarning("Unsupported speed unit '%s' in item '%s'!\n", gbLogCStr(unit), gbLogCStr(str));
+    Warning() << "Unsupported speed unit '" << trimmed_unit
+		    << "' in item '"  <<  static_cast<int>(str.size())
+		    << "'" << str.data();
   }
 
   return 2;
@@ -277,9 +284,10 @@ parse_speed(const QString& str, double* val, const double scale)
  */
 
 int
-parse_coordinates(const char* str, int datum, const grid_type grid,
+parse_coordinates(std::string_view str, int datum, const grid_type grid,
                   double* latitude, double* longitude)
 {
+  std::string s(str);
   double lat;
   double lon;
   unsigned char lathemi=0;
@@ -305,14 +313,14 @@ parse_coordinates(const char* str, int datum, const grid_type grid,
 
   case grid_lat_lon_ddd:
     format = "%c%lf %c%lf%n";
-    ct = sscanf(str, format,
+    ct = sscanf(s.c_str(), format,
                 &lathemi, &lat, &lonhemi, &lon, &result);
     valid = (ct == 4);
     break;
 
   case grid_lat_lon_dmm:
     format = "%c%d %lf %c%d %lf%n";
-    ct = sscanf(str, format,
+    ct = sscanf(s.c_str(), format,
                 &lathemi, &deg_lat, &lat, &lonhemi, &deg_lon, &lon, &result);
     valid = (ct == 6);
     if (valid) {
@@ -323,7 +331,7 @@ parse_coordinates(const char* str, int datum, const grid_type grid,
 
   case grid_lat_lon_dms:
     format = "%c%d %d %lf %c%d %d %lf%n";
-    ct = sscanf(str, format,
+    ct = sscanf(s.c_str(), format,
                 &lathemi, &deg_lat, &min_lat, &lat, &lonhemi, &deg_lon, &min_lon, &lon,
                 &result);
     valid = (ct == 8);
@@ -336,28 +344,28 @@ parse_coordinates(const char* str, int datum, const grid_type grid,
   case grid_bng:
     datum = kDatumWGS84;	/* fix */
     format = "%2s %lf %lf%n";
-    ct = sscanf(str, format,
+    ct = sscanf(s.c_str(), format,
                 map, &lx, &ly,
                 &result);
     valid = (ct == 3);
     if (valid) {
       if (! GPS_Math_UKOSMap_To_WGS84_H(map, lx, ly, &lat, &lon))
         gbFatal("Unable to convert BNG coordinates (%s)!\n",
-              str);
+              s.c_str());
     }
     lathemi = lonhemi = '\0';
     break;
 
   case grid_utm:
     format = "%d %c %lf %lf%n";
-    ct = sscanf(str, format,
+    ct = sscanf(s.c_str(), format,
                 &utmz, &utmc, &utme, &utmn,
                 &result);
     valid = (ct == 4);
     if (valid) {
       if (! GPS_Math_UTM_EN_To_Known_Datum(&lat, &lon, utme, utmn, utmz, utmc, datum))
         gbFatal("Unable to convert UTM coordinates (%s)!\n",
-              str);
+              s.c_str());
     }
     lathemi = lonhemi = '\0';
     break;
@@ -368,7 +376,7 @@ parse_coordinates(const char* str, int datum, const grid_type grid,
 
     datum = kDatumWGS84;	/* fix */
     format = "%lf %lf%n";
-    ct = sscanf(str, format,
+    ct = sscanf(s.c_str(), format,
                 &east, &north, &result);
     valid = (ct == 2);
     GPS_Math_Swiss_EN_To_WGS84(east, north, &lat, &lon);
@@ -383,7 +391,7 @@ parse_coordinates(const char* str, int datum, const grid_type grid,
   if (! valid) {
     gbWarning("sscanf error using format \"%s\"!\n", format);
     gbWarning("parsing has stopped at parameter number %d.\n", ct);
-    gbFatal("could not convert coordinates \"%s\"!\n", str);
+    gbFatal("could not convert coordinates \"%s\"!\n", s.c_str());
   }
 
   if (lathemi == 'S') {
@@ -407,12 +415,4 @@ parse_coordinates(const char* str, int datum, const grid_type grid,
   }
 
   return result;
-}
-
-int
-parse_coordinates(const QString& str, int datum, const grid_type grid,
-                  double* latitude, double* longitude)
-{
-  return parse_coordinates(CSTR(str), datum, grid,
-                           latitude, longitude);
 }

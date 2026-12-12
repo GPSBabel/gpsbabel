@@ -26,13 +26,10 @@
 #ifndef GDB_H_INCLUDED_
 #define GDB_H_INCLUDED_
 
-#include <QList>            // for QList
-#include <QHash>            // for QHash<>::const_iterator, QHash<>::key_iterator, qHash, qHashMulti, QHash
-#include <QString>          // for QString
-#include <QStringView>      // for QStringView
-#include <QVector>          // for QVector
+#include <unordered_map>
+#include <vector>          // for std::vector
 
-#include "defs.h"           // for arglist_t, Waypoint, route_head, ARGTYPE_BOOL, ARGTYPE_INT, ARG_NOMINMAX, bounds, FF_CAP_RW_ALL, ff_cap, ff_type, ff_type_file
+#include "defs.h"           // for arglist_t, Waypoint, route_head, ARGTYPE_BOOL, ARGTYPE_INT, bounds, FF_CAP_RW_ALL, ff_cap, ff_type, ff_type_file
 #include "format.h"         // for Format
 #include "garmin_fs.h"      // for garmin_fs_t
 #include "garmin_tables.h"  // for gt_waypt_classes_e
@@ -44,7 +41,7 @@
 class GdbFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &gdb_args;
   }
@@ -54,50 +51,68 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_ALL;
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
 
   /* Types */
 
-  // see  https://www.kdab.com/how-to-declare-a-qhash-overload/
-  class WptNamePosnKey;
-  using WptNamePosnHash = QHash<WptNamePosnKey, Waypoint*>;
   class WptNamePosnKey {
   public:
-    WptNamePosnKey(const QString& name, double lt, double ln) : shortname(name), lat(lt), lon(ln) {}
+    WptNamePosnKey(gb::string name, double lt, double ln) : shortname(std::move(name)), lat(lt), lon(ln) {}
 
-    friend size_t qHash(const WptNamePosnKey &c, size_t seed = 0) noexcept
+    bool operator==(const WptNamePosnKey& rhs) const noexcept
     {
-      return qHashMulti(seed, c.shortname.toUpper(), c.lat, c.lon);
+      return gb::case_ignore_equal(shortname, rhs.shortname) &&
+             lat == rhs.lat &&
+             lon == rhs.lon;
     }
 
-    QString shortname;
+    gb::string shortname;
     double lat{};
     double lon{};
   };
 
-  class WptNameKey;
-  using WptNameHash = QHash<WptNameKey, Waypoint*>;
+  struct WptNamePosnKeyHash {
+    size_t operator()(const WptNamePosnKey& c) const noexcept
+    {
+      size_t h1 = std::hash<gb::string>{}(c.shortname.toUpper());
+      size_t h2 = std::hash<double>{}(c.lat);
+      size_t h3 = std::hash<double>{}(c.lon);
+      return h1 ^ (h2 << 1) ^ (h3 << 2);
+    }
+  };
+
+  using WptNamePosnHash = std::unordered_map<WptNamePosnKey, Waypoint*, WptNamePosnKeyHash>;
+
   class WptNameKey {
   public:
-    WptNameKey(const QString& name) : shortname(name) {} /* converting constructor */
+    WptNameKey(gb::string name) : shortname(std::move(name)) {} /* converting constructor */
 
-    friend size_t qHash(const WptNameKey &c, size_t seed = 0) noexcept
+    bool operator==(const WptNameKey& rhs) const noexcept
     {
-      return qHash(c.shortname.toUpper(), seed);
+      return gb::case_ignore_equal(shortname, rhs.shortname);
     }
 
-    QString shortname;
+    gb::string shortname;
   };
+
+  struct WptNameKeyHash {
+    size_t operator()(const WptNameKey& c) const noexcept
+    {
+      return std::hash<gb::string>{}(c.shortname.toUpper());
+    }
+  };
+
+  using WptNameHash = std::unordered_map<WptNameKey, Waypoint*, WptNameKeyHash>;
 
 private:
   /* Constants */
@@ -118,15 +133,16 @@ private:
 
   static void gdb_flush_waypt_queue(WptNamePosnHash& Q);
   void disp_summary(const gbfile* f) const;
-  QString fread_cstr() const;
-  QString gdb_fread_strlist() const;
+  gb::string fread_cstr() const;
+  static std::string gdb_fread_native_str(gbfile* file_in);
+  std::string gdb_fread_strlist() const;
   static Waypoint* gdb_find_wayptq(const WptNameHash& Q, const Waypoint* wpt);
   static Waypoint* gdb_find_wayptq(const WptNamePosnHash& Q, const Waypoint* wpt);
   Waypoint* gdb_reader_find_waypt(const Waypoint* wpt, bool exact) const;
   Waypoint* gdb_add_route_waypt(route_head* rte, Waypoint* ref, int wpt_class) const;
-  static QString gdb_to_ISO8601_duration(unsigned int seconds);
-  void gdb_write_cstr(QStringView a = QStringView()) const;
-  void gdb_write_cstr_list(QStringView str = QStringView()) const;
+  static gb::string gdb_to_ISO8601_duration(unsigned int seconds);
+  void gdb_write_cstr(std::string_view a = std::string_view()) const;
+  void gdb_write_cstr_list(std::string_view str = std::string_view()) const;
   void gdb_write_dbl(double value, double def) const;
   void gdb_write_time(int time) const;
   void read_file_header();
@@ -136,11 +152,11 @@ private:
   void reset_short_handle(const char* defname);
   void write_header();
   static void gdb_check_waypt(Waypoint* wpt);
-  void write_waypoint(const Waypoint* wpt, const QString& shortname, const garmin_fs_t* gmsd, int icon, int display);
+  void write_waypoint(const Waypoint* wpt, std::string_view shortname, const garmin_fs_t* gmsd, int icon, int display);
   static void route_compute_bounds(const route_head* rte, bounds* bounds);
   void route_write_bounds(bounds* bounds) const;
-  void write_route(const route_head* rte, const QString& rte_name);
-  void write_track(const route_head* trk, const QString& trk_name);
+  void write_route(const route_head* rte, std::string_view rte_name);
+  void write_track(const route_head* trk, std::string_view trk_name);
   void finalize_item(gbfile* origin, char identifier);
   void write_waypoint_cb(const Waypoint* refpt);
   void write_route_cb(const route_head* rte);
@@ -178,36 +194,13 @@ private:
   int rte_ct{};	/* informational: total number of routes in/out */
   int trk_ct{};	/* informational: total number of tracks in/out */
 
-  QVector<arglist_t> gdb_args = {
-    {
-      "cat", &gdb_opt_category,
-      "Default category on output (1..16)",
-      nullptr, ARGTYPE_INT, "1", "16", nullptr
-    },
-    {
-      "bitscategory", &gdb_opt_bitcategory, "Bitmap of categories",
-      nullptr, ARGTYPE_INT, "1", "65535", nullptr
-    },
-    {
-      "ver", &gdb_opt_ver,
-      "Version of gdb file to generate (1..3)",
-      "2", ARGTYPE_INT, "1", "3", nullptr
-    },
-    {
-      "via", &gdb_opt_via,
-      "Drop route points that do not have an equivalent waypoint (hidden points)",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "dropwpt", &gdb_opt_drop_hidden_wpt,
-      "Don't create waypoints for non-user points",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "roadbook", &gdb_opt_roadbook,
-      "Include major turn points (with description) from calculated route",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    }
+  std::vector<arglist_t> gdb_args = {
+    { .argstring = "cat", .argval = &gdb_opt_category, .helpstring = "Default category on output (1..16)", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = "16" },
+    { .argstring = "bitscategory", .argval = &gdb_opt_bitcategory, .helpstring = "Bitmap of categories", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = "65535" },
+    { .argstring = "ver", .argval = &gdb_opt_ver, .helpstring = "Version of gdb file to generate (1..3)", .defaultvalue = "2", .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = "3" },
+    { .argstring = "via", .argval = &gdb_opt_via, .helpstring = "Drop route points that do not have an equivalent waypoint (hidden points)", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "dropwpt", .argval = &gdb_opt_drop_hidden_wpt, .helpstring = "Don't create waypoints for non-user points", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "roadbook", .argval = &gdb_opt_roadbook, .helpstring = "Include major turn points (with description) from calculated route", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL }
   };
 };
 #endif // GDB_H_INCLUDED_

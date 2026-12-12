@@ -23,23 +23,19 @@
 #define SUBRIP_H_INCLUDED_
 
 #include <optional>   // for optional
-
-#include <QList>      // for QList
-#include <QDateTime>  // for QDateTime, operator<<
-#include <QString>    // for QString
-#include <QTime>      // for QTime
-#include <QVector>    // for QVector
+#include <vector>     // for std::vector
 
 #include "defs.h"
 #include "format.h"   // for Format
 #include "option.h"   // for OptionString
+#include "src/core/gbtypes.h"     // for gb::DateTime, gb::Time
 #include "src/core/textstream.h"  // for TextStream
 
 
 class SubripFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &subrip_args;
   }
@@ -49,19 +45,19 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return { ff_cap_none, ff_cap_write, ff_cap_none }; // waypoints, track, route; for now, we just do tracks
   }
 
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
 
 private:
   /* Member Functions */
 
-  QTime video_time(const QDateTime& dt) const;
+  gb::Time video_time(const gb::DateTime& dt) const;
   void subrip_prevwp_pr(const Waypoint* waypointp);
   void subrip_trkpt_pr(const Waypoint* waypointp);
 
@@ -71,8 +67,8 @@ private:
   OptionString opt_gpstime;
   OptionString opt_gpsdate;
   OptionString opt_format;
-  QDateTime gps_datetime;    // Date time corresponding to video video_offset_ms
-  QDateTime video_datetime;  // Date time corresponding to video time 00:00:00,000.
+  gb::DateTime gps_datetime;    // Date time corresponding to video video_offset_ms
+  gb::DateTime video_datetime;  // Date time corresponding to video time 00:00:00,000.
   int video_offset_ms{0};
   int stnum{1};
   gpsbabel::TextStream* fout{nullptr};
@@ -80,11 +76,11 @@ private:
   std::optional<double> vspeed;
   std::optional<double> gradient;
 
-  QVector<arglist_t> subrip_args = {
-    {"video_time", &opt_videotime, "Video position for which exact GPS time is known (hhmmss[.sss], default is 00:00:00,000)", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
-    {"gps_time", &opt_gpstime, "GPS time at position video_time (hhmmss[.sss], default is first timestamp of track)", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
-    {"gps_date", &opt_gpsdate, "GPS date at position video_time (yyyymmdd, default is first timestamp of track)", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
-    {"format", &opt_format, "Format for subtitles", "%s km/h %e m\\n%t %l", ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
+  std::vector<arglist_t> subrip_args = {
+    { .argstring = "video_time", .argval = &opt_videotime, .helpstring = "Video position for which exact GPS time is known (hhmmss[.sss], default is 00:00:00,000)", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "gps_time", .argval = &opt_gpstime, .helpstring = "GPS time at position video_time (hhmmss[.sss], default is first timestamp of track)", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "gps_date", .argval = &opt_gpsdate, .helpstring = "GPS date at position video_time (yyyymmdd, default is first timestamp of track)", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "format", .argval = &opt_format, .helpstring = "Format for subtitles", .defaultvalue = "%s km/h %e m\\n%t %l", .argtype = ARGTYPE_STRING },
   };
 };
 #endif // SUBRIP_H_INCLUDED_

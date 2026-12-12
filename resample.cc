@@ -22,21 +22,22 @@
 #include "resample.h"
 
 #include <cmath>                // for round
+#include <cstdint>              // for int64_t
+#include <iomanip>
 #include <optional>             // for optional
 #include <tuple>                // for tuple, tuple_element<>::type
-#include <utility>              // for as_const
+#include "defs.h"
+#include "src/core/logging.h"
+#include "src/core/nvector.h"
+#include "src/core/vector3d.h"
 
-#include <QDebug>               // for QDebug
-#include <QList>                // for QList<>::const_iterator
-#include <QString>              // for QString
-#include <QTextStream>          // for qSetRealNumberPrecision
-#include <QtGlobal>             // for qDebug, qint64
 
-#include "defs.h"               // for Waypoint, route_head, gbFatal, WaypointList, track_add_wpt, track_disp_all, RouteList, track_add_head, track_del_wpt, track_swap, UrlList, gb_color, global_options, global_opts
-#include "src/core/datetime.h"  // for DateTime
-#include "src/core/logging.h"   // for FatalMsg
-#include "src/core/nvector.h"   // for NVector
-#include "src/core/vector3d.h"  // for operator<<, Vector3D
+static inline std::string to_string(const gpsbabel::Vector3D& v) {
+  std::ostringstream oss;
+  oss << v;
+  return oss.str();
+}
+
 
 
 #if FILTERS_ENABLED
@@ -58,7 +59,7 @@ void ResampleFilter::average_waypoint(Waypoint* wpt, bool zero_stuffed)
   double current_altitude =  wpt->altitude != unknown_alt? wpt->altitude : 0.0;
   auto current = std::tuple(current_position, current_altitude_valid_count, current_altitude);
 
-  if (history.isEmpty()) {
+  if (history.empty()) {
     if (zero_stuffed) {
       gpsbabel::NVector zero_position = gpsbabel::Vector3D(0.0, 0.0, 0.0);
       int zero_altitude_valid_count = 1;
@@ -79,7 +80,7 @@ void ResampleFilter::average_waypoint(Waypoint* wpt, bool zero_stuffed)
       accumulated_altitude = current_altitude * nonzeros;
       filter_gain = static_cast<double>(interpolate_count) / static_cast<double>(average_count);
     } else {
-      history.fill(current, average_count);
+      history.assign(average_count, current);
       accumulated_position = current_position * average_count;
       accumulated_altitude_valid_count = current_altitude_valid_count * average_count;
       accumulated_altitude = current_altitude * average_count;
@@ -88,9 +89,9 @@ void ResampleFilter::average_waypoint(Waypoint* wpt, bool zero_stuffed)
     counter = 0;
     if (global_opts.debug_level >= 5) {
       for (const auto& [pos, avc, alt] : std::as_const(history)) {
-        qDebug() << "initial conditions" << pos << avc << alt;
+        Debug() << "initial conditions" << to_string(pos) << avc << alt;
       }
-      qDebug() << "initial accumulator" << accumulated_position << accumulated_altitude_valid_count << accumulated_altitude;
+      Debug() << "initial accumulator" << to_string(accumulated_position) << accumulated_altitude_valid_count << accumulated_altitude;
     }
   }
 
@@ -109,8 +110,8 @@ void ResampleFilter::average_waypoint(Waypoint* wpt, bool zero_stuffed)
   accumulated_altitude += current_altitude;
 
   if (global_opts.debug_level >= 5) {
-    qDebug() << "position" << qSetRealNumberPrecision(12) << current_position << accumulated_position << accumulated_position.norm();
-    qDebug() << "altitude" << qSetRealNumberPrecision(12) << accumulated_altitude_valid_count << current_altitude << accumulated_altitude;
+    Debug() << "position " << std::setprecision(12) << to_string(current_position) << " " << to_string(accumulated_position) << " " << accumulated_position.norm();
+    Debug() << "altitude " << std::setprecision(12) << accumulated_altitude_valid_count << " " << current_altitude << " " << accumulated_altitude;
   }
 
   gpsbabel::NVector normalized_position = accumulated_position / accumulated_position.norm();
@@ -134,11 +135,11 @@ void ResampleFilter::interpolate_rte(route_head* rte)
   // And add them back, with zero stuffed points interspersed.
   bool first = true;
   const Waypoint* prevwpt;
-  foreach (Waypoint* wpt, wptlist) {
+  for (Waypoint* wpt : wptlist) {
     if (first) {
       first = false;
     } else {
-      std::optional<qint64> timespan;
+      std::optional<int64_t> timespan;
       if (prevwpt->creation_time.isValid() && wpt->creation_time.isValid()) {
         timespan = wpt->creation_time.toMSecsSinceEpoch() -
                    prevwpt->creation_time.toMSecsSinceEpoch();
@@ -153,13 +154,13 @@ void ResampleFilter::interpolate_rte(route_head* rte)
         // copy of the rest or the interpolated value.
         auto* wpt_new = new Waypoint(*prevwpt);
         wpt_new->wpt_flags.new_trkseg = 0;
-        wpt_new->shortname = QString();
-        wpt_new->description = QString();
+        wpt_new->shortname.clear();
+        wpt_new->description.clear();
         if (timespan.has_value()) {
           wpt_new->SetCreationTime(0, prevwpt->creation_time.toMSecsSinceEpoch() +
                                    round(frac * *timespan));
         } else {
-          wpt_new->creation_time = gpsbabel::DateTime();
+          wpt_new->creation_time = gb::DateTime();
         }
         // zero stuff
         wpt_new->latitude = 0.0;
@@ -179,7 +180,7 @@ void ResampleFilter::interpolate_rte(route_head* rte)
 void ResampleFilter::decimate_rte(const route_head* rte)
 {
   int index = 0;
-  foreach (Waypoint* wpt, rte->waypoint_list) {
+  for (Waypoint* wpt : rte->waypoint_list) {
     if (index % decimate_count != 0) {
       wpt->wpt_flags.marked_for_deletion = 1;
     }
@@ -213,7 +214,7 @@ void ResampleFilter::process()
       // Filter in the reverse direction
       if (global_opts.debug_level >= 5)
       {
-        qDebug() << "Backward pass";
+        Debug() << "Backward pass";
       }
       history.clear();
       for (auto it = rte->waypoint_list.crbegin(); it != rte->waypoint_list.crend(); ++it)
@@ -268,7 +269,7 @@ void ResampleFilter::init()
 void ResampleFilter::deinit()
 {
   history.clear();
-  history.squeeze();
+  history.shrink_to_fit();
 }
 
 #endif // FILTERS_ENABLED

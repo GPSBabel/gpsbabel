@@ -23,25 +23,23 @@
     Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
+#include "skytraq.h"
+
 #include <algorithm>       // for max, min
 #include <cctype>          // for isprint
+#include <chrono>          // for microseconds
 #include <cmath>           // for cos, sin, atan2, pow, sqrt
 #include <cstdarg>         // for va_end, va_list, va_start
 #include <cstdio>          // for sscanf, snprintf, vprintf, SEEK_SET
 #include <cstdlib>         // for free
 #include <cstring>         // for memset
 #include <numbers>         // for inv_pi, pi
-
-#include <QByteArray>      // for QByteArray
-#include <QChar>           // for QChar
-#include <QLatin1Char>     // for QLatin1Char
-#include <QThread>         // for QThread
-#include <QtGlobal>        // for qPrintable
+#include <thread>          // for sleep_for
 
 #include "defs.h"
-#include "skytraq.h"
 #include "gbfile.h"        // for gbfclose, gbfopen, gbfread, gbfseek, gbfwrite
 #include "gbser.h"         // for gbser_set_speed, gbser_OK, gbser_deinit
+#include "src/core/logging.h"  // for Debug, FatalMsg, Warning
 
 
 #define TIMEOUT			5000
@@ -70,7 +68,7 @@ SkytraqBase::dbg(int l, const char* msg, ...)
   if (global_opts.debug_level >= l) {
     va_list ap;
     va_start(ap, msg);
-    gbVLegacyLog(QtDebugMsg, msg, ap);
+    gbVLegacyLog(msg, ap);
     va_end(ap);
   }
 }
@@ -406,7 +404,7 @@ SkytraqBase::skytraq_set_baud(int baud)
     return res_ERROR;
   }
 
-  QThread::usleep(50);		/* allow UART to settle. */
+  std::this_thread::sleep_for(std::chrono::microseconds(50));		/* allow UART to settle. */
 
   return res_OK;
 }
@@ -432,8 +430,8 @@ SkytraqBase::skytraq_configure_logging()
     0x00			// reserved
   };
 
-  if (!opt_configure_logging.isEmpty()) {
-    unsigned int nn = sscanf(opt_configure_logging.get().toUtf8(), "%u:%u:%u:%u", &tmin, &tmax, &dmin, &dmax);
+  if (!opt_configure_logging.empty()) {
+    unsigned int nn = sscanf(opt_configure_logging.c_str(), "%u:%u:%u:%u", &tmin, &tmax, &dmin, &dmax);
     if (nn>3) {
       dbg(0, "Reconfiguring logging to: tmin=%u, tmax=%u, dmin=%u, dmax=%u\n", tmin, tmax, dmin, dmax);
       be_write32(MSG_LOG_CONFIGURE_CONTROL+5, tmin);
@@ -498,7 +496,7 @@ unsigned int SkytraqBase::me_read32(const unsigned char* p)
   return ((unsigned)be_read16(p+2) << 16) | ((unsigned)be_read16(p));
 }
 
-QDateTime
+gb::DateTime
 SkytraqBase::gpstime_to_qdatetime(int week, int sec)
 {
   /* Notes:
@@ -515,11 +513,13 @@ SkytraqBase::gpstime_to_qdatetime(int week, int sec)
    *   * overflow of sec into next week is allowed
    *     (i.e. sec >= 7*24*3600 = 604800 is allowed)
    */
-  qint64 gps_timet = 315964800;     /* Jan 06 1980 0:00 UTC */
+  int64_t gps_timet = 315964800;     /* Jan 06 1980 0:00 UTC */
 
   int week_rollover = opt_gps_week_rollover.get_result();
   if (week_rollover < 0) {
-    int current_week = (QDateTime::currentSecsSinceEpoch() - gps_timet)/
+    int64_t current_secs = std::chrono::duration_cast<std::chrono::seconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+    int current_week = (current_secs - gps_timet)/
                        (7*SECONDS_PER_DAY);
     week_rollover = current_week/1024 - (week > current_week%1024 ? 1 : 0);
   }
@@ -528,7 +528,7 @@ SkytraqBase::gpstime_to_qdatetime(int week, int sec)
   int override = opt_gps_utc_offset.get_result();
   if (override) {
     gps_timet -= override;
-    return QDateTime::fromSecsSinceEpoch(gps_timet, QtUTC);
+    return gb::DateTime::fromSecsSinceEpoch(gps_timet);
   }
 
   /* leap second compensation: */
@@ -551,7 +551,7 @@ SkytraqBase::gpstime_to_qdatetime(int week, int sec)
   // Future: Consult http://maia.usno.navy.mil/ser7/tai-utc.dat
   // use http://www.stevegs.com/utils/jd_calc/ for Julian to UNIX sec
 
-  return QDateTime::fromSecsSinceEpoch(gps_timet, QtUTC);
+  return gb::DateTime::fromSecsSinceEpoch(gps_timet);
 }
 
 void
@@ -604,7 +604,7 @@ SkytraqBase::make_trackpoint(read_state* st, double lat, double lon, double alt)
 {
   auto* wpt = new Waypoint;
 
-  wpt->shortname = QStringLiteral("TP%1").arg(++st->tpn, 4, 10, QLatin1Char('0'));
+  wpt->shortname = std::format("TP{:04d}", ++st->tpn);
 
   wpt->latitude       = lat;
   wpt->longitude      = lon;
@@ -1097,7 +1097,7 @@ SkytraqBase::skytraq_probe()
       }
     }
 
-    QThread::usleep(50);		/* allow UART to settle. */
+    std::this_thread::sleep_for(std::chrono::microseconds(50));		/* allow UART to settle. */
 
     skytraq_wr_msg(MSG_QUERY_SOFTWARE_VERSION,	/* get firmware version */
                    sizeof(MSG_QUERY_SOFTWARE_VERSION));
@@ -1158,9 +1158,9 @@ SkytraqBase::skytraq_set_location()
   uint8_t MSG_SET_LOCATION[17] = { 0x36, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
   uint8_t MSG_GET_LOCATION = 0x35;
 
-  dbg(3, "set_location='%s'\n", gbLogCStr(opt_set_location));
+  Debug(3) << "set_location='" << opt_set_location << "'";
 
-  sscanf(opt_set_location.get().toUtf8(), "%lf:%lf", &lat, &lng);
+  sscanf(opt_set_location.c_str(), "%lf:%lf", &lat, &lng);
   le_write_double(&MSG_SET_LOCATION[1], lat);
   le_write_double(&MSG_SET_LOCATION[9], lng);
   for (unsigned char i : MSG_SET_LOCATION) {
@@ -1182,13 +1182,13 @@ SkytraqBase::skytraq_set_location()
 *******************************************************************************/
 
 void
-SkytraqBase::skytraq_rd_init(const QString& fname)
+SkytraqBase::skytraq_rd_init(std::string_view ifname)
 {
-  if ((serial_handle = gbser_init(qPrintable(fname))) == nullptr) {
-    gbFatal("Can't open port '%s'\n", gbLogCStr(fname));
+  if ((serial_handle = gbser_init(ifname)) == nullptr) {
+    gbFatal(FatalMsg() << "Can't open port '" << ifname << "'");
   }
   if ((skytraq_baud = skytraq_probe()) <= 0) {
-    gbFatal("Can't find skytraq device on '%s'\n", gbLogCStr(fname));
+    gbFatal(FatalMsg() << "Can't find skytraq device on '" << ifname << "'");
   }
 }
 
@@ -1233,11 +1233,12 @@ SkytraqBase::skytraq_read()
 }
 
 void
-SkytraqfileFormat::rd_init(const QString& fname)
+SkytraqfileFormat::rd_init(std::string_view ifname)
 {
   dbg(1, "Opening file...\n");
+  gb::string fname = gb::string(ifname);
   if ((file_handle = gbfopen(fname, "rb")) == nullptr) {
-    gbFatal("Can't open file '%s'\n", gbLogCStr(fname));
+    gbFatal(FatalMsg() << "Can't open file '" << fname << "'");
   }
 }
 
@@ -1350,8 +1351,8 @@ void MinihomerFormat::miniHomer_get_poi()
       ECEF_to_LLA(ecef_x, ecef_y, ecef_z, &lat, &lng, &alt);
 
       auto* wpt = new Waypoint;
-      wpt->shortname      = QString::asprintf("POI_%s", poinames[poi]);
-      wpt->description    = QString::asprintf("miniHomer points to this coordinates if the %s symbol is on", poinames[poi]);
+      wpt->shortname      = gb::string::asprintf("POI_%s", poinames[poi]);
+      wpt->description    = gb::string::asprintf("miniHomer points to this coordinates if the %s symbol is on", poinames[poi]);
       wpt->latitude       = lat;
       wpt->longitude      = lng;
       wpt->altitude       = alt;
@@ -1368,7 +1369,7 @@ void MinihomerFormat::miniHomer_get_poi()
  * -1 in case of errors
  *  the number of the POI will not be checked - if it is not correct, miniHome will send NACK
  */
-int MinihomerFormat::miniHomer_set_poi(uint16_t poinum, const QString& opt_poi)
+int MinihomerFormat::miniHomer_set_poi(uint16_t poinum, const OptionString& opt_poi)
 {
 #define MSG_SET_POI_SIZE (sizeof(uint8_t)+sizeof(uint16_t)+3*sizeof(double)+sizeof(uint8_t))
   uint8_t MSG_SET_POI[MSG_SET_POI_SIZE] = {
@@ -1387,15 +1388,16 @@ int MinihomerFormat::miniHomer_set_poi(uint16_t poinum, const QString& opt_poi)
 
 
   int result = 0;		// result will be 0 if opt_poi isn't set
-  if (!opt_poi.isEmpty()) { 	// first check opt_poi
+  if (!opt_poi.empty()) { 	// first check opt_poi
     lat=lng=alt=0.0;
     /*
      * parse format of <lat>:<lng>[:alt]
      * we assume at least two elements in the value string
      */
-    int n = sscanf(opt_poi.toUtf8(), "%lf:%lf:%lf", &lat, &lng, &alt);
+    int n = sscanf(opt_poi.c_str(), "%lf:%lf:%lf", &lat, &lng, &alt);
     if (n >= 2) {
-      dbg(3, "found %d elems '%s':poi=%s@%d, lat=%f, lng=%f, alt=%f\n", n, gbLogCStr(opt_poi), poinames[poinum], poinum, lat, lng, alt);
+      Debug(3) << "found " << n << " elems '" << opt_poi << "':poi=" << poinames[poinum] << "@" << poinum
+               << ", lat=" << lat << ", lng=" << lng << ", alt=" << alt;
       lla2ecef(lat, lng, alt, &ecef_x, &ecef_y, &ecef_z);
       dbg(1, "set POI[%s]='%f %f %f/%f %f %f'\n", poinames[poinum], lat, lng, alt, ecef_x, ecef_y, ecef_z);
       be_write16(MSG_SET_POI+1, poinum);
@@ -1416,12 +1418,13 @@ int MinihomerFormat::miniHomer_set_poi(uint16_t poinum, const QString& opt_poi)
   }
   return result;
 }
+
 void
-MinihomerFormat::rd_init(const QString& fname)
+MinihomerFormat::rd_init(std::string_view fname)
 {
   opt_set_location.reset();	// otherwise it will lead to bus error
   skytraq_rd_init(fname);	// sets global var serial_handle
-  mhport=fname;
+  mhport = fname;
 }
 void
 MinihomerFormat::rd_deinit()

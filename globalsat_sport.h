@@ -38,11 +38,7 @@
 #define GLOBALSATSPORT_H_INCLUDED_
 
 #include <cstdint>    // for uint32_t, uint8_t, uint16_t, int16_t
-
-#include <QList>      // for QList
-#include <QString>    // for QString
-#include <QTimeZone>  // for QTimeZone
-#include <QVector>    // for QVector
+#include <vector>
 
 #include "defs.h"
 #include "format.h"   // for Format
@@ -53,7 +49,7 @@
 class GlobalsatSportFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &globalsat_args;
   }
@@ -63,7 +59,7 @@ public:
     return ff_type_serial;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       ff_cap_none,			// waypoints
@@ -72,7 +68,7 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
 
@@ -210,7 +206,7 @@ private:
 
   /* Member Functions */
 
-  void serial_init(const char* fname);
+  void serial_init(std::string_view fname);
   void serial_deinit();
   int serial_recv_byte() const;
   void serial_write_byte(uint8_t byte);
@@ -236,13 +232,12 @@ private:
   OptionString opt_timezone;
   gbfile* dumpfile{nullptr};             // used for creating bin/RAW datadump files, useful for testing
   gbfile* in_file{nullptr};              // used for reading from bin/RAW datadump files, useful for testing
-  QTimeZone* timezn{nullptr};
 
-  QVector<arglist_t> globalsat_args = {
-    {"showlist", &showlist, "list tracks", nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr},
-    {"dump-file", &opt_dump_file, "Dump raw data to this file", nullptr, ARGTYPE_OUTFILE, ARG_NOMINMAX, nullptr},
-    {"input-is-dump-file", &opt_input_dump_file, "Dump raw data to this file", nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr},
-    {"timezone", &opt_timezone, "Time zone ID", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr},
+  std::vector<arglist_t> globalsat_args = {
+    { .argstring = "showlist", .argval = &showlist, .helpstring = "list tracks", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "dump-file", .argval = &opt_dump_file, .helpstring = "Dump raw data to this file", .defaultvalue = nullptr, .argtype = ARGTYPE_OUTFILE },
+    { .argstring = "input-is-dump-file", .argval = &opt_input_dump_file, .helpstring = "Dump raw data to this file", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "timezone", .argval = &opt_timezone, .helpstring = "Time zone ID", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
   };
 };
 #endif // GLOBALSATSPORT_H_INCLUDED_

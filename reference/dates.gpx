@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.0" creator="GPSBabel - https://www.gpsbabel.org" xmlns="http://www.topografix.com/GPX/1/0">
+  <time>1970-01-01T00:00:00Z</time>
+  <bounds minlat="36.000000000" minlon="-87.000000000" maxlat="37.000000000" maxlon="-86.000000000"/>
+  <wpt lat="36.000000000" lon="-87.000000000">
+    <time>1900-01-01T00:00:00Z</time>
+    <name>Y1900</name>
+    <cmt>Y1900</cmt>
+    <desc>Y1900</desc>
+  </wpt>
+  <wpt lat="37.000000000" lon="-86.000000000">
+    <time>1900-02-28T23:59:59Z</time>
+    <name>N1900</name>
+    <cmt>N1900</cmt>
+    <desc>N1900</desc>
+  </wpt>
+  <wpt lat="36.000000000" lon="-87.000000000">
+    <time>1900-03-01T00:00:00Z</time>
+    <name>M1900</name>
+    <cmt>M1900</cmt>
+    <desc>M1900</desc>
+  </wpt>
+  <wpt lat="37.000000000" lon="-86.000000000">
+    <time>1969-07-20T20:17:40Z</time>
+    <name>MOON</name>
+    <cmt>MOON</cmt>
+    <desc>MOON</desc>
+  </wpt>
+  <wpt lat="36.000000000" lon="-87.000000000">
+    <time>1969-12-31T23:59:59Z</time>
+    <name>PREEPOCH</name>
+    <cmt>PREEPOCH</cmt>
+    <desc>PREEPOCH</desc>
+  </wpt>
+  <wpt lat="37.000000000" lon="-86.000000000">
+    <time>1970-01-01T00:00:00Z</time>
+    <name>EPOCH</name>
+    <cmt>EPOCH</cmt>
+    <desc>EPOCH</desc>
+  </wpt>
+  <wpt lat="36.000000000" lon="-87.000000000">
+    <time>1970-01-01T00:00:01Z</time>
+    <name>POSTEPOCH</name>
+    <cmt>POSTEPOCH</cmt>
+    <desc>POSTEPOCH</desc>
+  </wpt>
+  <wpt lat="37.000000000" lon="-86.000000000">
+    <time>1999-12-31T23:59:59Z</time>
+    <name>Y1999</name>
+    <cmt>Y1999</cmt>
+    <desc>Y1999</desc>
+  </wpt>
+  <wpt lat="36.000000000" lon="-87.000000000">
+    <time>2000-02-29T12:00:00Z</time>
+    <name>L2000</name>
+    <cmt>L2000</cmt>
+    <desc>L2000</desc>
+  </wpt>
+  <wpt lat="37.000000000" lon="-86.000000000">
+    <time>2015-12-31T23:59:59Z</time>
+    <name>W2015</name>
+    <cmt>W2015</cmt>
+    <desc>W2015</desc>
+  </wpt>
+  <wpt lat="36.000000000" lon="-87.000000000">
+    <time>2016-01-01T00:00:00Z</time>
+    <name>W2016</name>
+    <cmt>W2016</cmt>
+    <desc>W2016</desc>
+  </wpt>
+  <wpt lat="37.000000000" lon="-86.000000000">
+    <time>2024-02-29T23:59:59Z</time>
+    <name>L2024</name>
+    <cmt>L2024</cmt>
+    <desc>L2024</desc>
+  </wpt>
+  <wpt lat="36.000000000" lon="-87.000000000">
+    <time>2038-01-19T03:14:07Z</time>
+    <name>T32A</name>
+    <cmt>T32A</cmt>
+    <desc>T32A</desc>
+  </wpt>
+  <wpt lat="37.000000000" lon="-86.000000000">
+    <time>2038-01-19T03:14:08Z</time>
+    <name>T32B</name>
+    <cmt>T32B</cmt>
+    <desc>T32B</desc>
+  </wpt>
+  <wpt lat="36.000000000" lon="-87.000000000">
+    <time>2100-02-28T23:59:59Z</time>
+    <name>N2100</name>
+    <cmt>N2100</cmt>
+    <desc>N2100</desc>
+  </wpt>
+  <wpt lat="37.000000000" lon="-86.000000000">
+    <time>2100-03-01T00:00:00Z</time>
+    <name>M2100</name>
+    <cmt>M2100</cmt>
+    <desc>M2100</desc>
+  </wpt>
+  <wpt lat="36.000000000" lon="-87.000000000">
+    <time>9999-12-31T23:59:59Z</time>
+    <name>Y9999</name>
+    <cmt>Y9999</cmt>
+    <desc>Y9999</desc>
+  </wpt>
+  <trk>
+    <name>TRACK</name>
+    <trkseg>
+      <trkpt lat="36.500000000" lon="-86.500000000">
+        <ele>100.000</ele>
+        <time>1970-01-01T00:00:00Z</time>
+      </trkpt>
+      <trkpt lat="36.600000000" lon="-86.400000000">
+        <ele>100.000</ele>
+        <time>2038-01-19T03:14:07Z</time>
+      </trkpt>
+      <trkpt lat="36.700000000" lon="-86.300000000">
+        <ele>100.000</ele>
+        <time>9999-12-31T23:59:59Z</time>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>

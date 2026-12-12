@@ -21,17 +21,16 @@
 
 #include "filter_vecs.h"
 
-#include <QByteArray>       // for QByteArray
-#include <QString>          // for QString
-#include <QStringList>      // for QStringList
-#include <QVector>          // for QVector
-#include <Qt>               // for CaseInsensitive
-#include <QtGlobal>         // for qPrintable
-
 #include <algorithm>        // for sort
 #include <cassert>          // for assert
 #include <cstdio>           // for printf
+#include <format>
+#include <iostream>
+#include <string_view>      // for string_view
 #include <type_traits>      // for is_base_of
+#include <vector>           // for vector
+
+#include "csv_util.h"       // for csv_linesplit
 
 #include "arcdist.h"        // for ArcDistanceFilter
 #include "bend.h"           // for BendFilter
@@ -69,7 +68,7 @@ Filter* fltfactory()
 struct FilterVecs::Impl {
   StackFilter stackfilt;
 
-  const QVector<fl_vecs_t> filter_vec_list = {
+  const std::vector<fl_vecs_t> filter_vec_list = {
 #if FILTERS_ENABLED
     {
       nullptr,
@@ -211,34 +210,32 @@ FilterVecs& FilterVecs::Instance()
 
 void FilterVecs::prepare_filter(const fltinfo_t& fltdata)
 {
-  QVector<arglist_t>* args = fltdata->get_args();
+  std::vector<arglist_t>* args = fltdata->get_args();
 
   Vecs::validate_options(fltdata.options, args, fltdata.fltname);
 
   /* step 1: initialize by inifile or default values */
-  if (args && !args->isEmpty()) {
-    assert(args->isDetached());
+  if (args && !args->empty()) {
     for (auto& arg : *args) {
-      QString qtemp = inifile_readstr(global_opts.inifile, fltdata.fltname, arg.argstring);
-      if (qtemp.isNull()) {
-        qtemp = inifile_readstr(global_opts.inifile, "Common filter settings", arg.argstring);
+      auto temp = inifile_readstr(global_opts.inifile, std::string_view(fltdata.fltname), std::string_view(arg.argstring ? arg.argstring : ""));
+      if (!temp.has_value()) {
+        temp = inifile_readstr(global_opts.inifile, "Common filter settings", std::string_view(arg.argstring ? arg.argstring : ""));
       }
-      if (qtemp.isNull()) {
-        Vecs::assign_option(fltdata.fltname, arg, arg.defaultvalue, true);
+      if (!temp.has_value()) {
+        Vecs::assign_option(fltdata.fltname, arg, arg.defaultvalue ? std::optional<std::string_view>(arg.defaultvalue) : std::nullopt, true);
       } else {
-        Vecs::assign_option(fltdata.fltname, arg, qtemp, true);
+        Vecs::assign_option(fltdata.fltname, arg, *temp, true);
       }
     }
   }
 
   /* step 2: override settings with command-line values */
-  if (!fltdata.options.isEmpty()) {
-    if (args && !args->isEmpty()) {
-      assert(args->isDetached());
+  if (!fltdata.options.empty()) {
+    if (args && !args->empty()) {
       for (auto& arg : *args) {
-        const QString opt = Vecs::get_option(fltdata.options, arg.argstring);
-        if (!opt.isNull()) {
-          Vecs::assign_option(fltdata.fltname, arg, opt, false);
+        const auto opt = Vecs::get_option(fltdata.options, arg.argstring);
+        if (opt.has_value()) {
+          Vecs::assign_option(fltdata.fltname, arg, *opt, false);
         }
       }
     }
@@ -250,16 +247,17 @@ void FilterVecs::prepare_filter(const fltinfo_t& fltdata)
 
 }
 
-FilterVecs::fltinfo_t FilterVecs::find_filter_vec(const QString& fltargstring)
+FilterVecs::fltinfo_t FilterVecs::find_filter_vec(const gb::string& fltargstring)
 {
-  QStringList options = fltargstring.split(',');
-  if (options.isEmpty()) {
+  auto options = csv_linesplit(fltargstring, ",", "", 0);
+  if (options.empty()) {
     gbFatal("A filter name is required.\n");
   }
-  const QString fltname = options.takeFirst();
+  const gb::string fltname = options.front();
+  options.erase(options.begin());
 
   for (const auto& vec : d_ptr_->filter_vec_list) {
-    if (fltname.compare(vec.name, Qt::CaseInsensitive) != 0) {
+    if (!gb::case_ignore_equal(fltname, vec.name)) {
       continue;
     }
 
@@ -277,15 +275,14 @@ void FilterVecs::free_filter_vec(Filter* flt)
   Vecs::free_options(flt->get_args());
 }
 
-void FilterVecs::init_filter_vec(Filter* flt, const QString& fltname)
+void FilterVecs::init_filter_vec(Filter* flt, const gb::string& fltname)
 {
-  QVector<arglist_t>* args = flt->get_args();
-  if (args && !args->isEmpty()) {
-    assert(args->isDetached());
+  std::vector<arglist_t>* args = flt->get_args();
+  if (args && !args->empty()) {
     for (auto& arg : *args) {
       if (arg.argval != nullptr) {
         arg.argval->reset();
-        QString id = QStringLiteral("%1(%2)").arg(fltname, arg.argstring);
+        gb::string id = gb::string::asprintf("%s(%s)", fltname, arg.argstring);
         arg.argval->init(id);
       }
     }
@@ -320,26 +317,27 @@ void FilterVecs::exit_filter_vecs()
  *  Display the available formats in a format that's easy for humans to
  *  parse for help on available command line options.
  */
-void FilterVecs::disp_filter_vec(const QString& vecname) const
+void FilterVecs::disp_filter_vec(const gb::string& vecname) const
 {
   for (const auto& vec : d_ptr_->filter_vec_list) {
     /*
      * Display info for all filter is vecname is empty,
      * otherwise just display info for the matching filter.
      */
-    if (!vecname.isEmpty() && (vecname.compare(vec.name, Qt::CaseInsensitive) != 0)) {
+    if (!vecname.empty() && !gb::case_ignore_equal(vecname, vec.name)) {
       continue;
     }
     Filter* flt = (vec.factory != nullptr)? vec.factory() : vec.vec;
-    printf("	%-20.20s  %-50.50s\n",
-           qPrintable(vec.name), qPrintable(vec.desc));
-    const QVector<arglist_t>* args = flt->get_args();
+    std::cout << std::format("\t{:<20.20}  {:<50.50}\n",
+                             vec.name, vec.desc);
+    const std::vector<arglist_t>* args = flt->get_args();
     if (args) {
       for (const auto& arg : *args) {
         if (!(arg.argtype & ARGTYPE_HIDDEN)) {
-          printf("	  %-18.18s    %-.50s %s\n",
-                 qPrintable(arg.argstring), qPrintable(arg.helpstring),
-                 (arg.argtype & ARGTYPE_REQUIRED) ? "(required)" : "");
+          std::cout << std::format("\t  {:<18.18}    {:<.50} {}\n",
+                                   arg.argstring ? arg.argstring : "",
+                                   arg.helpstring ? arg.helpstring : "",
+                                   (arg.argtype & ARGTYPE_REQUIRED) ? "(required)" : "");
         }
       }
     }
@@ -351,9 +349,9 @@ void FilterVecs::disp_filter_vec(const QString& vecname) const
 
 void FilterVecs::disp_help_url(const fl_vecs_t& vec, const arglist_t* arg)
 {
-  printf("\t%s/filter_%s.html", gpsbabel::kWebDocDir, CSTR(vec.name));
+  std::cout << std::format("\t{}/filter_{}.html", gpsbabel::kWebDocDir, vec.name);
   if (arg) {
-    printf("#fmt_%s_o_%s", CSTR(vec.name), CSTR(arg->argstring));
+    std::cout << std::format("#fmt_{}_o_{}", vec.name, arg->argstring ? arg->argstring : "");
   }
 }
 
@@ -361,21 +359,21 @@ void FilterVecs::disp_v1(const fl_vecs_t& vec)
 {
   Filter* flt = (vec.factory != nullptr)? vec.factory() : vec.vec;
   disp_help_url(vec, nullptr);
-  printf("\n");
-  const QVector<arglist_t>* args = flt->get_args();
+  std::cout << '\n';
+  const std::vector<arglist_t>* args = flt->get_args();
   if (args) {
     for (const auto& arg : *args) {
       if (!(arg.argtype & ARGTYPE_HIDDEN)) {
-        printf("option\t%s\t%s\t%s\t%s\t%s\t%s\t%s",
-               CSTR(vec.name),
-               CSTR(arg.argstring),
-               CSTR(arg.helpstring),
-               Vecs::name_option(arg.argtype),
-               CSTR(arg.defaultvalue),
-               CSTR(arg.minvalue),
-               CSTR(arg.maxvalue));
+        std::cout << std::format("option\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                                 vec.name,
+                                 arg.argstring ? arg.argstring : "",
+                                 arg.helpstring ? arg.helpstring : "",
+                                 Vecs::name_option(arg.argtype),
+                                 arg.defaultvalue ? arg.defaultvalue : "",
+                                 arg.minvalue ? arg.minvalue : "",
+                                 arg.maxvalue ? arg.maxvalue : "");
         disp_help_url(vec, &arg);
-        printf("\n");
+        std::cout << '\n';
       }
     }
   }
@@ -394,7 +392,7 @@ void FilterVecs::disp_filters(int version) const
   auto sorted_filter_vec_list = d_ptr_->filter_vec_list;
 
   auto alpha = [](const fl_vecs_t& a, const fl_vecs_t& b)->bool {
-    return QString::compare(a.desc, b.desc, Qt::CaseInsensitive) < 0;
+    return gb::case_ignore_compare(a.desc, b.desc) < 0;
   };
 
   std::sort(sorted_filter_vec_list.begin(), sorted_filter_vec_list.end(), alpha);
@@ -404,9 +402,9 @@ void FilterVecs::disp_filters(int version) const
   case 1:
     for (const auto& vec : sorted_filter_vec_list) {
       if (version == 0) {
-        printf("%s\t%s\n", CSTR(vec.name), CSTR(vec.desc));
+        std::cout << std::format("{}\t{}\n", vec.name, vec.desc);
       } else {
-        printf("%s\t%s", CSTR(vec.name), CSTR(vec.desc));
+        std::cout << std::format("{}\t{}", vec.name, vec.desc);
         disp_v1(vec);
       }
     }

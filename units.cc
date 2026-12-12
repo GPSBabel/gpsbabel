@@ -39,7 +39,7 @@ UnitsFormatter::setunits(units_t u)
   }
 }
 
-std::pair<double, QString>
+std::pair<double, const char*>
 UnitsFormatter::fmt_distance(const double distance_meters) const
 {
   double d;
@@ -78,7 +78,7 @@ UnitsFormatter::fmt_distance(const double distance_meters) const
   return {d, tag};
 }
 
-std::pair<double, QString>
+std::pair<double, const char*>
 UnitsFormatter::fmt_altitude(const double distance_meters) const
 {
   double d;
@@ -107,7 +107,7 @@ UnitsFormatter::fmt_altitude(const double distance_meters) const
   return {d, tag};
 }
 
-std::pair<double, QString>
+std::pair<double, const char*>
 UnitsFormatter::fmt_speed(const double speed_meters_per_sec) const
 {
   double d;

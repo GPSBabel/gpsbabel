@@ -19,21 +19,13 @@
 
  */
 
+#include <algorithm>            // for find, as_const
 #include <cassert>              // for assert
 #include <cmath>                // for fabs
 #include <cstdio>               // for fflush, fprintf, stdout
+#include <iterator>             // for next
 #include <utility>              // for as_const
-
-#include <QChar>                // for QChar
-#include <QDateTime>            // for QDateTime
-#include <QDebug>               // for QDebug
-#include <QLatin1Char>          // for QLatin1Char
-#include <QList>                // for QList<>::const_iterator
-#include <QString>              // for QString, operator==
-#include <QStringLiteral>       // for qMakeStringPrivate, QStringLiteral
-#include <QStringView>          // for QStringView
-#include <QTime>                // for QTime
-#include <QtGlobal>             // for QForeachContainer, qMakeForeachContainer, foreach, qint64
+#include <vector>               // for vector
 
 #include "defs.h"
 #include "formspec.h"           // for FormatSpecificDataList
@@ -41,7 +33,6 @@
 #include "geocache.h"           // for Geocache
 #include "grtcirc.h"            // for RAD, gcdist, heading_true_degrees, radtometers
 #include "session.h"            // for curr_session, session_t
-#include "src/core/datetime.h"  // for DateTime
 #include "src/core/logging.h"   // for FatalMsg
 
 
@@ -148,7 +139,7 @@ waypt_compute_bounds(bounds* bounds)
 }
 
 Waypoint*
-find_waypt_by_name(const QString& name)
+find_waypt_by_name(std::string_view name)
 {
   return global_waypoint_list->find_waypt_by_name(name);
 }
@@ -191,13 +182,7 @@ waypt_swap(WaypointList& other)
 }
 
 void
-waypt_add_url(Waypoint* wpt, const QString& link, const QString& url_link_text)
-{
-  wpt->AddUrlLink(UrlLink(link, url_link_text));
-}
-
-void
-waypt_add_url(Waypoint* wpt, const QString& link, const QString& url_link_text, const QString& url_link_type)
+waypt_add_url(Waypoint* wpt, const gb::string& link, const gb::string& url_link_text, const gb::string& url_link_type)
 {
   wpt->AddUrlLink(UrlLink(link, url_link_text, url_link_type));
 }
@@ -239,7 +224,7 @@ waypt_distance_ex(const Waypoint* A, const Waypoint* B)
     return 0;
   }
 
-  if (const garmin_fs_t* gmsd = garmin_fs_t::find(A); (gmsd != nullptr) && (!gmsd->ilinks.isEmpty())) {
+  if (const garmin_fs_t* gmsd = garmin_fs_t::find(A); (gmsd != nullptr) && (!gmsd->ilinks.empty())) {
     auto prev_lat = A->latitude;
     auto prev_lon = A->longitude;
     for (const auto& link : gmsd->ilinks) {
@@ -247,7 +232,7 @@ waypt_distance_ex(const Waypoint* A, const Waypoint* B)
       prev_lat = link.lat;
       prev_lon = link.lon;
     }
-    res += gcgeodist(gmsd->ilinks.last().lat, gmsd->ilinks.last().lon, B->latitude, B->longitude);
+    res += gcgeodist(gmsd->ilinks.back().lat, gmsd->ilinks.back().lon, B->latitude, B->longitude);
   } else {
     res = gcgeodist(A->latitude, A->longitude, B->latitude, B->longitude);
   }
@@ -406,6 +391,7 @@ Waypoint::Waypoint(const Waypoint& other) :
   urls(other.urls),
   icon_descr(other.icon_descr),
   creation_time(other.creation_time),
+  creation_time_of_day(other.creation_time_of_day),
   wpt_flags(other.wpt_flags),
   hdop(other.hdop),
   vdop(other.vdop),
@@ -456,6 +442,7 @@ Waypoint& Waypoint::operator=(const Waypoint& rhs)
     wpt_flags = rhs.wpt_flags;
     icon_descr = rhs.icon_descr;
     creation_time = rhs.creation_time;
+    creation_time_of_day = rhs.creation_time_of_day;
     hdop = rhs.hdop;
     vdop = rhs.vdop;
     pdop = rhs.pdop;
@@ -504,38 +491,87 @@ Waypoint::AddUrlLink(const UrlLink& l)
   urls.AddUrlLink(l);
 }
 
-QString
+gb::string
 Waypoint::CreationTimeXML() const
 {
+  // "No time at all" is already said by the validity flag: a waypoint
+  // with no creation time has an invalid DateTime, because that is what
+  // SetCreationTime() leaves behind for every waypoint that does not
+  // have one.
+  //
+  // The epoch is a real instant and used to be dropped here as well,
+  // because a zero time_t was taken to mean "no time".  That silently
+  // lost the timestamp of any waypoint that happened to be at exactly
+  // 1970-01-01T00:00:00Z.
   if (!creation_time.isValid()) {
-    return nullptr;
+    return {};
   }
 
-  QDateTime dt = GetCreationTime().toUTC();
-
-  if (dt.time().msec()) {
-    return dt.toString(u"yyyy-MM-ddTHH:mm:ss.zzzZ");
-  } else {
-    return dt.toString(u"yyyy-MM-ddTHH:mm:ssZ");
-  }
+  return GetCreationTime().toUTC().toPrettyString();
 }
 
-gpsbabel::DateTime
+gb::DateTime
 Waypoint::GetCreationTime() const
 {
   return creation_time;
 }
 
-void
-Waypoint::SetCreationTime(const gpsbabel::DateTime& t)
+gb::Time
+Waypoint::GetCreationTimeOfDay() const
 {
-  creation_time = t;
+  return creation_time_of_day;
+}
+
+// The time of day the waypoint has: the time of day of its instant if
+// it has one, or the time of day it carries without a date.  The two
+// are not the same thing when the zone matters: the time of day of an
+// instant is in the zone of the instant, and a time of day without a
+// date is in whatever zone it was read in.
+gb::Time
+Waypoint::GetTimeOfDay() const
+{
+  if (creation_time.isValid()) {
+    return creation_time.time();
+  }
+  return creation_time_of_day;
 }
 
 void
-Waypoint::SetCreationTime(qint64 t, qint64 ms)
+Waypoint::SetCreationTime(const gb::DateTime& t)
+{
+  creation_time = t;
+  // An instant says the time of day as well, so there is no longer a
+  // time of day without a date to keep.  An invalid instant says there
+  // is no time at all.
+  creation_time_of_day = gb::Time();
+}
+
+// A time of day is not an instant.  It used to be turned into one by
+// anchoring it to the epoch, which invented a date that was published
+// as if it were real; see the ledger, T2.4 and T2.13.
+void
+Waypoint::SetCreationTimeOfDay(const gb::Time& t)
+{
+  creation_time_of_day = t;
+  if (t.isValid()) {
+    // A time of day without a date is not an instant, so there is no
+    // longer an instant to keep.
+    creation_time = gb::DateTime();
+  }
+}
+
+void
+Waypoint::ClearCreationTime()
+{
+  creation_time = gb::DateTime();
+  creation_time_of_day = gb::Time();
+}
+
+void
+Waypoint::SetCreationTime(int64_t t, int64_t ms)
 {
   creation_time.setMSecsSinceEpoch((t * 1000) + ms);
+  creation_time_of_day = gb::Time();
 }
 
 Geocache*
@@ -597,7 +633,7 @@ void Waypoint::NormalizePosition()
 void
 WaypointList::waypt_add(Waypoint* wpt)
 {
-  append(wpt);
+  push_back(wpt);
 
   wpt->NormalizePosition();
 
@@ -607,39 +643,36 @@ WaypointList::waypt_add(Waypoint* wpt)
    * copying them from elsewhere.
    */
 
-  // Note tests for isNull here as some formats intentionally set "".
-  // This is kind of goofy, but it emulates the C string implementation.
-  if (wpt->shortname.isNull()) {
-    if (!wpt->description.isNull()) {
+  if (wpt->shortname.empty() && !wpt->wpt_flags.has_shortname) {
+    if (!wpt->description.empty()) {
       wpt->shortname = wpt->description;
-    } else if (!wpt->notes.isNull()) {
+    } else if (!wpt->notes.empty()) {
       wpt->shortname = wpt->notes;
     } else {
-      wpt->shortname = QStringLiteral("WPT%1").arg(waypt_count(), 3, 10, QLatin1Char('0'));
+      wpt->shortname = std::format("WPT{:03d}", waypt_count());
+      wpt->wpt_flags.shortname_is_synthetic = 1;
     }
   }
 
-  if (wpt->description.isEmpty()) {
-    if (!wpt->notes.isNull()) {
+  if (wpt->description.empty()) {
+    if (!wpt->notes.empty()) {
       wpt->description = wpt->notes;
-    } else {
-      if (!wpt->shortname.isNull()) {
-        wpt->description = wpt->shortname;
-      }
+    } else if (!wpt->shortname.empty()) {
+      wpt->description = wpt->shortname;
     }
   }
 
 }
 
 void
-WaypointList::add_rte_waypt(int waypt_ct, Waypoint* wpt, bool synth, QStringView namepart, int number_digits)
+WaypointList::add_rte_waypt(int waypt_ct, Waypoint* wpt, bool synth, std::string_view namepart, int number_digits)
 {
-  append(wpt);
+  push_back(wpt);
 
   wpt->NormalizePosition();
 
-  if (synth && wpt->shortname.isEmpty()) {
-    wpt->shortname = QStringLiteral("%1%2").arg(namepart).arg(waypt_ct, number_digits, 10, QChar('0'));
+  if (synth && wpt->shortname.empty() && !wpt->wpt_flags.has_shortname) {
+    wpt->shortname = std::format("{}{:0{}d}", namepart, waypt_ct, number_digits);
     wpt->wpt_flags.shortname_is_synthetic = 1;
   }
 }
@@ -647,15 +680,15 @@ WaypointList::add_rte_waypt(int waypt_ct, Waypoint* wpt, bool synth, QStringView
 void
 WaypointList::waypt_del(Waypoint* wpt)
 {
-  const int idx = this->indexOf(wpt);
-  assert(idx >= 0);
-  removeAt(idx);
+  auto it = std::find(begin(), end(), wpt);
+  assert(it != end());
+  erase(it);
 }
 
 void
 WaypointList::del_marked_wpts()
 {
-  // For lineary complexity build a new list from the points we keep.
+  // For linear complexity build a new list from the points we keep.
   WaypointList oldlist;
   swap(oldlist);
 
@@ -671,14 +704,14 @@ WaypointList::del_marked_wpts()
 void
 WaypointList::del_rte_waypt(Waypoint* wpt)
 {
-  const int idx = indexOf(wpt);
-  assert(idx >= 0);
-  if (wpt->wpt_flags.new_trkseg && ((idx+1) < size())) {
-    auto* wpt_next = at(idx+1);
+  auto it = std::find(begin(), end(), wpt);
+  assert(it != end());
+  if (wpt->wpt_flags.new_trkseg && (std::next(it) != end())) {
+    auto* wpt_next = *std::next(it);
     wpt_next->wpt_flags.new_trkseg = 1;
   }
   wpt->wpt_flags.new_trkseg = 0;
-  removeAt(idx);
+  erase(it);
 }
 
 /*
@@ -690,15 +723,15 @@ void
 WaypointList::waypt_compute_bounds(bounds* bounds) const
 {
   waypt_init_bounds(bounds);
-  foreach (const Waypoint* waypointp, *this) {
+  for (const Waypoint* waypointp : *this) {
     waypt_add_to_bounds(bounds, waypointp);
   }
 }
 
 Waypoint*
-WaypointList::find_waypt_by_name(const QString& name) const
+WaypointList::find_waypt_by_name(std::string_view name) const
 {
-  foreach (Waypoint* waypointp, *this) {
+  for (Waypoint* waypointp : *this) {
     if (waypointp->shortname == name) {
       return waypointp;
     }
@@ -710,9 +743,10 @@ WaypointList::find_waypt_by_name(const QString& name) const
 void
 WaypointList::flush()
 {
-  while (!isEmpty()) {
-    delete takeFirst();
+  for (auto* wpt : *this) {
+    delete wpt;
   }
+  clear();
 }
 
 void
@@ -722,7 +756,7 @@ WaypointList::copy(WaypointList** dst) const
     *dst = new WaypointList;
   }
 
-  foreach (const Waypoint* wpt_old, *this) {
+  for (const Waypoint* wpt_old : *this) {
     (*dst)->waypt_add(new Waypoint(*wpt_old));
   }
 }
@@ -741,7 +775,5 @@ WaypointList::restore(WaypointList* src)
 
 void WaypointList::swap(WaypointList& other)
 {
-  const WaypointList tmp_list = *this;
-  *this = other;
-  other = tmp_list;
+  std::vector<Waypoint*>::swap(other);
 }

@@ -1,5 +1,5 @@
 /*
-    Copyright (C) 2002-2013 Robert Lipe, gpsbabel.org
+    Copyright (C) 2002-2026 Robert Lipe, gpsbabel.org
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -19,11 +19,12 @@
 #ifndef SRC_CORE_XMLTAG_H
 #define SRC_CORE_XMLTAG_H
 
-#include <QString>               // for QString
-#include <QStringView>           // for QStringView
-#include <QXmlStreamAttributes>  // for QXmlStreamAttributes
+#include <string_view>
+#include <utility>
+#include <vector>
 
 #include "formspec.h"            // for FormatSpecificData, FsType
+#include "src/core/gbtypes.h"    // for gb::string
 
 
 class XmlTag
@@ -32,16 +33,16 @@ public:
 
   /* Member Functions */
 
-  XmlTag* xml_findnext(const XmlTag* root, QStringView name);
-  XmlTag* xml_findfirst(QStringView name);
-  QString xml_attribute(const QString& attrname) const;
+  XmlTag* xml_findnext(const XmlTag* root, std::string_view name);
+  XmlTag* xml_findfirst(std::string_view name);
+  gb::string xml_attribute(std::string_view attrname) const;
 
   /* Data Members */
 
-  QString tagname;
-  QString cdata;
-  QString parentcdata;
-  QXmlStreamAttributes attributes;
+  gb::string tagname;
+  gb::string cdata;
+  gb::string parentcdata;
+  std::vector<std::pair<gb::string, gb::string>> attributes;
   XmlTag* parent{nullptr};
   XmlTag* sibling{nullptr};
   XmlTag* child{nullptr};

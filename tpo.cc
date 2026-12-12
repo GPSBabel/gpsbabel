@@ -71,21 +71,19 @@
 
 #include "tpo.h"
 
+#include <algorithm>            // for replace
 #include <cstdint>              // for uint8_t
 #include <cstdio>               // for printf, SEEK_CUR, SEEK_SET
 #include <cmath>                // for abs
 #include <cstring>              // for strlen, strncmp
+#include <format>
+#include <string>               // for to_string
 #include <vector>               // for vector
-
-#include <QByteArray>           // for QByteArray
-#include <QScopedArrayPointer>  // for QScopedArrayPointer
-#include <QString>              // for QString
-#include <QStringLiteral>       // for qMakeStringPrivate, QStringLiteral
-#include <QtGlobal>             // for qPrintable, Q_UNUSED
 
 #include "defs.h"               // for Waypoint, gbFatal, route_head, le_read32, waypt_add, track_add_wpt, track_add_head, doing_rtes, doing_wpts, gb_color, route_add_head, route_add_wpt, unknown_alt, doing_trks
 #include "gbfile.h"             // for gbfread, gbfgetc, gbfgetint32, gbfreadbuf, gbfseek, gbfgetdbl, gbfgetint16, gbfclose, gbfgetnativecstr, gbfgetuint16, gbfopen_le
 #include "jeeps/gpsmath.h"      // for GPS_Math_Known_Datum_To_WGS84_M
+#include "src/core/logging.h"   // for Debug, Warning
 
 
 /*******************************************************************************/
@@ -103,11 +101,11 @@ TpoFormatBase::tpo_check_version_string()
 
   /* read the id string */
   gbfread(&string_size, 1, 1, tpo_file_in);
-  QByteArray string_buffer = gbfgetnativecstr(tpo_file_in);
+  gb::string string_buffer = gbfgetnativecstr(tpo_file_in);
 
   /* check for the presence of a 3.0-style id string */
   /* Note this check also finds version 4 id strings, e.g. "TOPO! Ver. 4.5.0" */
-  if (strncmp(v3_id_string, string_buffer, strlen(v3_id_string)) == 0) {
+  if (string_buffer.starts_with(v3_id_string)) {
     /*		gbFatal("gpsbabel can only read TPO version 2.7.7 or below; this file is %s\n", string_buffer); */
 //fprintf(stderr,"gpsbabel can only read TPO version 2.7.7 or below; this file is %s\n", string_buffer);
 
@@ -130,7 +128,7 @@ TpoFormatBase::tpo_check_version_string()
 void
 TpoFormatBase::tpo_dump_header_bytes(int header_size)
 {
-  QByteArray buffer = gbfreadbuf(header_size, tpo_file_in);
+  gb::string buffer = gbfreadbuf(header_size, tpo_file_in);
 
   printf("unsigned char header_bytes[] = {\n");
 
@@ -223,7 +221,7 @@ void TpoFormatBase::tpo_read_2_x()
     track_add_head(track_temp);
 
     /* generate a generic track name */
-    track_temp->rte_name = QStringLiteral("Track %1").arg(i+1);
+    track_temp->rte_name = std::format("Track {}", i + 1);
 
     /* zoom level 1-5 visibility flags */
     gbfread(&buff[0], 1, 10, tpo_file_in);
@@ -458,14 +456,13 @@ void TpoFormatBase::tpo_process_tracks()
     gbDebug("Unpacking %u track styles...\n",track_style_count);
   }
 
-  QScopedArrayPointer<StyleInfo> styles(new StyleInfo[track_style_count]);
+  std::vector<StyleInfo> styles(track_style_count);
 
   for (unsigned ii = 0; ii < track_style_count; ii++) {
 
     // clumsy way to skip two undefined bytes (compiler should unwind this)
     for (unsigned xx = 0; xx < 2; xx++) {
-      unsigned int skipped = (unsigned char) gbfgetc(tpo_file_in);
-      Q_UNUSED(skipped)
+      [[maybe_unused]] unsigned int skipped = (unsigned char) gbfgetc(tpo_file_in);
       if constexpr(debug > 1) {
         gbDebug("Skipping unknown byte 0x%x (? per-zoom-level visibility ?)\n", skipped);
       }
@@ -481,8 +478,7 @@ void TpoFormatBase::tpo_process_tracks()
       xx = (uint8_t)col;
     }
 
-    unsigned char tmp = gbfgetc(tpo_file_in);
-    Q_UNUSED(tmp)
+    [[maybe_unused]] unsigned char tmp = gbfgetc(tpo_file_in);
     if constexpr(debug > 2) {
       gbDebug("Skipping unknown byte 0x%x after color (? always zero ?)\n",tmp);
     }
@@ -500,11 +496,11 @@ void TpoFormatBase::tpo_process_tracks()
     if (tmp) {
       styles[ii].name = gbfreadbuf(tmp, tpo_file_in);
     } else { // Assign a generic style name
-      styles[ii].name = QStringLiteral("STYLE %1").arg(ii);
+      styles[ii].name = "STYLE " + std::to_string(ii);
     }
     // Should limit be TRACKNAMELENGTH? No! But also should not be '3' like it was.
-    styles[ii].name.replace(',', '_');
-    styles[ii].name.replace('=', '_');
+    std::replace(styles[ii].name.begin(), styles[ii].name.end(), ',', '_');
+    std::replace(styles[ii].name.begin(), styles[ii].name.end(), '=', '_');
 
     // one byte for line width (value 1-4), one byte for 'dashed' boolean
     styles[ii].wide = (uint8_t) gbfgetc(tpo_file_in);
@@ -519,8 +515,9 @@ void TpoFormatBase::tpo_process_tracks()
     }
 
     if constexpr(debug) {
-      gbDebug("Track style %u: color=#%02x%02x%02x, width=%d, dashed=%d, name=%s\n",
-             ii, styles[ii].color[0], styles[ii].color[1], styles[ii].color[2], styles[ii].wide, styles[ii].dash, gbLogCStr(styles[ii].name));
+      Debug() << "Track style" << ii << ": color=#"
+              << std::format("{:02x}{:02x}{:02x}", styles[ii].color[0], styles[ii].color[1], styles[ii].color[2])
+              << ", width=" << styles[ii].wide << ", dashed=" << styles[ii].dash << ", name=" << styles[ii].name;
     }
   }
 
@@ -540,13 +537,10 @@ void TpoFormatBase::tpo_process_tracks()
   unsigned int track_count = tpo_read_int();
 
   if constexpr(debug) {
-    gbDebug("Number of tracks in file: %u\n", track_count);
+    gbDebug("Processing %u Tracks in Block 0x060000\n", track_count);
   }
 
-  if (track_count == 0) {
-    if constexpr(debug) {
-      gbDebug("Found no track data, even though there was a track data block!\n");
-    }
+  if (!track_count) {
     return;
   }
 
@@ -575,26 +569,27 @@ void TpoFormatBase::tpo_process_tracks()
 
 //UNKNOWN DATA LENGTH
     unsigned int name_length = tpo_read_int();
-    QString track_name;
+    gb::string track_name;
     if (name_length) {
-      gbfread(track_name, 1, name_length, tpo_file_in);
+      track_name = gbfreadbuf(name_length, tpo_file_in);
       if constexpr(debug > 2) {
-        gbDebug(", length %.0fm?, named %s\n", track_length, gbLogCStr(track_name));
+        Debug() << ", length" << track_length << "m?, named" << track_name;
       }
     } else { // Assign a generic track name
       track_name = "TRK ";
-      track_name += QString::number(ii + 1);
+      track_name += std::to_string(ii + 1);
       if constexpr(debug > 2) {
-        gbDebug(", length %.0fm?, inventing name %s\n", track_length, gbLogCStr(track_name));
+        Debug() << ", length" << track_length << "m?, inventing name" << track_name;
       }
     }
     track_temp->rte_name = track_name;
 
     // RGB line_color expressed for html=rrggbb and kml=bbggrr - not assigned before 2012
-    auto rgb = QString::asprintf("%02x%02x%02x",
-                                 styles[track_style].color[0],
-                                 styles[track_style].color[1],
-                                 styles[track_style].color[2]);
+    char rgb_buf[8];
+    snprintf(rgb_buf, sizeof(rgb_buf), "%02x%02x%02x",
+             styles[track_style].color[0],
+             styles[track_style].color[1],
+             styles[track_style].color[2]);
     int bbggrr = styles[track_style].color[2] << 16 |
                  styles[track_style].color[1] << 8 |
                  styles[track_style].color[0];
@@ -611,19 +606,18 @@ void TpoFormatBase::tpo_process_tracks()
     track_temp->line_width = styles[track_style].wide;
 
     if constexpr(debug) {
-      gbDebug("Track Name: %s, ?Type?: %u, Style Name: %s, Width: %d, Dashed: %d, Color: #%s\n",
-             gbLogCStr(track_name), line_type,
-             gbLogCStr(styles[track_style].name),
-             styles[track_style].wide, styles[track_style].dash,
-             gbLogCStr(rgb));
+      Debug() << "Track Name:" << track_name << ", ?Type?:" << line_type
+              << ", Style Name:" << styles[track_style].name
+              << ", Width:" << styles[track_style].wide
+              << ", Dashed:" << styles[track_style].dash
+              << ", Color: #" << rgb_buf;
     }
 
     // Track description
-    track_temp->rte_desc = QStringLiteral("Style=%1, Width=%2, Dashed=%3, Color=#%4")
-                           .arg(styles[track_style].name)
-                           .arg(styles[track_style].wide)
-                           .arg(styles[track_style].dash)
-                           .arg(rgb);
+    track_temp->rte_desc = gb::string("Style=") + styles[track_style].name +
+                           ", Width=" + std::to_string(styles[track_style].wide) +
+                           ", Dashed=" + std::to_string(styles[track_style].dash) +
+                           ", Color=#" + rgb_buf;
 
     // Route number
     track_temp->rte_num = ii + 1;
@@ -681,8 +675,8 @@ void TpoFormatBase::tpo_process_tracks()
     */
 
     // Read the track bytes into a buffer
-    QScopedArrayPointer<unsigned char> buf(new unsigned char[track_byte_count]);
-    gbfread(buf.get(), 1, track_byte_count, tpo_file_in);
+    std::vector<unsigned char> buf(track_byte_count);
+    gbfread(buf.data(), 1, track_byte_count, tpo_file_in);
 
     // these can be set repeatedly, and retain their value between settings
     //  (even if not used for every trackpoint)
@@ -730,7 +724,8 @@ void TpoFormatBase::tpo_process_tracks()
         track_add_wpt(track_temp, waypoint_temp);
         cnttp++;
         if (((abs(waypoint_temp->latitude - lastlat) > 1.0) && lastlat) || ((abs(waypoint_temp->longitude - lastlon) > 1.0) && lastlon)) {
-          gbWarning("WARNING! Track '%s' point #%d is more than 1 degree from the last track point!\n  (probably corrupt - try splitting in two at sharp corners)\n", gbLogCStr(track_name), cnttp);
+          Warning() << "WARNING! Track '" << track_name << "' point #" << cnttp
+                    << "is more than 1 degree from the last track point!\n  (probably corrupt - try splitting in two at sharp corners)";
         }
         lastlat = waypoint_temp->latitude;
         lastlon = waypoint_temp->longitude;
@@ -857,7 +852,8 @@ void TpoFormatBase::tpo_process_tracks()
         }
 
         if (((abs(waypoint_temp->latitude - lastlat) > 1) && lastlat) || ((abs(waypoint_temp->longitude - lastlon) > 1) && lastlon)) {
-          gbWarning("WARNING! Track '%s' point #%i is more than 1 degree from the last track point!\n  (probably corrupt - try splitting in two at sharp corners)\n", gbLogCStr(track_name), cnttp);
+          Warning() << "WARNING! Track '" << track_name << "' point #" << cnttp
+                    << "is more than 1 degree from the last track point!\n  (probably corrupt - try splitting in two at sharp corners)";
         }
         lastlat = waypoint_temp->latitude;
         lastlon = waypoint_temp->longitude;
@@ -870,7 +866,7 @@ void TpoFormatBase::tpo_process_tracks()
 
 // Waypoint decoder for version 3.x files.
 //
-void TpoFormatBase::tpo_process_waypoints(QList<Waypoint>& tpo_wp_index)
+void TpoFormatBase::tpo_process_waypoints(std::vector<Waypoint>& tpo_wp_index)
 {
   //printf("Processing Waypoints...\n");
 
@@ -904,12 +900,12 @@ void TpoFormatBase::tpo_process_waypoints(QList<Waypoint>& tpo_wp_index)
 //UNKNOWN DATA LENGTH
     // Fetch name length
     unsigned int name_length = tpo_read_int();
-    QString waypoint_name;
+    gb::string waypoint_name;
     if (name_length) {
-      gbfread(waypoint_name, 1, name_length, tpo_file_in);
+      waypoint_name = gbfreadbuf(name_length, tpo_file_in);
     } else { // Assign a generic waypoint name
       waypoint_name = "WPT ";
-      waypoint_name += QString::number(ii + 1);
+      waypoint_name += std::to_string(ii + 1);
     }
 
 //UNKNOWN DATA LENGTH
@@ -947,7 +943,7 @@ void TpoFormatBase::tpo_process_waypoints(QList<Waypoint>& tpo_wp_index)
     // For routes (later), we need a duplicate of each waypoint
     // indexed by the order we read them in.
     // Attach a copy to our index.
-    tpo_wp_index.append(*waypoint_temp);
+    tpo_wp_index.push_back(*waypoint_temp);
 
     // Add the original waypoint to the chain of waypoints
     waypt_add(waypoint_temp);
@@ -1006,7 +1002,7 @@ void TpoFormatBase::tpo_process_map_notes()
     Waypoint* waypoint_temp = tpo_convert_ll(lat, lon);
 
     // Assign a generic waypoint name
-    waypoint_temp->shortname = QStringLiteral("NOTE %1").arg(ii + 1);
+    waypoint_temp->shortname = "NOTE " + std::to_string(ii + 1);
 
 //UNKNOWN DATA LENGTH
     (void)tpo_read_int();
@@ -1030,7 +1026,7 @@ void TpoFormatBase::tpo_process_map_notes()
     name_length = tpo_read_int();
 //printf("name_length: %x\n", name_length);
     if (name_length) {
-      QString notes = gbfreadbuf(name_length, tpo_file_in);
+      gb::string notes = gbfreadbuf(name_length, tpo_file_in);
       waypoint_temp->AddUrlLink(UrlLink(notes));
     }
 
@@ -1039,7 +1035,7 @@ void TpoFormatBase::tpo_process_map_notes()
 //UNKNOWN DATA LENGTH
     name_length = tpo_read_int();
     if (name_length) {
-      QString notes = gbfreadbuf(name_length, tpo_file_in);
+      gb::string notes = gbfreadbuf(name_length, tpo_file_in);
       waypoint_temp->AddUrlLink(UrlLink(notes));
     }
 
@@ -1107,7 +1103,7 @@ void TpoFormatBase::tpo_process_symbols()
     Waypoint* waypoint_temp = tpo_convert_ll(lat, lon);
 
     // Assign a generic waypoint name
-    waypoint_temp->shortname = QStringLiteral("SYM %1").arg(ii + 1);
+    waypoint_temp->shortname = "SYM " + std::to_string(ii + 1);
 
     // Add the waypoint to the chain of waypoints
     waypt_add(waypoint_temp);
@@ -1150,7 +1146,7 @@ void TpoFormatBase::tpo_process_text_labels()
     Waypoint* waypoint_temp = tpo_convert_ll(lat, lon);
 
     // Assign a generic waypoint name
-    waypoint_temp->shortname = QStringLiteral("TXT %1").arg(ii + 1);
+    waypoint_temp->shortname = "TXT " + std::to_string(ii + 1);
 
     for (int jj = 0; jj < 16; jj++) {
 //UNKNOWN DATA LENGTH
@@ -1161,9 +1157,7 @@ void TpoFormatBase::tpo_process_text_labels()
 //UNKNOWN DATA LENGTH
     unsigned int name_length = tpo_read_int();
     if (name_length) {
-      QString comment;
-      gbfread(comment, 1, name_length, tpo_file_in);
-      waypoint_temp->description = comment;
+      waypoint_temp->description = gbfreadbuf(name_length, tpo_file_in);
     }
 
     // Add the waypoint to the chain of waypoints
@@ -1181,7 +1175,7 @@ void TpoFormatBase::tpo_process_text_labels()
 // with waypoint objects by the tpo_process_waypoints()
 // function above.
 //
-void TpoFormatBase::tpo_process_routes(const QList<Waypoint>& tpo_wp_index)
+void TpoFormatBase::tpo_process_routes(const std::vector<Waypoint>& tpo_wp_index)
 {
   //printf("Processing Routes...\n");
 
@@ -1215,12 +1209,12 @@ void TpoFormatBase::tpo_process_routes(const QList<Waypoint>& tpo_wp_index)
 //UNKNOWN DATA LENGTH
     // Fetch name length
     unsigned int name_length = tpo_read_int();
-    QString route_name;
+    gb::string route_name;
     if (name_length) {
-      gbfread(route_name, 1, name_length, tpo_file_in);
+      route_name = gbfreadbuf(name_length, tpo_file_in);
     } else { // Assign a generic route name
       route_name = "RTE ";
-      route_name += QString::number(ii + 1);
+      route_name += std::to_string(ii + 1);
     }
     route_temp->rte_name = route_name;
 
@@ -1286,7 +1280,7 @@ void TpoFormatBase::tpo_read_3_x()
   // tpo_process_waypoints.
   //
   // For version 3.x files.
-  QList<Waypoint> tpo_wp_index;
+  std::vector<Waypoint> tpo_wp_index;
 
   if (doing_trks) {
 //printf("Processing Tracks\n");
@@ -1342,7 +1336,7 @@ void TpoFormatBase::tpo_read_3_x()
 
 
 void
-TpoFormatBase::tpo_rd_init(const QString& fname)
+TpoFormatBase::tpo_rd_init(std::string_view fname)
 {
   tpo_file_in = gbfopen_le(fname, "rb");
   tpo_check_version_string();

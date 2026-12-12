@@ -35,32 +35,96 @@
  *
  */
 
+#include <charconv>
 #include <cstdint>
 #include <cstdlib>              // for free, malloc
-
-#include <QByteArray>           // for QByteArray
-#include <QDate>                // for QDate
-#include <QDateTime>            // for QDateTime
-#include <QString>              // for QString
-#include <QTime>                // for QTime
-#include <QTimeZone>            // for QTimeZone
-#include <QtGlobal>             // for qPrintable
+#include <ctime>
+#include <string>
+#include <string_view>
 
 #include "defs.h"
 #include "globalsat_sport.h"
 #include "gbfile.h"             // for gbfclose, gbfopen, gbfread, gbfwrite, gbfile
 #include "gbser.h"              // for gbser_deinit, gbser_flush, gbser_init, gbser_readc_wait, gbser_set_speed, gbser_writec, gbser_ERROR, gbser_NOTHING, gbser_OK
-#include "src/core/datetime.h"  // for DateTime
+#include "src/core/logging.h"
+
+namespace {
+
+int get_timezone_offset_seconds(std::string_view tz_str, time_t t)
+{
+  if (tz_str.empty()) {
+    return 0;
+  }
+  std::string_view s = tz_str;
+  if (s.starts_with("UTC")) {
+    s.remove_prefix(3);
+  } else if (s.starts_with("GMT")) {
+    s.remove_prefix(3);
+  }
+  if (!s.empty() && (s.front() == '+' || s.front() == '-')) {
+    int sign = (s.front() == '-') ? -1 : 1;
+    s.remove_prefix(1);
+    int h = 0;
+    auto res = std::from_chars(s.data(), s.data() + s.size(), h);
+    if (res.ec == std::errc()) {
+      int m = 0;
+      if (res.ptr < s.data() + s.size() && *res.ptr == ':') {
+        std::from_chars(res.ptr + 1, s.data() + s.size(), m);
+      }
+      return sign * (h * 3600 + m * 60);
+    }
+  }
+
+  std::string tz_name(s);
+  const char* old_tz = getenv("TZ");
+  std::string saved_tz = old_tz ? old_tz : "";
+  bool had_tz = (old_tz != nullptr);
+
+#if defined(_WIN32)
+  _putenv_s("TZ", tz_name.c_str());
+  _tzset();
+
+  struct tm tm_buf;
+  localtime_s(&tm_buf, &t);
+  long offset = -_timezone;
+  if (tm_buf.tm_isdst > 0) offset += 3600;
+
+  if (had_tz) {
+    _putenv_s("TZ", saved_tz.c_str());
+  } else {
+    _putenv_s("TZ", "");
+  }
+  _tzset();
+#else
+  setenv("TZ", tz_name.c_str(), 1);
+  tzset();
+
+  struct tm tm_buf;
+  localtime_r(&t, &tm_buf);
+  int offset = tm_buf.tm_gmtoff;
+
+  if (had_tz) {
+    setenv("TZ", saved_tz.c_str(), 1);
+  } else {
+    unsetenv("TZ");
+  }
+  tzset();
+#endif
+
+  return offset;
+}
+
+} // namespace
 
 
 void
-GlobalsatSportFormat::serial_init(const char* fname)
+GlobalsatSportFormat::serial_init(std::string_view fname)
 {
   if (serial_handle = gbser_init(fname), nullptr == serial_handle) {
-    gbFatal("Can't open port '%s'\n", fname);
+    gbFatal(FatalMsg() << "Can't open port '" << fname << "'");
   }
   if (gbser_set_speed(serial_handle, 115200) != gbser_OK) {
-    gbFatal("Can't configure port '%s'\n", fname);
+    gbFatal(FatalMsg() << "Can't configure port '" << fname << "'");
   }
   // Toss anything that came in before our speed was set
   gbser_flush(serial_handle);
@@ -258,7 +322,7 @@ GlobalsatSportFormat::globalsat_probe_device()
 }
 
 void
-GlobalsatSportFormat::rd_init(const QString& fname)
+GlobalsatSportFormat::rd_init(std::string_view fname)
 {
   if (global_opts.debug_level > 1) {
     gbDebug("rd_init()\n");
@@ -266,32 +330,21 @@ GlobalsatSportFormat::rd_init(const QString& fname)
   if (opt_dump_file) {
     dumpfile = gbfopen(opt_dump_file, "wb");
     if (!dumpfile) {
-      gbWarning("rd_init() creating dumpfile %s FAILED continue anyway\n", gbLogCStr(opt_dump_file));
+      Warning() << "rd_init() creating dumpfile" << opt_dump_file << "FAILED continue anyway";
     } else {
       if (global_opts.debug_level > 1) {
-        gbDebug("rd_init() creating dumpfile %s for writing binary copy of serial stream\n", gbLogCStr(opt_dump_file));
+        Debug() << "rd_init() creating dumpfile" << opt_dump_file << "for writing binary copy of serial stream";
       }
     }
   }
   if (!opt_input_dump_file) {
-    serial_init(qPrintable(fname));
+    serial_init(fname);
   } else {
     // read from dump-file instead of serial
     in_file = gbfopen(fname, "rb");
     if (!in_file) {
-      gbFatal("Could not open dumpfile for input: %s\n", gbLogCStr(fname));
+      gbFatal(FatalMsg() << "Could not open dumpfile for input:" << fname);
     }
-
-  }
-  if (opt_timezone) {
-    if (QTimeZone::isTimeZoneIdAvailable(opt_timezone.get().toUtf8())) {
-      timezn = new QTimeZone(opt_timezone.get().toUtf8());
-    } else {
-      list_timezones();
-      gbFatal("Requested time zone \"%s\" not available.\n", gbLogCStr(opt_timezone));
-    }
-  } else {
-    timezn = nullptr;
   }
   globalsat_probe_device();
 }
@@ -312,10 +365,6 @@ GlobalsatSportFormat::rd_deinit()
   if (dumpfile) {
     gbfclose(dumpfile);
     dumpfile = nullptr;
-  }
-  if (timezn != nullptr) {
-    delete timezn;
-    timezn = nullptr;
   }
   if (global_opts.debug_level > 1) {
     gbDebug("rd_deinit() Done\n");
@@ -405,14 +454,14 @@ GlobalsatSportFormat::track_read()
       if (!showlist) {
         auto* trk = new route_head;
 
-        trk->rte_name = QString::asprintf("%02d-%02d-%02d_%02d:%02d:%02d",
-                                          th_header.dateStart.Year,
-                                          th_header.dateStart.Month,
-                                          th_header.dateStart.Day,
-                                          th_header.timeStart.Hour,
-                                          th_header.timeStart.Minute,
-                                          th_header.timeStart.Second);
-        trk->rte_desc = QString("GH625XT GPS tracklog data");
+        gb::DateTime start_dt(gb::Date(th_header.dateStart.Year + 2000,
+                                       th_header.dateStart.Month,
+                                       th_header.dateStart.Day),
+                              gb::Time(th_header.timeStart.Hour,
+                                       th_header.timeStart.Minute,
+                                       th_header.timeStart.Second));
+        trk->rte_name = start_dt.toString("%y-%m-%d_%H:%M:%S");
+        trk->rte_desc = "GH625XT GPS tracklog data";
 
         track_add_head(trk);
 
@@ -478,7 +527,7 @@ GlobalsatSportFormat::track_read()
         free(track_payload);
         track_payload = nullptr;
 
-        gpsbabel::DateTime gpsDateTime;
+        gb::DateTime gpsDateTime;
 
         // Get laps
         while (total_laps_left > 0) {
@@ -520,12 +569,14 @@ GlobalsatSportFormat::track_read()
            * GPS month: 1-12, std::tm month: 0-11
            */
 
-          QDate gpsDate = QDate(header.dateStart.Year+2000, header.dateStart.Month, header.dateStart.Day);
-          QTime gpsTime = QTime(header.timeStart.Hour, header.timeStart.Minute, header.timeStart.Second);
-          if (timezn != nullptr) {
-            gpsDateTime = gpsbabel::DateTime(QDateTime(gpsDate, gpsTime, *timezn).toUTC());
+          gb::Date gpsDate(header.dateStart.Year + 2000, header.dateStart.Month, header.dateStart.Day);
+          gb::Time gpsTime(header.timeStart.Hour, header.timeStart.Minute, header.timeStart.Second);
+          gb::DateTime raw_dt(gpsDate, gpsTime);
+          if (opt_timezone) {
+            int offset_sec = get_timezone_offset_seconds(opt_timezone, raw_dt.toSecsSinceEpoch());
+            gpsDateTime = raw_dt.addSecs(-offset_sec);
           } else {
-            gpsDateTime = gpsbabel::DateTime(QDateTime(gpsDate, gpsTime, QtLocalTime).toUTC());
+            gpsDateTime = gb::DateTime::make_datetime(gpsDate, gpsTime, true, false, 0);
           }
 
           int laps_in_package = header.gh_laprec.LapIndex - header.gh_ptrec.Index + 1;

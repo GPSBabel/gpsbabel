@@ -25,17 +25,13 @@
 #ifndef SKYTRAQ_H_INCLUDED_
 #define SKYTRAQ_H_INCLUDED_
 
-#include <QList>      // for QList
-#include <QDateTime>  // for QDateTime
-#include <QString>    // for QString
-#include <QVector>    // for QVector
-
 #include <cstdint>    // for uint8_t, int32_t, uint32_t, uint16_t, int16_t
+#include <vector>     // for std::vector
 
 #include "defs.h"
-#include "format.h"   // for Format
-#include "gbfile.h"   // for gbfile
-#include "option.h"   // for OptionString, OptionBool
+#include "format.h"              // for Format
+#include "gbfile.h"              // for gbfile
+#include "option.h"              // for OptionString, OptionBool
 
 
 class SkytraqBase
@@ -130,7 +126,7 @@ protected:
   int skytraq_configure_logging();
   int skytraq_get_log_buffer_status(uint32_t* log_wr_ptr, uint16_t* sectors_free, uint16_t* sectors_total);
   static unsigned int me_read32(const unsigned char* p);
-  QDateTime gpstime_to_qdatetime(int week, int sec);
+  gb::DateTime gpstime_to_qdatetime(int week, int sec);
   static void ECEF_to_LLA(double x, double y, long int z, double* lat, double* lon, double* alt);
   static void state_init(read_state* pst);
   Waypoint* make_trackpoint(read_state* st, double lat, double lon, double alt);
@@ -142,7 +138,7 @@ protected:
   int skytraq_probe();
   int skytraq_erase();
   void skytraq_set_location();
-  void skytraq_rd_init(const QString& fname);
+  void skytraq_rd_init(std::string_view fname);
   void skytraq_read();
   void skytraq_rd_deinit();
 
@@ -168,7 +164,7 @@ protected:
 class SkytraqFormat : public Format, private SkytraqBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &skytraq_args;
   }
@@ -178,75 +174,39 @@ public:
     return ff_type_serial;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     /*         waypoints,      tracks,      routes */
     return { ff_cap_read, ff_cap_read, ff_cap_none };
   }
 
-  void rd_init(const QString& fname) override {skytraq_rd_init(fname);}
+  void rd_init(std::string_view fname) override {skytraq_rd_init(fname);}
   void read() override {skytraq_read();}
   void rd_deinit() override {skytraq_rd_deinit();}
 
 private:
   /* Data Members */
 
-  QVector<arglist_t> skytraq_args = {
-    {
-      "erase", &opt_erase, "Erase device data after download",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "targetlocation", &opt_set_location, "Set location finder target location as lat,lng",
-      nullptr, ARGTYPE_STRING, "", "", nullptr
-    },
-    {
-      "configlog", &opt_configure_logging, "Configure logging parameter as tmin:tmax:dmin:dmax",
-      nullptr, ARGTYPE_STRING, "", "", nullptr
-    },
-    {
-      "baud", &opt_dlbaud, "Baud rate used for download",
-      "230400", ARGTYPE_INT, "0", "230400", nullptr
-    },
-    {
-      "initbaud", &opt_initbaud, "Baud rate used to init device (0=autodetect)",
-      "0", ARGTYPE_INT, "4800", "230400", nullptr
-    },
-    {
-      "read-at-once", &opt_read_at_once, "Number of sectors to read at once (0=use single sector mode)",
-      "255", ARGTYPE_INT, "0", "255", nullptr
-    },
-    {
-      "first-sector", &opt_first_sector, "First sector to be read from the device",
-      "0", ARGTYPE_INT, "0", "65535", nullptr
-    },
-    {
-      "last-sector", &opt_last_sector, "Last sector to be read from the device (-1: smart read everything)",
-      "-1", ARGTYPE_INT, "-1", "65535", nullptr
-    },
-    {
-      "dump-file", &opt_dump_file, "Dump raw data to this file",
-      nullptr, ARGTYPE_OUTFILE, ARG_NOMINMAX, nullptr
-    },
-    {
-      "no-output", &opt_no_output, "Disable output (useful with erase)",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "gps-utc-offset", &opt_gps_utc_offset, "Seconds that GPS time tracks UTC (0: best guess)",
-      "0", ARGTYPE_INT, ARG_NOMINMAX, nullptr
-    },
-    {
-      "gps-week-rollover", &opt_gps_week_rollover, "GPS week rollover period we're in (-1: best guess)",
-      "-1", ARGTYPE_INT, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> skytraq_args = {
+    { .argstring = "erase", .argval = &opt_erase, .helpstring = "Erase device data after download", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "targetlocation", .argval = &opt_set_location, .helpstring = "Set location finder target location as lat,lng", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING, .minvalue = "", .maxvalue = "" },
+    { .argstring = "configlog", .argval = &opt_configure_logging, .helpstring = "Configure logging parameter as tmin:tmax:dmin:dmax", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING, .minvalue = "", .maxvalue = "" },
+    { .argstring = "baud", .argval = &opt_dlbaud, .helpstring = "Baud rate used for download", .defaultvalue = "230400", .argtype = ARGTYPE_INT, .minvalue = "0", .maxvalue = "230400" },
+    { .argstring = "initbaud", .argval = &opt_initbaud, .helpstring = "Baud rate used to init device (0=autodetect)", .defaultvalue = "0", .argtype = ARGTYPE_INT, .minvalue = "4800", .maxvalue = "230400" },
+    { .argstring = "read-at-once", .argval = &opt_read_at_once, .helpstring = "Number of sectors to read at once (0=use single sector mode)", .defaultvalue = "255", .argtype = ARGTYPE_INT, .minvalue = "0", .maxvalue = "255" },
+    { .argstring = "first-sector", .argval = &opt_first_sector, .helpstring = "First sector to be read from the device", .defaultvalue = "0", .argtype = ARGTYPE_INT, .minvalue = "0", .maxvalue = "65535" },
+    { .argstring = "last-sector", .argval = &opt_last_sector, .helpstring = "Last sector to be read from the device (-1: smart read everything)", .defaultvalue = "-1", .argtype = ARGTYPE_INT, .minvalue = "-1", .maxvalue = "65535" },
+    { .argstring = "dump-file", .argval = &opt_dump_file, .helpstring = "Dump raw data to this file", .defaultvalue = nullptr, .argtype = ARGTYPE_OUTFILE },
+    { .argstring = "no-output", .argval = &opt_no_output, .helpstring = "Disable output (useful with erase)", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "gps-utc-offset", .argval = &opt_gps_utc_offset, .helpstring = "Seconds that GPS time tracks UTC (0: best guess)", .defaultvalue = "0", .argtype = ARGTYPE_INT },
+    { .argstring = "gps-week-rollover", .argval = &opt_gps_week_rollover, .helpstring = "GPS week rollover period we're in (-1: best guess)", .defaultvalue = "-1", .argtype = ARGTYPE_INT },
   };
 };
 
 class SkytraqfileFormat : public Format, private SkytraqBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &skytraq_fargs;
   }
@@ -256,13 +216,13 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     /*         waypoints,      tracks,      routes */
     return { ff_cap_read, ff_cap_read, ff_cap_none };
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
 
@@ -272,23 +232,11 @@ private:
 
   gbfile* file_handle = nullptr;		/* file descriptor (used by skytraq-bin format) */
 
-  QVector<arglist_t> skytraq_fargs = {
-    {
-      "first-sector", &opt_first_sector, "First sector to be read from the file",
-      "0", ARGTYPE_INT, "0", "65535", nullptr
-    },
-    {
-      "last-sector", &opt_last_sector, "Last sector to be read from the file (-1: read till empty sector)",
-      "-1", ARGTYPE_INT, "-1", "65535", nullptr
-    },
-    {
-      "gps-utc-offset", &opt_gps_utc_offset, "Seconds that GPS time tracks UTC (0: best guess)",
-      "0", ARGTYPE_INT, ARG_NOMINMAX, nullptr
-    },
-    {
-      "gps-week-rollover", &opt_gps_week_rollover, "GPS week rollover period we're in (-1: best guess)",
-      "-1", ARGTYPE_INT, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> skytraq_fargs = {
+    { .argstring = "first-sector", .argval = &opt_first_sector, .helpstring = "First sector to be read from the file", .defaultvalue = "0", .argtype = ARGTYPE_INT, .minvalue = "0", .maxvalue = "65535" },
+    { .argstring = "last-sector", .argval = &opt_last_sector, .helpstring = "Last sector to be read from the file (-1: read till empty sector)", .defaultvalue = "-1", .argtype = ARGTYPE_INT, .minvalue = "-1", .maxvalue = "65535" },
+    { .argstring = "gps-utc-offset", .argval = &opt_gps_utc_offset, .helpstring = "Seconds that GPS time tracks UTC (0: best guess)", .defaultvalue = "0", .argtype = ARGTYPE_INT },
+    { .argstring = "gps-week-rollover", .argval = &opt_gps_week_rollover, .helpstring = "GPS week rollover period we're in (-1: best guess)", .defaultvalue = "-1", .argtype = ARGTYPE_INT },
   };
 };
 
@@ -302,7 +250,7 @@ private:
 class MinihomerFormat : public Format, private SkytraqBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &miniHomer_args;
   }
@@ -312,13 +260,13 @@ public:
     return ff_type_serial;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     /*         waypoints,      tracks,      routes */
     return { ff_cap_read, ff_cap_read, ff_cap_none };
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
 
@@ -337,7 +285,7 @@ private:
 
   static void lla2ecef(double lat, double lng, double alt, double* ecef_x, double* ecef_y, double* ecef_z);
   void miniHomer_get_poi();
-  int miniHomer_set_poi(uint16_t poinum, const QString& opt_poi);
+  int miniHomer_set_poi(uint16_t poinum, const OptionString& opt_poi);
 
   /* Data Members */
 
@@ -347,31 +295,25 @@ private:
   OptionString opt_set_poi_heart;	/* set if a "poi" option was used */
   OptionString opt_set_poi_bar;	/* set if a "poi" option was used */
 
-  QVector<arglist_t> miniHomer_args = {
-    { "baud",         &opt_dlbaud,        "Baud rate used for download", "115200", ARGTYPE_INT, "0", "115200", nullptr },
-    { "dump-file",    &opt_dump_file,     "Dump raw data to this file", nullptr, ARGTYPE_OUTFILE, ARG_NOMINMAX, nullptr },
-    { "erase",        &opt_erase,         "Erase device data after download", "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr },
-    { "first-sector", &opt_first_sector,  "First sector to be read from the device", "0", ARGTYPE_INT, "0", "65535", nullptr },
-    { "initbaud",     &opt_initbaud,      "Baud rate used to init device (0=autodetect)", "38400", ARGTYPE_INT, "38400", "38400", nullptr },
-    { "last-sector",  &opt_last_sector,   "Last sector to be read from the device (-1: smart read everything)", "-1", ARGTYPE_INT, "-1", "65535", nullptr },
-    { "no-output",    &opt_no_output,     "Disable output (useful with erase)", "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr },
-    { "read-at-once", &opt_read_at_once,  "Number of sectors to read at once (0=use single sector mode)", "255", ARGTYPE_INT, "0", "255", nullptr },
-    { "Home",         &opt_set_poi_home,  "POI for Home Symbol as lat:lng[:alt]", nullptr, ARGTYPE_STRING, "", "", nullptr },
-    { "Car",          &opt_set_poi_car,   "POI for Car Symbol as lat:lng[:alt]", nullptr, ARGTYPE_STRING, "", "", nullptr },
-    { "Boat",         &opt_set_poi_boat,  "POI for Boat Symbol as lat:lng[:alt]", nullptr, ARGTYPE_STRING, "", "", nullptr },
-    { "Heart",        &opt_set_poi_heart, "POI for Heart Symbol as lat:lng[:alt]", nullptr, ARGTYPE_STRING, "", "", nullptr },
-    { "Bar",          &opt_set_poi_bar,   "POI for Bar Symbol as lat:lng[:alt]", nullptr, ARGTYPE_STRING, "", "", nullptr },
-    {
-      "gps-utc-offset", &opt_gps_utc_offset, "Seconds that GPS time tracks UTC (0: best guess)",
-      "0", ARGTYPE_INT, ARG_NOMINMAX, nullptr
-    },
-    {
-      "gps-week-rollover", &opt_gps_week_rollover, "GPS week rollover period we're in (-1: best guess)",
-      "-1", ARGTYPE_INT, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> miniHomer_args = {
+    { .argstring = "baud", .argval = &opt_dlbaud, .helpstring = "Baud rate used for download", .defaultvalue = "115200", .argtype = ARGTYPE_INT, .minvalue = "0", .maxvalue = "115200" },
+    { .argstring = "dump-file", .argval = &opt_dump_file, .helpstring = "Dump raw data to this file", .defaultvalue = nullptr, .argtype = ARGTYPE_OUTFILE },
+    { .argstring = "erase", .argval = &opt_erase, .helpstring = "Erase device data after download", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "first-sector", .argval = &opt_first_sector, .helpstring = "First sector to be read from the device", .defaultvalue = "0", .argtype = ARGTYPE_INT, .minvalue = "0", .maxvalue = "65535" },
+    { .argstring = "initbaud", .argval = &opt_initbaud, .helpstring = "Baud rate used to init device (0=autodetect)", .defaultvalue = "38400", .argtype = ARGTYPE_INT, .minvalue = "38400", .maxvalue = "38400" },
+    { .argstring = "last-sector", .argval = &opt_last_sector, .helpstring = "Last sector to be read from the device (-1: smart read everything)", .defaultvalue = "-1", .argtype = ARGTYPE_INT, .minvalue = "-1", .maxvalue = "65535" },
+    { .argstring = "no-output", .argval = &opt_no_output, .helpstring = "Disable output (useful with erase)", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "read-at-once", .argval = &opt_read_at_once, .helpstring = "Number of sectors to read at once (0=use single sector mode)", .defaultvalue = "255", .argtype = ARGTYPE_INT, .minvalue = "0", .maxvalue = "255" },
+    { .argstring = "Home", .argval = &opt_set_poi_home, .helpstring = "POI for Home Symbol as lat:lng[:alt]", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING, .minvalue = "", .maxvalue = "" },
+    { .argstring = "Car", .argval = &opt_set_poi_car, .helpstring = "POI for Car Symbol as lat:lng[:alt]", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING, .minvalue = "", .maxvalue = "" },
+    { .argstring = "Boat", .argval = &opt_set_poi_boat, .helpstring = "POI for Boat Symbol as lat:lng[:alt]", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING, .minvalue = "", .maxvalue = "" },
+    { .argstring = "Heart", .argval = &opt_set_poi_heart, .helpstring = "POI for Heart Symbol as lat:lng[:alt]", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING, .minvalue = "", .maxvalue = "" },
+    { .argstring = "Bar", .argval = &opt_set_poi_bar, .helpstring = "POI for Bar Symbol as lat:lng[:alt]", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING, .minvalue = "", .maxvalue = "" },
+    { .argstring = "gps-utc-offset", .argval = &opt_gps_utc_offset, .helpstring = "Seconds that GPS time tracks UTC (0: best guess)", .defaultvalue = "0", .argtype = ARGTYPE_INT },
+    { .argstring = "gps-week-rollover", .argval = &opt_gps_week_rollover, .helpstring = "GPS week rollover period we're in (-1: best guess)", .defaultvalue = "-1", .argtype = ARGTYPE_INT },
   };
 
-  QString mhport;
+  gb::string mhport;
 
 };
 

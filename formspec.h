@@ -21,7 +21,7 @@
 #ifndef FORMSPEC_H_INCLUDED_
 #define FORMSPEC_H_INCLUDED_
 
-#include <QList>         // for QList
+#include <vector>
 
 enum FsType {
   kFsUnknown = 0L,
@@ -48,9 +48,16 @@ struct FormatSpecificData {
   FsType fs_type{kFsUnknown};
 };
 
-class FormatSpecificDataList : private QList<FormatSpecificData*>
+class FormatSpecificDataList : private std::vector<FormatSpecificData*>
 {
 public:
+  using std::vector<FormatSpecificData*>::begin;
+  using std::vector<FormatSpecificData*>::end;
+  using std::vector<FormatSpecificData*>::cbegin;
+  using std::vector<FormatSpecificData*>::cend;
+  using std::vector<FormatSpecificData*>::empty;
+  using std::vector<FormatSpecificData*>::size;
+
   FormatSpecificDataList FsChainCopy() const;
   void FsChainDestroy();
   FormatSpecificData* FsChainFind(FsType type) const;

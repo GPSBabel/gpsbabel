@@ -10,6 +10,11 @@ export MALLOC_CHECK_
 # Testcases are written for English/US locale (by default)
 LC_ALL=en_US.UTF-8
 export LC_ALL
+PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+export PATH
+
+# Increase file descriptor limit for parallel test execution on macOS
+ulimit -n $(ulimit -Hn 2>/dev/null || echo 10240) 2>/dev/null || true
 
 while :
 do
@@ -17,12 +22,19 @@ do
   -p) PNAME=$2; shift 2;;
   -v) VALGRIND=$2; shift 2;;
   -d) DEBUG=1; shift 1;;
+  --worker) WORKER_TEST=$2; shift 2;;
   *) break;;
   esac
 done
 
 BASEPATH=`dirname $0`
-PNAME=${PNAME:-${BASEPATH}/gpsbabel}
+if [ -z "$PNAME" ]; then
+  if [ -x "${BASEPATH}/build/gpsbabel" ]; then
+    PNAME="${BASEPATH}/build/gpsbabel"
+  else
+    PNAME="${BASEPATH}/gpsbabel"
+  fi
+fi
 DIFF=${DIFF:-diff}
 REFERENCE=${BASEPATH}/reference
 # OD=${OD:-od -Ax -txC -v}
@@ -33,7 +45,11 @@ else
 fi
 XMLWF=xmlwf
 
-TMPDIR=${GBTEMP:-/tmp}/gpsbabel.$$
+if [ -n "$WORKER_TEST" ]; then
+  TMPDIR=${GBTEMP:-/tmp}/gpsbabel_worker.$$.$RANDOM
+else
+  TMPDIR=${GBTEMP:-/tmp}/gpsbabel.$$
+fi
 mkdir -p $TMPDIR
 if test -z  "$DEBUG"; then
   trap "rm -fr $TMPDIR" 0 1 2 3 15
@@ -144,50 +160,76 @@ xmlwfcheck()
 
 errorcount=0
 
+
+if [ -n "$WORKER_TEST" ]; then
+  echo Running `basename $WORKER_TEST`
+  . $WORKER_TEST
+  XMLS=$(find ${TMPDIR} -name "*.gpx" -o -name "*.kml" 2>/dev/null || true)
+  if [ -z "${VALGRIND}" ]; then
+    for xml in ${XMLS}; do
+      utf8bomcheck $xml
+      xmlwfcheck $xml
+    done
+  fi
+  exit $errorcount
+fi
+
+TESTS=""
 if [ $# -ge 1 ]; then
-  while [ $# -ge 1 ];
-  do
-    t=${BASEPATH}/testo.d/$1.test
-    echo Running `basename $t`
-    . $t
-    shift;
+  for t in "$@"; do
+    TESTS="$TESTS ${BASEPATH}/testo.d/$t.test"
   done
 else
-  for i in ${BASEPATH}/testo.d/*.test
-  do
-    if [ "$i" != "${BASEPATH}/testo.d/simulate_q_scale_pos.test" ]; then
-      echo Running `basename $i`
-      . $i
-    fi
-  done
+  # Front-load known long tests so all parallel workers remain busy
+  HEAVY_TESTS="${BASEPATH}/testo.d/gpx.test ${BASEPATH}/testo.d/kml.test ${BASEPATH}/testo.d/xcsv.test"
+  OTHER_TESTS=$(ls ${BASEPATH}/testo.d/*.test | grep -vE "(simulate_q_scale_pos\.test|/gpx\.test|/kml\.test|/xcsv\.test)")
+  TESTS="$HEAVY_TESTS $OTHER_TESTS"
 fi
 
-# Multiple tests produce these files in addition to gpx.test and kml.test,
-# e.g. tpo.test has produced problematic gpx and kml files.
-# For this reason this check isn't incorporated into each test.
+# Reconstruct args
+ARGS=""
+if [ -n "$PNAME" ]; then ARGS="$ARGS -p $PNAME"; fi
+if [ -n "$VALGRIND" ]; then ARGS="$ARGS -v \"$VALGRIND\""; fi
+if [ -n "$DEBUG" ]; then ARGS="$ARGS -d"; fi
 
-# reference/basecamp.gpx has a UTF-8 BOM which is useful for verifying this test.
-#cp reference/basecamp.gpx ${TMPDIR}
-#cp LineStyles.gpx.badchar ${TMPDIR}/bad.gpx
-XMLS=$(find ${TMPDIR} -name "*.gpx" -o -name "*.kml")
-
-if [ -z "${VALGRIND}" ]; then
-  echo "Running UTF-8 BOM test"
-  for i in ${XMLS}
-  do
-    utf8bomcheck $i
-  done
-fi
-
-if [ -z "${VALGRIND}" ]; then
-  if command -v ${XMLWF} >/dev/null 2>&1; then
-    echo "Running well-formed XML test"
-    for i in ${XMLS}
-    do
-      xmlwfcheck $i
-    done
+if parallel --version 2>/dev/null | grep -q GNU; then
+  parallel --will-cite --line-buffer "$0" $ARGS --worker {} ::: $TESTS
+  RET=$?
+  if [ $RET -eq 0 ]; then
+    echo "Total Errors: 0"
   else
-    echo "Skipping well-formed XML test"
+    echo "Parallel execution returned $RET failed test scripts."
+  fi
+  exit $RET
+elif [ -z "${VALGRIND}" ] && [ $# -eq 0 ]; then
+  NCPU=$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)
+  printf "%s\n" $TESTS | xargs -n 1 -P "$NCPU" -I {} "$0" $ARGS --worker {}
+  RET=$?
+  if [ $RET -eq 0 ]; then
+    echo "Total Errors: 0"
+  else
+    echo "Parallel execution returned $RET failed test scripts."
+  fi
+  exit $RET
+else
+  for t in $TESTS; do
+    echo Running `basename $t`
+    . $t
+  done
+  XMLS=$(find ${TMPDIR} -name "*.gpx" -o -name "*.kml" 2>/dev/null || true)
+  if [ -z "${VALGRIND}" ]; then
+    echo "Running UTF-8 BOM test"
+    for xml in ${XMLS}; do
+      utf8bomcheck $xml
+    done
+    if command -v ${XMLWF} >/dev/null 2>&1; then
+      echo "Running well-formed XML test"
+      for xml in ${XMLS}; do
+        xmlwfcheck $xml
+      done
+    else
+      echo "Skipping well-formed XML test"
+    fi
   fi
 fi
 

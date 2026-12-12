@@ -58,15 +58,12 @@
 
 #include <cassert>
 #include <iterator>             // for prev
-
-#include <QDateTime>            // for QDateTime
-#include <QHash>                // for QHash
-#include <QMap>                 // for QMap
+#include <map>
+#include <unordered_map>
 
 #include "defs.h"
 #include "smplrout.h"
 #include "grtcirc.h"            // for gcdist, linedist, radtometers, linepart
-#include "src/core/datetime.h"  // for DateTime
 
 
 #if FILTERS_ENABLED
@@ -151,8 +148,8 @@ void SimplifyRouteFilter::routesimple_head(const route_head* rte)
   WaypointList::size_type pos = 0;
   neighborhood nb;
   trackerror te;
-  QMap<trackerror, neighborhood> errormap;
-  QHash<Waypoint*, trackerror> wpthash;
+  std::map<trackerror, neighborhood> errormap;
+  std::unordered_map<Waypoint*, trackerror> wpthash;
   for (auto* wpt : rte->waypoint_list) {
     wpt->extra_data = nullptr;
 
@@ -171,8 +168,8 @@ void SimplifyRouteFilter::routesimple_head(const route_head* rte)
       te.dist = compute_track_error(nb);
       te.wptpos = pos;
 
-      errormap.insert(te, nb);
-      wpthash.insert(pwpt, te);
+      errormap[te] = nb;
+      wpthash[pwpt] = te;
     }
 
     ppwpt = pwpt;
@@ -186,46 +183,46 @@ void SimplifyRouteFilter::routesimple_head(const route_head* rte)
   te.dist = compute_track_error(nb);
   te.wptpos = pos;
 
-  errormap.insert(te, nb);
-  wpthash.insert(pwpt, te);
+  errormap[te] = nb;
+  wpthash[pwpt] = te;
 
-  assert(!errormap.isEmpty());
-  double totalerror = errormap.lastKey().dist;
+  assert(!errormap.empty());
+  double totalerror = errormap.rbegin()->first.dist;
 
   /* while we still have too many records... */
-  while ((!errormap.isEmpty()) &&
-         (((limit_basis == limit_basis_t::count) && (count < errormap.size())) ||
+  while ((!errormap.empty()) &&
+         (((limit_basis == limit_basis_t::count) && (count < static_cast<int>(errormap.size()))) ||
           ((limit_basis == limit_basis_t::error) && (totalerror < error)))) {
 
     /* remove the record with the lowest XTE */
-    neighborhood goner = errormap.last();
+    neighborhood goner = errormap.rbegin()->second;
     goner.wpt->wpt_flags.marked_for_deletion = 1;
     // errormap.remove(lastKey());  // with Qt 5.12.12, 5.15.2 results in asan heap-use-after-free errors in build_extra_tests.sh
-    errormap.erase(std::prev(errormap.cend())); // in Qt6 can use cend().
+    errormap.erase(std::prev(errormap.end()));
     // wpthash.remove(goner.wpt); // removal not necessary
 
     /* recompute neighbors of point marked for deletion. */
     if (goner.prev != nullptr) {
       assert(wpthash.contains(goner.prev));
-      trackerror terr = wpthash.value(goner.prev);
-      assert(errormap.contains(terr));
-      neighborhood nbh = errormap.value(terr);
+      trackerror terr = wpthash.at(goner.prev);
+      assert(errormap.find(terr) != errormap.end());
+      neighborhood nbh = errormap.at(terr);
       nbh.next = goner.next;
-      errormap.remove(terr);
+      errormap.erase(terr);
       terr.dist = compute_track_error(nbh);
-      errormap.insert(terr, nbh);
-      wpthash.insert(goner.prev, terr);
+      errormap[terr] = nbh;
+      wpthash[goner.prev] = terr;
     }
     if (goner.next != nullptr) {
       assert(wpthash.contains(goner.next));
-      trackerror terr = wpthash.value(goner.next);
-      assert(errormap.contains(terr));
-      neighborhood nbh = errormap.value(terr);
+      trackerror terr = wpthash.at(goner.next);
+      assert(errormap.find(terr) != errormap.end());
+      neighborhood nbh = errormap.at(terr);
       nbh.prev = goner.prev;
-      errormap.remove(terr);
+      errormap.erase(terr);
       terr.dist = compute_track_error(nbh);
-      errormap.insert(terr, nbh);
-      wpthash.insert(goner.next, terr);
+      errormap[terr] = nbh;
+      wpthash[goner.next] = terr;
     }
 
     /* compute impact of deleting next point */
@@ -233,10 +230,10 @@ void SimplifyRouteFilter::routesimple_head(const route_head* rte)
       switch (metric) {
       case metric_t::crosstrack:
       case metric_t::relative:
-        totalerror = errormap.lastKey().dist;
+        totalerror = errormap.rbegin()->first.dist;
         break;
       case metric_t::length:
-        totalerror += errormap.lastKey().dist;
+        totalerror += errormap.rbegin()->first.dist;
         break;
       }
     }

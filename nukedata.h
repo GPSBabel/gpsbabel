@@ -23,11 +23,9 @@
 #ifndef NUKEDATA_H_INCLUDED_
 #define NUKEDATA_H_INCLUDED_
 
-#include <QList>     // for QList
-#include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 
-#include "defs.h"    // for ARGTYPE_BOOL, ARG_NOMINMAX, arglist_t, ARG_TERMI...
+#include "defs.h"    // for ARGTYPE_BOOL, arglist_t, ARG_TERMI...
 #include "filter.h"  // for Filter
 #include "option.h"  // for OptionBool
 
@@ -36,7 +34,7 @@
 class NukeDataFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -47,19 +45,10 @@ private:
   OptionBool nuketrks;
   OptionBool nukertes;
 
-  QVector<arglist_t> args = {
-    {
-      "waypoints", &nukewpts, "Remove all waypoints from data stream",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "tracks", &nuketrks, "Remove all tracks from data stream",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "routes", &nukertes, "Remove all routes from data stream",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> args = {
+    { .argstring = "waypoints", .argval = &nukewpts, .helpstring = "Remove all waypoints from data stream", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "tracks", .argval = &nuketrks, .helpstring = "Remove all tracks from data stream", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "routes", .argval = &nukertes, .helpstring = "Remove all routes from data stream", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
   };
 
 };

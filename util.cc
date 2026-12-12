@@ -20,6 +20,7 @@
  */
 
 #include <algorithm>                    // for sort
+#include <bit>                          // for endian
 #include <cassert>                      // for assert
 #include <cerrno>                       // for errno
 #include <climits>                      // for INT_MAX, INT_MIN
@@ -27,38 +28,66 @@
 #include <cstdio>                       // for size_t, vsnprintf, FILE, fopen, printf, sprintf, stderr, stdin, stdout
 #include <cstdlib>                      // for abs, calloc, free, malloc, realloc
 #include <cstring>                      // for strlen, strcat, strstr, memcpy, strcmp, strcpy, strdup, strchr, strerror
+#include <filesystem>
+#include <iomanip>
+#include <iostream>
+#include <regex>
 #include <utility>                      // for as_const
 
-#include <QByteArray>                   // for QByteArray
-#include <QChar>                        // for QChar, operator<=, operator>=
-#include <QDate>                        // for QDate
-#include <QDateTime>                    // for QDateTime
-#include <QFileInfo>                    // for QFileInfo
-#include <QList>                        // for QList
-#include <QRegularExpression>               // for QRegularExpression
-#include <QRegularExpressionMatch>          // for QRegularExpressionMatch
-#include <QRegularExpressionMatchIterator>  // for QRegularExpressionMatchIterator
-#include <QString>                      // for QString
-#include <QTextBoundaryFinder>          // for QTextBoundaryFinder, QTextBoundaryFinder::Grapheme
-#include <QTextCodec>                   // for QTextCodec
-#include <QTextStream>                  // for operator<<, QTextStream, qSetFieldWidth, endl, QTextStream::AlignLeft
-#include <Qt>                           // for CaseInsensitive
-#include <QTime>                        // for QTime
-#include <QTimeZone>                    // for QTimeZone
-#include <QtGlobal>                     // for qEnvironmentVariableIsSet, QAddConst<>::Type, qPrintable
-
 #include "defs.h"
-#include "src/core/datetime.h"          // for DateTime
+#include "src/core/codec.h"
 #include "src/core/logging.h"           // for Warning
 
 
-#if Q_BYTE_ORDER == Q_BIG_ENDIAN
-# define i_am_little_endian 0
-#elif Q_BYTE_ORDER == Q_LITTLE_ENDIAN
-# define i_am_little_endian 1
-#else
-# error Unhandled Endianness
+static constexpr bool i_am_little_endian = (std::endian::native == std::endian::little);
+static_assert(std::endian::native == std::endian::little || std::endian::native == std::endian::big,
+              "Unhandled Endianness");
+
+#if defined(_MSC_VER)
+#include <cstdlib>
+#define gb_bswap16 _byteswap_ushort
+#define gb_bswap32 _byteswap_ulong
+#define gb_bswap64 _byteswap_uint64
+#elif defined(__GNUC__) || defined(__clang__)
+#define gb_bswap16 __builtin_bswap16
+#define gb_bswap32 __builtin_bswap32
+#define gb_bswap64 __builtin_bswap64
 #endif
+
+template <typename T>
+constexpr T byteswap(T val) noexcept
+{
+#if defined(gb_bswap16)
+  if constexpr (sizeof(T) == 2) {
+    return gb_bswap16(static_cast<uint16_t>(val));
+  } else if constexpr (sizeof(T) == 4) {
+    return gb_bswap32(static_cast<uint32_t>(val));
+  } else if constexpr (sizeof(T) == 8) {
+    return gb_bswap64(static_cast<uint64_t>(val));
+  }
+#else
+  if constexpr (sizeof(T) == 2) {
+    auto u = static_cast<uint16_t>(val);
+    return static_cast<T>((u << 8) | (u >> 8));
+  } else if constexpr (sizeof(T) == 4) {
+    auto u = static_cast<uint32_t>(val);
+    return static_cast<T>(((u & 0xff000000U) >> 24) |
+                          ((u & 0x00ff0000U) >> 8) |
+                          ((u & 0x0000ff00U) << 8) |
+                          ((u & 0x000000ffU) << 24));
+  } else if constexpr (sizeof(T) == 8) {
+    auto u = static_cast<uint64_t>(val);
+    return static_cast<T>(((u & 0xff00000000000000ULL) >> 56) |
+                          ((u & 0x00ff000000000000ULL) >> 40) |
+                          ((u & 0x0000ff0000000000ULL) >> 24) |
+                          ((u & 0x000000ff00000000ULL) >> 8) |
+                          ((u & 0x00000000ff000000ULL) << 8) |
+                          ((u & 0x0000000000ff0000ULL) << 24) |
+                          ((u & 0x000000000000ff00ULL) << 40) |
+                          ((u & 0x00000000000000ffULL) << 56));
+  }
+#endif
+}
 
 void*
 xmalloc(size_t size)
@@ -90,18 +119,6 @@ xfree(const void* mem)
   free(const_cast<void*>(mem));
 }
 
-char*
-xstrdup(const char* s)
-{
-  char* o = s ? strdup(s) : strdup("");
-
-  if (!o) {
-    gbFatal("gpsbabel: Unable to allocate %zu bytes of memory.\n", strlen(s));
-  }
-
-  return o;
-}
-
 void*
 xrealloc(void* p, size_t s)
 {
@@ -118,11 +135,11 @@ xrealloc(void* p, size_t s)
  * Wrapper for open that honours - for stdin, stdout, unifies error text.
  */
 FILE*
-xfopen(const QString& fname, const char* type)
+xfopen(std::string_view fname, const char* type)
 {
   bool am_writing = strchr(type, 'w') != nullptr;
 
-  if (fname.isEmpty()) {
+  if (fname.empty()) {
     gbFatal("must have a filename specified for %s.\n",
           am_writing ? "write" : "read");
   }
@@ -132,14 +149,9 @@ xfopen(const QString& fname, const char* type)
   }
   FILE* f = ufopen(fname, type);
   if (nullptr == f) {
-    // There are some possible vagaries of using Qt for the full pathname
-    // vs. the STD C library used for the actual file I/O. It's worth it
-    // to get a better error message.
-    QFileInfo info(fname);
-    gbFatal("cannot open '%s' for %s.  Error was '%s'.\n",
-          gbLogCStr(info.absoluteFilePath()),
-          am_writing ? "write" : "read",
-          strerror(errno));
+    gbFatal(FatalMsg() << "cannot open '" << std::filesystem::absolute(fname).string()
+                       << "' for" << (am_writing ? "write." : "read.")
+                       << "Error was '" << strerror(errno) << "'.");
   }
   return f;
 }
@@ -148,16 +160,15 @@ xfopen(const QString& fname, const char* type)
  * Thin wrapper around fopen() that supports UTF-8 fname on all platforms.
  */
 FILE*
-ufopen(const QString& fname, const char* mode)
+ufopen(std::string_view fname, const char* mode)
 {
-#if __WIN32__
-  // On Windows standard fopen() doesn't support UTF-8, so we have to convert
-  // to wchar_t* (UTF-16) and use the wide-char version of fopen(), _wfopen().
-  return _wfopen((const wchar_t*) fname.utf16(),
-                 (const wchar_t*) QString(mode).utf16());
+#ifdef _WIN32
+  std::filesystem::path p = gb::utf8_to_path(fname);
+  std::filesystem::path m = gb::utf8_to_path(mode);
+  return _wfopen(p.c_str(), m.c_str());
 #else
-  // On other platforms, convert to native locale (UTF-8 or other 8-bit).
-  return fopen(qPrintable(fname), mode);
+  std::string s(fname);
+  return fopen(s.c_str(), mode);
 #endif
 }
 
@@ -182,183 +193,116 @@ printposn(const double c, bool is_lat)
 }
 
 /*
- * Read 4 bytes in big-endian.   Return as "int" in native endianness.
+ * Read 4 bytes in big-endian. Return as "int" in native endianness.
  */
 signed int
 be_read32(const void* ptr)
 {
-  const auto* i = (const unsigned char*) ptr;
-  return i[0] << 24 | i[1] << 16  | i[2] << 8 | i[3];
+  uint32_t val;
+  std::memcpy(&val, ptr, sizeof(val));
+  if constexpr (i_am_little_endian) {
+    val = byteswap(val);
+  }
+  return static_cast<signed int>(val);
 }
 
 signed int
 be_read16(const void* ptr)
 {
-  const auto* i = (const unsigned char*) ptr;
-  return i[0] << 8 | i[1];
+  return be_readu16(ptr);
 }
 
 unsigned int
 be_readu16(const void* ptr)
 {
-  const auto* i = (const unsigned char*) ptr;
-  return i[0] << 8 | i[1];
+  uint16_t val;
+  std::memcpy(&val, ptr, sizeof(val));
+  if constexpr (i_am_little_endian) {
+    val = byteswap(val);
+  }
+  return val;
 }
 
 void
 be_write16(void* ptr, const unsigned value)
 {
-  auto* p = (unsigned char*) ptr;
-  p[0] = value >> 8;
-  p[1] = value;
+  uint16_t val = static_cast<uint16_t>(value);
+  if constexpr (i_am_little_endian) {
+    val = byteswap(val);
+  }
+  std::memcpy(ptr, &val, sizeof(val));
 }
 
 void
 be_write32(void* ptr, const unsigned value)
 {
-  auto* p = (unsigned char*) ptr;
-
-  p[0] = value >> 24;
-  p[1] = value >> 16;
-  p[2] = value >> 8;
-  p[3] = value;
+  uint32_t val = static_cast<uint32_t>(value);
+  if constexpr (i_am_little_endian) {
+    val = byteswap(val);
+  }
+  std::memcpy(ptr, &val, sizeof(val));
 }
 
 signed int
 le_read16(const void* ptr)
 {
-  const auto* p = (const unsigned char*) ptr;
-  return p[0] | (p[1] << 8);
+  return le_readu16(ptr);
 }
 
 unsigned int
 le_readu16(const void* ptr)
 {
-  const auto* p = (const unsigned char*) ptr;
-  return p[0] | (p[1] << 8);
+  uint16_t val;
+  std::memcpy(&val, ptr, sizeof(val));
+  if constexpr (!i_am_little_endian) {
+    val = byteswap(val);
+  }
+  return val;
 }
 
 signed int
 le_read32(const void* ptr)
 {
-  const auto* p = (const unsigned char*) ptr;
-  return p[0] | (p[1] << 8) | (p[2] << 16) | (p[3] << 24);
+  return static_cast<signed int>(le_readu32(ptr));
 }
 
 unsigned int
 le_readu32(const void* ptr)
 {
-  const auto* p = (const unsigned char*) ptr;
-  return p[0] | (p[1] << 8) | (p[2] << 16) | (p[3] << 24);
-}
-
-/*
- *  Read a little-endian 64-bit value from 'src' and return it in 'dest'
- *  in host endianness.
- */
-void
-le_read64(void* dest, const void* src)
-{
-  char* cdest = (char*) dest;
-  const char* csrc = (const char*) src;
-
-  if constexpr(i_am_little_endian) {
-    memcpy(dest, src, 8);
-  } else {
-    int i;
-    for (i = 0; i < 8; i++) {
-      cdest[i] = csrc[7-i];
-    }
+  uint32_t val;
+  std::memcpy(&val, ptr, sizeof(val));
+  if constexpr (!i_am_little_endian) {
+    val = byteswap(val);
   }
+  return val;
 }
 
 void
 le_write16(void* ptr, const unsigned value)
 {
-  auto* p = (unsigned char*) ptr;
-  p[0] = value;
-  p[1] = value >> 8;
+  uint16_t val = static_cast<uint16_t>(value);
+  if constexpr (!i_am_little_endian) {
+    val = byteswap(val);
+  }
+  std::memcpy(ptr, &val, sizeof(val));
 }
 
 void
 le_write32(void* ptr, const unsigned value)
 {
-  auto* p = (unsigned char*) ptr;
-  p[0] = value;
-  p[1] = value >> 8;
-  p[2] = value >> 16;
-  p[3] = value >> 24;
+  uint32_t val = static_cast<uint32_t>(value);
+  if constexpr (!i_am_little_endian) {
+    val = byteswap(val);
+  }
+  std::memcpy(ptr, &val, sizeof(val));
 }
 
-QDateTime
-make_datetime(QDate date, QTime time, bool is_localtime, bool force_utc, int utc_offset)
-{
-  QDateTime result;
-#ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
-  QTimeZone timezone;
 
-  if (is_localtime) {
-    if (force_utc) { // override with passed option value
-      timezone = QTimeZone::fromSecondsAheadOfUtc(utc_offset);
-    } else {
-      timezone = QTimeZone::LocalTime;
-    }
-  } else {
-    timezone = QTimeZone::UTC;
-  }
-
-  if (date.isValid() && time.isValid()) {
-    result = QDateTime(date, time, timezone);
-  } else if (time.isValid()) {
-    // TODO: Wouldn't it be better to return an invalid QDateTime
-    // that contained an invalid QDate, a valid QTime and a valid
-    // Qt::TimeSpec?
-    result = QDateTime(QDate(1970, 1, 1), time, timezone);
-  } else if (date.isValid()) {
-    //  no time, use start of day in the given Qt::TimeSpec.
-    result = date.startOfDay(timezone);
-  }
-#else
-  Qt::TimeSpec timespec;
-  int offset = 0;
-
-  if (is_localtime) {
-    if (force_utc) { // override with passed option value
-      if (utc_offset == 0) {
-        // Qt 6.5.0 QDate::startOfDay(Qt::OffsetFromUTC, 0) returns an invalid QDateTime.
-        timespec = Qt::UTC;
-      } else {
-        timespec = Qt::OffsetFromUTC;
-        // Avoid Qt 6.5.0 warnings with non-zero offsets when not using Qt::OffsetFromUTC.
-        offset = utc_offset;
-      }
-    } else {
-      timespec = Qt::LocalTime;
-    }
-  } else {
-    timespec = Qt::UTC;
-  }
-
-  if (date.isValid() && time.isValid()) {
-    result = QDateTime(date, time, timespec, offset);
-  } else if (time.isValid()) {
-    // TODO: Wouldn't it be better to return an invalid QDateTime
-    // that contained an invalid QDate, a valid QTime and a valid
-    // Qt::TimeSpec?
-    result = QDateTime(QDate(1970, 1, 1), time, timespec, offset);
-  } else if (date.isValid()) {
-    //  no time, use start of day in the given Qt::TimeSpec.
-    result = date.startOfDay(timespec, offset);
-  }
-
-#endif
-  return result;
-}
 
 bool
 gpsbabel_testmode()
 {
-  static bool testmode = qEnvironmentVariableIsSet("GPSBABEL_FREEZE_TIME");
+  static bool testmode = (std::getenv("GPSBABEL_FREEZE_TIME") != nullptr);
   return testmode;
 }
 
@@ -369,14 +313,14 @@ gpsbabel_testmode()
  * world of Qt, sub-second time is convenient, but regenerating all the
  * reference files would be tedious, so we uphold that convention.
  */
-gpsbabel::DateTime
+gb::DateTime
 current_time()
 {
   if (gpsbabel_testmode()) {
-    return QDateTime::fromMSecsSinceEpoch(0, QtUTC);
+    return gb::DateTime(gb::Date(1970, 1, 1), gb::Time(0, 0, 0));
   }
 
-  return QDateTime::currentDateTimeUtc();
+  return gb::DateTime::current();
 }
 
 /*
@@ -385,127 +329,66 @@ current_time()
  * internals and since we're in the GPS biz, timestamps before 1/1/1970 aren't
  * that interesting to us anyway.
  */
-QDateTime dotnet_time_to_qdatetime(long long dotnet)
+gb::DateTime dotnet_time_to_datetime(long long dotnet)
 {
-  QDateTime epoch = QDateTime(QDate(1, 1, 1), QTime(0, 0, 0), QtUTC);
-  qint64 millisecs = (dotnet + 5000)/ 10000;
+  gb::DateTime epoch(gb::Date(1, 1, 1), gb::Time(0, 0, 0));
+  int64_t millisecs = (dotnet + 5000)/ 10000;
   return epoch.addMSecs(millisecs);
 }
 
-long long qdatetime_to_dotnet_time(const QDateTime& dt)
+long long datetime_to_dotnet_time(const gb::DateTime& dt)
 {
-  QDateTime epoch = QDateTime(QDate(1, 1, 1), QTime(0, 0, 0), QtUTC);
-  qint64 millisecs = epoch.msecsTo(dt);
+  gb::DateTime epoch(gb::Date(1, 1, 1), gb::Time(0, 0, 0));
+  int64_t millisecs = epoch.msecsTo(dt);
   return millisecs * 10000;
 }
 
 double
 endian_read_double(const void* ptr, int read_le)
 {
-  double ret;
-  char r[8];
-  const void* p;
-
-  if (i_am_little_endian == read_le) {
-    p = ptr;
-  } else {
-    for (int i = 0; i < 8; i++) {
-      r[i] = static_cast<const char*>(ptr)[7-i];
-    }
-    p = r;
+  uint64_t val;
+  std::memcpy(&val, ptr, sizeof(val));
+  if (i_am_little_endian != (read_le != 0)) {
+    val = byteswap(val);
   }
-
-// Word order is different on arm, but not on arm-eabi.
-#if defined(__arm__) && !defined(__ARM_EABI__)
-  memcpy(&ret, p + 4, 4);
-  memcpy(((void*)&ret) + 4, p, 4);
-#else
-  memcpy(&ret, p, 8);
-#endif
-
-  return ret;
+  return std::bit_cast<double>(val);
 }
 
 float
 endian_read_float(const void* ptr, int read_le)
 {
-  float ret;
-  char r[4];
-  const void* p;
-
-  if (i_am_little_endian == read_le) {
-    p = ptr;
-  } else {
-    for (int i = 0; i < 4; i++) {
-      r[i] = static_cast<const char*>(ptr)[3-i];
-    }
-    p = r;
+  uint32_t val;
+  std::memcpy(&val, ptr, sizeof(val));
+  if (i_am_little_endian != (read_le != 0)) {
+    val = byteswap(val);
   }
-
-  memcpy(&ret, p, 4);
-  return ret;
+  return std::bit_cast<float>(val);
 }
 
 void
 endian_write_double(void* ptr, double value, int write_le)
 {
-  char* optr = (char*) ptr;
-// Word order is different on arm, but not on arm-eabi.
-#if defined(__arm__) && !defined(__ARM_EABI__)
-  char r[8];
-  memcpy(r + 4, &value, 4);
-  memcpy(r, ((void*)&value) + 4, 4);
-#else
-  char* r = (char*)(void*)&value;
-#endif
-
-
-  if (i_am_little_endian == write_le) {
-    memcpy(ptr, r, 8);
-  } else {
-    for (int i = 0; i < 8; i++) {
-      *optr++ = r[7-i];
-    }
+  auto val = std::bit_cast<uint64_t>(value);
+  if (i_am_little_endian != (write_le != 0)) {
+    val = byteswap(val);
   }
+  std::memcpy(ptr, &val, sizeof(val));
 }
 
 void
 endian_write_float(void* ptr, float value, int write_le)
 {
-  char* r = (char*)(void*)&value;
-  char* optr = (char*) ptr;
-
-  if (i_am_little_endian == write_le) {
-    memcpy(ptr, &value, 4);
-  } else {
-    for (int i = 0; i < 4; i++) {
-      *optr++ = r[3-i];
-    }
+  auto val = std::bit_cast<uint32_t>(value);
+  if (i_am_little_endian != (write_le != 0)) {
+    val = byteswap(val);
   }
+  std::memcpy(ptr, &val, sizeof(val));
 }
 
 float
 le_read_float(const void* ptr)
 {
   return endian_read_float(ptr, 1);
-}
-
-void
-le_write_float(void* ptr, float value)
-{
-  endian_write_float(ptr, value, 1);
-}
-
-float
-be_read_float(void* ptr)
-{
-  return endian_read_float(ptr, 0);
-}
-
-void
-be_write_float(void* ptr, float value)
-{
-  endian_write_float(ptr, value, 0);
 }
 
 double
@@ -521,7 +404,7 @@ le_write_double(void* ptr, double value)
 }
 
 double
-be_read_double(void* ptr)
+be_read_double(const void* ptr)
 {
   return endian_read_double(ptr, 0);
 }
@@ -547,21 +430,19 @@ double degrees2ddmm(double deg_val)
   return (deg * 100.0) + ((deg_val - deg) * 60.0);
 }
 
-QString
-rot13(const QString& s)
+gb::string
+rot13(std::string_view s)
 {
-  static const QChar A('A');
-  static const QChar M('M');
-  static const QChar N('N');
-  static const QChar Z('Z');
-  QString r = s;
-  int i = r.length();
-  while (i--) {
-    QChar letter = r[i].toUpper();
-    if (letter >= A && letter <= M) {
-      r[i] = QChar(r[i].toLatin1() + 13);
-    } else if (letter >= N && letter <= Z) {
-      r[i] = QChar(r[i].toLatin1() - 13);
+  gb::string r(s);
+  for (char& c : r) {
+    if (c >= 'A' && c <= 'M') {
+      c += 13;
+    } else if (c >= 'N' && c <= 'Z') {
+      c -= 13;
+    } else if (c >= 'a' && c <= 'm') {
+      c += 13;
+    } else if (c >= 'n' && c <= 'z') {
+      c -= 13;
     }
   }
   return r;
@@ -572,21 +453,21 @@ rot13(const QString& s)
  * a format usable for strftime and others
  */
 
-QString
-convert_human_date_format(const QString& human_datef)
+gb::string
+convert_human_date_format(std::string_view human_datef)
 {
-  QString result;
-  QChar prev = '\0';
+  gb::string result;
+  char prev = '\0';
   int ylen = 0;
 
-  for (const QChar cin : human_datef) {
+  for (char cin : human_datef) {
     bool okay = true;
 
-    if (cin.toUpper() != 'Y') {
+    if (std::toupper(static_cast<unsigned char>(cin)) != 'Y') {
       ylen = 0;
     }
-    if (cin.isLetter()) {
-      switch (cin.unicode()) {
+    if (std::isalpha(static_cast<unsigned char>(cin))) {
+      switch (cin) {
       case 'y':
       case 'Y':
         if (prev != 'Y') {
@@ -615,8 +496,8 @@ convert_human_date_format(const QString& human_datef)
       default:
         okay = false;
       }
-    } else if (cin.isPunct()) {
-      result.append(cin);
+    } else if (std::ispunct(static_cast<unsigned char>(cin))) {
+      result.push_back(cin);
       prev = '\0';
     } else {
       okay = false;
@@ -634,17 +515,17 @@ convert_human_date_format(const QString& human_datef)
  * a format usable for strftime and others
  */
 
-QString
-convert_human_time_format(const QString& human_timef)
+gb::string
+convert_human_time_format(std::string_view human_timef)
 {
-  QString result;
-  QChar prev = '\0';
+  gb::string result;
+  char prev = '\0';
 
-  for (const QChar cin : human_timef) {
+  for (char cin : human_timef) {
     bool okay = true;
 
-    if (cin.isLetter()) {
-      switch (cin.unicode()) {
+    if (std::isalpha(static_cast<unsigned char>(cin))) {
+      switch (cin) {
       case 'S':
       case 's':
         if (prev != 'S') {
@@ -700,8 +581,8 @@ convert_human_time_format(const QString& human_timef)
       default:
         okay = false;
       }
-    } else if (cin.isPunct() || cin.isSpace()) {
-      result.append(cin);
+    } else if (std::ispunct(static_cast<unsigned char>(cin)) || std::isspace(static_cast<unsigned char>(cin))) {
+      result.push_back(cin);
       prev = '\0';
     } else {
       okay = false;
@@ -722,37 +603,37 @@ convert_human_time_format(const QString& human_timef)
  * sep = string between lat and lon (separator)
  * html = 1 for html output otherwise text
  */
-QString
+gb::string
 pretty_deg_format(double lat, double lon, char fmt, const char* sep, bool html)
 {
-  QString	result;
   char latsig = lat < 0 ? 'S':'N';
   char lonsig = lon < 0 ? 'W':'E';
   if (sep == nullptr) {
     sep = " ";  /* default " " */
   }
+  const char* deg = html ? "&deg;" : "";
+  const char* deg_sep = html ? "&deg;" : " ";
   if (fmt == 'd') { /* ddd */
-    result = QStringLiteral("%1%2%3%4%5%6%7")
-             .arg(latsig).arg(fabs(lat), 6, 'f', 5).arg(html ? "&deg;" : "", sep)
-             .arg(lonsig).arg(fabs(lon), 6, 'f', 5).arg(html ? "&deg;" : "");
+    return std::format("{}{:.5f}{}{}{}{:.5f}{}",
+                       latsig, fabs(lat), deg, sep,
+                       lonsig, fabs(lon), deg);
   } else if (fmt == 's') { /* dms */
     // Round to the printed tenth of a second first, so that 59.96" carries
     // into the minutes instead of being printed as 60.0".
-    long lattenths = lround(fabs(lat) * 36000.0);
-    long lontenths = lround(fabs(lon) * 36000.0);
-    result = QStringLiteral("%1%2%3%4'%5\"%6%7%8%9%10'%11\"")
-             .arg(latsig).arg(lattenths / 36000).arg(html ? "&deg;" : " ").arg(lattenths / 600 % 60, 2, 10, QChar('0')).arg(lattenths % 600 / 10.0, 4, 'f', 1, QChar('0')).arg(sep)
-             .arg(lonsig).arg(lontenths / 36000).arg(html ? "&deg;" : " ").arg(lontenths / 600 % 60, 2, 10, QChar('0')).arg(lontenths % 600 / 10.0, 4, 'f', 1, QChar('0'));
+    long lattenths = std::lround(fabs(lat) * 36000.0);
+    long lontenths = std::lround(fabs(lon) * 36000.0);
+    return std::format("{}{}{}{:02d}'{:04.1f}\"{}{}{}{}{:02d}'{:04.1f}\"",
+                       latsig, lattenths / 36000, deg_sep, lattenths / 600 % 60, lattenths % 600 / 10.0, sep,
+                       lonsig, lontenths / 36000, deg_sep, lontenths / 600 % 60, lontenths % 600 / 10.0);
   } else { /* default dmm */
     // Round to the printed thousandth of a minute first, so that 59.9996'
     // carries into the degrees instead of being printed as 60.000.
-    long latthousandths = lround(fabs(lat) * 60000.0);
-    long lonthousandths = lround(fabs(lon) * 60000.0);
-    result = QStringLiteral("%1%2%3%4%5%6%7%8%9")
-             .arg(latsig).arg(latthousandths / 60000).arg(html ? "&deg;" : " ").arg(latthousandths % 60000 / 1000.0, 6, 'f', 3, QChar('0')).arg(sep)
-             .arg(lonsig).arg(lonthousandths / 60000).arg(html ? "&deg;" : " ").arg(lonthousandths % 60000 / 1000.0, 6, 'f', 3, QChar('0'));
+    long latthousandths = std::lround(fabs(lat) * 60000.0);
+    long lonthousandths = std::lround(fabs(lon) * 60000.0);
+    return std::format("{}{}{}{:06.3f}{}{}{}{}{:06.3f}",
+                       latsig, latthousandths / 60000, deg_sep, latthousandths % 60000 / 1000.0, sep,
+                       lonsig, lonthousandths / 60000, deg_sep, lonthousandths % 60000 / 1000.0);
   }
-  return result;
 }
 
 
@@ -764,23 +645,23 @@ pretty_deg_format(double lat, double lon, char fmt, const char* sep, bool html)
  * </body> and </html>- stop processing altogether
  * <style> </style> - stop overriding styles for everything
  */
-QString
-strip_nastyhtml(const QString& in)
+gb::string
+strip_nastyhtml(std::string_view in)
 {
-  static const QRegularExpression htmlre("<html.*?>", QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption);
-  assert(htmlre.isValid());
-  static const QRegularExpression bodyre("<body.*?>", QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption);
-  assert(bodyre.isValid());
-  static const QRegularExpression stylere("<style.*?>.*?</style>", QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption);
-  assert(stylere.isValid());
-  QString out(in);
+  static const std::regex htmlre(R"(<html[\s\S]*?>)", std::regex::icase);
+  static const std::regex bodyre(R"(<body[\s\S]*?>)", std::regex::icase);
+  static const std::regex stylere(R"(<style[\s\S]*?>[\s\S]*?</style>)", std::regex::icase);
+  static const std::regex endbodyre(R"(</body>)", std::regex::icase);
+  static const std::regex endhtmlre(R"(</html>)", std::regex::icase);
+  static const std::regex imagere(R"(<image)", std::regex::icase);
 
-  out.replace(bodyre, "");
-  out.replace("</body>", "", Qt::CaseInsensitive);
-  out.replace(htmlre, "");
-  out.replace("</html>", "", Qt::CaseInsensitive);
-  out.replace(stylere, "");
-  out.replace("<image", "<img", Qt::CaseInsensitive);
+  std::string out(in);
+  out = std::regex_replace(out, bodyre, "");
+  out = std::regex_replace(out, htmlre, "");
+  out = std::regex_replace(out, stylere, "");
+  out = std::regex_replace(out, endbodyre, "");
+  out = std::regex_replace(out, endhtmlre, "");
+  out = std::regex_replace(out, imagere, "<img");
 
   return out;
 }
@@ -791,147 +672,134 @@ strip_nastyhtml(const QString& in)
  *  pleasant for a human reader.   Yes, this falls down in all kinds of
  *  ways such as spaces within the tags, etc.
  */
-QString strip_html(const QString& utfstring)
+gb::string strip_html(std::string_view utfstring)
 {
-#if 0
-  // If we were willing to link core against QtGui (not out of the question)
-  // we could just do...and either decide whether to add handling for [IMG]
-  // or just say we don't do that any more.
-  QTextDocument doc;
-  doc.setHtml(utfstring);
-  return doc.toPlainText().simplified();
-#else
-  static const QRegularExpression re("(?:<(?<tag>[^ >]*).*?>)|(?:&(?<entity>.*?);)|(?<other>[^<&]+)|(?<fragment>.+)",
-                                     QRegularExpression::DotMatchesEverythingOption);
-  assert(re.isValid());
-  static const QRegularExpression newlinespace_re(R"(\s*\n\s*)");
-  assert(newlinespace_re.isValid());
-  QString out;
+  static const std::regex re(R"((?:<([^ >]*)(?:[\s\S]*?)>)|(?:&([\s\S]*?);)|([^<&]+)|([\s\S]+))");
+  static const std::regex newlinespace_re(R"(\s*\n\s*)");
+  gb::string out;
+  std::string s_utf(utfstring);
 
-  QRegularExpressionMatchIterator it = re.globalMatch(utfstring);
-  while (it.hasNext()) {
-    auto match = it.next();
-    //qDebug() << match.capturedTexts();
-    // TODO: Qt >= 6.3 use match.hasCaptured(...) instead of !match.captured(...).isNull()
-    if (!match.captured(u"tag").isNull()) {
-      QString tag = match.captured(u"tag");
-      //qDebug() << "tag match:" << tag;
-      if ((tag.compare("p", Qt::CaseInsensitive) == 0) ||
-          (tag.compare("br", Qt::CaseInsensitive) == 0) ||
-          (tag.compare("/tr", Qt::CaseInsensitive) == 0)) {
-        out.append('\n');
-      } else if (tag.compare("/td", Qt::CaseInsensitive) == 0) {
-        out.append(' ');
-      } else if (tag.startsWith("img", Qt::CaseInsensitive)) {
+  std::sregex_iterator it(s_utf.begin(), s_utf.end(), re);
+  std::sregex_iterator end;
+  while (it != end) {
+    auto match = *it;
+    ++it;
+    if (match.length(1) > 0) {
+      std::string tag = match[1].str();
+      if (gb::case_ignore_equal(tag, "p") ||
+          gb::case_ignore_equal(tag, "br") ||
+          gb::case_ignore_equal(tag, "/tr")) {
+        out.push_back('\n');
+      } else if (gb::case_ignore_equal(tag, "/td")) {
+        out.push_back(' ');
+      } else if (gb::case_ignore_equal(tag.substr(0, 3), "img")) {
         out.append("[IMG]");
-      } // else eat the tag
-    } else if (!match.captured(u"entity").isNull()) {
-      QString entity = match.captured(u"entity");
-      //qDebug() << "entity match:" << entity;
-      if (entity == "amp") {
-        out.append('&');
-      } else if (entity == "lt") {
-        out.append('<');
-      } else if (entity == "gt") {
-        out.append('>');
-      } else if (entity == "quot") {
-        out.append('"');
-      } else if (entity == "nbsp") {
-        out.append(' ');
-      } else if (entity == "deg") {
-        out.append("deg");
-      } // else eat the entity
-    } else if (!match.captured(u"other").isNull()) {
-      //qDebug() << "other match:" << match.capturedTexts();
-      out.append(match.captured(u"other").replace(newlinespace_re, " "));
-    //} else {
-    //  qDebug() << "unexpected fragment:" << match.capturedTexts();
-    }
-  }
-
-  return out;
-#endif
-}
-
-QString get_filename(const QString& fname)
-{
-  return QFileInfo(fname).fileName();
-}
-
-QTextCodec* get_codec(const QByteArray& cs_name)
-{
-  QTextCodec* codec = QTextCodec::codecForName(cs_name);
-  if (codec == nullptr) {
-    gbFatal(FatalMsg().nospace() << "Unsupported character set " << cs_name << ".");
-  }
-  return codec;
-}
-
-void
-list_codecs()
-{
-  QTextStream info(stderr);
-  info.setFieldAlignment(QTextStream::AlignLeft);
-  const auto mibs = QTextCodec::availableMibs();
-  int maxlen = 0;
-  for (auto mib : mibs) {
-    auto* codec = QTextCodec::codecForMib(mib);
-    if (codec->name().size() > maxlen) {
-      maxlen = codec->name().size();
-    }
-  }
-  info << "Available Codecs:" << Qt::endl;
-  info << qSetFieldWidth(8) << "MIBenum" << qSetFieldWidth(maxlen+1) << "Name" << qSetFieldWidth(0) << "Aliases" << Qt::endl;
-  for (auto mib : mibs) {
-    auto* codec = QTextCodec::codecForMib(mib);
-    info << qSetFieldWidth(8) << mib << qSetFieldWidth(maxlen+1) << codec->name() << qSetFieldWidth(0);
-    bool first = true;
-    const auto aliases = codec->aliases();
-    for (const auto& alias : aliases) {
-      if (first) {
-        first = false;
-      } else {
-        info << ", ";
       }
-      info << alias;
+    } else if (match.length(2) > 0) {
+      std::string entity = match[2].str();
+      if (entity == "amp") out.push_back('&');
+      else if (entity == "lt") out.push_back('<');
+      else if (entity == "gt") out.push_back('>');
+      else if (entity == "quot") out.push_back('"');
+      else if (entity == "nbsp") out.push_back(' ');
+      else if (entity == "deg") out.append("deg");
+    } else if (match.length(3) > 0) {
+      std::string other = std::regex_replace(match[3].str(), newlinespace_re, " ");
+      out.append(other);
     }
-    info << Qt::endl;
   }
+  return out;
 }
 
-void list_timezones()
+const gb::Codec* get_codec(std::string_view cs_name)
 {
-  QList<QByteArray> zoneids = QTimeZone::availableTimeZoneIds();
-  auto alpha = [](const QByteArray& a, const QByteArray& b)->bool {
-    return QString::compare(a, b, Qt::CaseInsensitive) < 0;
-  };
-  std::sort(zoneids.begin(), zoneids.end(), alpha);
-  Warning() << "Available timezones are:";
-  for (const auto& id : std::as_const(zoneids)) {
-    Warning() << id;
-  }
+  return gb::get_codec(cs_name);
 }
 
-QString grapheme_truncate(const QString& input, unsigned int count)
+void list_codecs()
 {
-  QString output(input);
-  QTextBoundaryFinder boundary(QTextBoundaryFinder::Grapheme, input);
-  boundary.toStart();
-  unsigned int grapheme_cnt = 0;
-  QList<int> boundaries{0};
-  while (boundary.toNextBoundary() >= 0) {
-    ++grapheme_cnt;
-    boundaries.append(boundary.position());
+  gb::list_codecs();
+}
+
+
+static inline bool is_grapheme_extend(uint32_t cp)
+{
+  return (cp >= 0x0300 && cp <= 0x036F) ||  // Combining Diacritical Marks
+         (cp >= 0x1AB0 && cp <= 0x1AFF) ||  // Combining Diacritical Marks Extended
+         (cp >= 0x1DC0 && cp <= 0x1DFF) ||  // Combining Diacritical Marks Supplement
+         (cp >= 0x20D0 && cp <= 0x20FF) ||  // Combining Diacritical Marks for Symbols
+         (cp >= 0xFE20 && cp <= 0xFE2F) ||  // Combining Half Marks
+         (cp >= 0xE0100 && cp <= 0xE01EF) || // Variation Selectors Supplement
+         (cp >= 0xFE00 && cp <= 0xFE0F) ||  // Variation Selectors
+         cp == 0x200D;                      // Zero Width Joiner
+}
+
+gb::string grapheme_truncate(std::string_view input, unsigned int count)
+{
+  if (count == 0 || input.empty()) {
+    return gb::string();
   }
-  if (grapheme_cnt > count) {
-    output.truncate(boundaries.at(count));
+
+  size_t i = 0;
+  unsigned int graphemes = 0;
+  size_t last_boundary = 0;
+
+  while (i < input.size()) {
+    size_t char_start = i;
+    unsigned char c = static_cast<unsigned char>(input[i]);
+    uint32_t cp = 0;
+    size_t len = 0;
+
+    if (c < 0x80) {
+      cp = c;
+      len = 1;
+    } else if ((c & 0xE0) == 0xC0) {
+      len = 2;
+      if (i + 1 < input.size()) {
+        cp = ((c & 0x1F) << 6) | (static_cast<unsigned char>(input[i + 1]) & 0x3F);
+      }
+    } else if ((c & 0xF0) == 0xE0) {
+      len = 3;
+      if (i + 2 < input.size()) {
+        cp = ((c & 0x0F) << 12) |
+             ((static_cast<unsigned char>(input[i + 1]) & 0x3F) << 6) |
+             (static_cast<unsigned char>(input[i + 2]) & 0x3F);
+      }
+    } else if ((c & 0xF8) == 0xF0) {
+      len = 4;
+      if (i + 3 < input.size()) {
+        cp = ((c & 0x07) << 18) |
+             ((static_cast<unsigned char>(input[i + 1]) & 0x3F) << 12) |
+             ((static_cast<unsigned char>(input[i + 2]) & 0x3F) << 6) |
+             (static_cast<unsigned char>(input[i + 3]) & 0x3F);
+      }
+    } else {
+      // Invalid UTF-8 lead byte; advance 1 byte
+      len = 1;
+      cp = 0xFFFD;
+    }
+
+    if (i + len > input.size()) {
+      len = input.size() - i;
+    }
+    i += len;
+
+    if (char_start > 0 && is_grapheme_extend(cp)) {
+      // Continuation of current grapheme cluster; do not advance grapheme count
+      if (graphemes <= count) {
+        last_boundary = i;
+      }
+    } else {
+      // New grapheme cluster boundary
+      if (graphemes == count) {
+        break;
+      }
+      ++graphemes;
+      last_boundary = i;
+    }
   }
-  if constexpr(false) {
-    qDebug() << input << "->" << output <<  boundaries << ", limit:" <<
-             count << ", input QChars:" << input.size() << ",input graphemes:" << grapheme_cnt <<
-             ", output QChars:" << output.size();
-  }
-  return output;
+
+  return gb::string(input.substr(0, last_boundary));
 }
 
 int xstrtoi(const char* str, char** str_end, int base)

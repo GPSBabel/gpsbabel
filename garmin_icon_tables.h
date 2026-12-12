@@ -23,19 +23,18 @@
 #ifndef GARMIN_ICON_TABLES_H
 #define GARMIN_ICON_TABLES_H
 
-#include <QString>
-#include <QVector>
+#include <vector>
 
 #include "garmin_tables.h"
 
 struct icon_mapping_t {
   int mpssymnum;
   int pcxsymnum;
-  QString icon;
+  const char* icon;
 };
 
 /* MapSource 4.13 */
-static const QVector<icon_mapping_t> garmin_icon_table = {
+static const std::vector<icon_mapping_t> garmin_icon_table = {
   /*	  mps    pcx    desc */
   {   107, 16384, "Airport" },
   {    73,  8204, "Amusement Park" },
@@ -363,7 +362,7 @@ static const QVector<icon_mapping_t> garmin_icon_table = {
   { 265, -1, "Hospital, Euro" },
 };
 
-static const QVector<icon_mapping_t> garmin_smart_icon_table = {
+static const std::vector<icon_mapping_t> garmin_smart_icon_table = {
   /* Additional (optional, activated with -Si) icons */
   {    92,  8227, "Micro-Cache" },   	/* icon for "Toll Booth" */
   {    48,   161, "Virtual cache" }, 	/* icon for "Scenic Area" */

@@ -24,17 +24,14 @@
 
 #include <cassert>               // for assert
 #include <memory>                // for make_shared, shared_ptr
+#include <regex>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
 
-#include <QByteArray>            // for QByteArray
-#include <QHash>                 // for QHash
-#include <QList>                 // for QList
-#include <QRegularExpression>    // for QRegularExpression
-#include <QString>               // for QString
-#include <QStringList>           // for QStringList
-#include <QStringView>           // for QStringView
-#include <QTextCodec>            // for QTextCodec
-#include <QXmlStreamAttributes>  // for QXmlStreamAttributes
-#include <QXmlStreamReader>      // for QXmlStreamReader
+#include "src/core/gbtypes.h"     // for gb::string
+#include "src/core/xmlstreamreader.h"
 
 
 enum class xg_cb_type {
@@ -70,10 +67,10 @@ public:
   template<class MyFormat>
   struct xg_fmt_map_entry {
     // Constructor from a Member Function Pointer
-    using XgMfpCb = void (MyFormat::*)(const QString&, const QXmlStreamAttributes*);
+    using XgMfpCb = void (MyFormat::*)(const gb::string&, const gpsbabel::XmlStreamAttributes&);
     xg_fmt_map_entry(XgMfpCb mfp, xg_cb_type ty, const char* tp) : tag_mfp_cb(mfp), cb_type(ty), tag_pattern(tp) {}
     // Constructor from a Function Pointer.
-    using XgFpCb = void (const QString&, const QXmlStreamAttributes*);
+    using XgFpCb = void (const gb::string&, const gpsbabel::XmlStreamAttributes&);
     xg_fmt_map_entry(XgFpCb fp, xg_cb_type ty, const char* tp) : tag_fp_cb(fp), cb_type(ty), tag_pattern(tp) {}
 
     /* Data Members */
@@ -87,10 +84,10 @@ public:
   /* Member Functions */
 
   template<class MyFormat>
-  void xml_init(const QString& fname, MyFormat* instance, const QList<xg_fmt_map_entry<MyFormat>>& tbl,
+  void xml_init(std::string_view fname, MyFormat* instance, const std::vector<xg_fmt_map_entry<MyFormat>>& tbl,
                 const char* encoding = nullptr,
-                const QStringList& ignorelist = QStringList(),
-                const QStringList& skiplist = QStringList())
+                const std::vector<const char*>& ignorelist = {},
+                const std::vector<const char*>& skiplist = {})
   {
     build_xg_tag_map(instance, tbl);
 
@@ -98,9 +95,6 @@ public:
   }
 
   void xml_read();
-  void xml_readstring(const char* str);
-  void xml_readprefixstring(const char* str);
-  void xml_readunicode(const QString& str);
 
 private:
   /* Types */
@@ -115,16 +109,16 @@ private:
     XgCallbackBase(XgCallbackBase&&) = delete;
     XgCallbackBase& operator=(XgCallbackBase&&) = delete;
 
-    virtual void operator()(const QString& string, const QXmlStreamAttributes* attrs) const = 0;
+    virtual void operator()(const gb::string& string, const gpsbabel::XmlStreamAttributes& attrs) const = 0;
   };
 
   template<class XgFormat>
   class XgFunctor : public XgCallbackBase
   {
   public:
-    using XgCb = void (XgFormat::*)(const QString&, const QXmlStreamAttributes*);
+    using XgCb = void (XgFormat::*)(const gb::string&, const gpsbabel::XmlStreamAttributes&);
     XgFunctor(XgFormat* obj, XgCb cb) : that_(obj), cb_(cb) {}
-    void operator()(const QString& string, const QXmlStreamAttributes* attrs) const override
+    void operator()(const gb::string& string, const gpsbabel::XmlStreamAttributes& attrs) const override
     {
       (that_->*cb_)(string, attrs);
     }
@@ -137,9 +131,9 @@ private:
   class XgFunctionPtrCallback : public XgCallbackBase
   {
   public:
-    using XgCb = void (const QString&, const QXmlStreamAttributes*);
+    using XgCb = void (const gb::string&, const gpsbabel::XmlStreamAttributes&);
     explicit XgFunctionPtrCallback(XgCb cb) : cb_(cb) {}
-    void operator()(const QString& string, const QXmlStreamAttributes* attrs) const override
+    void operator()(const gb::string& string, const gpsbabel::XmlStreamAttributes& attrs) const override
     {
       (*cb_)(string, attrs);
     }
@@ -152,7 +146,9 @@ private:
   struct xg_tag_map_entry {
     std::shared_ptr<XgCallbackBase> tag_cb{nullptr};
     xg_cb_type cb_type{xg_cb_type::cb_unknown};
-    QRegularExpression tag_re;
+    std::string exact_pattern;
+    std::regex tag_re;
+    bool is_regex{false};
   };
 
   enum class xg_shortcut {
@@ -163,15 +159,16 @@ private:
 
   /* Member Functions */
 
-  XgCallbackBase* xml_tbl_lookup(const QString& tag, xg_cb_type cb_type);
-  void xml_common_init(const QString& fname, const char* encoding,
-                       const QStringList& ignorelist, const QStringList& skiplist);
-  xg_shortcut xml_shortcut(QStringView name);
-  void xml_run_parser(QXmlStreamReader& reader);
+  XgCallbackBase* xml_tbl_lookup(std::string_view tag, xg_cb_type cb_type);
+  void xml_common_init(std::string_view fname, const char* encoding,
+                       const std::vector<const char*>& ignorelist,
+                       const std::vector<const char*>& skiplist);
+  xg_shortcut xml_shortcut(std::string_view name);
+  void xml_run_parser(gpsbabel::XmlStreamReader& reader);
 
   // translate xg_fmt_map_entries to xg_tag_map_entries.
   template<class MyFormat>
-  void build_xg_tag_map(MyFormat* instance, const QList<xg_fmt_map_entry<MyFormat>>& map)
+  void build_xg_tag_map(MyFormat* instance, const std::vector<xg_fmt_map_entry<MyFormat>>& map)
   {
     xg_tag_tbl.clear();
     for (const auto& entry : map) {
@@ -181,22 +178,25 @@ private:
       } else {
         tme.tag_cb = std::make_shared<XgFunctionPtrCallback>(entry.tag_fp_cb);
       }
-      QRegularExpression re(QRegularExpression::anchoredPattern(entry.tag_pattern));
-      assert(re.isValid());
       tme.cb_type = entry.cb_type;
-      tme.tag_re = re;
-      xg_tag_tbl.append(tme);
+      std::string_view pat(entry.tag_pattern);
+      if (pat.find_first_of("()[]?*+^$|\\") == std::string_view::npos) {
+        tme.is_regex = false;
+        tme.exact_pattern = entry.tag_pattern;
+      } else {
+        tme.is_regex = true;
+        tme.tag_re = std::regex(std::string("^") + entry.tag_pattern + "$");
+      }
+      xg_tag_tbl.push_back(tme);
     }
   }
 
   /* Data Members */
 
-  QList<xg_tag_map_entry> xg_tag_tbl;
-  QHash<QString, xg_shortcut> xg_shortcut_taglist;
+  std::vector<xg_tag_map_entry> xg_tag_tbl;
+  std::unordered_map<gb::string, xg_shortcut> xg_shortcut_taglist;
 
-  QString rd_fname;
-  QByteArray reader_data;
-  QTextCodec* codec{nullptr};  // Qt has no vanilla ASCII encoding =(
+  std::string rd_fname;
 
 };
 

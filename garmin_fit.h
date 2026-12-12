@@ -27,26 +27,24 @@
 #include <cstdint>              // for uint8_t, uint16_t, uint32_t
 #include <deque>                // for deque
 #include <stdexcept>            // for runtime_error
+#include <string>               // for string
+#include <string_view>          // for string_view
+#include <unordered_map>        // for unordered_map
 #include <utility>              // for pair
+#include <variant>              // for variant
 #include <vector>               // for vector
-
-#include <QHash>                // for QHash
-#include <QList>                // for QList
-#include <QString>              // for QString
-#include <QVariant>             // for QVariant
-#include <QVector>              // for QVector
 
 #include "defs.h"
 #include "format.h"             // for Format
 #include "gbfile.h"             // for gbfile
 #include "option.h"             // for OptionBool
-#include "src/core/datetime.h"  // for DateTime
+#include "src/core/gbtypes.h"   // for gb::string
 
 
 class GarminFitFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &fit_args;
   }
@@ -56,7 +54,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       ff_cap_write,				/* waypoints */
@@ -65,10 +63,10 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
 
@@ -84,7 +82,7 @@ private:
   struct fit_message_def {
     int endian{};
     int global_id{};
-    QList<fit_field_t> fields;
+    std::vector<fit_field_t> fields;
   };
 
   struct fit_data_t {
@@ -93,7 +91,14 @@ private:
     route_head* track{nullptr};
     uint32_t last_timestamp{};
     uint32_t global_utc_offset{};
-    QHash<int, fit_message_def> message_def;
+    std::unordered_map<int, fit_message_def> message_def;
+  };
+
+  struct FitFieldValue {
+    std::variant<uint32_t, gb::string> val{static_cast<uint32_t>(-1)};
+    bool can_convert_uint() const { return std::holds_alternative<uint32_t>(val); }
+    uint32_t to_uint() const { return std::holds_alternative<uint32_t>(val) ? std::get<uint32_t>(val) : static_cast<uint32_t>(-1); }
+    gb::string to_string() const { return std::holds_alternative<gb::string>(val) ? std::get<gb::string>(val) : gb::string(); }
   };
 
   struct FitCourseRecordPoint {
@@ -109,8 +114,8 @@ private:
         course_point_type(course_point_type) {}
     double lat, lon, altitude;
     double speed, odometer_distance;
-    gpsbabel::DateTime creation_time;
-    QString shortname;
+    gb::DateTime creation_time;
+    gb::string shortname;
     bool is_course_point;
     unsigned int course_point_type;
   };
@@ -230,9 +235,9 @@ private:
   uint8_t fit_getuint8();
   uint16_t fit_getuint16();
   uint32_t fit_getuint32();
-  QString fit_getstring(int size);
+  gb::string fit_getstring(int size);
   void fit_parse_definition_message(uint8_t header);
-  QVariant fit_read_field(const fit_field_t& f);
+  FitFieldValue fit_read_field(const fit_field_t& f);
   void fit_parse_data(const fit_message_def& def, int time_offset);
   void fit_parse_data_message(uint8_t header);
   void fit_parse_compressed_message(uint8_t header);
@@ -240,17 +245,17 @@ private:
   void fit_check_file_crc() const;
   void fit_write_message_def(uint8_t local_id, uint16_t global_id, const std::vector<fit_field_t>& fields) const;
   static uint16_t fit_crc16(uint8_t data, uint16_t crc);
-  void fit_write_timestamp(const gpsbabel::DateTime& t) const;
-  void fit_write_fixed_string(const QString& s, unsigned int len) const;
+  void fit_write_timestamp(const gb::DateTime& t) const;
+  void fit_write_fixed_string(std::string_view s, unsigned int len) const;
   void fit_write_position(double pos) const;
-  void fit_write_msg_file_id(uint8_t type, uint16_t manufacturer, uint16_t product, const gpsbabel::DateTime& time_created) const;
-  void fit_write_msg_course(const QString& name, uint8_t sport) const;
-  void fit_write_msg_lap(const gpsbabel::DateTime& timestamp, const gpsbabel::DateTime& start_time, double start_position_lat, double start_position_long, double end_position_lat, double end_position_long, uint32_t total_elapsed_time_s, double total_distance_m, double avg_speed_ms, double max_speed_ms) const;
-  void fit_write_msg_event(const gpsbabel::DateTime& timestamp, uint8_t event, uint8_t event_type, uint8_t event_group) const;
-  void fit_write_msg_course_point(const gpsbabel::DateTime& timestamp, double position_lat, double position_long, double distance_m, const QString& name, uint8_t type) const;
-  void fit_write_msg_record(const gpsbabel::DateTime& timestamp, double position_lat, double position_long, double distance_m, double altitude, double speed_ms) const;
+  void fit_write_msg_file_id(uint8_t type, uint16_t manufacturer, uint16_t product, const gb::DateTime& time_created) const;
+  void fit_write_msg_course(std::string_view name, uint8_t sport) const;
+  void fit_write_msg_lap(const gb::DateTime& timestamp, const gb::DateTime& start_time, double start_position_lat, double start_position_long, double end_position_lat, double end_position_long, uint32_t total_elapsed_time_s, double total_distance_m, double avg_speed_ms, double max_speed_ms) const;
+  void fit_write_msg_event(const gb::DateTime& timestamp, uint8_t event, uint8_t event_type, uint8_t event_group) const;
+  void fit_write_msg_course_point(const gb::DateTime& timestamp, double position_lat, double position_long, double distance_m, std::string_view name, uint8_t type) const;
+  void fit_write_msg_record(const gb::DateTime& timestamp, double position_lat, double position_long, double distance_m, double altitude, double speed_ms) const;
   void fit_write_file_header(uint32_t file_size, uint16_t crc) const;
-  void fit_write_header_msgs(const gpsbabel::DateTime& ctime, const QString& name) const;
+  void fit_write_header_msgs(const gb::DateTime& ctime, std::string_view name) const;
   void fit_write_file_finish() const;
   void fit_collect_track_hdr(const route_head* rte);
   void fit_collect_trackpt(const Waypoint* waypointp);
@@ -265,20 +270,12 @@ private:
   bool new_trkseg = false;
   bool write_header_msgs = false;
 
-  QVector<arglist_t> fit_args = {
-    {
-      "allpoints", &opt_allpoints,
-      "Read all points even if latitude or longitude is missing",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "recoverymode", &opt_recoverymode,
-      "Attempt to recovery data from corrupt file",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> fit_args = {
+    { .argstring = "allpoints", .argval = &opt_allpoints, .helpstring = "Read all points even if latitude or longitude is missing", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "recoverymode", .argval = &opt_recoverymode, .helpstring = "Attempt to recovery data from corrupt file", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
   };
 
-  const std::vector<std::pair<QString, int> > kCoursePointTypeMapping = {
+  const std::vector<std::pair<std::string, int>> kCoursePointTypeMapping = {
     {"left", kCoursePointTypeLeft},
     {"links", kCoursePointTypeLeft},
     {"gauche", kCoursePointTypeLeft},

@@ -21,22 +21,19 @@
 #ifndef GPX_H_INCLUDED_
 #define GPX_H_INCLUDED_
 
-#include <QHash>                       // for QHash
-#include <QList>                       // for QList
-#include <QString>                     // for QString
-#include <QStringList>                 // for QStringList
-#include <QStringView>                 // for QStringView
-#include <QVector>                     // for QVector
-#include <QVersionNumber>              // for QVersionNumber
-#include <QXmlStreamAttributes>        // for QXmlStreamAttributes
-#include <QXmlStreamReader>            // for QXmlStreamReader
+#include <cstdint>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
 
 #include "defs.h"
 #include "format.h"                    // for Format
+#include "src/core/gbtypes.h"          // for gb::string
 #include "formspec.h"                  // for FormatSpecificData
 #include "mkshort.h"                   // for MakeShort
 #include "option.h"                    // for OptionBool, OptionString
 #include "src/core/file.h"             // for File
+#include "src/core/xmlstreamreader.h"  // for XmlStreamReader, XmlStreamAttributes
 #include "src/core/xmlstreamwriter.h"  // for XmlStreamWriter
 #include "src/core/xmltag.h"           // for xml_tag
 
@@ -44,7 +41,7 @@
 class GpxFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &gpx_args;
   }
@@ -54,15 +51,15 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_ALL;
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
   void exit() override;
@@ -83,11 +80,11 @@ private:
       return new gpx_wpt_fsdata(*this);
     }
 
-    QString magvar;
-    QString src;
-    QString type;
-    QString ageofdgpsdata;
-    QString dgpsid;
+    gb::string magvar;
+    gb::string src;
+    gb::string type;
+    gb::string ageofdgpsdata;
+    gb::string dgpsid;
   };
 
   enum gpx_point_type {
@@ -212,26 +209,26 @@ private:
   };
 
 
-  static void gpx_add_to_global(QStringList& ge, const QString& s);
-  static inline QString toString(double d);
-  static inline QString toString(float f);
-  QString longitudeToString(double longitude) const;
+  static void gpx_add_to_global(std::vector<std::string>& ge, std::string_view s);
+  static inline gb::string toString(double d);
+  static inline gb::string toString(float f);
+  gb::string longitudeToString(double longitude) const;
   void gpx_reset_short_handle();
-  void gpx_write_gdata(const QStringList& ge, const QString& tag) const;
-  tag_mapping get_tag(const QString& t) const;
-  void tag_gpx(const QXmlStreamAttributes& attr);
-  void tag_wpt(const QXmlStreamAttributes& attr);
-  void tag_cache_desc(const QXmlStreamAttributes& attr);
-  void tag_gs_cache(const QXmlStreamAttributes& attr) const;
-  static void tag_garmin_fs(tag_type tag, const QString& text, Waypoint* waypt);
-  void start_something_else(QStringView el, const QXmlStreamAttributes& attr);
+  void gpx_write_gdata(const std::vector<std::string>& ge, const std::string& tag) const;
+  tag_mapping get_tag(std::string_view t) const;
+  void tag_gpx(const gpsbabel::XmlStreamAttributes& attr);
+  void tag_wpt(const gpsbabel::XmlStreamAttributes& attr);
+  void tag_cache_desc(const gpsbabel::XmlStreamAttributes& attr);
+  void tag_gs_cache(const gpsbabel::XmlStreamAttributes& attr) const;
+  static void tag_garmin_fs(tag_type tag, std::string_view text, Waypoint* waypt);
+  void start_something_else(std::string_view el, const gpsbabel::XmlStreamAttributes& attr);
   void end_something_else();
-  void tag_log_wpt(const QXmlStreamAttributes& attr) const;
-  void gpx_start(QStringView el, const QXmlStreamAttributes& attr);
-  void gpx_end(QStringView unused);
-  void gpx_cdata(QStringView s);
-  QString qualifiedName() const;
-  void write_attributes(const QXmlStreamAttributes& attributes) const;
+  void tag_log_wpt(const gpsbabel::XmlStreamAttributes& attr) const;
+  void gpx_start(std::string_view el, const gpsbabel::XmlStreamAttributes& attr);
+  void gpx_end(std::string_view unused);
+  void gpx_cdata(std::string_view s);
+  gb::string qualifiedName() const;
+  void write_attributes(const std::vector<std::pair<gb::string, gb::string>>& attributes) const;
   void fprint_xml_chain(const XmlTag* tag) const;
   void write_gpx_url(const UrlList& urls) const;
   void write_gpx_url(const Waypoint* waypointp) const;
@@ -253,9 +250,9 @@ private:
   void gpx_waypt_bound_calc(const Waypoint* waypointp);
   void gpx_write_bounds();
 
-  QXmlStreamReader* reader{};
+  gpsbabel::XmlStreamReader* reader{};
   XmlTag* cur_tag{};
-  QString cdatastr;
+  gb::string cdatastr;
   OptionBool opt_logpoint;
   OptionBool opt_humminbirdext;
   OptionBool opt_garminext;
@@ -263,15 +260,48 @@ private:
   int logpoint_ct = 0;
   int elevation_precision{};
 
-  // to check if two numbers are equivalent use normalized values.
-  const QVersionNumber gpx_1_0 = QVersionNumber(1,0).normalized();
-  const QVersionNumber gpx_1_1 = QVersionNumber(1,1).normalized();
-  QVersionNumber gpx_highest_version_read;
-  OptionString opt_gpxver;
-  QVersionNumber gpx_write_version;
-  QXmlStreamAttributes gpx_namespace_attribute;
+  struct gpx_version {
+    int major{0};
+    int minor{0};
 
-  QString current_tag;
+    constexpr gpx_version() = default;
+    constexpr gpx_version(int maj, int min) : major(maj), minor(min) {}
+
+    static gpx_version from_string(std::string_view sv)
+    {
+      if (sv.empty()) return {};
+      size_t dot = sv.find('.');
+      int maj = 0;
+      int min = 0;
+      try {
+        if (dot == std::string_view::npos) {
+          maj = std::stoi(std::string(sv));
+        } else {
+          maj = std::stoi(std::string(sv.substr(0, dot)));
+          min = std::stoi(std::string(sv.substr(dot + 1)));
+        }
+      } catch (...) {
+        return {};
+      }
+      return {maj, min};
+    }
+
+    bool is_null() const { return major == 0 && minor == 0; }
+    int major_version() const { return major; }
+    int minor_version() const { return minor; }
+    gb::string to_string() const { return gb::string(std::format("{}.{}", major, minor)); }
+
+    auto operator<=>(const gpx_version&) const = default;
+  };
+
+  const gpx_version gpx_1_0{1, 0};
+  const gpx_version gpx_1_1{1, 1};
+  gpx_version gpx_highest_version_read;
+  OptionString opt_gpxver;
+  gpx_version gpx_write_version;
+  std::vector<std::pair<gb::string, gb::string>> gpx_namespace_attribute;
+
+  gb::string current_tag;
 
   Waypoint* wpt_tmp{};
   UrlLink* link_{};
@@ -281,9 +311,9 @@ private:
   gpsbabel::File* oqfile{};
   gpsbabel::XmlStreamWriter* writer{};
   MakeShort* mkshort_handle{};
-  QString link_url;
-  QString link_text;
-  QString link_type;
+  gb::string link_url;
+  gb::string link_text;
+  gb::string link_type;
 
 
   OptionInt snlen;
@@ -311,13 +341,13 @@ private:
    * combined, by this implementation.
    */
   struct GpxGlobal {
-    QStringList name;
-    QStringList desc;
-    QStringList author;
-    QStringList email;
-    QStringList url;
-    QStringList urlname;
-    QStringList keywords;
+    std::vector<std::string> name;
+    std::vector<std::string> desc;
+    std::vector<std::string> author;
+    std::vector<std::string> email;
+    std::vector<std::string> url;
+    std::vector<std::string> urlname;
+    std::vector<std::string> keywords;
     UrlList link;
     /* time and bounds aren't here; they're recomputed. */
   };
@@ -347,8 +377,15 @@ private:
 #define GARMIN_WPT_EXT "/gpx/wpt/extensions/gpxx:WaypointExtension"
 #define GARMIN_TRKPT_EXT "/gpx/trk/trkseg/trkpt/extensions/gpxtpx:TrackPointExtension"
 
+  struct StringViewHash {
+    using is_transparent = void;
+    size_t operator()(std::string_view sv) const {
+      return std::hash<std::string_view>{}(sv);
+    }
+  };
+
 // Maintain a fast mapping from full tag names to the struct above.
-  const QHash<QString, tag_mapping> hash = {
+  const std::unordered_map<std::string, tag_mapping, StringViewHash, std::equal_to<>> hash = {
     {"/gpx", {tag_type::gpx, false}},
     METATAG(tag_type::name, "name"),
     METATAG(tag_type::desc, "desc"),
@@ -462,44 +499,15 @@ private:
     GPXWPTTYPETAG("dgpsid", tag_type::wpttype_dgpsid, false),
   };
 
-  QVector<arglist_t> gpx_args = {
-    {
-      "snlen", &snlen, "Length of generated shortnames",
-      "32", ARGTYPE_INT, "1", nullptr, nullptr
-    },
-    {
-      "suppresswhite", &suppresswhite,
-      "No whitespace in generated shortnames",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "logpoint", &opt_logpoint,
-      "Create waypoints from geocache log entries",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "urlbase", &urlbase, "Base URL for link tag in output",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "gpxver", &opt_gpxver, "Target GPX version for output",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "humminbirdextensions", &opt_humminbirdext,
-      "Add info (depth) as Humminbird extension",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "garminextensions", &opt_garminext,
-      "Add info (depth) as Garmin extension",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "elevprec", &opt_elevation_precision,
-      "Precision of elevations, number of decimals",
-      "3", ARGTYPE_INT, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> gpx_args = {
+    { .argstring = "snlen", .argval = &snlen, .helpstring = "Length of generated shortnames", .defaultvalue = "32", .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = nullptr },
+    { .argstring = "suppresswhite", .argval = &suppresswhite, .helpstring = "No whitespace in generated shortnames", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "logpoint", .argval = &opt_logpoint, .helpstring = "Create waypoints from geocache log entries", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "urlbase", .argval = &urlbase, .helpstring = "Base URL for link tag in output", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "gpxver", .argval = &opt_gpxver, .helpstring = "Target GPX version for output", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "humminbirdextensions", .argval = &opt_humminbirdext, .helpstring = "Add info (depth) as Humminbird extension", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "garminextensions", .argval = &opt_garminext, .helpstring = "Add info (depth) as Garmin extension", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "elevprec", .argval = &opt_elevation_precision, .helpstring = "Precision of elevations, number of decimals", .defaultvalue = "3", .argtype = ARGTYPE_INT },
   };
 
 };

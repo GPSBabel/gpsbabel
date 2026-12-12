@@ -19,10 +19,10 @@
 #ifndef GEOCACHE_H_INCLUDED_
 #define GEOCACHE_H_INCLUDED_
 
-#include <QString>              // for QString
-#include <QVector>              // for QVector
+#include <string_view>          // for std::string_view
+#include <vector>               // for std::vector
 
-#include "src/core/datetime.h"  // for DateTime
+#include "src/core/gbtypes.h"   // for gb::string
 
 
 /*
@@ -73,19 +73,19 @@ public:
   {
   public:
 
-    QString strip_html() const;
+    gb::string strip_html() const;
 
     bool is_html{false};
-    QString utf_string;
+    gb::string utf_string;
   };
 
   /* Member Functions */
 
-  void set_type(const QString& type_name);
-  QString get_type() const;
-  void set_container(const QString& container_name);
-  QString get_container() const;
-  QString get_icon() const;
+  void set_type(std::string_view type_name);
+  gb::string get_type() const;
+  void set_container(std::string_view container_name);
+  gb::string get_container() const;
+  gb::string get_icon() const;
 
   /* Data Members */
 
@@ -98,14 +98,14 @@ public:
   status_t is_available:2{status_t::gs_unknown};
   status_t is_memberonly:2{status_t::gs_unknown};
   status_t has_customcoords:2{status_t::gs_unknown};
-  gpsbabel::DateTime last_found;
-  QString placer; /* Placer name */
+  gb::DateTime last_found;
+  gb::string placer; /* Placer name */
   int placer_id{0}; /* Placer id */
-  QString hint; /* all these UTF8, XML entities removed, May be not HTML. */
+  gb::string hint; /* all these UTF8, XML entities removed, May be not HTML. */
   UtfString desc_short;
   UtfString desc_long;
   int favorite_points{0};
-  QString personal_note;
+  gb::string personal_note;
 
 private:
 
@@ -113,17 +113,17 @@ private:
 
   struct type_mapping {
     type_t type;
-    QString name;
+    const char* name;
   };
 
   struct container_mapping {
     container_t container;
-    QString name;
+    const char* name;
   };
 
   /* Constants */
 
-  static const QVector<type_mapping> type_map;
-  static const QVector<container_mapping> container_map;
+  static const std::vector<type_mapping> type_map;
+  static const std::vector<container_mapping> container_map;
 };
 #endif // GEOCACHE_H_INCLUDED_

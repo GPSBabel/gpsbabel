@@ -24,31 +24,19 @@
 
 #include <cmath>                       // for fabs
 #include <cstdio>                      // for sscanf, EOF
+#include <filesystem>
+#include <format>
 #include <optional>                    // for optional
 #include <tuple>                       // for tuple, make_tuple
+#include <vector>                     // for std::vector
 
-#include <QByteArray>                  // for QByteArray
-#include <QChar>                       // for QChar
-#include <QDate>                       // for QDate
-#include <QDateTime>                   // for QDateTime
-#include <QFile>                       // for QFile
-#include <QHash>                       // for QHash
-#include <QIODevice>                   // for operator|, QIODevice, QIODevice::Text, QIODevice::WriteOnly
-#include <QList>                       // for QList
-#include <QString>                     // for QString, QStringLiteral, operator+, operator!=
-#include <QStringList>                 // for QStringList
-#include <QStringLiteral>              // for qMakeStringPrivate, QStringLit...
-#include <QVector>                     // for QVector
-#include <QXmlStreamAttributes>        // for QXmlStreamAttributes
-#include <Qt>                          // for ISODate
-#include <QtGlobal>                    // for foreach, qint64, qRound, qPrintable
+#include <cmath>                       // for lround
 
 #include "defs.h"
 #include "igc.h"                       // For igc_fsdata
 #include "formspec.h"                  // for FsChainFind, kFsGpxm kFsIGC
 #include "geocache.h"                  // for Geocache, Geocache::type_t
 #include "grtcirc.h"                   // for RAD, gcdist, radtometers
-#include "src/core/datetime.h"         // for DateTime
 #include "src/core/file.h"             // for File
 #include "src/core/logging.h"          // for Warning, Fatal
 #include "src/core/xmlstreamwriter.h"  // for XmlStreamWriter
@@ -67,20 +55,21 @@
 #define ICON_DIR ICON_BASE "track-directional/track-%1.png" // format string where next arg is rotational degrees.
 
 
-const QStringList KmlFormat::kml_tags_to_ignore = {
+const std::vector<const char*> KmlFormat::kml_tags_to_ignore = {
   "kml",
   "Document",
   "Folder"
 };
 
-const QStringList KmlFormat::kml_tags_to_skip = {
+const std::vector<const char*> KmlFormat::kml_tags_to_skip = {
   "Camera",
+  "ExtendedData",
   "LookAt",
+  "snippet",
   "styleUrl",
-  "snippet"
 };
 
-const QVector<KmlFormat::mt_field_t> KmlFormat::mt_fields_def = {
+const std::vector<KmlFormat::mt_field_t> KmlFormat::mt_fields_def = {
   { wp_field::igc_enl, "igc_enl", "Engine Noise", "double" },
   { wp_field::igc_tas, "igc_tas", "True Airspd", "double" },
   { wp_field::igc_oat, "igc_oat", "Otsd Air Temp", "double" },
@@ -143,7 +132,7 @@ void KmlFormat::kml_step_color()
   kml_color_sequencer.seq += kml_color_sequencer.step;
 }
 
-void KmlFormat::wpt_s(const QString& /*args*/, const QXmlStreamAttributes* /*attrs*/)
+void KmlFormat::wpt_s([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (wpt_tmp) {
     gbFatal("wpt_s: invalid kml file\n");
@@ -153,11 +142,11 @@ void KmlFormat::wpt_s(const QString& /*args*/, const QXmlStreamAttributes* /*att
 
   /* Invalidate timespan elements for a beginning Placemark,
    * so that each Placemark has its own (or no) TimeSpan. */
-  wpt_timespan_begin = gpsbabel::DateTime();
-  wpt_timespan_end = gpsbabel::DateTime();
+  wpt_timespan_begin = gb::DateTime();
+  wpt_timespan_end = gb::DateTime();
 }
 
-void KmlFormat::wpt_e(const QString& /*args*/, const QXmlStreamAttributes* /*attrs*/)
+void KmlFormat::wpt_e([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (!wpt_tmp) {
     gbFatal("wpt_e: invalid kml file\n");
@@ -172,7 +161,7 @@ void KmlFormat::wpt_e(const QString& /*args*/, const QXmlStreamAttributes* /*att
   wpt_tmp_queued = false;
 }
 
-void KmlFormat::wpt_name(const QString& args, const QXmlStreamAttributes* /*attrs*/)
+void KmlFormat::wpt_name(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (!wpt_tmp) {
     gbFatal("wpt_name: invalid kml file\n");
@@ -180,7 +169,7 @@ void KmlFormat::wpt_name(const QString& args, const QXmlStreamAttributes* /*attr
   wpt_tmp->shortname = args;
 }
 
-void KmlFormat::wpt_desc(const QString& args, const QXmlStreamAttributes* /*attrs*/)
+void KmlFormat::wpt_desc(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (!wpt_tmp) {
     gbFatal("wpt_desc: invalid kml file\n");
@@ -188,7 +177,7 @@ void KmlFormat::wpt_desc(const QString& args, const QXmlStreamAttributes* /*attr
   wpt_tmp->description += args.trimmed();
 }
 
-void KmlFormat::wpt_time(const QString& args, const QXmlStreamAttributes* /*attrs*/)
+void KmlFormat::wpt_time(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (!wpt_tmp) {
     gbFatal("wpt_time: invalid kml file\n");
@@ -196,26 +185,26 @@ void KmlFormat::wpt_time(const QString& args, const QXmlStreamAttributes* /*attr
   wpt_tmp->SetCreationTime(xml_parse_time(args));
 }
 
-void KmlFormat::wpt_ts_begin(const QString& args, const QXmlStreamAttributes* /*attrs*/)
+void KmlFormat::wpt_ts_begin(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_timespan_begin = xml_parse_time(args);
 }
 
-void KmlFormat::wpt_ts_end(const QString& args, const QXmlStreamAttributes* /*attrs*/)
+void KmlFormat::wpt_ts_end(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   wpt_timespan_end = xml_parse_time(args);
 }
 
-void KmlFormat::wpt_coord(const QString& args, const QXmlStreamAttributes* /*attrs*/)
+void KmlFormat::wpt_coord(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   double lat;
   double lon;
   double alt;
-  if (! wpt_tmp) {
+  if (!wpt_tmp) {
     return;
   }
   // Alt is actually optional.
-  int n = sscanf(CSTRc(args), "%lf,%lf,%lf", &lon, &lat, &alt);
+  int n = sscanf(args.c_str(), "%lf,%lf,%lf", &lon, &lat, &alt);
   if (n >= 2) {
     wpt_tmp->latitude = lat;
     wpt_tmp->longitude = lon;
@@ -226,24 +215,24 @@ void KmlFormat::wpt_coord(const QString& args, const QXmlStreamAttributes* /*att
   wpt_tmp_queued = true;
 }
 
-void KmlFormat::wpt_icon(const QString& args, const QXmlStreamAttributes* /*attrs*/)
+void KmlFormat::wpt_icon(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (wpt_tmp)  {
     wpt_tmp->icon_descr = args;
   }
 }
 
-void KmlFormat::trk_coord(const QString& args, const QXmlStreamAttributes* /*attrs*/)
+void KmlFormat::trk_coord(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   auto* trk_head = new route_head;
-  if (wpt_tmp && !wpt_tmp->shortname.isEmpty()) {
-    trk_head->rte_name  = wpt_tmp->shortname;
+  if (wpt_tmp && !wpt_tmp->shortname.empty()) {
+    trk_head->rte_name = wpt_tmp->shortname;
   }
   track_add_head(trk_head);
 
   const auto vecs = args.simplified().split(' ');
   for (const auto& vec : vecs) {
-    const QStringList coords = vec.split(',');
+    const auto coords = vec.split(',');
     auto csize = coords.size();
     auto* trkpt = new Waypoint;
 
@@ -272,12 +261,12 @@ void KmlFormat::trk_coord(const QString& args, const QXmlStreamAttributes* /*att
 
     // If there are some Waypoints, then distribute the TimeSpan to all Waypoints
     if (!trk_head->rte_waypt_empty()) {
-      qint64 timespan_ms = wpt_timespan_begin.msecsTo(wpt_timespan_end);
+      auto timespan_ms = wpt_timespan_begin.msecsTo(wpt_timespan_end);
       if (trk_head->rte_waypt_ct() < 2) {
         gbFatal("attempt to interpolate TimeSpan with too few points.\n");
       }
-      qint64 ms_per_waypoint = timespan_ms / (trk_head->rte_waypt_ct() - 1);
-      foreach (Waypoint* trackpoint, trk_head->waypoint_list) {
+      auto ms_per_waypoint = timespan_ms / (trk_head->rte_waypt_ct() - 1);
+      for (Waypoint* trackpoint : trk_head->waypoint_list) {
         trackpoint->SetCreationTime(wpt_timespan_begin);
         wpt_timespan_begin = wpt_timespan_begin.addMSecs(ms_per_waypoint);
       }
@@ -285,23 +274,23 @@ void KmlFormat::trk_coord(const QString& args, const QXmlStreamAttributes* /*att
   }
 }
 
-void KmlFormat::gx_trk_s(const QString& /*args*/, const QXmlStreamAttributes* /*attrs*/)
+void KmlFormat::gx_trk_s([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   gx_trk_head = new route_head;
-  if (wpt_tmp && !wpt_tmp->shortname.isEmpty()) {
+  if (wpt_tmp && !wpt_tmp->shortname.empty()) {
     gx_trk_head->rte_name  = wpt_tmp->shortname;
   }
-  if (wpt_tmp && !wpt_tmp->description.isEmpty()) {
+  if (wpt_tmp && !wpt_tmp->description.empty()) {
     gx_trk_head->rte_desc  = wpt_tmp->description;
   }
   track_add_head(gx_trk_head);
   delete gx_trk_times;
-  gx_trk_times = new QList<gpsbabel::DateTime>;
+  gx_trk_times = new std::vector<gb::DateTime>;
   delete gx_trk_coords;
-  gx_trk_coords = new QList<std::tuple<int, double, double, double>>;
+  gx_trk_coords = new std::vector<std::tuple<int, double, double, double>>;
 }
 
-void KmlFormat::gx_trk_e(const QString& /*args*/, const QXmlStreamAttributes* /*attrs*/)
+void KmlFormat::gx_trk_e([[maybe_unused]] const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   // Check that for every temporal value (kml:when) in a kml:Track there is a position (kml:coord) value.
   // Check that for every temporal value (kml:when) in a gx:Track there is a position (gx:coord) value.
@@ -312,10 +301,11 @@ void KmlFormat::gx_trk_e(const QString& /*args*/, const QXmlStreamAttributes* /*
   // In KML 2.3 kml:Track elements kml:coord and kml:when elements are not required to be in any order.
   // In gx:Track elements all kml:when elements are required to precede all gx:coord elements.
   // For both we allow any order.  Many writers using gx:Track elements don't adhere to the schema.
-  while (!gx_trk_times->isEmpty()) {
+  const size_t count = gx_trk_times->size();
+  for (size_t i = 0; i < count; ++i) {
     auto* trkpt = new Waypoint;
-    trkpt->SetCreationTime(gx_trk_times->takeFirst());
-    auto [n, lat, lon, alt] = gx_trk_coords->takeFirst();
+    trkpt->SetCreationTime((*gx_trk_times)[i]);
+    auto [n, lat, lon, alt] = (*gx_trk_coords)[i];
     // An empty kml:coord element is permitted to indicate missing position data;
     // the estimated position may be determined using some interpolation method.
     // However if we get one we will throw away the time as we don't have a location.
@@ -342,15 +332,15 @@ void KmlFormat::gx_trk_e(const QString& /*args*/, const QXmlStreamAttributes* /*
   gx_trk_coords = nullptr;
 }
 
-void KmlFormat::gx_trk_when(const QString& args, const QXmlStreamAttributes* /*attrs*/)
+void KmlFormat::gx_trk_when(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (! gx_trk_times) {
     gbFatal("gx_trk_when: invalid kml file\n");
   }
-  gx_trk_times->append(xml_parse_time(args));
+  gx_trk_times->push_back(xml_parse_time(args));
 }
 
-void KmlFormat::gx_trk_coord(const QString& args, const QXmlStreamAttributes* /*attrs*/)
+void KmlFormat::gx_trk_coord(const gb::string& args, [[maybe_unused]] const gpsbabel::XmlStreamAttributes& attrs)
 {
   if (! gx_trk_coords) {
     gbFatal("gx_trk_coord: invalid kml file\n");
@@ -359,14 +349,14 @@ void KmlFormat::gx_trk_coord(const QString& args, const QXmlStreamAttributes* /*
   double lat;
   double lon;
   double alt;
-  int n = sscanf(CSTR(args), "%lf %lf %lf", &lon, &lat, &alt);
+  int n = sscanf(args.c_str(), "%lf %lf %lf", &lon, &lat, &alt);
   if (EOF != n && 2 != n && 3 != n) {
-    gbFatal("coord field decode failure on \"%s\".\n", gbLogCStr(args));
+    gbFatal(FatalMsg() << "coord field decode failure on \"" << args << "\".");
   }
-  gx_trk_coords->append(std::make_tuple(n, lat, lon, alt));
+  gx_trk_coords->emplace_back(n, lat, lon, alt);
 }
 
-void KmlFormat::rd_init(const QString& fname)
+void KmlFormat::rd_init(std::string_view fname)
 {
   xml_reader = new XmlGenericReader;
   xml_reader->xml_init(fname, this, kml_map, nullptr, kml_tags_to_ignore, kml_tags_to_skip);
@@ -383,37 +373,38 @@ void KmlFormat::rd_deinit()
   xml_reader = nullptr;
 }
 
-void KmlFormat::wr_init(const QString& fname)
+void KmlFormat::wr_init(std::string_view fname)
 {
   waypt_init_bounds(&kml_bounds);
-  kml_time_min = gpsbabel::DateTime();
-  kml_time_max = gpsbabel::DateTime();
+  kml_time_min = gb::DateTime();
+  kml_time_max = gb::DateTime();
 
-  QChar u = opt_units.isEmpty()? 's' : opt_units.get().front().toLower();
+  char u = opt_units.empty()? 's' : std::tolower(static_cast<unsigned char>(opt_units.get().front()));
 
   unitsformatter = new UnitsFormatter();
-  switch (u.unicode()) {
-  case u's':
+  switch (u) {
+  case 's':
     unitsformatter->setunits(UnitsFormatter::units_t::statute);
     break;
-  case u'm':
+  case 'm':
     unitsformatter->setunits(UnitsFormatter::units_t::metric);
     break;
-  case u'n':
+  case 'n':
     unitsformatter->setunits(UnitsFormatter::units_t::nautical);
     break;
-  case u'a':
+  case 'a':
     unitsformatter->setunits(UnitsFormatter::units_t::aviation);
     break;
   default:
-    gbFatal("Units argument '%s' should be 's' for statute units, 'm' for metric, 'n' for nautical or 'a' for aviation.\n", gbLogCStr(opt_units));
+    gbFatal(FatalMsg() << "Units argument '" << opt_units
+                       << "' should be 's' for statute units, 'm' for metric, 'n' for nautical or 'a' for aviation.");
     break;
   }
   /*
    * Reduce race conditions with network read link.
    */
   oqfile = new gpsbabel::File(fname);
-  oqfile->open(QIODevice::WriteOnly | QIODevice::Text);
+  oqfile->open_for_write(true);
 
   writer = new gpsbabel::XmlStreamWriter(oqfile);
   writer->setAutoFormattingIndent(2);
@@ -423,10 +414,11 @@ void KmlFormat::wr_init(const QString& fname)
  * The magic here is to try to ensure that posnfilename is atomically
  * updated.
  */
-void KmlFormat::wr_position_init(const QString& fname)
+void KmlFormat::wr_position_init(std::string_view fname)
 {
   posnfilename = fname;
-  posnfilenametmp = QStringLiteral("%1-").arg(fname);
+  posnfilenametmp = fname;
+  posnfilenametmp += "-";
   realtime_positioning = true;
   max_position_points = opt_max_position_points.get_result();
 }
@@ -442,12 +434,9 @@ void KmlFormat::wr_deinit()
   delete unitsformatter;
   unitsformatter = nullptr;
 
-  if (!posnfilenametmp.isEmpty()) {
-    // QFile::rename() can't replace an existing file, so do a QFile::remove()
-    // first (which can fail silently if posnfilename doesn't exist). A race
-    // condition can theoretically still cause rename to fail... oh well.
-    QFile::remove(posnfilename);
-    QFile::rename(posnfilenametmp, posnfilename);
+  if (!posnfilenametmp.empty()) {
+    std::error_code ec;
+    std::filesystem::rename(posnfilenametmp, posnfilename, ec);
   }
 
   kml_track_traits.reset();
@@ -465,46 +454,46 @@ void KmlFormat::wr_position_deinit()
 }
 
 
-void KmlFormat::kml_output_linestyle(const QString& color, int width) const
+void KmlFormat::kml_output_linestyle(std::string_view color, int width) const
 {
   // Style settings for line strings
-  writer->writeStartElement(QStringLiteral("LineStyle"));
-  writer->writeTextElement(QStringLiteral("color"), color);
-  writer->writeTextElement(QStringLiteral("width"), QString::number(width));
+  writer->writeStartElement("LineStyle");
+  writer->writeTextElement("color", color);
+  writer->writeTextElement("width", std::to_string(width));
   writer->writeEndElement(); // Close LineStyle tag
 }
 
 
-void KmlFormat::kml_write_bitmap_style_(const QString& style, const QString& bitmap,
+void KmlFormat::kml_write_bitmap_style_(std::string_view style, std::string_view bitmap,
                                         bool highlighted, bool force_heading) const
 {
-  int is_track = style.startsWith("track");
-  int is_multitrack = style.startsWith("multiTrack");
+  bool is_track = style.starts_with("track");
+  bool is_multitrack = style.starts_with("multiTrack");
 
-  writer->writeComment((highlighted ? QStringLiteral(" Highlighted ") : QStringLiteral(" Normal ")) + style + QStringLiteral(" style "));
-  writer->writeStartElement(QStringLiteral("Style"));
-  writer->writeAttribute(QStringLiteral("id"), style + (highlighted? QStringLiteral("_h") : QStringLiteral("_n")));
+  writer->writeComment(std::format(" {} {} style ", highlighted ? "Highlighted" : "Normal", style));
+  writer->writeStartElement("Style");
+  writer->writeAttribute("id", std::format("{}{}", style, highlighted ? "_h" : "_n"));
 
-  writer->writeStartElement(QStringLiteral("IconStyle"));
+  writer->writeStartElement("IconStyle");
   if (highlighted) {
-    writer->writeTextElement(QStringLiteral("scale"), QStringLiteral("1.2"));
+    writer->writeTextElement("scale", "1.2");
   } else {
     if (is_track) {
-      writer->writeTextElement(QStringLiteral("scale"), QStringLiteral(".5"));
+      writer->writeTextElement("scale", ".5");
     }
   }
   /* Our icons are pre-rotated, so nail them to the maps. */
   if (force_heading) {
-    writer->writeTextElement(QStringLiteral("heading"), QStringLiteral("0"));
+    writer->writeTextElement("heading", "0");
   }
-  writer->writeStartElement(QStringLiteral("Icon"));
-  writer->writeTextElement(QStringLiteral("href"), bitmap);
+  writer->writeStartElement("Icon");
+  writer->writeTextElement("href", bitmap);
   writer->writeEndElement(); // Close Icon tag
   writer->writeEndElement(); // Close IconStyle tag
 
   if (is_track && !highlighted) {
-    writer->writeStartElement(QStringLiteral("LabelStyle"));
-    writer->writeTextElement(QStringLiteral("scale"), QStringLiteral("0"));
+    writer->writeStartElement("LabelStyle");
+    writer->writeTextElement("scale", "0");
     writer->writeEndElement(); //Close LabelStyle tag
   }
 
@@ -521,11 +510,11 @@ void KmlFormat::kml_write_bitmap_style_(const QString& style, const QString& bit
  * and non-highlighted version of the style to allow the icons
  * to magnify slightly on a rollover.
  */
-void KmlFormat::kml_write_bitmap_style(kml_point_type pt_type, const QString& bitmap,
-                                       const QString& customstyle) const
+void KmlFormat::kml_write_bitmap_style(kml_point_type pt_type, std::string_view bitmap,
+                                       std::string_view customstyle) const
 {
   bool force_heading = false;
-  QString style;
+  std::string_view style;
   switch (pt_type) {
   case kmlpt_track:
     style = "track";
@@ -551,45 +540,45 @@ void KmlFormat::kml_write_bitmap_style(kml_point_type pt_type, const QString& bi
   kml_write_bitmap_style_(style, bitmap, false, force_heading);
   kml_write_bitmap_style_(style, bitmap, true, force_heading);
 
-  writer->writeStartElement(QStringLiteral("StyleMap"));
-  writer->writeAttribute(QStringLiteral("id"), style);
-  writer->writeStartElement(QStringLiteral("Pair"));
-  writer->writeTextElement(QStringLiteral("key"), QStringLiteral("normal"));
-  writer->writeTextElement(QStringLiteral("styleUrl"), QStringLiteral("#") + style + QStringLiteral("_n"));
+  writer->writeStartElement("StyleMap");
+  writer->writeAttribute("id", style);
+  writer->writeStartElement("Pair");
+  writer->writeTextElement("key", "normal");
+  writer->writeTextElement("styleUrl", std::format("#{}", style) + "_n");
   writer->writeEndElement(); // Close Pair tag
-  writer->writeStartElement(QStringLiteral("Pair"));
-  writer->writeTextElement(QStringLiteral("key"), QStringLiteral("highlight"));
-  writer->writeTextElement(QStringLiteral("styleUrl"), QStringLiteral("#") + style + QStringLiteral("_h"));
+  writer->writeStartElement("Pair");
+  writer->writeTextElement("key", "highlight");
+  writer->writeTextElement("styleUrl", std::format("#{}", style) + "_h");
   writer->writeEndElement(); // Close Pair tag
   writer->writeEndElement(); // Close StyleMap tag
 }
 
 void KmlFormat::kml_output_timestamp(const Waypoint* waypointp) const
 {
-  QString time_string = waypointp->CreationTimeXML();
-  if (!time_string.isEmpty()) {
-    writer->writeStartElement(QStringLiteral("TimeStamp"));
-    writer->writeTextElement(QStringLiteral("when"), time_string);
+  gb::string time_string = waypointp->CreationTimeXML();
+  if (!time_string.empty()) {
+    writer->writeStartElement("TimeStamp");
+    writer->writeTextElement("when", time_string);
     writer->writeEndElement(); // Close TimeStamp tag
   }
 }
 
-void KmlFormat::kml_td(gpsbabel::XmlStreamWriter& hwriter, const QString& boldData, const QString& data)
+void KmlFormat::kml_td(gpsbabel::XmlStreamWriter& hwriter, std::string_view boldData, std::string_view data)
 {
-  hwriter.writeCharacters(QStringLiteral("\n"));
-  hwriter.writeStartElement(QStringLiteral("tr"));
-  hwriter.writeStartElement(QStringLiteral("td"));
-  hwriter.writeTextElement(QStringLiteral("b"), boldData);
+  hwriter.writeCharacters("\n");
+  hwriter.writeStartElement("tr");
+  hwriter.writeStartElement("td");
+  hwriter.writeTextElement("b", boldData);
   hwriter.writeCharacters(data);
   hwriter.writeEndElement(); // Close td tag
   hwriter.writeEndElement(); // Close tr tag
 }
 
-void KmlFormat::kml_td(gpsbabel::XmlStreamWriter& hwriter, const QString& data)
+void KmlFormat::kml_td(gpsbabel::XmlStreamWriter& hwriter, std::string_view data)
 {
-  hwriter.writeCharacters(QStringLiteral("\n"));
-  hwriter.writeStartElement(QStringLiteral("tr"));
-  hwriter.writeStartElement(QStringLiteral("td"));
+  hwriter.writeCharacters("\n");
+  hwriter.writeStartElement("tr");
+  hwriter.writeStartElement("td");
   hwriter.writeCharacters(data);
   hwriter.writeEndElement(); // Close td tag
   hwriter.writeEndElement(); // Close tr tag
@@ -604,83 +593,83 @@ void KmlFormat::kml_output_trkdescription(const route_head* header, const comput
     return;
   }
 
-  QString hstring;
+  std::string hstring;
   gpsbabel::XmlStreamWriter hwriter(&hstring);
 
-  writer->writeEmptyElement(QStringLiteral("snippet"));
+  writer->writeEmptyElement("snippet");
 
-  writer->writeStartElement(QStringLiteral("description"));
+  writer->writeStartElement("description");
 
-  hwriter.writeStartElement(QStringLiteral("table"));
-  if (!header->rte_desc.isEmpty()) {
-    kml_td(hwriter, QStringLiteral("Description"), QStringLiteral(" %1").arg(header->rte_desc));
+  hwriter.writeStartElement("table");
+  if (!header->rte_desc.empty()) {
+    kml_td(hwriter, "Description", std::format(" {}", header->rte_desc));
   }
   auto [distance, distance_units] = unitsformatter->fmt_distance(td->distance_meters);
-  kml_td(hwriter, QStringLiteral("Distance"), QStringLiteral(" %1 %2").arg(QString::number(distance, 'f', 1), distance_units));
+  kml_td(hwriter, "Distance", std::format(" {:.1f} {}", distance, distance_units));
   if (td->min_alt) {
     auto [min_alt, min_alt_units] = unitsformatter->fmt_altitude(*td->min_alt);
-    kml_td(hwriter, QStringLiteral("Min Alt"), QStringLiteral(" %1 %2").arg(QString::number(min_alt, 'f', 3), min_alt_units));
+    kml_td(hwriter, "Min Alt", std::format(" {:.3f} {}", min_alt, min_alt_units));
   }
   if (td->max_alt) {
     auto [max_alt, max_alt_units] = unitsformatter->fmt_altitude(*td->max_alt);
-    kml_td(hwriter, QStringLiteral("Max Alt"), QStringLiteral(" %1 %2").arg(QString::number(max_alt, 'f', 3), max_alt_units));
+    kml_td(hwriter, "Max Alt", std::format(" {:.3f} {}", max_alt, max_alt_units));
   }
   if (td->min_spd) {
     auto [spd, spd_units] = unitsformatter->fmt_speed(*td->min_spd);
-    kml_td(hwriter, QStringLiteral("Min Speed"), QStringLiteral(" %1 %2").arg(QString::number(spd, 'f', 1), spd_units));
+    kml_td(hwriter, "Min Speed", std::format(" {:.1f} {}", spd, spd_units));
   }
   if (td->max_spd) {
     auto [spd, spd_units] = unitsformatter->fmt_speed(*td->max_spd);
-    kml_td(hwriter, QStringLiteral("Max Speed"), QStringLiteral(" %1 %2").arg(QString::number(spd, 'f', 1), spd_units));
+    kml_td(hwriter, "Max Speed", std::format(" {:.1f} {}", spd, spd_units));
   }
   if (td->max_spd && td->start.isValid() && td->end.isValid()) {
     double elapsed = td->start.msecsTo(td->end)/1000.0;
     if (elapsed > 0.0) {
       auto [spd, spd_units] = unitsformatter->fmt_speed(td->distance_meters / elapsed);
       if (spd > 1.0)  {
-        kml_td(hwriter, QStringLiteral("Avg Speed"), QStringLiteral(" %1 %2").arg(QString::number(spd, 'f', 1), spd_units));
+        kml_td(hwriter, "Avg Speed", std::format(" {:.1f} {}", spd, spd_units));
       }
     }
   }
   if (td->avg_cad) {
-    kml_td(hwriter, QStringLiteral("Avg Cadence"), QStringLiteral(" %1 rpm").arg(QString::number(*td->avg_cad, 'f', 1)));
+    kml_td(hwriter, "Avg Cadence", std::format(" {:.1f} rpm", *td->avg_cad));
   }
   if (td->max_cad) {
-    kml_td(hwriter, QStringLiteral("Max Cadence"), QStringLiteral(" %1 rpm").arg(QString::number(*td->max_cad)));
+    kml_td(hwriter, "Max Cadence", std::format(" {} rpm", *td->max_cad));
   }
   if (td->avg_hrt) {
-    kml_td(hwriter, QStringLiteral("Avg Heart Rate"), QStringLiteral(" %1 bpm").arg(QString::number(*td->avg_hrt, 'f', 1)));
+    kml_td(hwriter, "Avg Heart Rate", std::format(" {:.1f} bpm", *td->avg_hrt));
   }
   if (td->min_hrt) {
-    kml_td(hwriter, QStringLiteral("Min Heart Rate"), QStringLiteral(" %1 bpm").arg(QString::number(*td->min_hrt)));
+    kml_td(hwriter, "Min Heart Rate", std::format(" {} bpm", *td->min_hrt));
   }
   if (td->max_hrt) {
-    kml_td(hwriter, QStringLiteral("Max Heart Rate"), QStringLiteral(" %1 bpm").arg(QString::number(*td->max_hrt)));
+    kml_td(hwriter, "Max Heart Rate", std::format(" {} bpm", *td->max_hrt));
   }
   if (td->avg_pwr) {
-    kml_td(hwriter, QStringLiteral("Avg Power"), QStringLiteral(" %1 watts").arg(QString::number(*td->avg_pwr, 'f', 1)));
+    kml_td(hwriter, "Avg Power", std::format(" {:.1f} watts", *td->avg_pwr));
   }
   if (td->max_pwr) {
-    kml_td(hwriter, QStringLiteral("Max Power"), QStringLiteral(" %1 watts").arg(QString::number(*td->max_pwr, 'f', 1)));
+    kml_td(hwriter, "Max Power", std::format(" {:.1f} watts", *td->max_pwr));
   }
   if (td->start.isValid() && td->end.isValid()) {
-    kml_td(hwriter, QStringLiteral("Start Time"), QStringLiteral(" %1").arg(td->start.toPrettyString()));
-    kml_td(hwriter, QStringLiteral("End Time"), QStringLiteral(" %1").arg(td->end.toPrettyString()));
+    kml_td(hwriter, "Start Time", std::format(" {}", td->start.toPrettyString()));
+    kml_td(hwriter, "End Time", std::format(" {}", td->end.toPrettyString()));
   }
 
-  hwriter.writeCharacters(QStringLiteral("\n"));
+  hwriter.writeCharacters("\n");
   hwriter.writeEndElement(); // Close table tag
   hwriter.writeEndDocument();
-  writer->writeCharacters(QStringLiteral("\n"));
+  writer->writeCharacters("\n");
   writer->writeCDATA(hstring);
-  writer->writeCharacters(QStringLiteral("\n"));
+  writer->writeCharacters("\n");
   writer->writeEndElement(); // Close description tag
 
   /* We won't always have times. Garmin saved tracks, for example... */
   if (td->start.isValid() && td->end.isValid()) {
-    writer->writeStartElement(QStringLiteral("TimeSpan"));
-    writer->writeTextElement(QStringLiteral("begin"), td->start.toPrettyString());
-    writer->writeTextElement(QStringLiteral("end"), td->end.toPrettyString());
+    writer->writeStartElement("TimeSpan");
+    writer->writeTextElement("begin", td->start.toPrettyString());
+    writer->writeTextElement("end", td->end.toPrettyString());
     writer->writeEndElement(); // Close TimeSpan tag
   }
 }
@@ -688,14 +677,14 @@ void KmlFormat::kml_output_trkdescription(const route_head* header, const comput
 
 void KmlFormat::kml_output_header(const route_head* header, const computed_trkdata* td) const
 {
-  writer->writeStartElement(QStringLiteral("Folder"));
-  writer->writeOptionalTextElement(QStringLiteral("name"), header->rte_name);
+  writer->writeStartElement("Folder");
+  writer->writeOptionalTextElement("name", header->rte_name);
   kml_output_trkdescription(header, td);
 
   if (export_points && !header->rte_waypt_empty()) {
     // Put the points in a subfolder
-    writer->writeStartElement(QStringLiteral("Folder"));
-    writer->writeTextElement(QStringLiteral("name"), QStringLiteral("Points"));
+    writer->writeStartElement("Folder");
+    writer->writeTextElement("name", "Points");
   }
 }
 
@@ -715,16 +704,11 @@ bool KmlFormat::kml_altitude_known(const Waypoint* waypoint)
 void KmlFormat::kml_write_coordinates(const Waypoint* waypointp) const
 {
   if (kml_altitude_known(waypointp)) {
-    writer->writeTextElement(QStringLiteral("coordinates"),
-                             QString::number(waypointp->longitude, 'f', precision) + QStringLiteral(",") +
-                             QString::number(waypointp->latitude, 'f', precision) + QStringLiteral(",") +
-                             QString::number(waypointp->altitude, 'f', 2)
-                            );
+    writer->writeTextElement("coordinates", std::format("{:.{}f},{:.{}f},{:.2f}",
+      waypointp->longitude, precision, waypointp->latitude, precision, waypointp->altitude));
   } else {
-    writer->writeTextElement(QStringLiteral("coordinates"),
-                             QString::number(waypointp->longitude, 'f', precision) + QStringLiteral(",") +
-                             QString::number(waypointp->latitude, 'f', precision)
-                            );
+    writer->writeTextElement("coordinates", std::format("{:.{}f},{:.{}f}",
+      waypointp->longitude, precision, waypointp->latitude, precision));
   }
 }
 
@@ -733,10 +717,10 @@ void KmlFormat::kml_write_coordinates(const Waypoint* waypointp) const
  */
 void KmlFormat::kml_output_lookat(const Waypoint* waypointp) const
 {
-  writer->writeStartElement(QStringLiteral("LookAt"));
-  writer->writeTextElement(QStringLiteral("longitude"), QString::number(waypointp->longitude, 'f', precision));
-  writer->writeTextElement(QStringLiteral("latitude"), QString::number(waypointp->latitude, 'f', precision));
-  writer->writeTextElement(QStringLiteral("tilt"), QStringLiteral("66"));
+  writer->writeStartElement("LookAt");
+  writer->writeTextElement("longitude", std::format("{:.{}f}", waypointp->longitude, precision));
+  writer->writeTextElement("latitude", std::format("{:.{}f}", waypointp->latitude, precision));
+  writer->writeTextElement("tilt", "66");
   writer->writeEndElement(); // Close LookAt tag
 }
 
@@ -744,15 +728,15 @@ void KmlFormat::kml_output_positioning(bool tessellate) const
 {
   // These elements must be output as a sequence, i.e. in order.
   if (extrude) {
-    writer->writeTextElement(QStringLiteral("extrude"), QStringLiteral("1"));
+    writer->writeTextElement("extrude", "1");
   }
 
   if (tessellate) {
-    writer->writeTextElement(QStringLiteral("tessellate"), QStringLiteral("1"));
+    writer->writeTextElement("tessellate", "1");
   }
 
   if (floating) {
-    writer->writeTextElement(QStringLiteral("altitudeMode"), QStringLiteral("absolute"));
+    writer->writeTextElement("altitudeMode", "absolute");
   }
 
 }
@@ -764,63 +748,63 @@ void KmlFormat::kml_output_description(const Waypoint* pt) const
     return;
   }
 
-  QString hstring;
+  std::string hstring;
   gpsbabel::XmlStreamWriter hwriter(&hstring);
 
-  writer->writeStartElement(QStringLiteral("description"));
-  hwriter.writeCharacters(QStringLiteral("\n"));
-  hwriter.writeStartElement(QStringLiteral("table"));
+  writer->writeStartElement("description");
+  hwriter.writeCharacters("\n");
+  hwriter.writeStartElement("table");
 
-  kml_td(hwriter, QStringLiteral("Longitude: %1").arg(QString::number(pt->longitude, 'f', precision)));
-  kml_td(hwriter, QStringLiteral("Latitude: %1").arg(QString::number(pt->latitude, 'f', precision)));
+  kml_td(hwriter, std::format("Longitude: {:.{}f}", pt->longitude, precision));
+  kml_td(hwriter, std::format("Latitude: {:.{}f}", pt->latitude, precision));
 
   if (kml_altitude_known(pt)) {
     auto [alt, alt_units] = unitsformatter->fmt_altitude(pt->altitude);
-    kml_td(hwriter, QStringLiteral("Altitude: %1 %2").arg(QString::number(alt, 'f', 3), alt_units));
+    kml_td(hwriter, std::format("Altitude: {:.3f} {}", alt, alt_units));
   }
 
   if (pt->cadence) {
-    kml_td(hwriter, QStringLiteral("Cadence: %1").arg(QString::number(pt->cadence)));
+    kml_td(hwriter, std::format("Cadence: {}", pt->cadence));
   }
 
   if (pt->heartrate) {
-    kml_td(hwriter, QStringLiteral("Heart rate: %1").arg(QString::number(pt->heartrate)));
+    kml_td(hwriter, std::format("Heart rate: {}", pt->heartrate));
   }
 
   if (pt->power) {
-    kml_td(hwriter, QStringLiteral("Power: %1").arg(QString::number(pt->power, 'f', 1)));
+    kml_td(hwriter, std::format("Power: {:.1f}", pt->power));
   }
 
   /* Which unit is this temp in? C? F? K? */
   if (pt->temperature_has_value()) {
-    kml_td(hwriter, QStringLiteral("Temperature: %1").arg(QString::number(pt->temperature_value(), 'f', 1)));
+    kml_td(hwriter, std::format("Temperature: {:.1f}", pt->temperature_value()));
   }
 
   if (pt->depth_has_value()) {
     auto [depth, depth_units] = unitsformatter->fmt_distance(pt->depth_value());
-    kml_td(hwriter, QStringLiteral("Depth: %1 %2").arg(QString::number(depth, 'f', 1), depth_units));
+    kml_td(hwriter, std::format("Depth: {:.1f} {}", depth, depth_units));
   }
 
   if (pt->speed_has_value()) {
     auto [spd, spd_units] = unitsformatter->fmt_speed(pt->speed_value());
-    kml_td(hwriter, QStringLiteral("Speed: %1 %2").arg(QString::number(spd, 'f', 1), spd_units));
+    kml_td(hwriter, std::format("Speed: {:.1f} {}", spd, spd_units));
   }
 
   if (pt->course_has_value()) {
-    kml_td(hwriter, QStringLiteral("Heading: %1").arg(QString::number(pt->course_value(), 'f', 1)));
+    kml_td(hwriter, std::format("Heading: {:.1f}", pt->course_value()));
   }
 
   /* This really shouldn't be here, but as of this writing,
    * Earth can't edit/display the TimeStamp.
    */
   if (pt->GetCreationTime().isValid()) {
-    QString time_string = pt->CreationTimeXML();
-    if (!time_string.isEmpty()) {
-      kml_td(hwriter, QStringLiteral("Time: %1").arg(time_string));
+    gb::string time_string = pt->CreationTimeXML();
+    if (!time_string.empty()) {
+      kml_td(hwriter, std::format("Time: {}", time_string));
     }
   }
 
-  hwriter.writeCharacters(QStringLiteral("\n"));
+  hwriter.writeCharacters("\n");
   hwriter.writeEndElement(); // Close table tag
   hwriter.writeEndDocument();
   writer->writeCDATA(hstring);
@@ -829,7 +813,7 @@ void KmlFormat::kml_output_description(const Waypoint* pt) const
 
 void KmlFormat::kml_recompute_time_bounds(const Waypoint* waypointp)
 {
-  if (waypointp->GetCreationTime().isValid()) {
+  if (waypointp->GetCreationTime().isValid() && waypointp->GetCreationTime().toSecsSinceEpoch() > 0) {
     if (!(kml_time_min.isValid()) ||
         (waypointp->GetCreationTime() < kml_time_min)) {
       kml_time_min = waypointp->GetCreationTime();
@@ -847,9 +831,10 @@ void KmlFormat::kml_add_to_bounds(const Waypoint* waypointp)
   kml_recompute_time_bounds(waypointp);
 }
 
-void KmlFormat::kml_output_point(const Waypoint* waypointp, kml_point_type pt_type) const
+void KmlFormat::kml_output_point(const Waypoint* waypointp,
+                                  kml_point_type pt_type) const
 {
-  QString style;
+  std::string_view style;
 
   switch (pt_type) {
   case kmlpt_track:
@@ -864,41 +849,41 @@ void KmlFormat::kml_output_point(const Waypoint* waypointp, kml_point_type pt_ty
   }
 
   if (export_points) {
-    writer->writeStartElement(QStringLiteral("Placemark"));
+    writer->writeStartElement("Placemark");
     if (opt_labels) {
-      writer->writeOptionalTextElement(QStringLiteral("name"), waypointp->shortname);
+      writer->writeOptionalTextElement("name", waypointp->shortname);
     }
-    writer->writeEmptyElement(QStringLiteral("snippet"));
+    writer->writeEmptyElement("snippet");
     kml_output_description(waypointp);
     kml_output_lookat(waypointp);
     kml_output_timestamp(waypointp);
 
 
     if (opt_deficon) {
-      writer->writeStartElement(QStringLiteral("Style"));
-      writer->writeStartElement(QStringLiteral("IconStyle"));
-      writer->writeStartElement(QStringLiteral("Icon"));
-      writer->writeTextElement(QStringLiteral("href"), opt_deficon);
+      writer->writeStartElement("Style");
+      writer->writeStartElement("IconStyle");
+      writer->writeStartElement("Icon");
+      writer->writeTextElement("href", opt_deficon);
       writer->writeEndElement(); // Close Icon tag
       writer->writeEndElement(); // Close IconStyle tag
       writer->writeEndElement(); // Close Style tag
     } else {
       if (trackdirection && (pt_type == kmlpt_track)) {
-        QString value;
+        std::string value;
         if (!waypointp->speed_has_value() || !waypointp->course_has_value() ||
             (waypointp->speed_value() < 1.0f)) {
-          value = QStringLiteral("%1-none").arg(style);
+          value = std::format("{}-none", style);
         } else {
-          value = QStringLiteral("%1-%2").arg(style)
-                  .arg(qRound(waypointp->course_value() / 22.5) % 16);
+          value = std::format("{}-{}", style,
+                  std::lround(waypointp->course_value() / 22.5) % 16);
         }
-        writer->writeTextElement(QStringLiteral("styleUrl"), value);
+        writer->writeTextElement("styleUrl", value);
       } else {
-        writer->writeTextElement(QStringLiteral("styleUrl"), style);
+        writer->writeTextElement("styleUrl", style);
       }
     }
 
-    writer->writeStartElement(QStringLiteral("Point"));
+    writer->writeStartElement("Point");
     kml_output_positioning(false);
     kml_write_coordinates(waypointp);
     writer->writeEndElement(); // Close Point tag
@@ -918,63 +903,63 @@ void KmlFormat::kml_output_tailer(const route_head* header)
   if (export_lines && !header->rte_waypt_empty()) {
     bool needs_multigeometry = false;
 
-    foreach (const Waypoint* tpt, header->waypoint_list) {
+    for (const Waypoint* tpt : header->waypoint_list) {
       int first_in_trk = tpt == header->waypoint_list.front();
       if (!first_in_trk && tpt->wpt_flags.new_trkseg) {
         needs_multigeometry = true;
         break;
       }
     }
-    writer->writeStartElement(QStringLiteral("Placemark"));
-    writer->writeTextElement(QStringLiteral("name"), QStringLiteral("Path"));
+    writer->writeStartElement("Placemark");
+    writer->writeTextElement("name", "Path");
     if (!opt_rotate_colors) {
-      writer->writeTextElement(QStringLiteral("styleUrl"), QStringLiteral("#lineStyle"));
+      writer->writeTextElement("styleUrl", "#lineStyle");
     }
     if (header->line_color.bbggrr >= 0 || header->line_width >= 0 || opt_rotate_colors) {
-      writer->writeStartElement(QStringLiteral("Style"));
-      writer->writeStartElement(QStringLiteral("LineStyle"));
+      writer->writeStartElement("Style");
+      writer->writeStartElement("LineStyle");
       if (opt_rotate_colors) {
         kml_step_color();
-        writer->writeTextElement(QStringLiteral("color"), QStringLiteral("%1%2")
-                                 .arg(kml_color_sequencer.color.opacity, 2, 16, QChar('0')).arg(kml_color_sequencer.color.bbggrr, 6, 16, QChar('0')));
-        writer->writeTextElement(QStringLiteral("width"), opt_line_width);
+        writer->writeTextElement("color", std::format("{:02x}{:06x}",
+                                 kml_color_sequencer.color.opacity, kml_color_sequencer.color.bbggrr));
+        writer->writeTextElement("width", opt_line_width);
       } else {
         if (header->line_color.bbggrr >= 0) {
-          writer->writeTextElement(QStringLiteral("color"), QStringLiteral("%1%2")
-                                   .arg(header->line_color.opacity, 2, 16, QChar('0')).arg(header->line_color.bbggrr, 6, 16, QChar('0')));
+          writer->writeTextElement("color", std::format("{:02x}{:06x}",
+                                   header->line_color.opacity, header->line_color.bbggrr));
         }
         if (header->line_width >= 0) {
-          writer->writeTextElement(QStringLiteral("width"), QString::number(header->line_width));
+          writer->writeTextElement("width", std::to_string(header->line_width));
         }
       }
       writer->writeEndElement(); // Close LineStyle tag
       writer->writeEndElement(); // Close Style tag
     }
     if (needs_multigeometry) {
-      writer->writeStartElement(QStringLiteral("MultiGeometry"));
+      writer->writeStartElement("MultiGeometry");
     }
 
-    foreach (const Waypoint* tpt, header->waypoint_list) {
+    for (const Waypoint* tpt : header->waypoint_list) {
       int first_in_trk = tpt == header->waypoint_list.front();
       if (tpt->wpt_flags.new_trkseg) {
         if (!first_in_trk) {
           writer->writeEndElement(); // Close coordinates tag
           writer->writeEndElement(); // Close LineString tag
         }
-        writer->writeStartElement(QStringLiteral("LineString"));
+        writer->writeStartElement("LineString");
         kml_output_positioning(true);
-        writer->writeStartElement(QStringLiteral("coordinates"));
-        writer->writeCharacters(QStringLiteral("\n"));
+        writer->writeStartElement("coordinates");
+        writer->writeCharacters("\n");
       }
       if (kml_altitude_known(tpt)) {
-        writer->writeCharacters(QString::number(tpt->longitude, 'f', precision) + QStringLiteral(",") +
-                                QString::number(tpt->latitude, 'f', precision) + QStringLiteral(",") +
-                                QString::number(tpt->altitude, 'f', 2) + QStringLiteral("\n")
-                               );
+        writer->writeCharacters(std::format("{:.{}f},{:.{}f},{:.2f}\n",
+                                tpt->longitude, precision,
+                                tpt->latitude, precision,
+                                tpt->altitude));
       } else {
-        writer->writeCharacters(QString::number(tpt->longitude, 'f', precision) + QStringLiteral(",") +
-                                QString::number(tpt->latitude, 'f', precision) + QStringLiteral("\n")
-                               );
+        writer->writeCharacters(std::format("{:.{}f},{:.{}f}\n",
+                                tpt->longitude, precision,
+                                tpt->latitude, precision));
       }
     }
     writer->writeEndElement(); // Close coordinates tag
@@ -993,7 +978,7 @@ void KmlFormat::kml_output_tailer(const route_head* header)
  */
 
 // Text that's common to all tabs.
-void KmlFormat::kml_gc_all_tabs_text(QString& cdataStr)
+void KmlFormat::kml_gc_all_tabs_text(std::string& cdataStr)
 {
   // cdataStr.append("<a href=\"http://www.geocaching.com\"><img style=\"float: left; padding: 10px\" src=\"http://www.geocaching.com/images/nav/logo_sub.gif\" /> </a>\n");
   cdataStr.append("<img align=\"right\" src=\"$[gc_icon]\" />\n");
@@ -1005,7 +990,7 @@ void KmlFormat::kml_gc_all_tabs_text(QString& cdataStr)
 
 }
 
-const QString KmlFormat::map_templates[] = {
+const gb::string KmlFormat::map_templates[] = {
   R"(<a href="https://www.google.com/maps?q=$[gc_lat],$[gc_lon]" target="_blank">Google Maps</a>)",
   R"(<a href="http://www.geocaching.com/map/default.aspx?lat=$[gc_lat]&lng=$[gc_lon]" target="_blank">Geocaching.com Google Map</a>)",
   R"(<a href="http://www.mytopo.com/maps.cfm?lat=$[gc_lat]&lon=$[gc_lon]&pid=groundspeak" target="_blank">MyTopo Maps</a>)",
@@ -1019,10 +1004,10 @@ const QString KmlFormat::map_templates[] = {
 
 void KmlFormat::kml_gc_make_balloonstyletext() const
 {
-  QString cdataStr;
+  std::string cdataStr;
 
-  writer->writeStartElement(QStringLiteral("BalloonStyle"));
-  writer->writeStartElement(QStringLiteral("text"));
+  writer->writeStartElement("BalloonStyle");
+  writer->writeStartElement("text");
   cdataStr.append("\n");
 
   cdataStr.append("<!DOCTYPE html>\n");
@@ -1069,7 +1054,7 @@ void KmlFormat::kml_gc_make_balloonstyletext() const
   cdataStr.append("  <ul>\n");
   // Fortunately, all the mappy map URLs take lat/longs in the URLs, so
   // the substitution is easy.
-  for (int tp = 0; !map_templates[tp].isEmpty(); ++tp) {
+  for (int tp = 0; !map_templates[tp].empty(); ++tp) {
     cdataStr.append("    <li>\n");
     cdataStr.append("    ");
     cdataStr.append(map_templates[tp]);
@@ -1097,45 +1082,45 @@ void KmlFormat::kml_gc_make_balloonstyle() const
   // It's unfortunate that we have to repeat so much of the template
   // but KML doesn't have a cascading style-like substance.
   //
-  writer->writeStartElement(QStringLiteral("Style"));
-  writer->writeAttribute(QStringLiteral("id"), QStringLiteral("geocache_n"));
-  writer->writeStartElement(QStringLiteral("IconStyle"));
-  writer->writeTextElement(QStringLiteral("scale"), QStringLiteral(".6"));
+  writer->writeStartElement("Style");
+  writer->writeAttribute("id", "geocache_n");
+  writer->writeStartElement("IconStyle");
+  writer->writeTextElement("scale", ".6");
   writer->writeEndElement(); // Close IconStyle tag
-  writer->writeStartElement(QStringLiteral("LabelStyle"));
-  writer->writeTextElement(QStringLiteral("scale"), QStringLiteral("0"));
+  writer->writeStartElement("LabelStyle");
+  writer->writeTextElement("scale", "0");
   writer->writeEndElement(); // Close LabelStyle tag
   kml_gc_make_balloonstyletext();
   writer->writeEndElement(); // Close Style tag
 
-  writer->writeStartElement(QStringLiteral("Style"));
-  writer->writeAttribute(QStringLiteral("id"), QStringLiteral("geocache_h"));
-  writer->writeStartElement(QStringLiteral("IconStyle"));
-  writer->writeTextElement(QStringLiteral("scale"), QStringLiteral(".8"));
+  writer->writeStartElement("Style");
+  writer->writeAttribute("id", "geocache_h");
+  writer->writeStartElement("IconStyle");
+  writer->writeTextElement("scale", ".8");
   writer->writeEndElement(); // Close IconStyle tag
-  writer->writeStartElement(QStringLiteral("LabelStyle"));
-  writer->writeTextElement(QStringLiteral("scale"), QStringLiteral("1"));
+  writer->writeStartElement("LabelStyle");
+  writer->writeTextElement("scale", "1");
   writer->writeEndElement(); // Close LabelStyle tag
   kml_gc_make_balloonstyletext();
   writer->writeEndElement(); // Close Style tag
 
-  writer->writeStartElement(QStringLiteral("StyleMap"));
-  writer->writeAttribute(QStringLiteral("id"), QStringLiteral("geocache"));
+  writer->writeStartElement("StyleMap");
+  writer->writeAttribute("id", "geocache");
 
-  writer->writeStartElement(QStringLiteral("Pair"));
-  writer->writeTextElement(QStringLiteral("key"), QStringLiteral("normal"));
-  writer->writeTextElement(QStringLiteral("styleUrl"), QStringLiteral("#geocache_n"));
+  writer->writeStartElement("Pair");
+  writer->writeTextElement("key", "normal");
+  writer->writeTextElement("styleUrl", "#geocache_n");
   writer->writeEndElement(); // Close Pair tag
 
-  writer->writeStartElement(QStringLiteral("Pair"));
-  writer->writeTextElement(QStringLiteral("key"), QStringLiteral("highlight"));
-  writer->writeTextElement(QStringLiteral("styleUrl"), QStringLiteral("#geocache_h"));
+  writer->writeStartElement("Pair");
+  writer->writeTextElement("key", "highlight");
+  writer->writeTextElement("styleUrl", "#geocache_h");
   writer->writeEndElement(); // Close Pair tag
 
   writer->writeEndElement(); // Close StyleMap tag
 }
 
-QString KmlFormat::kml_lookup_gc_icon(const Waypoint* waypointp)
+std::string KmlFormat::kml_lookup_gc_icon(const Waypoint* waypointp)
 {
   const char* icon;
   /* This could be done so much better in C99 with designated
@@ -1186,7 +1171,7 @@ QString KmlFormat::kml_lookup_gc_icon(const Waypoint* waypointp)
     break;
   }
 
-  return QStringLiteral("https://www.geocaching.com/images/kml/%1").arg(icon);
+  return std::format("https://www.geocaching.com/images/kml/{}", icon);
 }
 
 const char* KmlFormat::kml_lookup_gc_container(const Waypoint* waypointp)
@@ -1220,27 +1205,21 @@ const char* KmlFormat::kml_lookup_gc_container(const Waypoint* waypointp)
   return cont;
 }
 
-QString KmlFormat::kml_gc_mkstar(int rating)
+std::string KmlFormat::kml_gc_mkstar(int rating)
 {
-  QString star_content;
-
   if (rating < 0 || rating > 50 || rating % 5 != 0) {
     gbFatal("Bogus difficulty or terrain rating.\n");
   }
 
   if (0 == rating % 10) {
-    star_content = QStringLiteral("stars%1").arg(rating / 10);
-  } else {
-    star_content = QStringLiteral("stars%1_%2").arg(rating / 10).arg(rating % 10);
+    return std::format("stars{}", rating / 10);
   }
-
-  return star_content;
-
+  return std::format("stars{}_{}", rating / 10, rating % 10);
 }
 
-QString KmlFormat::kml_geocache_get_logs(const Waypoint* wpt)
+std::string KmlFormat::kml_geocache_get_logs(const Waypoint* wpt)
 {
-  QString r;
+  std::string r;
 
   const auto* fs_gpx = reinterpret_cast<fs_xml*>(wpt->fs.FsChainFind(kFsGpx));
 
@@ -1249,69 +1228,69 @@ QString KmlFormat::kml_geocache_get_logs(const Waypoint* wpt)
   }
 
   XmlTag* root = fs_gpx->tag;
-  XmlTag* curlog = root->xml_findfirst(u"groundspeak:log");
+  XmlTag* curlog = root->xml_findfirst("groundspeak:log");
   while (curlog) {
     // Unless we have a broken GPX input, these logparts
     // branches will always be taken.
-    XmlTag* logpart = curlog->xml_findfirst(u"groundspeak:type");
+    XmlTag* logpart = curlog->xml_findfirst("groundspeak:type");
     if (logpart) {
       r = r + "<p><b>" + logpart->cdata + "</b>";
     }
 
-    logpart = curlog->xml_findfirst(u"groundspeak:finder");
+    logpart = curlog->xml_findfirst("groundspeak:finder");
     if (logpart) {
       r = r + " by " + logpart->cdata;
     }
 
-    logpart = curlog->xml_findfirst(u"groundspeak:date");
+    logpart = curlog->xml_findfirst("groundspeak:date");
     if (logpart) {
-      gpsbabel::DateTime t = xml_parse_time(logpart->cdata);
+      gb::DateTime t = xml_parse_time(logpart->cdata);
       if (t.isValid()) {
-        r += t.date().toString(Qt::ISODate);
+        r += t.date().toString();
       }
     }
 
-    logpart = curlog->xml_findfirst(u"groundspeak:text");
+    logpart = curlog->xml_findfirst("groundspeak:text");
     if (logpart) {
       r += "<br />";
-      r += logpart->cdata.toHtmlEscaped();
+      r += gb::string(logpart->cdata).toHtmlEscaped();
     }
 
     r += "</p>";
-    curlog = curlog->xml_findnext(root, u"groundspeak:log");
+    curlog = curlog->xml_findnext(root, "groundspeak:log");
   }
   return r;
 }
 
-void KmlFormat::kml_write_data_element(const QString& name, const QString& value) const
+void KmlFormat::kml_write_data_element(const std::string& name, std::string_view value) const
 {
-  writer->writeStartElement(QStringLiteral("Data"));
-  writer->writeAttribute(QStringLiteral("name"), name);
-  writer->writeTextElement(QStringLiteral("value"), value);
+  writer->writeStartElement("Data");
+  writer->writeAttribute("name", name);
+  writer->writeTextElement("value", value);
   writer->writeEndElement(); // Close Data tag
 }
 
-void KmlFormat::kml_write_data_element(const QString& name, const int value) const
+void KmlFormat::kml_write_data_element(const std::string& name, const int value) const
 {
-  writer->writeStartElement(QStringLiteral("Data"));
-  writer->writeAttribute(QStringLiteral("name"), name);
-  writer->writeTextElement(QStringLiteral("value"), QString::number(value));
+  writer->writeStartElement("Data");
+  writer->writeAttribute("name", name);
+  writer->writeTextElement("value", std::to_string(value));
   writer->writeEndElement(); // Close Data tag
 }
 
-void KmlFormat::kml_write_data_element(const QString& name, const double value) const
+void KmlFormat::kml_write_data_element(const std::string& name, const double value) const
 {
-  writer->writeStartElement(QStringLiteral("Data"));
-  writer->writeAttribute(QStringLiteral("name"), name);
-  writer->writeTextElement(QStringLiteral("value"), QString::number(value, 'f', 6));
+  writer->writeStartElement("Data");
+  writer->writeAttribute("name", name);
+  writer->writeTextElement("value", std::format("{:.6f}", value));
   writer->writeEndElement(); // Close Data tag
 }
 
-void KmlFormat::kml_write_cdata_element(const QString& name, const QString& value) const
+void KmlFormat::kml_write_cdata_element(const std::string& name, std::string_view value) const
 {
-  writer->writeStartElement(QStringLiteral("Data"));
-  writer->writeAttribute(QStringLiteral("name"), name);
-  writer->writeStartElement(QStringLiteral("value"));
+  writer->writeStartElement("Data");
+  writer->writeAttribute("name", name);
+  writer->writeStartElement("value");
   writer->writeCDATA(value);
   writer->writeEndElement(); // Close value tag
   writer->writeEndElement(); // Close Data tag
@@ -1321,9 +1300,9 @@ void KmlFormat::kml_geocache_pr(const Waypoint* waypointp) const
 {
   const char* issues = "";
 
-  writer->writeStartElement(QStringLiteral("Placemark"));
+  writer->writeStartElement("Placemark");
 
-  writer->writeStartElement(QStringLiteral("name"));
+  writer->writeStartElement("name");
   if (waypointp->HasUrlLink()) {
     const UrlLink& link = waypointp->GetUrlLink();
     writer->writeCDATA(link.url_link_text_);
@@ -1332,23 +1311,23 @@ void KmlFormat::kml_geocache_pr(const Waypoint* waypointp) const
 
   // Timestamp
   kml_output_timestamp(waypointp);
-  QString date_placed;
+  std::string date_placed;
   if (waypointp->GetCreationTime().isValid()) {
-    date_placed = waypointp->GetCreationTime().toString(u"dd-MMM-yyyy");
+    date_placed = waypointp->GetCreationTime().toString("%d-%b-%Y");
   }
 
-  writer->writeTextElement(QStringLiteral("styleUrl"), QStringLiteral("#geocache"));
-  writer->writeStartElement(QStringLiteral("Style"));
-  writer->writeStartElement(QStringLiteral("IconStyle"));
-  writer->writeStartElement(QStringLiteral("Icon"));
-  QString is = kml_lookup_gc_icon(waypointp);
-  writer->writeTextElement(QStringLiteral("href"), is);
+  writer->writeTextElement("styleUrl", "#geocache");
+  writer->writeStartElement("Style");
+  writer->writeStartElement("IconStyle");
+  writer->writeStartElement("Icon");
+  std::string is = kml_lookup_gc_icon(waypointp);
+  writer->writeTextElement("href", is);
   writer->writeEndElement(); // Close Icon tag
   writer->writeEndElement(); // Close IconStyle tag
   writer->writeEndElement(); // Close Style tag
 
-  writer->writeStartElement(QStringLiteral("ExtendedData"));
-  if (!waypointp->shortname.isEmpty()) {
+  writer->writeStartElement("ExtendedData");
+  if (!waypointp->shortname.empty()) {
     kml_write_data_element("gc_num", waypointp->shortname);
   }
 
@@ -1357,7 +1336,7 @@ void KmlFormat::kml_geocache_pr(const Waypoint* waypointp) const
     kml_write_data_element("gc_name", link.url_link_text_);
   }
 
-  if (!waypointp->gc_data->placer.isEmpty()) {
+  if (!waypointp->gc_data->placer.empty()) {
     kml_write_data_element("gc_placer", waypointp->gc_data->placer);
   }
 
@@ -1385,13 +1364,13 @@ void KmlFormat::kml_geocache_pr(const Waypoint* waypointp) const
   kml_write_data_element("gc_icon", is);
   kml_write_cdata_element("gc_short_desc", waypointp->gc_data->desc_short.utf_string);
   kml_write_cdata_element("gc_long_desc", waypointp->gc_data->desc_long.utf_string);
-  QString logs = kml_geocache_get_logs(waypointp);
+  std::string logs = kml_geocache_get_logs(waypointp);
   kml_write_cdata_element("gc_logs", logs);
 
   writer->writeEndElement(); // Close ExtendedData tag
 
   // Location
-  writer->writeStartElement(QStringLiteral("Point"));
+  writer->writeStartElement("Point");
   kml_write_coordinates(waypointp);
 
   writer->writeEndElement(); // Close Point tag
@@ -1404,43 +1383,31 @@ void KmlFormat::kml_geocache_pr(const Waypoint* waypointp) const
 
 void KmlFormat::kml_waypt_pr(const Waypoint* waypointp) const
 {
-  QString icon;
-
-#if 0 // Experimental
-  if (realtime_positioning) {
-    writer->wrteStartTag("LookAt");
-    writer->writeTextElement(QStringLiteral("longitude"), QString::number(waypointp->longitude, 'f', precision);
-                             writer->writeTextElement(QStringLiteral("latitude"), QString::number(waypointp->latitude, 'f', precision);
-                                 writer->writeTextElement(QStringLiteral("altitude"), QStringLiteral("1000"));
-                                 writer->writeEndElement(); // Close LookAt tag
-  }
-#endif
+  std::string_view icon;
 
   if (waypointp->gc_data->diff && waypointp->gc_data->terr) {
     kml_geocache_pr(waypointp);
     return;
   }
 
-  writer->writeStartElement(QStringLiteral("Placemark"));
+  writer->writeStartElement("Placemark");
 
-  writer->writeOptionalTextElement(QStringLiteral("name"), waypointp->shortname);
+  writer->writeOptionalTextElement("name", waypointp->shortname);
 
   // Description
   if (waypointp->HasUrlLink()) {
-    writer->writeEmptyElement(QStringLiteral("snippet"));
+    writer->writeEmptyElement("snippet");
     const UrlLink& link = waypointp->GetUrlLink();
-    if (!link.url_link_text_.isEmpty()) {
-      QString odesc = link.url_;
-      QString olink = link.url_link_text_;
-      writer->writeStartElement(QStringLiteral("description"));
-      writer->writeCDATA(QStringLiteral("<a href=\"%1\">%2</a>").arg(odesc, olink));
+    if (!link.url_link_text_.empty()) {
+      writer->writeStartElement("description");
+      writer->writeCDATA(std::format("<a href=\"{}\">{}</a>", link.url_, link.url_link_text_));
       writer->writeEndElement(); // Close description tag
     } else {
-      writer->writeTextElement(QStringLiteral("description"), link.url_);
+      writer->writeTextElement("description", link.url_);
     }
   } else {
     if (waypointp->shortname != waypointp->description) {
-      writer->writeOptionalTextElement(QStringLiteral("description"), waypointp->description);
+      writer->writeOptionalTextElement("description", waypointp->description);
     }
   }
 
@@ -1448,21 +1415,21 @@ void KmlFormat::kml_waypt_pr(const Waypoint* waypointp) const
   kml_output_timestamp(waypointp);
 
   // Icon - but only if it looks like a URL.
-  icon = opt_deficon ? opt_deficon : waypointp->icon_descr;
-  if (icon.contains("://")) {
-    writer->writeStartElement(QStringLiteral("Style"));
-    writer->writeStartElement(QStringLiteral("IconStyle"));
-    writer->writeStartElement(QStringLiteral("Icon"));
-    writer->writeTextElement(QStringLiteral("href"), icon);
+  icon = opt_deficon ? opt_deficon.get_view() : std::string_view(waypointp->icon_descr);
+  if (icon.find("://") != std::string_view::npos) {
+    writer->writeStartElement("Style");
+    writer->writeStartElement("IconStyle");
+    writer->writeStartElement("Icon");
+    writer->writeTextElement("href", icon);
     writer->writeEndElement(); // Close Icon tag
     writer->writeEndElement(); // Close IconStyle tag
     writer->writeEndElement(); // Close Style tag
   } else {
-    writer->writeTextElement(QStringLiteral("styleUrl"), QStringLiteral("#waypoint"));
+    writer->writeTextElement("styleUrl", "#waypoint");
   }
 
   // Location
-  writer->writeStartElement(QStringLiteral("Point"));
+  writer->writeStartElement("Point");
   kml_output_positioning(false);
   kml_write_coordinates(waypointp);
   writer->writeEndElement(); // Close Point tag
@@ -1501,40 +1468,40 @@ void KmlFormat::kml_track_tlr(const route_head* header)
  */
 
 void KmlFormat::kml_mt_simple_array(const route_head* header,
-                                    const QString& name,
+                                    const gb::string& name,
                                     wp_field member) const
 {
-  writer->writeStartElement(QStringLiteral("gx:SimpleArrayData"));
-  writer->writeAttribute(QStringLiteral("name"), name);
+  writer->writeStartElement("gx:SimpleArrayData");
+  writer->writeAttribute("name", name);
   if (global_opts.debug_level >= 3) {
-    gbDebug("New KML SimpleArray: %s\n", gbLogCStr(name));
+    Debug() << "New KML SimpleArray:" << name;
   }
-  foreach (const Waypoint* wpt, header->waypoint_list) {
+  for (const Waypoint* wpt : header->waypoint_list) {
     const auto* fs_igc = reinterpret_cast<igc_fsdata*>(wpt->fs.FsChainFind(kFsIGC));
     switch (member) {
     case wp_field::power:
-      writer->writeTextElement(QStringLiteral("gx:value"), wpt->power?
-                               QString::number(wpt->power, 'f', 1) : QString());
+      writer->writeTextElement("gx:value", wpt->power?
+                               std::format("{:.1f}", wpt->power) : "");
       break;
     case wp_field::cadence:
-      writer->writeTextElement(QStringLiteral("gx:value"), wpt->cadence?
-                               QString::number(wpt->cadence) : QString());
+      writer->writeTextElement("gx:value", wpt->cadence?
+                               std::to_string(wpt->cadence) : "");
       break;
     case wp_field::depth:
-      writer->writeTextElement(QStringLiteral("gx:value"), wpt->depth_has_value()?
-                               QString::number(wpt->depth_value(), 'f', 1) : QString());
+      writer->writeTextElement("gx:value", wpt->depth_has_value()?
+                               std::format("{:.1f}", wpt->depth_value()) : "");
       break;
     case wp_field::heartrate:
-      writer->writeTextElement(QStringLiteral("gx:value"), wpt->heartrate?
-                               QString::number(wpt->heartrate) : QString());
+      writer->writeTextElement("gx:value", wpt->heartrate?
+                               std::to_string(wpt->heartrate) : "");
       break;
     case wp_field::temperature:
-      writer->writeTextElement(QStringLiteral("gx:value"), wpt->temperature_has_value()?
-                               QString::number(wpt->temperature_value(), 'f', 1) : QString());
+      writer->writeTextElement("gx:value", wpt->temperature_has_value()?
+                               std::format("{:.1f}", wpt->temperature_value()) : "");
       break;
     case wp_field::sat:
-      writer->writeTextElement(QStringLiteral("gx:value"), wpt->sat >= 0?
-                               QString::number(wpt->sat) : QString());
+      writer->writeTextElement("gx:value", wpt->sat >= 0?
+                               std::to_string(wpt->sat) : "");
       break;
     case wp_field::igc_enl:
     case wp_field::igc_tas:
@@ -1549,16 +1516,16 @@ void KmlFormat::kml_mt_simple_array(const route_head* header,
       if (fs_igc && fs_igc->get_value(member).has_value()) {
         double value = fs_igc->get_value(member).value();
         if (global_opts.debug_level >= 6) {
-          gbDebug("Writing KML SimpleArray data: %s of %f\n", gbLogCStr(name), value);
+          Debug() << "Writing KML SimpleArray data:" << name << "of" << value;
         }
-        writer->writeTextElement(QStringLiteral("gx:value"), QString::number(value));
+        writer->writeTextElement("gx:value", std::format("{}", value));
         // No igc_fsdata present, but we still need to write out the SimpleArray.
         // This can happen when merging tracks with different sets of IGC extensions.
       } else {
         if (global_opts.debug_level >= 7) {
-          gbDebug("Writing empty KML SimpleArray data for %s\n", gbLogCStr(name));
+          Debug() << "Writing empty KML SimpleArray data for" << name;
         }
-        writer->writeTextElement(QStringLiteral("gx:value"), QString());
+        writer->writeTextElement("gx:value", "");
       }
       break;
     default:
@@ -1572,7 +1539,7 @@ void KmlFormat::kml_mt_simple_array(const route_head* header,
 bool KmlFormat::track_has_time(const route_head* header)
 {
   int points_with_time = 0;
-  foreach (const Waypoint* tpt, header->waypoint_list) {
+  for (const Waypoint* tpt : header->waypoint_list) {
     if (tpt->GetCreationTime().isValid()) {
       points_with_time++;
       if (points_with_time >= 2) {
@@ -1587,7 +1554,7 @@ bool KmlFormat::track_has_time(const route_head* header)
 void KmlFormat::write_as_linestring(const route_head* header)
 {
   kml_track_hdr(header);
-  foreach (const Waypoint* tpt, header->waypoint_list) {
+  for (const Waypoint* tpt : header->waypoint_list) {
     kml_track_disp(tpt);
   }
   kml_track_tlr(header);
@@ -1598,7 +1565,7 @@ void KmlFormat::kml_accumulate_track_traits(const route_head* rte)
 {
   track_trait_t track_traits;
 
-  foreach (const Waypoint* tpt, rte->waypoint_list) {
+  for (const Waypoint* tpt : rte->waypoint_list) {
     const auto* fs_igc = reinterpret_cast<igc_fsdata*>(tpt->fs.FsChainFind(kFsIGC));
 
     // Capture interesting traits to see if we need to do an ExtendedData
@@ -1667,7 +1634,7 @@ void KmlFormat::kml_accumulate_track_traits(const route_head* rte)
   // When doing real time positioning we may already have been here.
   // If so, replace the previous value corresponding to the key.
   // If not, insert a new key value pair.
-  kml_track_traits_hash.insert(rte, track_traits);
+  kml_track_traits_hash[rte] = track_traits;
   kml_track_traits |= track_traits;
 }
 
@@ -1680,46 +1647,42 @@ void KmlFormat::kml_mt_hdr(const route_head* header)
     return;
   }
 
-  writer->writeStartElement(QStringLiteral("Placemark"));
-  writer->writeOptionalTextElement(QStringLiteral("name"), header->rte_name);
-  writer->writeTextElement(QStringLiteral("styleUrl"), QStringLiteral("#multiTrack"));
-  writer->writeStartElement(QStringLiteral("gx:Track"));
+  writer->writeStartElement("Placemark");
+  writer->writeOptionalTextElement("name", header->rte_name);
+  writer->writeTextElement("styleUrl", "#multiTrack");
+  writer->writeStartElement("gx:Track");
   kml_output_positioning(false);
 
-  foreach (const Waypoint* tpt, header->waypoint_list) {
+  for (const Waypoint* tpt : header->waypoint_list) {
 
-    if (tpt->GetCreationTime().isValid()) {
-      QString time_string = tpt->CreationTimeXML();
-      writer->writeOptionalTextElement(QStringLiteral("when"), time_string);
+    gb::string time_string = tpt->CreationTimeXML();
+    if (!time_string.empty()) {
+      writer->writeTextElement("when", time_string);
     } else {
-      writer->writeStartElement(QStringLiteral("when"));
+      writer->writeStartElement("when");
       writer->writeEndElement(); // Close when tag
     }
   }
 
   // TODO: How to handle clamped, floating, extruded, etc.?
-  foreach (const Waypoint* tpt, header->waypoint_list) {
+  for (const Waypoint* tpt : header->waypoint_list) {
 
     if (kml_altitude_known(tpt)) {
-      writer->writeTextElement(QStringLiteral("gx:coord"),
-                               QString::number(tpt->longitude, 'f', precision) + QStringLiteral(" ") +
-                               QString::number(tpt->latitude, 'f', precision) + QStringLiteral(" ") +
-                               QString::number(tpt->altitude, 'f', 2)
-                              );
+      writer->writeTextElement("gx:coord", std::format("{:.{}f} {:.{}f} {:.2f}",
+        tpt->longitude, precision, tpt->latitude, precision, tpt->altitude));
     } else {
-      writer->writeTextElement(QStringLiteral("gx:coord"),
-                               QString::number(tpt->longitude, 'f', precision) + QStringLiteral(" ") +
-                               QString::number(tpt->latitude, 'f', precision)
-                              );
+      writer->writeTextElement("gx:coord", std::format("{:.{}f} {:.{}f}",
+        tpt->longitude, precision, tpt->latitude, precision));
     }
   }
 
 
-  auto track_traits = kml_track_traits_hash.value(header);
+  auto it = kml_track_traits_hash.find(header);
+  auto track_traits = (it != kml_track_traits_hash.end()) ? it->second : track_trait_t{};
   if (track_traits.any()) {
-    writer->writeStartElement(QStringLiteral("ExtendedData"));
-    writer->writeStartElement(QStringLiteral("SchemaData"));
-    writer->writeAttribute(QStringLiteral("schemaUrl"), QStringLiteral("#schema"));
+    writer->writeStartElement("ExtendedData");
+    writer->writeStartElement("SchemaData");
+    writer->writeAttribute("schemaUrl", "#schema");
 
     for (const auto& flddef : mt_fields_def) {
       if (track_traits[static_cast<int>(flddef.id)]) {
@@ -1778,12 +1741,12 @@ void KmlFormat::kml_write_AbstractView()
     route_disp_all(nullptr, nullptr, kml_add_to_bounds_lambda);
   }
 
-  writer->writeStartElement(QStringLiteral("LookAt"));
+  writer->writeStartElement("LookAt");
 
   if (kml_time_min.isValid() || kml_time_max.isValid()) {
-    writer->writeStartElement(QStringLiteral("gx:TimeSpan"));
+    writer->writeStartElement("gx:TimeSpan");
     if (kml_time_min.isValid()) {
-      writer->writeTextElement(QStringLiteral("begin"), kml_time_min.toPrettyString());
+      writer->writeTextElement("begin", kml_time_min.toPrettyString());
     }
     if (kml_time_max.isValid()) {
       // In realtime tracking mode, we fudge the end time by a few minutes
@@ -1793,9 +1756,9 @@ void KmlFormat::kml_write_AbstractView()
       // the network position.  So we shove the end of the timespan out to
       // ensure the right edge of that time slider includes us.
       //
-      gpsbabel::DateTime time_max = realtime_positioning ? kml_time_max.addSecs(600)
+      gb::DateTime time_max = realtime_positioning ? kml_time_max.addSecs(600)
                                     : kml_time_max;
-      writer->writeTextElement(QStringLiteral("end"), time_max.toPrettyString());
+      writer->writeTextElement("end", time_max.toPrettyString());
     }
     writer->writeEndElement(); // Close gx:TimeSpan tag
   }
@@ -1807,8 +1770,8 @@ void KmlFormat::kml_write_AbstractView()
     kml_bounds.min_lon = -kml_bounds.max_lon;
   }
 
-  writer->writeTextElement(QStringLiteral("longitude"), QString::number((kml_bounds.min_lon + kml_bounds.max_lon) / 2, 'f', precision));
-  writer->writeTextElement(QStringLiteral("latitude"), QString::number((kml_bounds.min_lat + kml_bounds.max_lat) / 2, 'f', precision));
+  writer->writeTextElement("longitude", std::format("{:.{}f}", (kml_bounds.min_lon + kml_bounds.max_lon) / 2, precision));
+  writer->writeTextElement("latitude", std::format("{:.{}f}", (kml_bounds.min_lat + kml_bounds.max_lat) / 2, precision));
 
   // It turns out the length of the diagonal of the bounding box gives us a
   // reasonable guess for setting the camera altitude.
@@ -1818,19 +1781,20 @@ void KmlFormat::kml_write_AbstractView()
   if (bb_size < 1000) {
     bb_size = 1000;
   }
-  writer->writeTextElement(QStringLiteral("range"), QString::number(bb_size * 1.3, 'f', 6));
+  writer->writeTextElement("range", std::format("{:.6f}", bb_size * 1.3));
 
   writer->writeEndElement(); // Close LookAt tag
 }
 
 
-void KmlFormat::kml_mt_array_schema(const QString& field_name, const QString& display_name,
-                                    const QString& type) const
+void KmlFormat::kml_mt_array_schema(const gb::string& field_name,
+                                    const gb::string& display_name,
+                                    const gb::string& type) const
 {
-  writer->writeStartElement(QStringLiteral("gx:SimpleArrayField"));
-  writer->writeAttribute(QStringLiteral("name"), field_name);
-  writer->writeAttribute(QStringLiteral("type"), type);
-  writer->writeTextElement(QStringLiteral("displayName"), display_name);
+  writer->writeStartElement("gx:SimpleArrayField");
+  writer->writeAttribute(gb::string("name"), field_name);
+  writer->writeAttribute(gb::string("type"), type);
+  writer->writeTextElement(gb::string("displayName"), display_name);
   writer->writeEndElement(); // Close gx:SimpleArrayField tag
 }
 
@@ -1851,49 +1815,48 @@ void KmlFormat::write()
 
   writer->setAutoFormatting(true);
 
-  writer->writeStartElement(QStringLiteral("kml"));
-  writer->writeAttribute(QStringLiteral("xmlns"), QStringLiteral("http://www.opengis.net/kml/2.2"));
-  writer->writeAttribute(QStringLiteral("xmlns:gx"), QStringLiteral("http://www.google.com/kml/ext/2.2"));
+  writer->writeStartElement("kml");
+  writer->writeAttribute("xmlns", "http://www.opengis.net/kml/2.2");
+  writer->writeAttribute("xmlns:gx", "http://www.google.com/kml/ext/2.2");
 
-  writer->writeStartElement(QStringLiteral("Document"));
+  writer->writeStartElement("Document");
 
   if (realtime_positioning) {
-    writer->writeTextElement(QStringLiteral("name"), QStringLiteral("GPS position"));
+    writer->writeTextElement("name", "GPS position");
   } else {
-    writer->writeTextElement(QStringLiteral("name"), QStringLiteral("GPS device"));
+    writer->writeTextElement("name", "GPS device");
   }
 
   if (!gpsbabel_testmode()) {
-    writer->writeTextElement(QStringLiteral("snippet"), QStringLiteral("Created ") +
-                             current_time().toString());
+    writer->writeTextElement("snippet", std::format("Created {}", current_time().toPrettyString()));
   }
 
   kml_write_AbstractView();
 
   // Style settings for bitmaps
   if (route_waypt_count()) {
-    kml_write_bitmap_style(kmlpt_route, ICON_RTE, nullptr);
+    kml_write_bitmap_style(kmlpt_route, ICON_RTE, "");
   }
 
   if (track_waypt_count()) {
     if (trackdirection) {
       kml_write_bitmap_style(kmlpt_other, ICON_TRK, "track-none");
       for (int i = 0; i < 16; ++i) {
-        kml_write_bitmap_style(kmlpt_other, QStringLiteral(ICON_DIR).arg(i), QStringLiteral("track-%1").arg(i));
+        kml_write_bitmap_style(kmlpt_other, std::format(ICON_BASE "track-directional/track-{}.png", i), std::format("track-{}", i));
       }
     } else {
-      kml_write_bitmap_style(kmlpt_track, ICON_TRK, nullptr);
+      kml_write_bitmap_style(kmlpt_track, ICON_TRK, "");
     }
     if (export_track)
       kml_write_bitmap_style(kmlpt_multitrack, ICON_MULTI_TRK,
                              "track-none");
   }
 
-  kml_write_bitmap_style(kmlpt_waypoint, ICON_WPT, nullptr);
+  kml_write_bitmap_style(kmlpt_waypoint, ICON_WPT, "");
 
   if (track_waypt_count() || route_waypt_count()) {
-    writer->writeStartElement(QStringLiteral("Style"));
-    writer->writeAttribute(QStringLiteral("id"), QStringLiteral("lineStyle"));
+    writer->writeStartElement("Style");
+    writer->writeAttribute("id", "lineStyle");
     kml_output_linestyle(opt_line_color, line_width);
     writer->writeEndElement(); // Close Style tag
   }
@@ -1917,8 +1880,8 @@ void KmlFormat::write()
     track_disp_all(kml_accumulate_track_traits_lambda, nullptr, nullptr);
 
     if (kml_track_traits.any()) {
-      writer->writeStartElement(QStringLiteral("Schema"));
-      writer->writeAttribute(QStringLiteral("id"), QStringLiteral("schema"));
+      writer->writeStartElement("Schema");
+      writer->writeAttribute("id", "schema");
 
       for (const auto& flddef : mt_fields_def) {
         if (kml_track_traits[static_cast<int>(flddef.id)]) {
@@ -1931,8 +1894,8 @@ void KmlFormat::write()
 
   if (waypt_count()) {
     if (!realtime_positioning) {
-      writer->writeStartElement(QStringLiteral("Folder"));
-      writer->writeTextElement(QStringLiteral("name"), QStringLiteral("Waypoints"));
+      writer->writeStartElement("Folder");
+      writer->writeTextElement("name", "Waypoints");
     }
 
     auto kml_waypt_pr_lambda = [this](const Waypoint* waypointp)->void {
@@ -1948,8 +1911,8 @@ void KmlFormat::write()
   // Output trackpoints
   if (track_waypt_count()) {
     if (!realtime_positioning) {
-      writer->writeStartElement(QStringLiteral("Folder"));
-      writer->writeTextElement(QStringLiteral("name"), QStringLiteral("Tracks"));
+      writer->writeStartElement("Folder");
+      writer->writeTextElement("name", "Tracks");
     }
 
     kml_init_color_sequencer(track_count());
@@ -1983,8 +1946,8 @@ void KmlFormat::write()
   // Output routes
   if (route_waypt_count()) {
     if (!realtime_positioning) {
-      writer->writeStartElement(QStringLiteral("Folder"));
-      writer->writeTextElement(QStringLiteral("name"), QStringLiteral("Routes"));
+      writer->writeStartElement("Folder");
+      writer->writeTextElement("name", "Routes");
 
       kml_init_color_sequencer(route_count());
       auto kml_route_hdr_lambda = [this](const route_head* rte)->void {
@@ -2009,13 +1972,13 @@ void KmlFormat::write()
 /*
  * This depends on the table being sorted correctly.
  */
-QString KmlFormat::kml_get_posn_icon(int freshness)
+gb::string KmlFormat::kml_get_posn_icon(int freshness)
 {
   struct kml_tracking_icon {
     int freshness;
-    QString icon;
+    gb::string icon;
   };
-  static const QVector<kml_tracking_icon> kml_tracking_icons = {
+  static const std::vector<kml_tracking_icon> kml_tracking_icons = {
     { 60, ICON_BASE "youarehere-60.png" }, // Red
     { 30, ICON_BASE "youarehere-30.png" }, // Yellow
     { 0,  ICON_BASE "youarehere-0.png" }, // Green
@@ -2031,9 +1994,9 @@ QString KmlFormat::kml_get_posn_icon(int freshness)
 
 void KmlFormat::wr_position(Waypoint* wpt)
 {
-  static gpsbabel::DateTime last_valid_fix;
+  static gb::DateTime last_valid_fix;
 
-  wr_init(posnfilenametmp);
+  wr_init(gb::path_to_utf8(posnfilenametmp));
 
   if (!posn_trk_head) {
     posn_trk_head = new route_head;
@@ -2046,7 +2009,7 @@ void KmlFormat::wr_position(Waypoint* wpt)
   }
 
   /* We want our waypoint to have a name, but not our trackpoint */
-  if (wpt->shortname.isEmpty()) {
+  if (wpt->shortname.empty()) {
     if (wpt->fix == fix_none) {
       wpt->shortname = "ESTIMATED Position";
     } else {

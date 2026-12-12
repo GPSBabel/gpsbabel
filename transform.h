@@ -23,11 +23,9 @@
 #ifndef TRANSFORM_H_INCLUDED_
 #define TRANSFORM_H_INCLUDED_
 
-#include <QList>     // for QList
-#include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 
-#include "defs.h"    // for route_head (ptr only), ARG_NOMINMAX, ARGTY...
+#include "defs.h"    // for route_head (ptr only), ARGTY...
 #include "filter.h"  // for Filter
 #include "option.h"  // for OptionString, OptionBool
 
@@ -36,7 +34,7 @@
 class TransformFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -56,41 +54,20 @@ private:
   OptionBool opt_timeless;
   bool timeless{};
   bool use_src_name{};
-  QString current_namepart;
+  gb::string current_namepart;
 
   int name_digits{};
 
-  const QString RPT = "RPT";
+  static constexpr std::string_view RPT = "RPT";
 
-  QVector<arglist_t> args = {
-    {
-      "wpt", &opt_waypts, "Transform track(s) or route(s) into waypoint(s) [R/T]", nullptr,
-      ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "rte", &opt_routes, "Transform waypoint(s) or track(s) into route(s) [W/T]", nullptr,
-      ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "trk", &opt_tracks, "Transform waypoint(s) or route(s) into tracks(s) [W/R]", nullptr,
-      ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "rptdigits", &rpt_name_digits, "Number of digits in generated names", nullptr,
-      ARGTYPE_INT, "2", nullptr, nullptr
-    },
-    {
-      "rptname", &opt_rpt_name, "Use source name for route point names", "N",
-      ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "del", &opt_delete, "Delete source data after transformation", "N",
-      ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "timeless", &opt_timeless, "Create transformed points without times", "N",
-      ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    }
+  std::vector<arglist_t> args = {
+    { .argstring = "wpt", .argval = &opt_waypts, .helpstring = "Transform track(s) or route(s) into waypoint(s) [R/T]", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "rte", .argval = &opt_routes, .helpstring = "Transform waypoint(s) or track(s) into route(s) [W/T]", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "trk", .argval = &opt_tracks, .helpstring = "Transform waypoint(s) or route(s) into tracks(s) [W/R]", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "rptdigits", .argval = &rpt_name_digits, .helpstring = "Number of digits in generated names", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "2", .maxvalue = nullptr },
+    { .argstring = "rptname", .argval = &opt_rpt_name, .helpstring = "Use source name for route point names", .defaultvalue = "N", .argtype = ARGTYPE_BOOL },
+    { .argstring = "del", .argval = &opt_delete, .helpstring = "Delete source data after transformation", .defaultvalue = "N", .argtype = ARGTYPE_BOOL },
+    { .argstring = "timeless", .argval = &opt_timeless, .helpstring = "Create transformed points without times", .defaultvalue = "N", .argtype = ARGTYPE_BOOL }
   };
 
   void transform_waypoints();

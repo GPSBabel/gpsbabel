@@ -22,11 +22,9 @@
 #ifndef ARCDIST_H_INCLUDED_
 #define ARCDIST_H_INCLUDED_
 
-#include <QList>     // for QList
-#include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 
-#include "defs.h"    // for ARG_NOMINMAX, ARGTYPE_BOOL, Waypoint (ptr only)
+#include "defs.h"    // for ARGTYPE_BOOL, Waypoint (ptr only)
 #include "filter.h"  // for Filter
 #include "option.h"  // for OptionBool, OptionString
 
@@ -35,7 +33,7 @@
 class ArcDistanceFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -69,35 +67,14 @@ private:
   OptionBool ptsopt;
   OptionBool projectopt;
 
-  QVector<arglist_t> args = {
-    {
-      "file", &arcfileopt, "File containing vertices of arc",
-      nullptr, ARGTYPE_FILE, ARG_NOMINMAX, nullptr
-    },
-    {
-      "rte", &rteopt, "Route(s) are vertices of arc",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "trk", &trkopt, "Track(s) are vertices of arc",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "distance", &distopt, "Maximum distance from arc",
-      nullptr, ARGTYPE_STRING | ARGTYPE_REQUIRED, ARG_NOMINMAX, nullptr
-    },
-    {
-      "exclude", &exclopt, "Exclude points close to the arc", nullptr,
-      ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "points", &ptsopt, "Use distance from vertices not lines",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "project", &projectopt, "Move waypoints to its projection on lines or vertices",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> args = {
+    { .argstring = "file", .argval = &arcfileopt, .helpstring = "File containing vertices of arc", .defaultvalue = nullptr, .argtype = ARGTYPE_FILE },
+    { .argstring = "rte", .argval = &rteopt, .helpstring = "Route(s) are vertices of arc", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "trk", .argval = &trkopt, .helpstring = "Track(s) are vertices of arc", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "distance", .argval = &distopt, .helpstring = "Maximum distance from arc", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING | ARGTYPE_REQUIRED },
+    { .argstring = "exclude", .argval = &exclopt, .helpstring = "Exclude points close to the arc", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "points", .argval = &ptsopt, .helpstring = "Use distance from vertices not lines", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "project", .argval = &projectopt, .helpstring = "Move waypoints to its projection on lines or vertices", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
   };
 
 };

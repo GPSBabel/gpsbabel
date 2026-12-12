@@ -29,27 +29,21 @@
  */
 
 
+#include "dg-100.h"
+
 #include <cassert>                     // for assert
 #include <cstdarg>                     // for va_end, va_list, va_start
 #include <cstdint>                     // for uint8_t, uint16_t, int16_t
 #include <cstdio>                      // for size_t, va_list
 #include <cstdlib>                     // for abs
 #include <cstring>                     // for memcpy, memcmp, strcmp
-
-#include <QByteArray>                  // for QByteArray
-#include <QDate>                       // for QDate
-#include <QDateTime>                   // for QDateTime
-#include <QList>                       // for QList
-#include <QScopedArrayPointer>         // for QScopedArrayPointer
-#include <QString>                     // for QString
-#include <QTime>                       // for QTime
-#include <Qt>                          // for TextDate, UTC
-#include <QtGlobal>                    // for qPrintable
+#include <vector>
 
 #include "defs.h"
-#include "dg-100.h"
 #include "gbfile.h"                    // for gbfread, gbfclose, gbfgetc, gbfopen, gbfile
 #include "gbser.h"                     // for gbser_deinit, gbser_flush, gbser_init, gbser_read_wait, gbser_readc_wait, gbser_set_speed, gbser_write, gbser_ERROR, gbser_OK, gbser_NOTHING
+#include "src/core/gbtypes.h"          // for gb::Date, gb::Time
+#include "src/core/logging.h"
 
 
 const Dg100Format::dg100_command Dg100Format::dg100_commands[] = {
@@ -91,7 +85,7 @@ Dg100Format::dg100_findcmd(int id)
   return nullptr;
 }
 
-QDateTime
+gb::DateTime
 Dg100Format::bintime2utc(int date, int time)
 {
   int sec   = time % 100;
@@ -107,7 +101,7 @@ Dg100Format::bintime2utc(int date, int time)
   date /= 100;
   int day  = date;
 
-  return QDateTime(QDate(year, mon, day), QTime(hour, min, sec), QtUTC);
+  return gb::DateTime(gb::Date(year, mon, day), gb::Time(hour, min, sec));
 }
 
 void
@@ -135,7 +129,7 @@ Dg100Format::dg100_log(const char* fmt, ...)
   if (global_opts.debug_level > 0) {
     va_list ap;
     va_start(ap, fmt);
-    gbVLegacyLog(QtDebugMsg, fmt, ap);
+    gbVLegacyLog(fmt, ap);
     va_end(ap);
   }
 }
@@ -198,10 +192,10 @@ Dg100Format::process_gpsfile(uint8_t data[], route_head** track)
     if (*track == nullptr) {
       int bintime = be_read32(data + i +  8) & 0x7FFFFFFF;
       int bindate = be_read32(data + i + 12);
-      QDateTime creation_time = bintime2utc(bindate, bintime);
-      QString datetime = creation_time.toString(u"yyyy/MM/dd hh:mm:ss");
+      gb::DateTime creation_time = bintime2utc(bindate, bintime);
+      gb::string datetime = creation_time.toString("%Y/%m/%d %H:%M:%S");
       *track = new route_head;
-      (*track)->rte_name = QStringLiteral("%1 tracklog (%2)").arg(model->name, datetime);
+      (*track)->rte_name = std::format("{} tracklog ({})", model->name, datetime);
       (*track)->rte_desc = "GPS tracklog data";
       track_add_head(*track);
     }
@@ -221,7 +215,8 @@ Dg100Format::process_gpsfile(uint8_t data[], route_head** track)
     if (style >= 1) {
       int bintime = be_read32(data + i +  8) & 0x7FFFFFFF;
       int bindate = be_read32(data + i + 12);
-      wpt->SetCreationTime(bintime2utc(bindate, bintime));
+      auto ct = bintime2utc(bindate, bintime);
+      wpt->SetCreationTime(ct);
       /* The device presents the speed as a fixed-point number
        * with a scaling factor of 100, in km/h.
        * The waypoint struct wants the speed as a
@@ -291,7 +286,7 @@ Dg100Format::dg100_send(uint8_t cmd, const void* payload, size_t param_len)
 
   int n;
   if (isfile) {
-    QScopedArrayPointer<uint8_t> buf(new uint8_t[framelen]);
+    std::vector<uint8_t> buf(framelen);
     if (gbfread(buf.data(), 1, framelen, fin) != framelen) {
       gbFatal("failed to get data to compare to sent data.\n");
     }
@@ -538,10 +533,10 @@ Dg100Format::dg100_request(uint8_t cmd, const void* sendbuf, void* recvbuf, size
 }
 
 /* higher level communication functions */
-QList<int>
+std::vector<int>
 Dg100Format::dg100_getfileheaders()
 {
-  QList<int> headers;
+  std::vector<int> headers;
   uint8_t request[2];
   uint8_t answer[FRAME_MAXLEN];
 
@@ -564,14 +559,13 @@ Dg100Format::dg100_getfileheaders()
     for (int i = 0; i < numheaders; i++) {
       int offset = 4 + i * 12;
       int seqnum = be_read32(answer + offset + 8);
-      headers.append(seqnum);
+      headers.push_back(seqnum);
       if (global_opts.debug_level) {
         int time   = be_read32(answer + offset) & 0x7FFFFFFF;
         int date   = be_read32(answer + offset + 4);
-        QDateTime ti = bintime2utc(date, time);
-        QByteArray datetime = ti.toLocalTime().toString(Qt::TextDate).toUtf8();
-        dg100_log("Header #%d: Seq: %d Time: %s\n",
-                  i, seqnum, datetime.constData());
+        gb::DateTime ti = bintime2utc(date, time);
+        std::string datetime = ti.toLocalTime().toString("%c");
+        Debug(1) << "Header #" << i << ": Seq: " << seqnum << " Time: " << datetime;
       }
     }
   } while (nextheader != 0);
@@ -603,7 +597,7 @@ Dg100Format::dg100_getfiles()
 {
   route_head* track = nullptr;
 
-  const QList<int> headers = dg100_getfileheaders();
+  const std::vector<int> headers = dg100_getfileheaders();
   for (int filenum : headers) {
     dg100_getfile(filenum, &track);
     if (global_opts.verbose_status) {
@@ -640,16 +634,16 @@ Dg100Format::dg100_erase()
 *******************************************************************************/
 
 void
-Dg100Format::common_rd_init(const QString& fname)
+Dg100Format::common_rd_init(std::string_view fname)
 {
   if (isfile) {
     fin = gbfopen(fname, "rb");
   } else {
-    if (serial_handle = gbser_init(qPrintable(fname)), nullptr == serial_handle) {
-      gbFatal("Can't open port '%s'\n", gbLogCStr(fname));
+    if (serial_handle = gbser_init(fname), nullptr == serial_handle) {
+      gbFatal(FatalMsg() << "Can't open port '" << fname << "'");
     }
     if (gbser_set_speed(serial_handle, model->speed) != gbser_OK) {
-      gbFatal("Can't configure port '%s'\n", gbLogCStr(fname));
+      gbFatal(FatalMsg() << "Can't configure port '" << fname << "'");
     }
     // Toss anything that came in before our speed was set, particularly
     // for the bluetooth BT-335 product.
@@ -658,7 +652,7 @@ Dg100Format::common_rd_init(const QString& fname)
 }
 
 void
-Dg100Format::dg100_rd_init(const QString& fname, bool is_file)
+Dg100Format::dg100_rd_init(std::string_view fname, bool is_file)
 {
   static const model_t dg100_model = { "DG-100", 115200, true, true, dg100_commands, sizeof(dg100_commands) / sizeof(dg100_command) };
   model = &dg100_model;
@@ -667,7 +661,7 @@ Dg100Format::dg100_rd_init(const QString& fname, bool is_file)
 }
 
 void
-Dg100Format::dg200_rd_init(const QString& fname, bool is_file)
+Dg100Format::dg200_rd_init(std::string_view fname, bool is_file)
 {
   static const model_t dg200_model = { "DG-200", 230400, false, false, dg200_commands, sizeof(dg200_commands) / sizeof(dg100_command) };
   model = &dg200_model;

@@ -19,14 +19,12 @@
 #ifndef GEOJSON_H_INCLUDED_
 #define GEOJSON_H_INCLUDED_
 
-#include <QJsonArray>         // for QJsonArray
-#include <QJsonObject>        // for QJsonObject
-#include <QLatin1StringView>  // for QLatin1StringView
-#include <QList>              // for QList
-#include <QString>            // for QString
-#include <QVector>            // for QVector
+#include <string_view>
+#include <vector>          // for std::vector
 
-#include "defs.h"             // for arglist_t, Waypoint, route_head, ARG_NOMINMAX, ARGTYPE_STRING, ff_type, ARGTYPE_BOOL, FF_CAP_RW_ALL, ff_cap
+#include "src/core/json_shim.h" // for JsonObject, JsonArray
+
+#include "defs.h"             // for arglist_t, Waypoint, route_head, ARGTYPE_STRING, ff_type, ARGTYPE_BOOL, FF_CAP_RW_ALL, ff_cap
 #include "format.h"           // for Format
 #include "option.h"           // for OptionString, OptionBool
 #include "src/core/file.h"    // for File
@@ -36,7 +34,7 @@ class GeoJsonFormat : public Format
 public:
   /* Member Functions */
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &geojson_args;
   }
@@ -46,15 +44,15 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_ALL;
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
 
@@ -62,8 +60,8 @@ private:
   /* Member Functions */
 
   void geojson_waypt_pr(const Waypoint* waypoint) const;
-  static Waypoint* waypoint_from_coordinates(const QJsonArray& coordinates);
-  static void routes_from_polygon_coordinates(const QJsonArray& polygon);
+  static Waypoint* waypoint_from_coordinates(const gb::JsonArray& coordinates);
+  static void routes_from_polygon_coordinates(const gb::JsonArray& polygon);
   void geojson_track_hdr(const route_head* track);
   void geojson_track_disp(const Waypoint* trackpoint) const;
   void geojson_track_tlr(const route_head* unused);
@@ -73,48 +71,39 @@ private:
 
   /* Data Members */
 
-  gpsbabel::File* ifd{nullptr};
-  gpsbabel::File* ofd{nullptr};
+  gb::File* ifd{nullptr};
+  gb::File* ofd{nullptr};
   OptionBool compact_opt;
   OptionString name_opt;
   OptionString desc_opt;
-  QJsonObject* track_object = nullptr;
-  QJsonArray* track_coords = nullptr;
-  QJsonObject* route_object = nullptr;
-  QJsonArray* route_coords = nullptr;
+  gb::JsonObject* track_object = nullptr;
+  gb::JsonArray* track_coords = nullptr;
+  gb::JsonObject* route_object = nullptr;
+  gb::JsonArray* route_coords = nullptr;
 
-  static constexpr QLatin1StringView FEATURE_COLLECTION{"FeatureCollection"};
-  static constexpr QLatin1StringView FEATURE{"Feature"};
-  static constexpr QLatin1StringView POINT{"Point"};
-  static constexpr QLatin1StringView MULTIPOINT{"MultiPoint"};
-  static constexpr QLatin1StringView LINESTRING{"LineString"};
-  static constexpr QLatin1StringView MULTILINESTRING{"MultiLineString"};
-  static constexpr QLatin1StringView POLYGON{"Polygon"};
-  static constexpr QLatin1StringView MULTIPOLYGON{"MultiPolygon"};
-  static constexpr QLatin1StringView TYPE{"type"};
-  static constexpr QLatin1StringView FEATURES{"features"};
-  static constexpr QLatin1StringView COORDINATES{"coordinates"};
-  static constexpr QLatin1StringView GEOMETRY{"geometry"};
-  static constexpr QLatin1StringView PROPERTIES{"properties"};
-  static constexpr QLatin1StringView URL{"url"};
-  static constexpr QLatin1StringView URLNAME{"urlname"};
+  static constexpr std::string_view FEATURE_COLLECTION = "FeatureCollection";
+  static constexpr std::string_view FEATURE = "Feature";
+  static constexpr std::string_view POINT = "Point";
+  static constexpr std::string_view MULTIPOINT = "MultiPoint";
+  static constexpr std::string_view LINESTRING = "LineString";
+  static constexpr std::string_view MULTILINESTRING = "MultiLineString";
+  static constexpr std::string_view POLYGON = "Polygon";
+  static constexpr std::string_view MULTIPOLYGON = "MultiPolygon";
+  static constexpr std::string_view TYPE = "type";
+  static constexpr std::string_view FEATURES = "features";
+  static constexpr std::string_view COORDINATES = "coordinates";
+  static constexpr std::string_view GEOMETRY = "geometry";
+  static constexpr std::string_view PROPERTIES = "properties";
+  static constexpr std::string_view URL = "url";
+  static constexpr std::string_view URLNAME = "urlname";
 
-  QVector<arglist_t> geojson_args = {
-    {
-      "compact", &compact_opt, "Compact Output. Default is off",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "name", &name_opt, "Property key to use for name",
-      "name", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "desc", &desc_opt, "Property key to use for description",
-      "description", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> geojson_args = {
+    { .argstring = "compact", .argval = &compact_opt, .helpstring = "Compact Output. Default is off", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "name", .argval = &name_opt, .helpstring = "Property key to use for name", .defaultvalue = "name", .argtype = ARGTYPE_STRING },
+    { .argstring = "desc", .argval = &desc_opt, .helpstring = "Property key to use for description", .defaultvalue = "description", .argtype = ARGTYPE_STRING },
   };
 
-  QJsonArray* feature_collection = nullptr;
+  gb::JsonArray* feature_collection = nullptr;
 
 };
 #endif // GEOJSON_H_INCLUDED_

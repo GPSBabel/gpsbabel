@@ -22,8 +22,6 @@
 #include <algorithm>         // For std::move
 #include <utility>           // For std::swap
 
-#include <QDebugStateSaver>  // for QDebugStateSaver
-
 #include "defs.h"            // For gbFatal
 
 Matrix::Matrix(int rows, int cols) : rows_(rows), cols_(cols), data_(rows * cols, 0.0) {}
@@ -165,6 +163,7 @@ Matrix Matrix::operator*(double scalar) const {
     return result;
 }
 
+#if UNUSED
 Matrix& Matrix::operator+=(const Matrix& other) {
     if (rows_ != other.rows_ || cols_ != other.cols_) {
         gbFatal("Matrix dimensions must match for addition.");
@@ -184,6 +183,7 @@ Matrix& Matrix::operator-=(const Matrix& other) {
     }
     return *this;
 }
+#endif  // UNUSED
 
 Matrix& Matrix::operator*=(double scalar) {
     for (auto& value : data_) {
@@ -196,18 +196,16 @@ Matrix operator*(double scalar, const Matrix& matrix) {
     return matrix * scalar;
 }
 
-QDebug operator<< (QDebug debug, const Matrix& m)
+std::ostream& operator<<(std::ostream& os, const Matrix& m)
 {
-  QDebugStateSaver saver(debug);
-  debug.nospace();
-  for (int c = 0; c < m.cols(); ++c) {
-      for (int r = 0; r < m.rows(); ++r) {
-          if (!((r == 0) && (c == 0))) {
-              debug << " ";
-          }
-          debug << m(r,c);
-          debug << ((r + 1 < m.rows())? "," : ";");
-      }
-  }
-  return debug;
+    for (int c = 0; c < m.cols(); ++c) {
+        for (int r = 0; r < m.rows(); ++r) {
+            if (!((r == 0) && (c == 0))) {
+                os << " ";
+            }
+            os << m(r,c);
+            os << ((r + 1 < m.rows())? "," : ";");
+        }
+    }
+    return os;
 }

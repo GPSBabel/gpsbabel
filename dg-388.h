@@ -40,9 +40,8 @@
 #ifndef DG388_H_INCLUDED_
 #define DG388_H_INCLUDED_
 
-#include <QString>          // for QString
-#include <QVector>          // for QVector
-#include <QtGlobal>         // for qint32, quint16
+#include <cstdint>          // for int32_t, uint16_t
+#include <vector>           // for std::vector
 
 #include "defs.h"           // for ff_cap, ff_type, Waypoint
 #include "format.h"         // for Format
@@ -58,7 +57,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       ff_cap_read           /* waypoints */,
@@ -67,7 +66,7 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
 
@@ -75,26 +74,26 @@ private:
   /* Types */
 
   struct record {
-    qint32 date_int{};
-    qint32 time_int{};
-    qint32 lat_raw{};
-    qint32 lon_raw{};
-    qint32 alt_raw{};
-    qint32 speed_raw{};
-    quint16 hdg_raw{};
-    quint16 flag{};
+    int32_t date_int{};
+    int32_t time_int{};
+    int32_t lat_raw{};
+    int32_t lon_raw{};
+    int32_t alt_raw{};
+    int32_t speed_raw{};
+    uint16_t hdg_raw{};
+    uint16_t flag{};
   };
 
   /* Binary record constants */
-  static constexpr quint16 FLAG_AUTO = 2;
-  static constexpr quint16 FLAG_WAYPOINT = 3;
+  static constexpr uint16_t FLAG_AUTO = 2;
+  static constexpr uint16_t FLAG_WAYPOINT = 3;
 
   /* Helpers */
   static bool is_valid_record(const record& buf);
   static Waypoint* record_to_waypoint(const record& buf);
 
   /* State */
-  gpsbabel::File* fin{nullptr};
+  gb::File* fin{nullptr};
 
 };
 

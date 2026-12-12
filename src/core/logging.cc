@@ -1,5 +1,5 @@
 /*
-    Copyright (C) 2021 Robert Lipe, robertlipe+source@gpsbabel.org
+    Copyright (C) 2021-2026 Robert Lipe, gpsbabel.org
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -17,15 +17,53 @@
 
  */
 
-#include <QDebug>            // for QDebug
+#include <iostream>
+#include <string>
+#include <string_view>
 
 #include "src/core/logging.h"
 
+namespace gpsbabel {
 
-QDebug& operator<< (QDebug& debug, const DebugIndent& indent)
+static std::string current_log_context = "main";
+
+void setLogContext(std::string_view context)
 {
-  for (int i = 1; i<indent.level_; i++) {
-    debug << '.';
+  if (context.empty()) {
+    current_log_context = "main";
+  } else {
+    current_log_context = context;
   }
-  return debug;
 }
+
+std::string_view getLogContext()
+{
+  return current_log_context;
+}
+
+int getDebugLevel();
+
+bool is_debug_active(int level)
+{
+  return getDebugLevel() >= level;
+}
+
+void LogStream::flush()
+{
+  if (!flushed_) {
+    flushed_ = true;
+    if (!enabled_ || !oss_) {
+      return;
+    }
+    std::string s = oss_->str();
+    if (!s.empty()) {
+      std::cerr << current_log_context << ": " << s;
+      if (s.back() != '\n') {
+        std::cerr << '\n';
+      }
+      std::cerr.flush();
+    }
+  }
+}
+
+}  // namespace gpsbabel

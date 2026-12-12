@@ -399,7 +399,7 @@ void GPS_Protocol_Error(US tag, US data)
   return;
 }
 
-
+#if UNUSED
 
 /* @func GPS_Unknown_Protocol_Print *******************************************
 **
@@ -424,3 +424,4 @@ void GPS_Unknown_Protocol_Print()
                    (int)gps_tag_data_unknown[i]);
   return;
 }
+#endif

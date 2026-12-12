@@ -24,9 +24,7 @@
 #ifndef TPG_H_INCLUDED_
 #define TPG_H_INCLUDED_
 
-#include <QList>      // for QList
-#include <QString>    // for QString
-#include <QVector>    // for QVector
+#include <vector>    // for std::vector
 
 #include "defs.h"
 #include "format.h"   // for Format
@@ -40,7 +38,7 @@ class TpgFormat : public Format
 public:
   using Format::Format;
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &tpg_args;
   }
@@ -50,15 +48,15 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return FF_CAP_RW_WPT;
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
 
@@ -79,8 +77,8 @@ private:
 
   int waypt_out_count{};
 
-  QVector<arglist_t> tpg_args = {
-    {"datum", &tpg_datum_opt, "Datum (default=NAD27)", "N. America 1927 mean", ARGTYPE_STRING, ARG_NOMINMAX, nullptr},
+  std::vector<arglist_t> tpg_args = {
+    { .argstring = "datum", .argval = &tpg_datum_opt, .helpstring = "Datum (default=NAD27)", .defaultvalue = "N. America 1927 mean", .argtype = ARGTYPE_STRING },
   };
 };
 #endif // TPG_H_INCLUDED_

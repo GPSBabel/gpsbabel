@@ -20,9 +20,7 @@
 #ifndef SEVENTYMAI_H_INCLUDED_
 #define SEVENTYMAI_H_INCLUDED_
 
-#include <QList>                  // for QList
-#include <QString>                // for QString
-#include <QVector>                // for QVector
+#include <vector>                 // for std::vector
 
 #include "defs.h"                 // for ff_cap, ff_type
 #include "format.h"               // for Format
@@ -39,12 +37,12 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {ff_cap_none, ff_cap_read, ff_cap_none};
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
 

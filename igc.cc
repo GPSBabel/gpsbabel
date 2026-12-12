@@ -26,32 +26,21 @@
 #include "igc.h"
 
 #include <cassert>              // for assert
+#include <charconv>
 #include <cmath>                // for fabs, lround
 #include <cstdio>               // for sscanf, printf, snprintf, size_t
 #include <cstdlib>              // for labs, ldiv, ldiv_t, abs
 #include <cstring>              // for strcmp, strlen, strtok, strcat, strchr, strcpy, strncat
+#include <format>
 #include <iterator>             // for reverse_iterator, operator==, prev, next
 #include <optional>             // for optional
 #include <tuple>                // for std::make_tuple
 
-#include <QByteArray>           // for QByteArray
-#include <QChar>                // for QChar
-#include <QLatin1Char>          // for QLatin1Char
-#include <QDate>                // for QDate
-#include <QDateTime>            // for QDateTime
-#include <QList>                // for QList<>::const_iterator
-#include <QString>              // for QString, operator+, QStringLiteral
-#include <QStringList>          // for QStringList
-#include <QTime>                // for operator<, operator==, QTime
-#include <Qt>                   // for UTC, SkipEmptyParts
-#include <QtGlobal>             // for foreach, qPrintable
-
-#include "defs.h"
+#include "formspec.h"           // for FormatSpecificData, kFsIGC
 #include "gbfile.h"             // for gbfprintf, gbfclose, gbfopen, gbfputs, gbfgetstr, gbfile
 #include "gbversion.h"          // for kVersion
 #include "grtcirc.h"            // for RAD, gcdist, radtometers
-#include "src/core/datetime.h"  // for DateTime
-#include "formspec.h"           // for FormatSpecificData, kFsIGC
+#include "src/core/logging.h"
 
 
 
@@ -105,14 +94,14 @@ retry:
   return (igc_rec_type_t) c[0];
 }
 
-void IgcFormat::rd_init(const QString& fname)
+void IgcFormat::rd_init(std::string_view fname)
 {
   char* ibuf;
 
   file_in = gbfopen(fname, "r");
   // File must begin with a manufacturer/ID record
   if (get_record(&ibuf) != rec_manuf_id || sscanf(ibuf, "A%3[A-Z]", manufacturer) != 1) {
-    gbFatal("%s is not an IGC file\n", gbLogCStr(fname));
+    gbFatal(FatalMsg() << fname << " is not an IGC file");
   }
 }
 
@@ -162,7 +151,7 @@ void IgcFormat::TaskRecordReader::igc_task_rec(const char* rec)
     } else {
       year += 1900;
     }
-    creation = QDateTime(QDate(year, month, day), QTime(hour, minute, second), QtUTC);
+    creation = gb::DateTime(gb::Date(year, month, day), gb::Time(hour, minute, second));
     if (!creation.isValid()) {
       gbFatal("bad date time\n%s\n", rec);
     }
@@ -170,7 +159,7 @@ void IgcFormat::TaskRecordReader::igc_task_rec(const char* rec)
     // Create a route to store the task data in.
     rte_head = new route_head;
     rte_head->rte_name = task_num;
-    rte_head->rte_desc = QStringLiteral(DATEMAGIC) + flight_date + QStringLiteral(": ") + task_desc;
+    rte_head->rte_desc = std::format("{}{}: {}", DATEMAGIC, static_cast<const char*>(flight_date), static_cast<const char*>(task_desc));
     route_add_head(rte_head);
     state = state_t::takeoff;
     return;
@@ -210,7 +199,7 @@ void IgcFormat::TaskRecordReader::igc_task_rec(const char* rec)
     if (++tp_ct == num_tp) {
       state = state_t::finish;
     }
-    wpt->shortname = QStringLiteral("TURN%1").arg(tp_ct, 2, 10, QLatin1Char('0'));
+    wpt->shortname = std::format("TURN{:02d}", tp_ct);
     break;
 
   case state_t::finish:
@@ -259,15 +248,15 @@ void IgcFormat::read()
   char gnss_valid = 0;
   Waypoint* pres_wpt = nullptr;
   Waypoint* gnss_wpt = nullptr;
-  QDate date;
-  QTime prev_tod;
-  QTime tod;
+  gb::Date date;
+  gb::Time prev_tod;
+  gb::Time tod;
   char tmp_str[20];
   char* hdr_data;
   char trk_desc[kMaxDescLen + 1];
   TaskRecordReader task_record_reader;
   int current_line = 1; // For error reporting. Line numbering is off by one for some reason.
-  QList<std::tuple<QString, igc_ext_type_t, int, int, double>> ext_types_list;
+  std::vector<std::tuple<gb::string, igc_ext_type_t, int, int, double>> ext_types_list;
 
   strcpy(trk_desc, HDRMAGIC HDRDELIM);
 
@@ -277,7 +266,7 @@ void IgcFormat::read()
     }
     igc_rec_type_t rec_type = get_record(&ibuf);
     current_line++;
-    QString ibuf_q = QString::fromUtf8(ibuf);
+    std::string_view ibuf_sv(ibuf ? ibuf : "");
     switch (rec_type) {
     case rec_manuf_id:
       // Manufacturer/ID record already found in rd_init().
@@ -310,7 +299,7 @@ void IgcFormat::read()
         } else {
           year += 1900;
         }
-        date = QDate(year, month, day);
+        date = gb::Date(year, month, day);
         if (!date.isValid()) {
           gbFatal("bad date\n%s\n", ibuf);
         }
@@ -360,7 +349,7 @@ void IgcFormat::read()
       pres_wpt->longitude = ('E' == lon_hemi[0] ? 1 : -1) *
                             (lon_deg + (lon_min * 1000 + lon_frac) / 1000.0 / 60);
 
-      tod = QTime(hours, mins, secs);
+      tod = gb::Time(hours, mins, secs);
       if (!tod.isValid()) {
         gbFatal("bad time\n%s\n", ibuf);
       }
@@ -376,29 +365,35 @@ void IgcFormat::read()
        * but possible in the case of homebrew flight recorders), then skip the
        * whole thing.
       */
-      if (!ext_types_list.isEmpty()) {
+      if (!ext_types_list.empty()) {
         auto* fsdata = new igc_fsdata;
         if (global_opts.debug_level >= 7) {
-          gbDebug("Record: %s\n",gbLogCStr(ibuf_q));
+          gbDebug("Record: %.*s\n", static_cast<int>(ibuf_sv.size()), ibuf_sv.data());
         }
         if (global_opts.debug_level >= 6) {
           gbDebug("Adding extension data:");
         }
+        std::string dbg_line;
         for (const auto& [name, ext, start, len, factor] : ext_types_list) {
-          double ext_data = ibuf_q.mid(start,len).toInt() / factor;
+          int raw_val = 0;
+          if (start >= 0 && static_cast<size_t>(start + len) <= ibuf_sv.size()) {
+            std::from_chars(ibuf_sv.data() + start, ibuf_sv.data() + start + len, raw_val);
+          }
+          double ext_data = raw_val / factor;
 
           fsdata->set_value(ext, ext_data, pres_wpt);
           if (global_opts.debug_level >= 6) {
-            gbDebug(" %s:%f", gbLogCStr(name), ext_data);
+            dbg_line += std::format(" {}:{:f}", name, ext_data);
           }
         }
-        if (global_opts.debug_level >= 6) {
-          gbDebug("\n");
+        if (!dbg_line.empty()) {
+          Debug(6) << dbg_line;
         }
         pres_wpt->fs.FsChainAdd(fsdata);
       }
 
-      pres_wpt->SetCreationTime(QDateTime(date, tod, QtUTC));
+      pres_wpt->SetCreationTime(gb::DateTime(gb::Date(date.year(), date.month(), date.day()),
+                                             gb::Time(tod.hour(), tod.minute(), tod.second())));
 
       // Add the waypoint to the pressure altitude track
       if (pres_alt) {
@@ -462,46 +457,50 @@ void IgcFormat::read()
        * producing debug output, but this case: is only done once per file.
        */
 
-      QList<QString> unsupported_extensions;  // For determining how often unspported extensions exist
-      QList<QString> supported_extensions;    // For debug output, determining how often supported extensions exist
-      QList<QString> present_extensions;      // List of all extensions present in IGC file
+      std::vector<gb::string> unsupported_extensions;  // For determining how often unspported extensions exist
+      std::vector<gb::string> supported_extensions;    // For debug output, determining how often supported extensions exist
+      std::vector<gb::string> present_extensions;      // List of all extensions present in IGC file
 
-      for (int i=3; i < ibuf_q.length(); i+=7) {
-        QString ext_type = ibuf_q.mid(i+4, 3);
-        QString extension_definition = ibuf_q.mid(i,7);
-        present_extensions.append(ext_type);
-        // -1 because IGC records are one-initialized and QStrings are zero-initialized
-        int begin = extension_definition.mid(0,2).toInt() - 1;
-        int end = extension_definition.mid(2,2).toInt() - 1;
+      for (size_t i = 3; i + 7 <= ibuf_sv.size(); i += 7) {
+        std::string_view extension_definition = ibuf_sv.substr(i, 7);
+        std::string_view ext_type = extension_definition.substr(4, 3);
+        present_extensions.emplace_back(ext_type);
+        // -1 because IGC records are one-initialized and 0-based indices are used
+        int begin = 0;
+        int end = 0;
+        std::from_chars(extension_definition.data(), extension_definition.data() + 2, begin);
+        std::from_chars(extension_definition.data() + 2, extension_definition.data() + 4, end);
+        begin -= 1;
+        end -= 1;
         int len = end - begin + 1;
-        QString name = extension_definition.mid(4,3);
+        gb::string name(ext_type);
         igc_ext_type_t ext = get_ext_type(ext_type);
         if (ext != igc_ext_type_t::ext_rec_unknown) {
-          supported_extensions.append(name);
-          bool enabled = *ext_option_map.value(ext);
+          supported_extensions.push_back(name);
+          bool enabled = *ext_option_map.at(ext);
           if (enabled) {
             int factor = get_ext_factor(ext);
-            ext_types_list.append(std::make_tuple(name, ext, begin, len, factor));
+            ext_types_list.emplace_back(name, ext, begin, len, factor);
           }
         } else {
-          unsupported_extensions.append(name);
+          unsupported_extensions.push_back(name);
         }
       }
       if (global_opts.debug_level >= 1) {
-        gbDebug("I record: %s\n", gbLogCStr(ibuf_q));
-        gbDebug("Extensions present: %s\n", gbLogCStr(present_extensions.join(' ')));
+        Debug(1) << "I record: " << ibuf_sv;
+        Debug(1) << "Extensions present: " << gb::string::join(present_extensions, " ");
       }
       if (global_opts.debug_level >= 2) {
-        gbDebug("Non-excluded extensions defined in I record:\n");
-        gbDebug("(Note: IGC records are one-initialized. QStrings are zero-initialized.)\n");
+        Debug(2) << "Non-excluded extensions defined in I record:";
+        Debug(2) << "(Note: IGC records are one-initialized. Offsets are zero-initialized.)";
         for (const auto& [name, ext, begin, len, factor] : ext_types_list) {
-          gbDebug("   Extension %s (%i): Begin: %i; Length: %i\n", gbLogCStr(name), int(ext), begin, len);
+          Debug(2) << "   Extension " << name << " (" << int(ext) << "): Begin: " << begin << "; Length: " << len;
         }
         if (global_opts.debug_level >= 3) {
-          gbDebug("Unsupported extensions (I will not ingest these, they are unsupported):\t%s\n",
-                 gbLogCStr(unsupported_extensions.join(' ')));
-          gbDebug("Supported extensions (These are present in the I record and supported):\t%s\n",
-                 gbLogCStr(supported_extensions.join(' ')));
+          Debug(3) << "Unsupported extensions (I will not ingest these, they are unsupported):\t"
+                   << gb::string::join(unsupported_extensions, " ");
+          Debug(3) << "Supported extensions (These are present in the I record and supported):\t"
+                   << gb::string::join(supported_extensions, " ");
         }
       }
     }
@@ -551,14 +550,14 @@ void IgcFormat::read()
 
 void IgcFormat::detect_pres_track(const route_head* rh)
 {
-  if (rh->rte_name.startsWith(kPresTrkName)) {
+  if (rh->rte_name.starts_with(kPresTrkName)) {
     head = rh;
   }
 }
 
 void IgcFormat::detect_gnss_track(const route_head* rh)
 {
-  if (rh->rte_name.startsWith(kGNSSTrkName)) {
+  if (rh->rte_name.starts_with(kGNSSTrkName)) {
     head = rh;
   }
 }
@@ -570,9 +569,9 @@ void IgcFormat::detect_other_track(const route_head* rh, int& max_waypt_ct)
   }
   // Find other track with the most waypoints
   if (rh->rte_waypt_ct() > max_waypt_ct &&
-      (rh->rte_name.isEmpty() ||
-       (!rh->rte_name.startsWith(kPresTrkName) &&
-        !rh->rte_name.startsWith(kGNSSTrkName)))) {
+      (rh->rte_name.empty() ||
+       (!rh->rte_name.starts_with(kPresTrkName) &&
+        !rh->rte_name.starts_with(kGNSSTrkName)))) {
     head = rh;
     max_waypt_ct = rh->rte_waypt_ct();
   }
@@ -621,7 +620,7 @@ void IgcFormat::get_tracks(const route_head** pres_track, const route_head** gns
  * IGC string formatting functions
  */
 
-QByteArray IgcFormat::latlon2str(const Waypoint* wpt)
+gb::string IgcFormat::latlon2str(const Waypoint* wpt)
 {
   // We use lround here because it:
   // "Returns the integral value that is nearest to x, with halfway cases rounded away from zero."
@@ -644,20 +643,20 @@ QByteArray IgcFormat::latlon2str(const Waypoint* wpt)
   return str;
 }
 
-QByteArray IgcFormat::date2str(const gpsbabel::DateTime& dt)
+gb::string IgcFormat::date2str(const gb::DateTime& dt)
 {
-  QByteArray str = dt.toUTC().toString(u"ddMMyy").toUtf8();
+  gb::string str = dt.toUTC().toString("%d%m%y");
   if (str.size() != 6) {
-    gbFatal("Bad date format '%s'\n", str.constData());
+    gbFatal(FatalMsg() << "Bad date format '" << str << "'");
   }
   return str;
 }
 
-QByteArray IgcFormat::tod2str(const gpsbabel::DateTime& tod)
+gb::string IgcFormat::tod2str(const gb::DateTime& tod)
 {
-  QByteArray str = tod.toUTC().toString(u"hhmmss").toUtf8();
+  gb::string str = tod.toUTC().toString("%H%M%S");
   if (str.size() != 6) {
-    gbFatal("Bad time of day format '%s'\n", str.constData());
+    gbFatal(FatalMsg() << "Bad time of day format '" << str << "'");
   }
   return str;
 }
@@ -675,7 +674,7 @@ void IgcFormat::wr_header()
     track = pres_track;
   }
 
-  gpsbabel::DateTime date;
+  gb::DateTime date;
   if (track != nullptr) {
     // Date in header record is that of the first fix record
     date = track->waypoint_list.front()->GetCreationTime();
@@ -686,32 +685,39 @@ void IgcFormat::wr_header()
     // This is a bit silly, there aren't any tracks!
     assert(track_count() == 0);
     // During test, creation_time is 0 seconds since epoch
-    // which gpsbabel::DateTime considers invalid but QDateTime considers valid.
+    // which gb::DateTime considers invalid but DateTime considers valid.
     date = current_time();
     assert(date.isValid() || gpsbabel_testmode());
   }
 
-  gbfprintf(file_out, "HFDTE%s\r\n", date2str(date).constData());
+  gbfputs(std::format("HFDTE{}\r\n", date2str(date)), file_out);
 
   // Other header data may have been stored in track description
-  if (track && track->rte_desc.startsWith(HDRMAGIC)) {
-    QString desc = track->rte_desc.mid(QString(HDRMAGIC).size());
-    const QStringList fields = desc.split(HDRDELIM, Qt::SkipEmptyParts);
-    for (const auto& field : fields) {
-      gbfprintf(file_out, "%s\r\n", CSTR(field));
+  if (track && track->rte_desc.starts_with(HDRMAGIC)) {
+    std::string_view desc = std::string_view(track->rte_desc).substr(strlen(HDRMAGIC));
+    size_t start = 0;
+    while (start < desc.size()) {
+      size_t end = desc.find(HDRDELIM, start);
+      if (end == std::string_view::npos) {
+        end = desc.size();
+      }
+      if (end > start) {
+        gbfprintf(file_out, "%.*s\r\n", static_cast<int>(end - start), desc.data() + start);
+      }
+      start = end + 1;
     }
   } else {
     // IGC header info not found so synthesise it.
-    QString pilot;
+    gb::string pilot;
     // If a waypoint is supplied with a short name of "PILOT", use
     // its description as the pilot's name in the header.
     const Waypoint* wpt = find_waypt_by_name("PILOT");
-    if ((nullptr != wpt) && !wpt->description.isEmpty()) {
+    if ((nullptr != wpt) && !wpt->description.empty()) {
       pilot = wpt->description;
     } else {
       pilot = "Unknown";
     }
-    gbfprintf(file_out, "HFPLTPILOT:%s\r\n", CSTRc(pilot));
+    gbfputs(std::format("HFPLTPILOT:{}\r\n", pilot), file_out);
   }
 }
 
@@ -721,8 +727,10 @@ void IgcFormat::wr_header()
 
 void IgcFormat::wr_task_wpt_name(const Waypoint* wpt, const char* alt_name)
 {
-  gbfprintf(file_out, "C%s%s\r\n", latlon2str(wpt).constData(),
-            !wpt->description.isEmpty() ? CSTR(wpt->description) : !wpt->shortname.isEmpty() ? CSTR(wpt->shortname) : alt_name);
+  std::string_view name = !wpt->description.empty() ? std::string_view(wpt->description)
+                        : !wpt->shortname.empty()   ? std::string_view(wpt->shortname)
+                                                    : std::string_view(alt_name);
+  gbfputs(std::format("C{}{}\r\n", latlon2str(wpt), name), file_out);
 }
 
 void IgcFormat::wr_task_hdr(const route_head* rte, unsigned int task_num)
@@ -738,11 +746,11 @@ void IgcFormat::wr_task_hdr(const route_head* rte, unsigned int task_num)
   // See if the takeoff and landing waypoints are there or if we need to
   // generate them.
   const Waypoint* wpt = rte->waypoint_list.back();
-  if (wpt->shortname.startsWith("LANDING")) {
+  if (wpt->shortname.starts_with("LANDING")) {
     num_tps--;
   }
   wpt = rte->waypoint_list.front();
-  if (wpt->shortname.startsWith("TAKEOFF")) {
+  if (wpt->shortname.starts_with("TAKEOFF")) {
     have_takeoff = 1;
     num_tps--;
   }
@@ -752,18 +760,18 @@ void IgcFormat::wr_task_hdr(const route_head* rte, unsigned int task_num)
     gbFatal("Too much waypoints (more than 99) in task route.\n");
   }
   // Gather data to write to the task identification (first) record
-  gpsbabel::DateTime rte_time = wpt->GetCreationTime().isValid() ? wpt->GetCreationTime() : current_time();
+  gb::DateTime rte_time = wpt->GetCreationTime().isValid() ? wpt->GetCreationTime() : current_time();
   // Either rte_time is valid, or during test, it is 0 seconds since epoch
-  // which gpsbabel::DateTime considers invalid but QDateTime considers valid.
+  // which gb::DateTime considers invalid but DateTime considers valid.
   assert(rte_time.isValid() || gpsbabel_testmode());
 
-  if (!rte->rte_desc.isEmpty()) {
+  if (!rte->rte_desc.empty()) {
     // desc will be something like "IGCDATE160701: 500KTri"
-    sscanf(CSTR(rte->rte_desc), DATEMAGIC "%6[0-9]: %s", flight_date, task_desc);
+    sscanf(rte->rte_desc.c_str(), DATEMAGIC "%6[0-9]: %s", flight_date, task_desc);
   }
 
-  gbfprintf(file_out, "C%s%s%s%04u%02u%s\r\n", date2str(rte_time).constData(),
-            tod2str(rte_time).constData(), flight_date, task_num, num_tps, task_desc);
+  gbfputs(std::format("C{}{}{}{:04d}{:02d}{}\r\n", date2str(rte_time),
+                      tod2str(rte_time), std::string_view(flight_date), task_num, num_tps, std::string_view(task_desc)), file_out);
 
   if (!have_takeoff) {
     // Generate the takeoff waypoint
@@ -780,9 +788,9 @@ void IgcFormat::wr_task_tlr(const route_head* rte)
 {
   // If the landing waypoint is not supplied we need to generate it.
   const Waypoint* wpt = rte->waypoint_list.back();
-  QString sn = wpt->shortname;
+  const auto& sn = wpt->shortname;
 //  if (!wpt->shortname || strncmp(wpt->shortname, "LANDIN", 6) != 0) {
-  if (sn.isEmpty() || !sn.startsWith("LANDIN")) {
+  if (sn.empty() || !sn.starts_with("LANDIN")) {
     wr_task_wpt_name(wpt, "LANDING");
   }
 }
@@ -807,7 +815,7 @@ void IgcFormat::wr_tasks()
  */
 void IgcFormat::wr_fix_record(const Waypoint* wpt, int pres_alt, int gnss_alt)
 {
-  gpsbabel::DateTime tt = wpt->GetCreationTime();
+  gb::DateTime tt = wpt->GetCreationTime();
   if (!tt.isValid()) {
     gbFatal("Bad track timestamp\n");
   }
@@ -818,8 +826,8 @@ void IgcFormat::wr_fix_record(const Waypoint* wpt, int pres_alt, int gnss_alt)
   if (unknown_alt == gnss_alt) {
     gnss_alt = 0;
   }
-  gbfprintf(file_out, "B%s%sA%05d%05d\r\n", tod2str(tt).constData(),
-            latlon2str(wpt).constData(), pres_alt, gnss_alt);
+  gbfputs(std::format("B{}{}A{:05d}{:05d}\r\n", tod2str(tt),
+                      latlon2str(wpt), pres_alt, gnss_alt), file_out);
 }
 
 /**
@@ -851,10 +859,8 @@ int IgcFormat::correlate_tracks(const route_head* pres_track, const route_head* 
       return 0;
     }
   } while (alt_diff > -10.0);
-  gpsbabel::DateTime pres_time = (*std::prev(wpt_rit))->GetCreationTime();
-  if (global_opts.debug_level >= 1) {
-    gbDebug("pressure landing time %s\n", CSTR(pres_time.toPrettyString()));
-  }
+  gb::DateTime pres_time = (*std::prev(wpt_rit))->GetCreationTime();
+  Debug(1) << "pressure landing time " << pres_time.toPrettyString() << "\n";
 
   // Deduce the landing time from the GNSS altitude track based on
   // when the groundspeed last dropped below a certain level.
@@ -875,10 +881,8 @@ int IgcFormat::correlate_tracks(const route_head* pres_track, const route_head* 
       gbDebug("speed=%.2fm/s\n", speed);
     }
   } while (speed < 2.5);
-  gpsbabel::DateTime gnss_time = (*std::prev(wpt_rit))->GetCreationTime();
-  if (global_opts.debug_level >= 1) {
-    gbDebug("gnss landing time %s\n", CSTR(gnss_time.toPrettyString()));
-  }
+  gb::DateTime gnss_time = (*std::prev(wpt_rit))->GetCreationTime();
+  Debug(1) << "gnss landing time " << gnss_time.toPrettyString() << "\n";
   // Time adjustment is difference between the two estimated landing times
   int time_diff = gnss_time.secsTo(pres_time);
   if (15 * 60 < abs(time_diff)) {
@@ -893,7 +897,7 @@ int IgcFormat::correlate_tracks(const route_head* pres_track, const route_head* 
  * @param  time   The time that we are interested in.
  * @return  The altitude interpolated from the track.
  */
-double IgcFormat::Interpolater::interpolate_alt(const route_head* track, const gpsbabel::DateTime& time)
+double IgcFormat::Interpolater::interpolate_alt(const route_head* track, const gb::DateTime& time)
 {
   int time_diff;
 
@@ -960,7 +964,7 @@ void IgcFormat::wr_track()
     }
     // Iterate through waypoints in both tracks simultaneously
     Interpolater interpolater;
-    foreach (const Waypoint* wpt, gnss_track->waypoint_list) {
+    for (const Waypoint* wpt : gnss_track->waypoint_list) {
       double pres_alt = interpolater.interpolate_alt(pres_track, wpt->GetCreationTime().addSecs(time_adj));
       wr_fix_record(wpt, pres_alt, wpt->altitude);
     }
@@ -968,13 +972,13 @@ void IgcFormat::wr_track()
     if (pres_track) {
       // Only the pressure altitude track was found so generate fix
       // records from it alone.
-      foreach (const Waypoint* wpt, pres_track->waypoint_list) {
+      for (const Waypoint* wpt : pres_track->waypoint_list) {
         wr_fix_record(wpt, wpt->altitude, unknown_alt);
       }
     } else if (gnss_track) {
       // Only the GNSS altitude track was found so generate fix
       // records from it alone.
-      foreach (const Waypoint* wpt, gnss_track->waypoint_list) {
+      for (const Waypoint* wpt : gnss_track->waypoint_list) {
         wr_fix_record(wpt, unknown_alt, wpt->altitude);
       }
     } else {
@@ -984,7 +988,7 @@ void IgcFormat::wr_track()
   }
 }
 
-void IgcFormat::wr_init(const QString& fname)
+void IgcFormat::wr_init(std::string_view fname)
 {
   file_out = gbfopen(fname, "wb");
 }

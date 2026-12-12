@@ -22,13 +22,13 @@
 #ifndef MKSHORT_H_INCLUDED_
 #define MKSHORT_H_INCLUDED_
 
-#include <QByteArray>  // for QByteArray
-#include <QHash>       // for QHash, QHash<>::iterator, qHash, QHash<>::size_type
-#include <QString>     // for QString
-#include <QVector>     // for QVector
-#include <Qt>          // for CaseInsensitive
+#include <cctype>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
 
 #include "defs.h"
+#include "src/core/gbtypes.h"
 
 
 class MakeShort
@@ -40,64 +40,77 @@ public:
   void set_length(int l);
   void set_whitespace_ok(bool ok);
   void set_repeating_whitespace_ok(bool ok);
-  void set_defname(const char* s);
-  void set_badchars(const char* s);
-  void set_goodchars(const char* s);
+  void set_defname(std::string_view s);
+  void set_badchars(std::string_view s);
+  void set_badchars(std::nullptr_t);
+  void set_goodchars(std::string_view s);
   void set_mustupper(bool must);
   void set_mustuniq(bool must);
-  QByteArray mkshort(const QByteArray& istring, bool is_utf8);
-  QString mkshort(const QString& istring);
-  QString mkshort_from_wpt(const Waypoint* wpt);
+  gb::string mkshort(std::string_view istring, bool is_utf8);
+  gb::string mkshort(std::string_view istring)
+  {
+    return mkshort(istring, true);
+  }
+  gb::string mkshort_from_wpt(const Waypoint* wpt);
 
 private:
 
   /* Types */
 
-  class ShortNameKey;
-  using ShortNameHash = QHash<ShortNameKey, int>;
   class ShortNameKey
   {
   public:
-    ShortNameKey(const QByteArray& name) : shortname(name) {} /* converting constructor */
+    ShortNameKey(const gb::string& name) : shortname(name) {} /* converting constructor */
 
-    friend size_t qHash(const ShortNameKey& key, size_t seed = 0) noexcept
-    {
-      // We hash all strings as upper case.
-      return qHash(key.shortname.toUpper(), seed);
-    }
     bool operator==(const ShortNameKey& other) const
     {
-      return shortname.compare(other.shortname, Qt::CaseInsensitive) == 0;
+      return gb::case_ignore_equal(shortname, other.shortname);
     }
 
+    [[nodiscard]] const gb::string& get() const { return shortname; }
+
   private:
-    QByteArray shortname;
+    gb::string shortname;
   };
 
+  struct ShortNameKeyHash
+  {
+    size_t operator()(const ShortNameKey& key) const noexcept
+    {
+      size_t h = 0;
+      for (unsigned char c : key.get()) {
+        h = h * 31 + std::toupper(c);
+      }
+      return h;
+    }
+  };
+
+  using ShortNameHash = std::unordered_map<ShortNameKey, int, ShortNameKeyHash>;
+
   struct replacement_t {
-    QByteArray orig;
-    QByteArray replacement;
+    gb::string orig;
+    gb::string replacement;
   };
 
   /* Constants */
 
-  static const QByteArray vowels;
+  static const gb::string vowels;
   static constexpr int default_target_len = 8;
   static constexpr char default_badchars[] = "\"$.,'!-";
-  static const QVector<replacement_t> replacements;
+  static const std::vector<replacement_t> replacements;
 
   /* Member Functions */
 
-  void mkshort_add_to_list(QByteArray& name, bool is_utf8);
-  static bool delete_last_vowel(int start, QByteArray& iostring);
-  static void replace_constants(QByteArray& s);
+  void mkshort_add_to_list(gb::string& name, bool is_utf8);
+  static bool delete_last_vowel(int start, gb::string& iostring);
+  static void replace_constants(gb::string& s);
 
   /* Data Members */
 
   int target_len_{default_target_len};
-  QByteArray badchars_{default_badchars};
-  QByteArray goodchars_;
-  QByteArray defname_{"WPT"};
+  gb::string badchars_{default_badchars};
+  gb::string goodchars_;
+  gb::string defname_{"WPT"};
   ShortNameHash namelist_;
 
   /* Various internal flags */
@@ -107,3 +120,4 @@ private:
   bool must_uniq_{true};
 };
 #endif // MKSHORT_H_INCLUDED_
+

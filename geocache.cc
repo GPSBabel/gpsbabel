@@ -19,14 +19,13 @@
 
 #include "geocache.h"
 
-#include <QString>               // for QString
-#include <QVector>               // for QVector
-#include <Qt>                    // for CaseInsensitive
+#include <string_view>           // for std::string_view
+#include <vector>                // for std::vector
 
 #include "defs.h"                // for strip_html, global_options, global_opts
 
 
-const QVector<Geocache::type_mapping> Geocache::type_map = {
+const std::vector<Geocache::type_mapping> Geocache::type_map = {
   {type_t::gt_traditional, "Traditional Cache" },
   {type_t::gt_traditional, "Traditional" }, /* opencaching.de */
   {type_t::gt_multi, "Multi-cache" },
@@ -50,7 +49,7 @@ const QVector<Geocache::type_mapping> Geocache::type_map = {
   {type_t::gt_benchmark, "Benchmark" } /* Not Groundspeak; for GSAK  */
 };
 
-const QVector<Geocache::container_mapping> Geocache::container_map = {
+const std::vector<Geocache::container_mapping> Geocache::container_map = {
   {container_t::gc_other, "Unknown" },
   {container_t::gc_other, "Other" }, /* Synonym on read. */
   {container_t::gc_micro, "Micro" },
@@ -60,15 +59,15 @@ const QVector<Geocache::container_mapping> Geocache::container_map = {
   {container_t::gc_virtual, "Virtual" }
 };
 
-QString Geocache::UtfString::strip_html() const
+gb::string Geocache::UtfString::strip_html() const
 {
-  return is_html? ::strip_html(utf_string) : utf_string;
+  return is_html ? ::strip_html(utf_string) : utf_string;
 }
 
-void Geocache::set_type(const QString& type_name)
+void Geocache::set_type(std::string_view type_name)
 {
   for (const auto& map_entry : type_map) {
-    if (!type_name.compare(map_entry.name,Qt::CaseInsensitive)) {
+    if (gb::case_ignore_equal(type_name, map_entry.name)) {
       type = map_entry.type;
       return;
     }
@@ -76,7 +75,7 @@ void Geocache::set_type(const QString& type_name)
   type = type_t::gt_unknown;
 }
 
-QString Geocache::get_type() const
+gb::string Geocache::get_type() const
 {
   for (const auto& map_entry : type_map) {
     if (type == map_entry.type) {
@@ -86,10 +85,10 @@ QString Geocache::get_type() const
   return "Unknown";
 }
 
-void Geocache::set_container(const QString& container_name)
+void Geocache::set_container(std::string_view container_name)
 {
   for (const auto& map_entry : container_map) {
-    if (!container_name.compare(map_entry.name,Qt::CaseInsensitive)) {
+    if (gb::case_ignore_equal(container_name, map_entry.name)) {
       container = map_entry.container;
       return;
     }
@@ -97,7 +96,7 @@ void Geocache::set_container(const QString& container_name)
   container = container_t::gc_unknown;
 }
 
-QString Geocache::get_container() const
+gb::string Geocache::get_container() const
 {
   for (const auto& map_entry : container_map) {
     if (container == map_entry.container) {
@@ -108,15 +107,15 @@ QString Geocache::get_container() const
 }
 
 /*
- * Return a QString that is suitable for icon lookup based on geocache
+ * Return a gb::string that is suitable for icon lookup based on geocache
  * attributes.  The strings used are those present in a GPX file from
  * geocaching.com.  Thus we sort of make all the other formats do lookups
  * based on these strings.
  */
-QString Geocache::get_icon() const
+gb::string Geocache::get_icon() const
 {
   if (!global_opts.smart_icons) {
-    return nullptr;
+    return {};
   }
 
   /*
@@ -149,5 +148,5 @@ QString Geocache::get_icon() const
     return "Geocache";
   }
 
-  return nullptr;
+  return {};
 }

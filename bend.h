@@ -23,11 +23,9 @@
 #ifndef BEND_H_INCLUDED_
 #define BEND_H_INCLUDED_
 
-#include <QList>     // for QList
-#include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 
-#include "defs.h"    // for route_head (ptr only), ARGTYPE_FLOAT, ARG_NOMINMAX
+#include "defs.h"    // for route_head (ptr only), ARGTYPE_FLOAT
 #include "filter.h"  // for Filter
 #include "option.h"  // for OptionString
 
@@ -36,7 +34,7 @@
 class BendFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -53,15 +51,9 @@ private:
 
   RouteList* routes_orig = nullptr;
 
-  QVector<arglist_t> args = {
-    {
-      "distance", &distopt, "Distance to the bend in meters where the new points will be added",
-      "25", ARGTYPE_FLOAT, ARG_NOMINMAX, nullptr
-    },
-    {
-      "minangle", &minangleopt, "Minimum bend angle in degrees", "5",
-      ARGTYPE_FLOAT, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> args = {
+    { .argstring = "distance", .argval = &distopt, .helpstring = "Distance to the bend in meters where the new points will be added", .defaultvalue = "25", .argtype = ARGTYPE_FLOAT },
+    { .argstring = "minangle", .argval = &minangleopt, .helpstring = "Minimum bend angle in degrees", .defaultvalue = "5", .argtype = ARGTYPE_FLOAT },
   };
 
   Waypoint* create_wpt_dest(const Waypoint* wpt_orig, const Waypoint* wpt_orig_adj) const;

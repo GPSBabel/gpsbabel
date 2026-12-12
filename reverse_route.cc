@@ -20,7 +20,6 @@
  */
 #include <algorithm>     // for reverse
 
-#include <QList>         // for QList<>::iterator
 
 #include "defs.h"
 #include "reverse_route.h"

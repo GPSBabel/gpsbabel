@@ -21,25 +21,21 @@
 
 #include "vecs.h"
 
-#include <QByteArray>          // for QByteArray
-#include <QChar>               // for QChar
-#include <QDebug>              // for QDebug
-#include <QDir>                // for QDir, QDir::Files, QDir::Name
-#include <QFileInfo>           // for QFileInfo
-#include <QFileInfoList>       // for QFileInfoList
-#include <QString>             // for QString
-#include <QStringList>         // for QStringList
-#include <QVector>             // for QVector
-#include <Qt>                  // for CaseInsensitive
-#include <QtGlobal>            // for qPrintable
 
 #include <algorithm>           // for sort
 #include <cassert>             // for assert
-#include <cstdio>              // for printf, putchar, sscanf
+#include <cctype>              // for isdigit
+#include <cstdio>              // for printf, putchar
+#include <format>
+#include <iostream>
+#include <optional>            // for optional
+#include <string_view>         // for string_view
 #include <type_traits>         // for is_base_of
 #include <utility>             // for as_const
+#include <vector>              // for vector
 
-#include "defs.h"              // for arglist_t, CSTR, gbFatal, ff_cap, ARGTYPE_TYPEMASK, ff_type, ARGTYPE_BOOL, gpsdata_type, gbWarning, ff_cap_array, global_options, global_opts, ARGTYPE_FLOAT, ARGTYPE_HIDDEN, ARGTYPE_INT, ARGTYPE_REQUIRED
+#include "csv_util.h"          // for csv_linesplit
+#include "defs.h"              // for arglist_t, gbFatal, ff_cap, ARGTYPE_TYPEMASK, ff_type, ARGTYPE_BOOL, gpsdata_type, gbWarning, ff_cap_array, global_options, global_opts, ARGTYPE_FLOAT, ARGTYPE_HIDDEN, ARGTYPE_INT, ARGTYPE_REQUIRED
 #include "dg-100.h"            // for Dg100FileFormat, Dg100SerialFormat, Dg200FileFormat, Dg200SerialFormat
 #include "dg-388.h"            // for Dg388Format
 #include "exif.h"              // for ExifFormat
@@ -73,7 +69,8 @@
 #include "seventymai.h"        // for SeventymaiFormat
 #include "shape.h"             // for ShapeFormat
 #include "skytraq.h"           // for MinihomerFormat, SkytraqFormat, SkytraqfileFormat
-#include "src/core/logging.h"  // for Warning, FatalMsg
+#include "src/core/gbtypes.h"  // for gb::string
+#include "src/core/logging.h"  // for Warning, FatalMsg, Debug
 #include "subrip.h"            // for SubripFormat
 #include "text.h"              // for TextFormat
 #include "tpg.h"               // for TpgFormat
@@ -87,7 +84,7 @@
 
 
 template <typename T>
-Format* fmtfactory(const QString& filename)
+Format* fmtfactory(const gb::string& filename)
 {
   static_assert(std::is_base_of_v<Format, T>, "T must be derived from Format");
   return new T(filename);
@@ -143,7 +140,7 @@ struct Vecs::Impl {
   GeoJsonFormat geojson_fmt;
   GlobalsatSportFormat globalsat_sport_fmt;
 
-  const QVector<vecs_t> vec_list {
+  const std::vector<vecs_t> vec_list {
     /* XCSV must be the first entry in this table. */
     {
       nullptr,
@@ -510,32 +507,14 @@ Vecs& Vecs::Instance()
   return instance;
 }
 
-/*
- * When we modify an element on the list we need to be careful
- * that we are not modifying a Qt COW copy.
- * Qt has an undocumented but public member function isDetached().
- * If the list is detached it implies it is not shared, then functions
- * that might detach, like the iterator begin which is implicitly used
- * in the range based for loop, won't cause a copy to be created.
- * We can make sure this is true for at least our regression cases
- * with assertions.
- * There is an odd situation that an empty QVector is not detached,
- * so we have to exclude this from the check.
- * The possibility of detachment is also why the type of element
- * on the list must be default constructable. This is why we have
- * to supply a default for any const members of arglist_t.  Without the
- * default initializer the default constructor would be implicitly deleted.
- */
-
-void Vecs::init_vec(Format* fmt, const QString& fmtname)
+void Vecs::init_vec(Format* fmt, const gb::string& fmtname)
 {
-  QVector<arglist_t>* args = fmt->get_args();
-  if (args && !args->isEmpty()) {
-    assert(args->isDetached());
+  std::vector<arglist_t>* args = fmt->get_args();
+  if (args && !args->empty()) {
     for (auto& arg : *args) {
       if (arg.argval != nullptr) {
         arg.argval->reset();
-        QString id = QStringLiteral("%1(%2)").arg(fmtname, arg.argstring);
+        gb::string id = std::format("{}({})", fmtname, arg.argstring);
         arg.argval->init(id);
       }
     }
@@ -552,17 +531,18 @@ void Vecs::init_vecs()
   style_list = create_style_vec();
 }
 
-bool Vecs::is_bool(const QString& val)
+bool Vecs::is_bool(const gb::string& val)
 {
-  return val.startsWith('y', Qt::CaseInsensitive) ||
-         val.startsWith('n', Qt::CaseInsensitive) ||
-         (!val.isEmpty() && val.at(0).isDigit());
+  if (val.empty()) {
+    return false;
+  }
+  char c = val.front();
+  return c == 'y' || c == 'Y' || c == 'n' || c == 'N' || std::isdigit(static_cast<unsigned char>(c));
 }
 
-void Vecs::free_options(QVector<arglist_t>* args)
+void Vecs::free_options(std::vector<arglist_t>* args)
 {
-  if (args && !args->isEmpty()) {
-    assert(args->isDetached());
+  if (args && !args->empty()) {
     for (auto& arg : *args) {
       if (arg.argval != nullptr) {
         arg.argval->reset();
@@ -585,54 +565,56 @@ void Vecs::exit_vecs()
     }
   }
   style_list.clear();
-  style_list.squeeze();
+  style_list.shrink_to_fit();
 }
 
-void Vecs::assign_option(const QString& module, arglist_t& arg, const QString& val, bool isDefault)
+// Assigns a value to a registered module option.
+//
+// Three-state value semantics:
+// 1. !val.has_value() : Unset / no value supplied (leaves option in its reset/null state).
+// 2. val == ""        : Flag specified on command line without RHS (e.g. "-o unicsv,utc").
+//                       Numeric options default to "0", boolean options default to "1".
+// 3. val == "xyz"     : Explicit value provided.
+void Vecs::assign_option(const gb::string& module, arglist_t& arg, std::optional<std::string_view> val, bool isDefault)
 {
-  QString id = QStringLiteral("%1(%2)").arg(module, arg.argstring);
+  gb::string id = std::format("{}({})", module, arg.argstring);
 
   if (arg.argval == nullptr) {
-    gbFatal("%s: Program error - No local variable defined for option.\n", gbLogCStr(id));
+    gbFatal(FatalMsg() << id << ": Program error - No local variable defined for option.");
   }
 
   arg.argval->reset();
   arg.argval->setDefaulted(isDefault);
 
-  if (val.isNull()) {
+  if (!val.has_value()) {
     return;
   }
 
-  QString rval(val);
+  std::string_view sv = *val;
+  gb::string rval(sv);
 
   if (auto* int_option = dynamic_cast<OptionInt*>(arg.argval); int_option != nullptr) {
-    if (val.isEmpty()) {
-      rval = '0';
+    if (rval.empty()) {
+      rval = "0";
     }
   } else if (auto* double_option = dynamic_cast<OptionDouble*>(arg.argval); double_option != nullptr) {
-    if (val.isEmpty()) {
-      rval = '0';
+    if (rval.empty()) {
+      rval = "0";
     }
   } else if (auto* bool_option = dynamic_cast<OptionBool*>(arg.argval); bool_option != nullptr) {
-    if (val.isEmpty()) {
-      rval = '1';
+    if (rval.empty()) {
+      rval = "1";
     } else {
-      if (val.startsWith('y', Qt::CaseInsensitive)) {
-        rval = '1';
-      } else if (val.startsWith('n', Qt::CaseInsensitive)) {
-        rval = '0';
+      char c = rval.front();
+      if (c == 'y' || c == 'Y') {
+        rval = "1";
+      } else if (c == 'n' || c == 'N') {
+        rval = "0";
+      } else if (std::isdigit(static_cast<unsigned char>(c))) {
+        rval = (c == '0') ? "0" : "1";
       } else {
-        // This works for decimal digits in the BMP (and thus represented by one QChar).
-        if (val.at(0).isDigit()) {
-          if (0 == val.at(0).digitValue()) {
-            rval = '0';
-          } else {
-            rval = '1';
-          }
-        } else {
-          gbWarning("%s: Invalid logical value \"%s\".\n", gbLogCStr(id), gbLogCStr(val));
-          rval = '0';
-        }
+        Warning() << id << ": Invalid logical value" << sv;
+        rval = "0";
       }
     }
   }
@@ -640,65 +622,62 @@ void Vecs::assign_option(const QString& module, arglist_t& arg, const QString& v
   arg.argval->set(rval);
 }
 
-void Vecs::disp_vec_options(const QString& vecname, const QVector<arglist_t>* args)
+void Vecs::disp_vec_options(const gb::string& vecname, const std::vector<arglist_t>* args)
 {
   if (args) {
     for (const auto& arg : *args) {
-      if ((arg.argval != nullptr) && !arg.argval->isEmpty()) {
-        gbDebug("options: module/option=value: %s/%s=\"%s\"",
-               gbLogCStr(vecname), gbLogCStr(arg.argstring), gbLogCStr(arg.argval->get()));
-        if (QString::compare(arg.defaultvalue, arg.argval->get(), Qt::CaseInsensitive) == 0) {
-          gbDebug(" (=default)");
-        }
-        gbDebug("\n");
+      if ((arg.argval != nullptr) && arg.argval->has_value()) {
+        std::string_view val = arg.argval->get_view();
+        Debug() << "options: module/option=value: " << vecname << "/" << arg.argstring << "=\"" << val << "\""
+                << (arg.defaultvalue && val == arg.defaultvalue ? " (=default)" : "");
       }
     }
   }
 }
 
-void Vecs::validate_options(const QStringList& options, const QVector<arglist_t>* args, const QString& name)
+void Vecs::validate_options(const std::vector<gb::string>& options, const std::vector<arglist_t>* args, const gb::string& name)
 {
-  for (const auto& option : options) {
-    const QString option_name = option.left(option.indexOf('='));
+  for (std::string_view option : options) {
+    auto split = option.find('=');
+    std::string_view option_name = (split != std::string_view::npos) ? option.substr(0, split) : option;
     bool valid = false;
     if (args) {
       for (const auto& arg : *args) {
-        if (option_name.compare(arg.argstring, Qt::CaseInsensitive) == 0) {
+        if (arg.argstring && gb::case_ignore_equal(option_name, arg.argstring)) {
           valid = true;
           break;
         }
       }
     }
     if (!valid) {
-      gbWarning("'%s' is an unknown option to %s.\n", gbLogCStr(option_name), gbLogCStr(name));
+      Warning() << "'" << option_name << "' is an unknown option to" << name;
     }
   }
 }
 
 void Vecs::prepare_format(const fmtinfo_t& fmtdata)
 {
-  QVector<arglist_t>* args = fmtdata->get_args();
+  std::vector<arglist_t>* args = fmtdata->get_args();
 
   validate_options(fmtdata.options, args, fmtdata.fmtname);
 
-  if (args && !args->isEmpty()) {
-    assert(args->isDetached());
+  if (args && !args->empty()) {
     for (auto& arg : *args) {
-      if (!fmtdata.options.isEmpty()) {
-        const QString opt = get_option(fmtdata.options, arg.argstring);
-        if (!opt.isNull()) {
-          assign_option(fmtdata.fmtname, arg, opt, false);
+      if (!fmtdata.options.empty()) {
+        const auto opt = get_option(fmtdata.options, arg.argstring);
+        if (opt.has_value()) {
+          assign_option(fmtdata.fmtname, arg, *opt, false);
           continue;
         }
       }
-      QString qopt = inifile_readstr(global_opts.inifile, fmtdata.fmtname, arg.argstring);
-      if (qopt.isNull()) {
-        qopt = inifile_readstr(global_opts.inifile, "Common format settings", arg.argstring);
+      auto opt = inifile_readstr(global_opts.inifile, std::string_view(fmtdata.fmtname), std::string_view(arg.argstring ? arg.argstring : ""));
+      if (!opt.has_value()) {
+        opt = inifile_readstr(global_opts.inifile, "Common format settings", std::string_view(arg.argstring ? arg.argstring : ""));
       }
-      if (qopt.isNull()) {
-        assign_option(fmtdata.fmtname, arg, arg.defaultvalue, true);
+      if (!opt.has_value()) {
+        assign_option(fmtdata.fmtname, arg, arg.defaultvalue ? std::optional<std::string_view>(arg.defaultvalue) : std::nullopt, true);
       } else {
-        assign_option(fmtdata.fmtname, arg, qopt, true);
+        assign_option(fmtdata.fmtname, arg, *opt, true);
       }
     }
   }
@@ -719,20 +698,21 @@ void Vecs::prepare_format(const fmtinfo_t& fmtdata)
   }
 }
 
-Vecs::fmtinfo_t Vecs::find_vec(const QString& fmtargstring)
+Vecs::fmtinfo_t Vecs::find_vec(const gb::string& fmtargstring)
 {
-  QStringList options = fmtargstring.split(',');
-  if (options.isEmpty()) {
+  auto options = csv_linesplit(fmtargstring, ",", "", 0);
+  if (options.empty()) {
     gbFatal("A format name is required.\n");
   }
-  const QString fmtname = options.takeFirst();
+  const gb::string fmtname = options.front();
+  options.erase(options.begin());
 
   for (const auto& vec : d_ptr_->vec_list) {
-    if (fmtname.compare(vec.name, Qt::CaseInsensitive) != 0) {
+    if (!gb::case_ignore_equal(fmtname, vec.name)) {
       continue;
     }
 
-    return {vec.vec, vec.name, nullptr, options, vec.factory};
+    return {vec.vec, vec.name, "", options, vec.factory};
   }
 
   /*
@@ -740,7 +720,7 @@ Vecs::fmtinfo_t Vecs::find_vec(const QString& fmtargstring)
    * is to search the list of xcsv styles.
    */
   for (const auto& svec : std::as_const(style_list)) {
-    if (fmtname.compare(svec.name,  Qt::CaseInsensitive) != 0) {
+    if (!gb::case_ignore_equal(fmtname, svec.name)) {
       continue;
     }
 
@@ -757,55 +737,49 @@ Vecs::fmtinfo_t Vecs::find_vec(const QString& fmtargstring)
  * Find and return a specific argument in an arg list.
  * Modelled approximately after getenv.
  */
-QString Vecs::get_option(const QStringList& options, const QString& argname)
+std::optional<gb::string> Vecs::get_option(const std::vector<gb::string>& options, const gb::string& argname)
 {
-  QString rval; // null
-
   for (const auto& option : options) {
-    auto split = option.indexOf('=');
-    const QString option_name = option.left(split);
-    if (option_name.compare(argname, Qt::CaseInsensitive) == 0) {
-      /*
-       * If we have something of the form "foo=bar"
-       * return "bar".   Otherwise, we assume we have
-       * simply "foo" so we return that.
-       */
-      if (split >= 0) { // we found an '='s.
-        rval = option.mid(split + 1); // not null, possibly empty
-        assert(!rval.isNull());
-        break;
+    auto split = option.find('=');
+    gb::string option_name = (split != gb::string::npos) ? gb::string(option.substr(0, split)) : option;
+    if (gb::case_ignore_equal(option_name, argname)) {
+      if (split != gb::string::npos) {
+        return option.substr(split + 1);
       } else {
-        rval = ""; // not null, empty
-        assert(!rval.isNull());
-        break;
+        return "";
       }
     }
   }
-  return rval;
+  return std::nullopt;
 }
 
-QVector<Vecs::style_vec_t> Vecs::create_style_vec()
+std::vector<Vecs::style_vec_t> Vecs::create_style_vec()
 {
-  QString styledir(":/style");
-  QDir dir(styledir);
-  if (!dir.isReadable()) {
-    gbFatal(FatalMsg() << "style directory" << QFileInfo(styledir).absoluteFilePath() << "not readable.");
-  }
+  static constexpr const char* const kBuiltinStyles[] = {
+    "arc",
+    "csv",
+    "cup",
+    "custom",
+    "garmin301",
+    "garmin_g1000",
+    "garmin_poi",
+    "gpsdrive",
+    "gpsdrivetrack",
+    "iblue747",
+    "iblue757",
+    "land_air_sea",
+    "openoffice",
+    "tabsep",
+  };
 
-  dir.setNameFilters(QStringList("*.style"));
-  dir.setFilter(QDir::Files);
-  dir.setSorting(QDir::Name);
-  const QFileInfoList fileinfolist = dir.entryInfoList();
-  QVector<style_vec_t> slist;
-  for (const auto& fileinfo : fileinfolist) {
-    if (!fileinfo.isReadable()) {
-      gbFatal(FatalMsg() << "Cannot open style file" << fileinfo.absoluteFilePath() << ".");
-    }
+  std::vector<style_vec_t> slist;
+  slist.reserve(std::size(kBuiltinStyles));
 
+  for (const char* const name : kBuiltinStyles) {
     style_vec_t entry;
-    entry.name = fileinfo.baseName();
-    entry.style_filename = fileinfo.filePath();
-    slist.append(entry);
+    entry.name = name;
+    entry.style_filename = gb::string(":/style/") + name + ".style";
+    slist.push_back(std::move(entry));
   }
   return slist;
 }
@@ -814,9 +788,9 @@ QVector<Vecs::style_vec_t> Vecs::create_style_vec()
  * Gather information relevant to serialization from the
  * vecs and style lists.  Sort and return the information.
  */
-QVector<Vecs::vecinfo_t> Vecs::sort_and_unify_vecs() const
+std::vector<Vecs::vecinfo_t> Vecs::sort_and_unify_vecs() const
 {
-  QVector<vecinfo_t> svp;
+  std::vector<vecinfo_t> svp;
   svp.reserve(d_ptr_->vec_list.size() + style_list.size());
 
   /* Gather relevant information for normal formats. */
@@ -826,20 +800,20 @@ QVector<Vecs::vecinfo_t> Vecs::sort_and_unify_vecs() const
     info.name = vec.name;
     info.desc = vec.desc;
     info.extensions = vec.extensions;
-    if (vec.parent.isEmpty()) {
+    if (vec.parent.empty()) {
       info.parent = vec.name;
     } else {
       info.parent = vec.parent;
     }
     info.type = fmt->get_type();
     info.cap = fmt->get_cap();
-    const QVector<arglist_t>* args = fmt->get_args();
+    const std::vector<arglist_t>* args = fmt->get_args();
     if (args != nullptr) {
       for (const auto& arg : *args) {
-        info.arginfo.append(arginfo_t(arg));
+        info.arginfo.push_back(arginfo_t(arg));
       }
     }
-    svp.append(info);
+    svp.push_back(info);
     if (vec.factory != nullptr) {
       delete fmt;
     }
@@ -848,15 +822,15 @@ QVector<Vecs::vecinfo_t> Vecs::sort_and_unify_vecs() const
   /* The style formats are based on the xcsv format,
    * Make sure we know which entry in the vector list that is.
    */
-  assert(d_ptr_->vec_list.at(0).name.compare("xcsv", Qt::CaseInsensitive) == 0);
+  assert(gb::case_ignore_equal(d_ptr_->vec_list.at(0).name, "xcsv"));
 
   Format* xcsvfmt = (d_ptr_->vec_list.at(0).factory != nullptr)? d_ptr_->vec_list.at(0).factory("") : d_ptr_->vec_list.at(0).vec;
   /* The style formats use a modified xcsv argument list that doesn't include
    * the option to set the style file.  Make sure we know which entry in
    * the argument list that is.
    */
-  assert(QString::compare(xcsvfmt->get_args()->at(0).helpstring,
-                            QLatin1String("Full path to XCSV style file"), Qt::CaseInsensitive) == 0);
+  assert(gb::case_ignore_equal(xcsvfmt->get_args()->at(0).helpstring,
+                            "Full path to XCSV style file"));
 
   /* Gather the relevant info for the style based formats. */
   for (const auto& svec : style_list) {
@@ -867,7 +841,7 @@ QVector<Vecs::vecinfo_t> Vecs::sort_and_unify_vecs() const
     info.extensions = style.extension;
     info.parent = "xcsv";
     info.type = style.type;
-    info.cap.fill(ff_cap_none, 3);
+    info.cap.assign(3, ff_cap_none);
     switch (style.datatype) {
     case unknown_gpsdata:
     case wptdata:
@@ -882,22 +856,17 @@ QVector<Vecs::vecinfo_t> Vecs::sort_and_unify_vecs() const
     default:
       ;
     }
-    /* Skip over the first help entry of the xcsv args.
-     * We don't want to expose the
-     * 'Full path to XCSV style file' argument to any
-     * GUIs for an internal format.
-     */
-    const QVector<arglist_t>* args = xcsvfmt->get_args();
+    const std::vector<arglist_t>* args = xcsvfmt->get_args();
     if (args != nullptr) {
       bool first = true;
       for (const auto& arg : *args) {
         if (!first) {
-          info.arginfo.append(arginfo_t(arg));
+          info.arginfo.push_back(arginfo_t(arg));
         }
         first = false;
       }
     }
-    svp.append(info);
+    svp.push_back(info);
   }
   if (d_ptr_->vec_list.at(0).factory != nullptr) {
     delete xcsvfmt;
@@ -908,7 +877,7 @@ QVector<Vecs::vecinfo_t> Vecs::sort_and_unify_vecs() const
    *  parse for help on available command line options.
    */
   auto alpha = [](const vecinfo_t& a, const vecinfo_t& b)->bool {
-    return QString::compare(a.desc, b.desc, Qt::CaseInsensitive) < 0;
+    return gb::case_ignore_compare(a.desc, b.desc) < 0;
   };
 
   /* Now that we have everything in an array, alphabetize them */
@@ -917,7 +886,7 @@ QVector<Vecs::vecinfo_t> Vecs::sort_and_unify_vecs() const
   return svp;
 }
 
-void Vecs::disp_vec(const QString& vecname) const
+void Vecs::disp_vec(const gb::string& vecname) const
 {
   const auto svp = sort_and_unify_vecs();
   for (const auto& vec : svp) {
@@ -925,21 +894,21 @@ void Vecs::disp_vec(const QString& vecname) const
      * Display info for all non-internal formats is vecname is empty,
      * otherwise just display info for the matching format.
      */
-    if (vecname.isEmpty()? (vec.type == ff_type_internal) :
-        (vecname.compare(vec.name, Qt::CaseInsensitive) != 0)) {
+    if (vecname.empty()? (vec.type == ff_type_internal) :
+        (!gb::case_ignore_equal(vecname, vec.name))) {
       continue;
     }
 
-    printf("	%-20.20s  %-.50s\n", qPrintable(vec.name), qPrintable(vec.desc));
-    const QVector<arginfo_t> args = vec.arginfo;
+    std::cout << std::format("\t{:<20.20}  {:<.50}\n", vec.name, vec.desc);
+    const std::vector<arginfo_t> args = vec.arginfo;
     for (const auto& arg : args) {
       if (!(arg.argtype & ARGTYPE_HIDDEN)) {
-        printf("	  %-18.18s    %s%-.50s%s\n",
-               qPrintable(arg.argstring),
-               (arg.argtype & ARGTYPE_TYPEMASK) ==
-               ARGTYPE_BOOL ? "(0/1) " : "",
-               qPrintable(arg.helpstring),
-               (arg.argtype & ARGTYPE_REQUIRED) ? " (required)" : "");
+        std::cout << std::format("\t  {:<18.18}    {}{:<.50}{}\n",
+                                 arg.argstring,
+                                 (arg.argtype & ARGTYPE_TYPEMASK) ==
+                                 ARGTYPE_BOOL ? "(0/1) " : "",
+                                 arg.helpstring,
+                                 (arg.argtype & ARGTYPE_REQUIRED) ? " (required)" : "");
       }
     }
   }
@@ -997,33 +966,32 @@ const char* Vecs::name_option(uint32_t type)
   return at[0];
 }
 
-void Vecs::disp_help_url(const vecinfo_t& vec, const QString& argstring)
+void Vecs::disp_help_url(const vecinfo_t& vec, const gb::string& argstring)
 {
-  printf("\t%s/fmt_%s.html", gpsbabel::kWebDocDir, CSTR(vec.name));
-  if (!argstring.isEmpty()) {
-    printf("#fmt_%s_o_%s", CSTR(vec.name), CSTR(argstring));
+  std::cout << std::format("\t{}/fmt_{}.html", gpsbabel::kWebDocDir, vec.name);
+  if (!argstring.empty()) {
+    std::cout << std::format("#fmt_{}_o_{}", vec.name, argstring);
   }
-  printf("\n");
+  std::cout << '\n';
 }
-
 
 void Vecs::disp_v3(const vecinfo_t& vec)
 {
-  disp_help_url(vec, nullptr);
-  const QVector<arginfo_t> args = vec.arginfo;
+  disp_help_url(vec, "");
+  const std::vector<arginfo_t> args = vec.arginfo;
   for (const auto& arg : args) {
     if (!(arg.argtype & ARGTYPE_HIDDEN)) {
-      printf("option\t%s\t%s\t%s\t%s\t%s\t%s\t%s",
-             CSTR(vec.name),
-             CSTR(arg.argstring),
-             CSTR(arg.helpstring),
-             name_option(arg.argtype),
-             CSTR(arg.defaultvalue),
-             CSTR(arg.minvalue),
-             CSTR(arg.maxvalue));
+      std::cout << std::format("option\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                               vec.name,
+                               arg.argstring,
+                               arg.helpstring,
+                               name_option(arg.argtype),
+                               arg.defaultvalue,
+                               arg.minvalue,
+                               arg.maxvalue);
     }
     disp_help_url(vec, arg.argstring);
-    printf("\n");
+    std::cout << '\n';
   }
 }
 
@@ -1054,11 +1022,12 @@ void Vecs::disp_formats(int version) const
       if (version >= 2) {
         disp_v2(vec);
       }
-      printf("%s\t%s\t%s%s%s\n", CSTR(vec.name),
-             !vec.extensions.isEmpty() ? CSTR(vec.extensions) : "",
-             CSTR(vec.desc),
-             version >= 3 ? "\t" : "",
-             version >= 3 ? CSTR(vec.parent) : "");
+      std::cout << std::format("{}\t{}\t{}{}{}\n",
+                               vec.name,
+                               !vec.extensions.empty() ? vec.extensions : "",
+                               vec.desc,
+                               version >= 3 ? "\t" : "",
+                               version >= 3 ? vec.parent : "");
       if (version >= 3) {
         disp_v3(vec);
       }
@@ -1069,25 +1038,11 @@ void Vecs::disp_formats(int version) const
   }
 }
 
-//#define FIND_ALL_NULLPTR_ARGUMENTS
-//#define FIND_ALL_EMPTY_ARGUMENT_LISTS
-
-bool Vecs::validate_args(const QString& name, const QVector<arglist_t>* args)
+bool Vecs::validate_args(const gb::string& name, const std::vector<arglist_t>* args)
 {
   bool ok = true;
 
-#ifdef FIND_ALL_NULLPTR_ARGUMENTS
-  if (args == nullptr) {
-    Warning() << name << "Is passing nullptr for arguments.";
-  }
-#endif
-
   if (args != nullptr) {
-#ifdef FIND_ALL_EMPTY_ARGUMENT_LISTS
-    if (args->isEmpty()) {
-      Warning() << name << "It isn't necessary to use an empty argument list, you can pass nullptr.";
-    }
-#endif
     for (const auto& arg : *args) {
       if (arg.argval == nullptr) {
         Warning() << name << "option" << arg.argstring << "does not point to an Option instance.";
@@ -1107,15 +1062,15 @@ bool Vecs::validate_args(const QString& name, const QVector<arglist_t>* args)
           }
         }
 
-        if (!arg.defaultvalue.isNull() && !int_option->isValid(arg.defaultvalue)) {
+        if (arg.defaultvalue != nullptr && !int_option->isValid(arg.defaultvalue)) {
           Warning() << name << "Int option" << arg.argstring << "default value" << arg.defaultvalue << "is not an integer.";
           ok = false;
         }
-        if (!arg.minvalue.isNull() && !int_option->isValid(arg.minvalue)) {
+        if (arg.minvalue != nullptr && !int_option->isValid(arg.minvalue)) {
           Warning() << name << "Int option" << arg.argstring << "minimum value" << arg.minvalue << "is not an integer.";
           ok = false;
         }
-        if (!arg.maxvalue.isNull() && !int_option->isValid(arg.maxvalue)) {
+        if (arg.maxvalue != nullptr && !int_option->isValid(arg.maxvalue)) {
           Warning() << name << "Int option" << arg.argstring << "maximum value" << arg.maxvalue << "is not an integer.";
           ok = false;
         }
@@ -1133,15 +1088,15 @@ bool Vecs::validate_args(const QString& name, const QVector<arglist_t>* args)
           }
         }
 
-        if (!arg.defaultvalue.isNull() && !double_option->isValid(arg.defaultvalue)) {
+        if (arg.defaultvalue != nullptr && !double_option->isValid(arg.defaultvalue)) {
           Warning() << name << "Float option" << arg.argstring << "default value" << arg.defaultvalue << "is not a float.";
           ok = false;
         }
-        if (!arg.minvalue.isNull() && !double_option->isValid(arg.minvalue)) {
+        if (arg.minvalue != nullptr && !double_option->isValid(arg.minvalue)) {
           Warning() << name << "Float option" << arg.argstring << "minimum value" << arg.minvalue << "is not a float.";
           ok = false;
         }
-        if (!arg.maxvalue.isNull() && !double_option->isValid(arg.maxvalue)) {
+        if (arg.maxvalue != nullptr && !double_option->isValid(arg.maxvalue)) {
           Warning() << name << "Float option" << arg.argstring << "maximum value" << arg.maxvalue << "is not a float.";
           ok = false;
         }
@@ -1151,15 +1106,15 @@ bool Vecs::validate_args(const QString& name, const QVector<arglist_t>* args)
           ok = false;
         }
 
-        if (!arg.defaultvalue.isNull() && !is_bool(arg.defaultvalue)) {
+        if (arg.defaultvalue != nullptr && !is_bool(arg.defaultvalue)) {
           Warning() << name << "Bool option" << arg.argstring << "default value" << arg.defaultvalue << "is not a bool.";
           ok = false;
         }
-        if (!arg.minvalue.isNull() && !is_bool(arg.minvalue)) {
+        if (arg.minvalue != nullptr && !is_bool(arg.minvalue)) {
           Warning() << name << "Bool option" << arg.argstring << "minimum value" << arg.minvalue << "is not a bool.";
           ok = false;
         }
-        if (!arg.maxvalue.isNull() && !is_bool(arg.maxvalue)) {
+        if (arg.maxvalue != nullptr && !is_bool(arg.maxvalue)) {
           Warning() << name << "Bool option" << arg.argstring << "maximum value" << arg.maxvalue << "is not a bool.";
           ok = false;
         }

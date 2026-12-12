@@ -22,6 +22,7 @@
 #define JEEPS_GARMINUSB_H_INCLUDED_
 
 #include <cstdio>
+#include <string>
 #include "jeeps/gpsdevice.h"
 
 /* This structure is a bit funny looking to avoid variable length
@@ -55,7 +56,7 @@ typedef struct {
   unsigned long unit_id;
   unsigned long unit_version;
   char* os_identifier; /* In case the OS has another name for it. */
-  char* product_identifier; /* From the hardware itself. */
+  std::string product_identifier; /* From the hardware itself. */
 } garmin_unit_info_t;
 
 extern garmin_unit_info_t garmin_unit_info[GUSB_MAX_UNITS];

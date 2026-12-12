@@ -20,12 +20,6 @@
 
  */
 
-#include <QByteArray>          // for QByteArray
-#include <QChar>               // for QChar, operator==, operator!=
-#include <QDebug>              // for QDebug
-#include <QString>             // for QString
-#include <Qt>                  // for CaseInsensitive
-#include <QtGlobal>            // for qPrintable
 
 #include <cassert>             // for assert
 #include <cctype>              // for tolower
@@ -90,19 +84,19 @@ gzapi_open(gbfile* self, const char* mode)
     SET_BINARY_MODE(fd);
     self->handle.gz = gzdopen(fileno(fd), openmode);
   } else {
-#if __WIN32__
-    // On Windows, convert to wchar_t[] and use gzopen_w().
-    self->handle.gz = gzopen_w((const wchar_t*) self->name.utf16(), openmode);
+#ifdef _WIN32
+    // On Windows, convert UTF-8 to wchar_t[] and use gzopen_w().
+    std::filesystem::path wpath = gb::utf8_to_path(self->name);
+    self->handle.gz = gzopen_w(wpath.c_str(), openmode);
 #else
     // On other platforms, convert to native locale (UTF-8 or other 8-bit).
-    self->handle.gz = gzopen(qPrintable(self->name), openmode);
+    self->handle.gz = gzopen(self->name.c_str(), openmode);
 #endif
   }
 
   if (self->handle.gz == nullptr) {
-    gbFatal("Cannot %s file '%s'!\n",
-          (self->mode == 'r') ? "open" : "create",
-          gbLogCStr(self->name));
+    gbFatal(FatalMsg() << "Cannot" << ((self->mode == 'r') ? "open" : "create")
+                       << "file '" << self->name << "'!");
   }
 
   return self;
@@ -291,11 +285,9 @@ stdapi_seek(gbfile* self, int32_t offset, int whence)
       pos = offset;
       break;
     default:
-      gbFatal("Unknown seek operation (%d) for file %s!\n",
-            whence, gbLogCStr(self->name));
+      gbFatal(FatalMsg() << "Unknown seek operation (" << whence << ") for file " << self->name << "!");
     }
-    gbFatal("Unable to set file (%s) to position (%llu)!\n",
-          gbLogCStr(self->name), (long long unsigned) pos);
+    gbFatal(FatalMsg() << "Unable to set file (" << self->name << ") to position (" << pos << ")!");
   }
   return 0;
 }
@@ -303,12 +295,14 @@ stdapi_seek(gbfile* self, int32_t offset, int whence)
 static gbsize_t
 stdapi_read(void* buf, const gbsize_t size, const gbsize_t members, gbfile* self)
 {
+  if (size == 0 || members == 0) {
+    return 0;
+  }
   int error_number;
   gbsize_t result = fread(buf, size, members, self->handle.std);
 
   if ((result < members) && (error_number = ferror(self->handle.std))) {
-    gbFatal("Error %d occurred during read of file '%s'!\n",
-          error_number, gbLogCStr(self->name));
+    gbFatal(FatalMsg() << "Error" << error_number << "occurred during read of file '" << self->name << "'!");
   }
   return result;
 }
@@ -316,6 +310,9 @@ stdapi_read(void* buf, const gbsize_t size, const gbsize_t members, gbfile* self
 static gbsize_t
 stdapi_write(const void* buf, const gbsize_t size, const gbsize_t members, gbfile* self)
 {
+  if (size == 0 || members == 0) {
+    return 0;
+  }
   return fwrite(buf, size, members, self->handle.std);
 }
 
@@ -497,14 +494,14 @@ memapi_error(gbfile* self)
  */
 
 gbfile*
-gbfopen(const QString& filename, const char* mode)
+gbfopen(std::string_view filename, const char* mode)
 {
   auto* file = new gbfile;
 
   file->mode = 'r'; // default
   file->binary = (strchr(mode, 'b') != nullptr);
   file->back = -1;
-  file->memapi = filename.isNull();
+  file->memapi = filename.data() == nullptr;
 
   for (const char* m = mode; *m; m++) {
     switch (tolower(*m)) {
@@ -537,10 +534,10 @@ gbfopen(const QString& filename, const char* mode)
     file->filewrite = memapi_write;
   } else {
     file->name = filename;
-    file->is_pipe = (filename == '-');
+    file->is_pipe = (filename == "-");
 
     /* Do we have a '.gz' extension in the filename ? */
-    if ((file->name.size() > 3) && (file->name.endsWith(".gz", Qt::CaseInsensitive))) {
+    if (gb::case_ignore_ends_with(filename, ".gz")) {
 #if !ZLIB_INHIBITED
       /* force gzipped files on output */
       file->gzapi = 1;
@@ -595,7 +592,7 @@ gbfopen(const QString& filename, const char* mode)
  */
 
 gbfile*
-gbfopen_be(const QString& filename, const char* mode)
+gbfopen_be(std::string_view filename, const char* mode)
 {
   gbfile* result = gbfopen(filename, mode);
   result->big_endian = 1;
@@ -638,40 +635,6 @@ gbfgetc(gbfile* file)
 }
 
 /*
- * gbfgets: (as fgets)
- */
-
-QString
-gbfgets(char* buf, int len, gbfile* file)
-{
-  char* result = buf;
-
-  while (--len > 0) {
-    int c = gbfgetc(file);
-
-    if (c == EOF) {
-      break;
-    }
-
-    *(unsigned char*)buf = (unsigned char)c;
-    buf++;
-
-    if (c == '\r') {
-      c = gbfgetc(file);
-      if ((c != '\n') && (c != EOF)) {
-        gbfungetc(c, file);
-      }
-      break;
-    } else if (c == '\n') {
-      break;
-    }
-  }
-  *buf = '\0';
-
-  return QString::fromUtf8(result);
-}
-
-/*
  * gbfread: (as fread)
  */
 
@@ -683,22 +646,9 @@ gbfread(void* buf, const gbsize_t size, const gbsize_t members, gbfile* file)
   }
   return file->fileread(buf, size, members, file);
 }
-// This probably makes an unnecessary alloc/copy, but keeps the above (kinda
 
-// goofy) calling signature.
-gbsize_t
-gbfread(QString& buf, const gbsize_t size,
-        const gbsize_t members, gbfile* file)
-{
-  QByteArray tmp;
-  tmp.resize(static_cast<qsizetype>(members) * size);
-  gbsize_t retval = gbfread(tmp.data(), size, members, file);
-  buf = QString::fromUtf8(tmp);
-  return retval;
-}
-
-QByteArray gbfreadbuf(gbsize_t size, gbfile* file) {
-  QByteArray tmp;
+std::string gbfreadbuf(gbsize_t size, gbfile* file) {
+  std::string tmp;
   tmp.resize(size);
   gbsize_t nbytes = gbfread(tmp.data(), 1, size, file);
 
@@ -785,14 +735,10 @@ gbfputc(int c, gbfile* file)
  * gbfputs: (as fputs)
  */
 
-// This is a depressing hack, meant to ease the pain from C strings
-// to QStrings, which are consistently encoded.
 int
-gbfputs(const QString& s, gbfile* file)
+gbfputs(std::string_view s, gbfile* file)
 {
-  QByteArray qs = s.toUtf8();
-  int rv =  gbfwrite(qs.constData(), 1, qs.size(), file);
-  return rv;
+  return gbfwrite(s.data(), 1, s.size(), file);
 }
 
 /*
@@ -804,10 +750,8 @@ gbfwrite(const void* buf, const gbsize_t size, const gbsize_t members, gbfile* f
 {
   unsigned int result = file->filewrite(buf, size, members, file);
   if (result != members) {
-    gbFatal("Could not write %lld bytes to %s (result %d)!\n",
-          (long long int)(members - result) * size,
-          gbLogCStr(file->name),
-          result);
+    gbFatal(FatalMsg() << "Could not write" << (long long int)(members - result) * size
+                       << "bytes to" << file->name << "(result" << result << ")!");
   }
 
   return result;
@@ -873,8 +817,7 @@ gbftell(gbfile* file)
 {
   gbsize_t result = file->filetell(file);
   if ((signed) result == -1)
-    gbFatal("Could not determine position of file '%s'!\n",
-          gbLogCStr(file->name));
+    gbFatal(FatalMsg() << "Could not determine position of file '" << file->name << "'!");
   return result;
 }
 
@@ -910,7 +853,7 @@ gbfgetint32(gbfile* file)
   char buf[4];
 
   if (gbfread(&buf, 1, sizeof(buf), file) != sizeof(buf)) {
-    gbFatal("Unexpected end of file (%s)!\n", gbLogCStr(file->name));
+    gbFatal(FatalMsg() << "Unexpected end of file (" << file->name << ")!");
   }
 
   if (file->big_endian) {
@@ -930,7 +873,7 @@ gbfgetint16(gbfile* file)
   char buf[2];
 
   if (gbfread(&buf, 1, sizeof(buf), file) != sizeof(buf)) {
-    gbFatal("Unexpected end of file (%s)!\n", gbLogCStr(file->name));
+    gbFatal(FatalMsg() << "Unexpected end of file (" << file->name << ")!");
   }
 
   if (file->big_endian) {
@@ -950,7 +893,7 @@ gbfgetdbl(gbfile* file)
   char buf[8];
 
   if (gbfread(&buf, 1, sizeof(buf), file) != sizeof(buf)) {
-    gbFatal("Unexpected end of file (%s)!\n", gbLogCStr(file->name));
+    gbFatal(FatalMsg() << "Unexpected end of file (" << file->name << ")!");
   }
 
   return endian_read_double(buf, ! file->big_endian);
@@ -966,70 +909,65 @@ gbfgetflt(gbfile* file)
   char buf[4];
 
   if (gbfread(&buf, 1, sizeof(buf), file) != sizeof(buf)) {
-    gbFatal("Unexpected end of file (%s)!\n", gbLogCStr(file->name));
+    gbFatal(FatalMsg() << "Unexpected end of file (" << file->name << ")!");
   }
 
   return endian_read_float(buf, ! file->big_endian);
 }
 
 /*
- * gbfgetnativecstr: Reads a string from file until either a '\0' or eof.
+ * gbfgetcstr: Reads a string from file until either a '\0' or eof.
  */
 
-QByteArray
-gbfgetnativecstr(gbfile* file)
+std::string
+gbfgetcstr(gbfile* file)
 {
-  QByteArray str;
-
+  std::string s;
   for (;;) {
     int c = gbfgetc(file);
-
     if (c == 0) {
       break;
     }
-
     if (c == EOF) {
-      gbFatal("Unexpected end of file (%s)!\n", gbLogCStr(file->name));
+      gbFatal(FatalMsg() << "Unexpected end of file (" << file->name << ")!");
     }
-
-    str += c;
+    s.push_back(static_cast<char>(c));
   }
-
-  return str;
+  return s;
 }
 
-QString
-gbfgetcstr(gbfile* file)
+std::string
+gbfgetnativecstr(gbfile* file)
 {
-  return QString::fromUtf8(gbfgetnativecstr(file));
+  return gbfgetcstr(file);
 }
 
 /*
  * gbfgetpstr: Reads a pascal short string (first byte is length) from file.
  */
 
-QString
+std::string
 gbfgetpstr(gbfile* file)
 {
   int len = gbfgetc(file);
   if (len == EOF) {
-    gbFatal("Unexpected end of file (%s)!\n", gbLogCStr(file->name));
+    gbFatal(FatalMsg() << "Unexpected end of file (" << file->name << ")!");
   }
-  QByteArray ba;
+  std::string ba;
   ba.resize(len);
   if (gbfread(ba.data(), 1, len, file) != (gbsize_t) len) {
-    gbFatal("Unexpected end of file (%s)!\n", gbLogCStr(file->name));
+    gbFatal(FatalMsg() << "Unexpected end of file (" << file->name << ")!");
   }
 
-  return QString::fromUtf8(ba);
+  return ba;
 }
 
-static QChar
+static int
 gbfgetutf16char(gbfile* file)
 {
     int c0 = gbfgetc(file);
     if (c0 == EOF) {
-      return QChar();
+      return -1;
     }
 
     int c1 = gbfgetc(file);
@@ -1039,16 +977,11 @@ gbfgetutf16char(gbfile* file)
               file->big_endian ? 'B' : 'L');
     }
 
-    unsigned char cell;
-    unsigned char row;
     if (file->big_endian) {
-      cell = static_cast<unsigned char>(c1);
-      row = static_cast<unsigned char>(c0);
+      return (c0 << 8) | c1;
     } else {
-      cell = static_cast<unsigned char>(c0);
-      row = static_cast<unsigned char>(c1);
+      return (c1 << 8) | c0;
     }
-    return QChar(cell, row);
 }
 
 /*
@@ -1070,8 +1003,8 @@ gbfgetutf16str(gbfile* file)
   char* result = file->buff;
 
   for (;;) {
-    QChar qch = gbfgetutf16char(file);
-    if (qch.isNull()) {
+    int ch = gbfgetutf16char(file);
+    if (ch < 0) {
       if (len == 0) {
         return nullptr;
       } else {
@@ -1079,41 +1012,57 @@ gbfgetutf16str(gbfile* file)
       }
     }
 
-    if (qch == u'\r') {
-      QChar qch2 = gbfgetutf16char(file);
-      if (qch2 != u'\n') {  // including qch2.isNull()
+    if (ch == '\r') {
+      int ch2 = gbfgetutf16char(file);
+      if (ch2 != '\n') {  // including ch2 < 0
         // Putting back two chars may not be supported, e.g. with gzapi_ungetc.
         gbFatal("Invalid unicode (UTF-16%cE) line break!\n",
               file->big_endian ? 'B' : 'L');
       }
       break;
-    } else if (qch == u'\n') {
+    } else if (ch == '\n') {
       break;
     }
 
-    if (qch.isLowSurrogate()) {
+    if (ch >= 0xDC00 && ch <= 0xDFFF) {
       gbFatal("Leading unicode (UTF-16%cE) low surrogate!\n",
             file->big_endian ? 'B' : 'L');
     }
 
-    QString str(qch);
-    if (qch.isHighSurrogate()) {
-      QChar qch2 = gbfgetutf16char(file);
-      if (!qch2.isLowSurrogate()) { // including qch2.isNull()
+    char utf8[4];
+    int clen = 0;
+
+    if (ch >= 0xD800 && ch <= 0xDBFF) {
+      int ch2 = gbfgetutf16char(file);
+      if (ch2 < 0xDC00 || ch2 > 0xDFFF) { // including ch2 < 0
         gbFatal("Missing unicode (UTF-16%cE) low surrogate!\n",
               file->big_endian ? 'B' : 'L');
       }
-      str.append(qch2);
+      uint32_t codepoint = 0x10000 + (((ch & 0x3FF) << 10) | (ch2 & 0x3FF));
+      utf8[0] = static_cast<char>(0xF0 | ((codepoint >> 18) & 0x07));
+      utf8[1] = static_cast<char>(0x80 | ((codepoint >> 12) & 0x3F));
+      utf8[2] = static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F));
+      utf8[3] = static_cast<char>(0x80 | (codepoint & 0x3F));
+      clen = 4;
+    } else if (ch < 0x80) {
+      utf8[0] = static_cast<char>(ch);
+      clen = 1;
+    } else if (ch < 0x800) {
+      utf8[0] = static_cast<char>(0xC0 | ((ch >> 6) & 0x1F));
+      utf8[1] = static_cast<char>(0x80 | (ch & 0x3F));
+      clen = 2;
+    } else {
+      utf8[0] = static_cast<char>(0xE0 | ((ch >> 12) & 0x0F));
+      utf8[1] = static_cast<char>(0x80 | ((ch >> 6) & 0x3F));
+      utf8[2] = static_cast<char>(0x80 | (ch & 0x3F));
+      clen = 3;
     }
 
-    QByteArray ba = str.toUtf8();
-    int clen = ba.size();
-
-    if (len+clen >= file->buffsz) {
+    if (len + clen >= file->buffsz) {
       file->buffsz += 64;
       result = file->buff = (char*) xrealloc(file->buff, file->buffsz + 1);
     }
-    memcpy(&result[len], ba.constData(), clen);
+    memcpy(&result[len], utf8, clen);
     len += clen;
   }
   result[len] = '\0';	// terminate resulting string
@@ -1249,15 +1198,13 @@ gbfputflt(const float f, gbfile* file)
  *             return the number of written characters
  */
 int
-gbfputcstr(const char* s, gbfile* file)
+gbfputcstr(std::string_view s, gbfile* file)
 {
-  int len = (s == nullptr) ? 0 : strlen(s);
-  if (len > 0) {
-    return gbfwrite(s, 1, len + 1, file);
-  } else {
-    gbfputc(0, file);
-    return 1;
+  if (!s.empty()) {
+    gbfwrite(s.data(), 1, s.size(), file);
   }
+  gbfputc(0, file);
+  return static_cast<int>(s.size() + 1);
 }
 
 /*
@@ -1266,16 +1213,11 @@ gbfputcstr(const char* s, gbfile* file)
  */
 
 int
-gbfputpstr(const QString& s, gbfile* file)
+gbfputpstr(std::string_view s, gbfile* file)
 {
-  QString out(s);
-  // Pascal strings can be a max of 255 bytes.
-  out.truncate(255);
-
-  gbfputc(out.size(), file);
-  QByteArray qs = s.toUtf8();
-  int rv =  gbfwrite(qs.constData(), 1, qs.size(), file);
-  return rv;
+  auto len = static_cast<unsigned char>(std::min<size_t>(s.size(), 255));
+  gbfputc(len, file);
+  return gbfwrite(s.data(), 1, len, file);
 }
 
 /* Much more higher level functions */

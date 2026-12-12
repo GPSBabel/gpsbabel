@@ -29,13 +29,10 @@
 #define IGC_H_INCLUDED_
 
 #include <optional>             // for optional
+#include <string_view>
+#include <unordered_map>
 
-#include <QByteArray>           // for QByteArray
-#include <QDateTime>            // for QDateTime
-#include <QList>                // for QList<>::const_iterator
-#include <QString>              // for QString, operator+, QStringLiteral
-#include <QVector>              // for QVector
-#include <QHash>                // for QHash
+#include <vector>              // for std::vector
 
 #include "defs.h"
 #include "format.h"             // for Format
@@ -43,7 +40,6 @@
 #include "gbfile.h"             // for gbfprintf, gbfclose, gbfopen, gbfputs, gbfgetstr, gbfile
 #include "kml.h"                // for wp_field
 #include "option.h"             // for OptionBool, OptionString
-#include "src/core/datetime.h"  // for DateTime
 
 /*
  * Notes on IGC extensions:
@@ -83,14 +79,7 @@ public:
     ext_rec_acz = 10,  // Z Acceleration
   };
 
-  // Qt5 doesn't have a qHash function for scoped enumerations.
-  // Qt6 falls back to std::hash, but it may not use the seed.
-  friend size_t qHash(const igc_ext_type_t& key, size_t seed = 0) noexcept
-  {
-    return qHash(static_cast<std::underlying_type_t<igc_ext_type_t>>(key), seed);
-  }
-
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &igc_args;
   }
@@ -100,15 +89,15 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return { ff_cap_none, (ff_cap)(ff_cap_read | ff_cap_write), (ff_cap)(ff_cap_read | ff_cap_write) };
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
 
@@ -151,7 +140,7 @@ private:
   OptionBool opt_acz;
   OptionBool opt_gfo;
 
-  const QHash<igc_ext_type_t, OptionBool*> ext_option_map = {
+  const std::unordered_map<igc_ext_type_t, OptionBool*> ext_option_map = {
     {igc_ext_type_t::ext_rec_enl, &opt_enl},
     {igc_ext_type_t::ext_rec_tas, &opt_tas},
     {igc_ext_type_t::ext_rec_vat, &opt_vat},
@@ -164,7 +153,7 @@ private:
     {igc_ext_type_t::ext_rec_acz, &opt_acz},
   };
 
-  const QHash<QString, igc_ext_type_t> igc_extension_map{
+  const std::unordered_map<gb::string, igc_ext_type_t> igc_extension_map{
     {"ENL", igc_ext_type_t::ext_rec_enl},
     {"TAS", igc_ext_type_t::ext_rec_tas},
     {"VAT", igc_ext_type_t::ext_rec_vat},
@@ -178,14 +167,10 @@ private:
   };
 
   // Will return zero if no match
-  igc_ext_type_t get_ext_type(const QString& type) const
+  igc_ext_type_t get_ext_type(std::string_view type, const igc_ext_type_t& default_value = igc_ext_type_t::ext_rec_unknown) const
   {
-    return igc_extension_map.value(type, igc_ext_type_t::ext_rec_unknown);
-  }
-  // Overload to specify default value as second argument
-  igc_ext_type_t get_ext_type(const QString& type, const igc_ext_type_t& default_value) const
-  {
-    return igc_extension_map.value(type, default_value);
+    auto it = igc_extension_map.find(type);
+    return (it != igc_extension_map.end()) ? it->second : default_value;
   }
 
   /*
@@ -246,14 +231,14 @@ private:
     unsigned int num_tp{0};
     unsigned int tp_ct{0};
     route_head* rte_head{nullptr};
-    QDateTime creation;
+    gb::DateTime creation;
     state_t state{state_t::id};
   };
 
   class Interpolater
   {
   public:
-    double interpolate_alt(const route_head* track, const gpsbabel::DateTime& time);
+    double interpolate_alt(const route_head* track, const gb::DateTime& time);
 
   private:
     std::optional<WaypointList::const_iterator> prev_wpt;
@@ -275,9 +260,9 @@ private:
   void detect_gnss_track(const route_head* rh);
   void detect_other_track(const route_head* rh, int& max_waypt_ct);
   void get_tracks(const route_head** pres_track, const route_head** gnss_track);
-  static QByteArray latlon2str(const Waypoint* wpt);
-  static QByteArray date2str(const gpsbabel::DateTime& dt);
-  static QByteArray tod2str(const gpsbabel::DateTime& tod);
+  static gb::string latlon2str(const Waypoint* wpt);
+  static gb::string date2str(const gb::DateTime& dt);
+  static gb::string tod2str(const gb::DateTime& tod);
   void wr_header();
   void wr_task_wpt_name(const Waypoint* wpt, const char* alt_name);
   void wr_task_hdr(const route_head* rte, unsigned int task_num);
@@ -296,52 +281,18 @@ private:
   const route_head* head{};
   OptionString timeadj;
 
-  QVector<arglist_t> igc_args = {
-    {
-      "timeadj", &timeadj,
-      "(integer sec or 'auto') Barograph to GPS time diff",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "ENL", &opt_enl, "Engine Noise (ENL; default=1)",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "TAS", &opt_tas, "True Airspeed (TAS; default=1)",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "VAT", &opt_vat, "Total Energy Vario (VAT; default=1)",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "OAT", &opt_oat, "Outside Air Temperature (OAT; default=1)",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "TRT", &opt_trt, "True Track (TRT; default=0)",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "GSP", &opt_gsp, "Ground Speed (GSP; default=1)",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "FXA", &opt_fxa, "Fix Accuracy (FXA; default=1)",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "SIU", &opt_siu, "# Of Sats (SIU; default=0)",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "ACZ", &opt_acz, "Z Acceleration (ACZ; default=1)",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "GFO", &opt_gfo, "G Force? (GFO; default=0)",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> igc_args = {
+    { .argstring = "timeadj", .argval = &timeadj, .helpstring = "(integer sec or 'auto') Barograph to GPS time diff", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "ENL", .argval = &opt_enl, .helpstring = "Engine Noise (ENL; default=1)", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "TAS", .argval = &opt_tas, .helpstring = "True Airspeed (TAS; default=1)", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "VAT", .argval = &opt_vat, .helpstring = "Total Energy Vario (VAT; default=1)", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "OAT", .argval = &opt_oat, .helpstring = "Outside Air Temperature (OAT; default=1)", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "TRT", .argval = &opt_trt, .helpstring = "True Track (TRT; default=0)", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "GSP", .argval = &opt_gsp, .helpstring = "Ground Speed (GSP; default=1)", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "FXA", .argval = &opt_fxa, .helpstring = "Fix Accuracy (FXA; default=1)", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "SIU", .argval = &opt_siu, .helpstring = "# Of Sats (SIU; default=0)", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "ACZ", .argval = &opt_acz, .helpstring = "Z Acceleration (ACZ; default=1)", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "GFO", .argval = &opt_gfo, .helpstring = "G Force? (GFO; default=0)", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
   };
 };
 /*

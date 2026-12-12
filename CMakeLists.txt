@@ -29,22 +29,33 @@ configure_file(gbversion.h.in gbversion.h @ONLY NEWLINE_STYLE LF)
 
 # Find includes in corresponding build directories
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
-# Handle the Qt rcc code generator automatically
-set(CMAKE_AUTORCC ON)
 
 add_executable(gpsbabel)
 
-# Find the QtCore library
-find_package(Qt6 REQUIRED COMPONENTS Core Core5Compat)
-list(APPEND QT_LIBRARIES Qt6::Core Qt6::Core5Compat)
-if(${Qt6Core_VERSION} VERSION_LESS 6.4)
-  message(FATAL_ERROR "Qt version ${Qt6Core_VERSION} found, but version 6.4 or newer is required.")
-else()
-  message(STATUS "Using Qt6 version ${Qt6Core_VERSION}")
+find_package(nlohmann_json 3.11 QUIET)
+if(NOT nlohmann_json_FOUND)
+  include(FetchContent)
+  FetchContent_Declare(
+    nlohmann_json
+    GIT_REPOSITORY https://github.com/nlohmann/json.git
+    GIT_TAG v3.12.0
+  )
+  FetchContent_MakeAvailable(nlohmann_json)
 endif()
-if(${Qt6Core_VERSION} VERSION_GREATER_EQUAL 6.5)
-  target_compile_definitions(gpsbabel PRIVATE LIGHTWEIGHT_TIMEZONES_SUPPORTED)
-endif()
+
+# Embed style/*.style into the gpsbabel binary so installed builds can open
+# :/style/<name>.style regardless of current working directory.
+file(GLOB EMBEDDED_STYLE_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/style/*.style")
+set(EMBEDDED_STYLES_CC "${CMAKE_CURRENT_BINARY_DIR}/embedded_styles.cc")
+add_custom_command(
+  OUTPUT "${EMBEDDED_STYLES_CC}"
+  COMMAND ${CMAKE_COMMAND}
+    -DSTYLE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/style
+    -DOUTPUT_FILE=${EMBEDDED_STYLES_CC}
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_styles.cmake
+  DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_styles.cmake" ${EMBEDDED_STYLE_FILES}
+  COMMENT "Embedding style/*.style resources"
+)
 
 option(GPSBABEL_ENABLE_PCH "enable precompiled headers." ON)
 if (GPSBABEL_ENABLE_PCH)
@@ -54,33 +65,15 @@ if (GPSBABEL_ENABLE_PCH)
     "$<$<COMPILE_LANGUAGE:CXX>:<cstddef$<ANGLE-R>>"
     "$<$<COMPILE_LANGUAGE:CXX>:<cstdint$<ANGLE-R>>"
     "$<$<COMPILE_LANGUAGE:CXX>:<cstdio$<ANGLE-R>>"
-    "$<$<COMPILE_LANGUAGE:CXX>:<ctime$<ANGLE-R>>"
     "$<$<COMPILE_LANGUAGE:CXX>:<numbers$<ANGLE-R>>"
     "$<$<COMPILE_LANGUAGE:CXX>:<optional$<ANGLE-R>>"
     "$<$<COMPILE_LANGUAGE:CXX>:<utility$<ANGLE-R>>"
-    "$<$<COMPILE_LANGUAGE:CXX>:<QByteArray$<ANGLE-R>>"
-    "$<$<COMPILE_LANGUAGE:CXX>:<QDate$<ANGLE-R>>"
-    "$<$<COMPILE_LANGUAGE:CXX>:<QTime$<ANGLE-R>>"
-    "$<$<COMPILE_LANGUAGE:CXX>:<QDateTime$<ANGLE-R>>"
-    "$<$<COMPILE_LANGUAGE:CXX>:<QDebug$<ANGLE-R>>"
-    "$<$<COMPILE_LANGUAGE:CXX>:<QList$<ANGLE-R>>"
-    "$<$<COMPILE_LANGUAGE:CXX>:<QString$<ANGLE-R>>"
-    "$<$<COMPILE_LANGUAGE:CXX>:<QStringView$<ANGLE-R>>"
-    "$<$<COMPILE_LANGUAGE:CXX>:<QTextCodec$<ANGLE-R>>"
-  )
-  if(${Qt6Core_VERSION} VERSION_GREATER_EQUAL 6.5)
-    target_precompile_headers(gpsbabel PRIVATE
-      "$<$<COMPILE_LANGUAGE:CXX>:<QTimeZone$<ANGLE-R>>"
-    )
-  endif()
-  target_precompile_headers(gpsbabel PRIVATE
-    "$<$<COMPILE_LANGUAGE:CXX>:<Qt$<ANGLE-R>>"
-    "$<$<COMPILE_LANGUAGE:CXX>:<QtGlobal$<ANGLE-R>>"
   )
 endif()
 
 # RESOURCES
-set(RESOURCES gpsbabel.qrc)
+# In CLI gpsbabel, style files are read directly from disk via src/core/file.h
+set(RESOURCES)
 
 # MINIMAL_FMTS
 set(MINIMAL_FMTS
@@ -196,13 +189,14 @@ set(SUPPORT
   rgbcolors.cc
   route.cc
   session.cc
-  src/core/codecdevice.cc
+  src/core/codec.cc
+  src/core/json_shim.cc
   src/core/logging.cc
   src/core/matrix.cc
   src/core/nvector.cc
   src/core/textstream.cc
-  src/core/usasciicodec.cc
   src/core/vector3d.cc
+  src/core/xmlstreamreader.cc
   src/core/xmlstreamwriter.cc
   src/core/xmltag.cc
   units.cc
@@ -292,15 +286,15 @@ set(HEADERS
   jeeps/gpsusbcommon.h
   jeeps/gpsusbint.h
   jeeps/gpsutil.h
-  src/core/codecdevice.h
-  src/core/datetime.h
+  src/core/codec.h
   src/core/file.h
+  src/core/json_shim.h
   src/core/logging.h
   src/core/matrix.h
   src/core/nvector.h
   src/core/textstream.h
-  src/core/usasciicodec.h
   src/core/vector3d.h
+  src/core/xmlstreamreader.h
   src/core/xmlstreamwriter.h
   src/core/xmltag.h
 )
@@ -315,22 +309,32 @@ if(UNIX)
 endif()
 
 if(WIN32)
-  target_compile_definitions(gpsbabel PRIVATE __WIN32__)
-  qt_disable_unicode_defines(gpsbabel)
+  target_compile_definitions(gpsbabel PRIVATE __WIN32__ NOMINMAX)
   if(CMAKE_BUILD_TYPE STREQUAL Debug)
     target_compile_definitions(gpsbabel PRIVATE _DEBUG)
   endif()
   set(SOURCES ${SOURCES} gbser_win.cc)
   set(HEADERS ${HEADERS} gbser_win.h)
   set(JEEPS ${JEEPS} jeeps/gpsusbwin.cc)
-  set(LIBS ${LIBS} setupapi)
+  set(LIBS ${LIBS} setupapi shell32)
   set(RESOURCES ${RESOURCES} win32/gpsbabel.rc)
 endif()
 
 if(MSVC)
+  # We require Visual Studio 2022 (the v143 toolset) and a version of it
+  # that has the final standard std::formatter<T>::format, the const member
+  # form.  VS 2019's v142 toolset does not: before VS 2022 17.2 it was a
+  # static member function, and we use the const member form in
+  # src/core/gbtypes.h.  Requiring a free update to a five year old
+  # toolchain is not a burden worth carrying.  See the T6.1 entry in
+  # BALANCE_SHEET.md.
+  if(MSVC_VERSION LESS 1932)
+    message(FATAL_ERROR
+      "Visual Studio 2022 17.2 or newer is required (MSVC_VERSION is ${MSVC_VERSION}).")
+  endif()
   target_compile_definitions(gpsbabel PRIVATE _CRT_SECURE_NO_WARNINGS)
   target_compile_definitions(gpsbabel PRIVATE _CRT_NONSTDC_NO_WARNINGS)
-  target_compile_options(gpsbabel PRIVATE /MP -wd4100 -wd4267 -wd5030)
+  target_compile_options(gpsbabel PRIVATE /MP /utf-8 -wd4100 -wd4267 -wd5030)
 endif()
 
 if(APPLE)
@@ -338,6 +342,7 @@ if(APPLE)
 endif()
 
 include(shapelib.cmake)
+include(tinyxml2.cmake)
 include(zlib.cmake)
 include(libusb.cmake)
 include(strptime.cmake)
@@ -362,7 +367,7 @@ separate_arguments(GPSBABEL_EXTRA_LINK_OPTIONS)
 target_link_options(gpsbabel PRIVATE ${GPSBABEL_EXTRA_LINK_OPTIONS})
 
 set(SOURCES
-  ${SOURCES} ${ALL_FMTS} ${FILTERS} ${SUPPORT} ${SHAPE} ${ZLIB} ${JEEPS} ${RESOURCES}
+  ${SOURCES} ${ALL_FMTS} ${FILTERS} ${SUPPORT} ${SHAPE} ${ZLIB} ${JEEPS} ${RESOURCES} ${EMBEDDED_STYLES_CC}
 )
 
 list(SORT SOURCES)
@@ -373,7 +378,8 @@ target_sources(gpsbabel PRIVATE ${SOURCES} ${HEADERS})
 # We don't care about stripping things out of the build.  Full monty, baby.
 target_compile_definitions(gpsbabel PRIVATE FILTERS_ENABLED)
 
-target_link_libraries(gpsbabel PRIVATE ${QT_LIBRARIES} ${LIBS})
+target_link_libraries(gpsbabel PRIVATE ${LIBS})
+target_link_libraries(gpsbabel PRIVATE nlohmann_json::nlohmann_json)
 
 get_target_property(Srcs gpsbabel SOURCES)
 message(STATUS "Sources are: \"${Srcs}\"")
@@ -387,7 +393,6 @@ message(STATUS "Include Directories are: \"${IncDirs}\"")
 # In case we ever update the garmin_icons mkicondoc helps
 # update the related document table.
 add_executable(mkicondoc EXCLUDE_FROM_ALL mkicondoc.cc)
-target_link_libraries(mkicondoc PRIVATE ${QT_LIBRARIES})
 
 set(TESTS
   arc-project
@@ -396,6 +401,7 @@ set(TESTS
   bend
   classic-2
   classic-3
+  dates
   dg100
   dg-388
   dop_filter
@@ -472,6 +478,33 @@ list(SORT TESTS)
 
 if(UNIX)
   enable_testing()
+
+# The unit tests.
+#
+# They must be built with the same extra options as the rest of the tree,
+# or a sanitizer build would silently leave them uninstrumented.
+set(UNIT_TESTS test_gbtypes test_dates)
+  foreach(UNITTEST IN LISTS UNIT_TESTS)
+    add_executable(${UNITTEST} tests/${UNITTEST}.cc)
+    target_compile_features(${UNITTEST} PRIVATE cxx_std_20)
+    target_compile_options(${UNITTEST} PRIVATE ${GPSBABEL_EXTRA_COMPILE_OPTIONS})
+    target_link_options(${UNITTEST} PRIVATE ${GPSBABEL_EXTRA_LINK_OPTIONS})
+    add_test(NAME ${UNITTEST} COMMAND ${UNITTEST})
+  endforeach()
+add_custom_target(unit_tests DEPENDS ${UNIT_TESTS})
+
+# A style file names the format string used to print each field, so it is
+# untrusted input.  This checks that a hostile one is reported, not obeyed.
+add_test(NAME test_hostile_styles
+         COMMAND ${CMAKE_SOURCE_DIR}/tests/test_hostile_styles.sh $<TARGET_FILE:gpsbabel>
+         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        )
+# A date that does not exist is not a date, and a time with no date is not a
+# time.  Both used to be guessed, quietly.
+add_test(NAME test_bad_dates
+         COMMAND ${CMAKE_SOURCE_DIR}/tests/test_bad_dates.sh $<TARGET_FILE:gpsbabel>
+         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        )
   foreach(TESTNAME IN LISTS TESTS)
     add_test(NAME test-${TESTNAME}
              COMMAND ${CMAKE_SOURCE_DIR}/testo -p $<TARGET_FILE:gpsbabel> ${TESTNAME}
@@ -481,9 +514,15 @@ if(UNIX)
 endif()
 
 if(UNIX)
+  # The format test suite, and then the unit tests.  The unit tests used
+  # to be built but never run, and the ones that did exist were written
+  # with assert(), which is compiled out of a release build, so they
+  # tested nothing at all in the job that builds Release.
   add_custom_target(check
                     ${CMAKE_SOURCE_DIR}/testo -p $<TARGET_FILE:gpsbabel>
-                    DEPENDS gpsbabel
+                    COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_BINARY_DIR}
+                            ${CMAKE_CTEST_COMMAND} --output-on-failure -R ^test_
+                    DEPENDS gpsbabel ${UNIT_TESTS}
                     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
                     VERBATIM
                     USES_TERMINAL)

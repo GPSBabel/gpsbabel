@@ -22,15 +22,12 @@
 #ifndef GOOGLETAKEOUT_H_INCLUDED_
 #define GOOGLETAKEOUT_H_INCLUDED_
 
-#include <QJsonObject>        // for QJsonObject
-#include <QJsonValue>         // for QJsonValue
-#include <QLatin1StringView>  // for QLatin1StringView
-#include <QList>              // for QList
-#include <QString>            // for QString
-#include <QVector>            // for QVector
+#include <deque>
+#include <vector>
 
 #include "defs.h"
-#include "format.h"           // for Format
+#include "format.h"        // for Format
+#include "src/core/json_shim.h"
 
 /*
  * Reads Location History JSON files and return each timelineObject
@@ -45,7 +42,7 @@ public:
   using Format::Format;
 
   /* Member functions */
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &googletakeout_args;
   }
@@ -55,42 +52,45 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return { ff_cap_read, ff_cap_read, ff_cap_none };
   }
 
-  void rd_init(const QString& fname) override
-  {}
+  void rd_init(std::string_view filename) override
+  {
+    fname = filename;
+  }
   void read() override;
 
 private:
+  gb::string fname;
   /* Constants */
 
-  static constexpr QLatin1StringView TIMELINE_OBJECTS{"timelineObjects"};
-  static constexpr QLatin1StringView PLACE_VISIT{"placeVisit"};
-  static constexpr QLatin1StringView ACTIVITY_SEGMENT{"activitySegment"};
-  static constexpr QLatin1StringView ACTIVITY_TYPE{"activityType"};
-  static constexpr QLatin1StringView LOCATION{"location"};
-  static constexpr QLatin1StringView LOCATION_LATE7{"latitudeE7"};
-  static constexpr QLatin1StringView LOCATION_LONE7{"longitudeE7"};
-  static constexpr QLatin1StringView NAME{"name"};
-  static constexpr QLatin1StringView ADDRESS{"address"};
-  static constexpr QLatin1StringView DURATION{"duration"};
-  static constexpr QLatin1StringView START_TIMESTAMP{"startTimestamp"};
-  static constexpr QLatin1StringView START_LOCATION{"startLocation"};
-  static constexpr QLatin1StringView END_TIMESTAMP{"endTimestamp"};
-  static constexpr QLatin1StringView END_LOCATION{"endLocation"};
-  static constexpr QLatin1StringView TIMESTAMP{"timestamp"};
-  static constexpr QLatin1StringView SIMPLE_PATH{"simplifiedRawPath"};
-  static constexpr QLatin1StringView POINTS{"points"};
-  static constexpr QLatin1StringView WAYPOINT_PATH{"waypointPath"};
-  static constexpr QLatin1StringView WAYPOINTS {"waypoints"};
+  static constexpr char TIMELINE_OBJECTS[] = "timelineObjects";
+  static constexpr char PLACE_VISIT[] = "placeVisit";
+  static constexpr char ACTIVITY_SEGMENT[] = "activitySegment";
+  static constexpr char ACTIVITY_TYPE[] = "activityType";
+  static constexpr char LOCATION[] = "location";
+  static constexpr char LOCATION_LATE7[] = "latitudeE7";
+  static constexpr char LOCATION_LONE7[] = "longitudeE7";
+  static constexpr char NAME[] = "name";
+  static constexpr char ADDRESS[] = "address";
+  static constexpr char DURATION[] = "duration";
+  static constexpr char START_TIMESTAMP[] = "startTimestamp";
+  static constexpr char START_LOCATION[] = "startLocation";
+  static constexpr char END_TIMESTAMP[] = "endTimestamp";
+  static constexpr char END_LOCATION[] = "endLocation";
+  static constexpr char TIMESTAMP[] = "timestamp";
+  static constexpr char SIMPLE_PATH[] = "simplifiedRawPath";
+  static constexpr char POINTS[] = "points";
+  static constexpr char WAYPOINT_PATH[] = "waypointPath";
+  static constexpr char WAYPOINTS [] = "waypoints";
   // for some reason that probably only a former Google engineer knows,;
-  // we use{"latE7"/"lngE7" here instead of "latitudeE7"/"longitudeE7".;
+  // we use[] = "latE7"/"lngE7" here instead of "latitudeE7"/"longitudeE7".;
   // +10 points for brevity, but -100 points for inconsistency.;
-  static constexpr QLatin1StringView LATE7{"latE7"};
-  static constexpr QLatin1StringView LONE7{"lngE7"};
+  static constexpr char LATE7[] = "latE7";
+  static constexpr char LONE7[] = "lngE7";
 
   /* Types */
 
@@ -99,39 +99,41 @@ private:
   public:
     /* Special Member Functions */
     GoogleTakeoutInputStream() = default;
-    GoogleTakeoutInputStream(const QString& source) : sources({source}) {}
+    GoogleTakeoutInputStream(std::string_view source) : sources({gb::string(source)}) {}
 
     /* Member Functions */
 
-    // Returns the next timelineObject, or a null QJsonValue if we're at the end
-    QJsonValue next();
+    // Returns the next timelineObject, or a null JsonValue if we're at the end
+    gb::JsonValue next();
 
   private:
     /* Member Functions */
 
-    static QList<QJsonObject> readJson(const QString& source);
-    static QList<QString> readDir(const QString& source);
-    void loadSource(const QString& source);
+    static std::vector<gb::JsonObject> readJson(std::string_view source);
+    static std::vector<gb::string> readDir(std::string_view source);
+    void loadSource(std::string_view source);
 
     /* Data Members */
 
-    QList<QString> sources;
-    QList<QJsonObject> timelineObjects;
+    std::deque<gb::string> sources;
+    std::deque<gb::JsonObject> timelineObjects;
   };
 
   /* Member Functions */
 
-  static void takeout_fatal(const QString& message);
-  static void takeout_warning(const QString& message);
-  static Waypoint* takeout_waypoint(int lat_e7, int lon_e7, const QString* shortname, const QString* description, const QString* start_str);
+
+  static Waypoint* takeout_waypoint(int lat_e7, int lon_e7,
+                                    std::string_view shortname = {},
+                                    std::string_view description = {},
+                                    std::string_view start_str = {});
   static bool track_maybe_add_wpt(route_head* route, Waypoint* waypoint);
-  static void title_case(QString& title);
-  static void add_place_visit(const QJsonObject& placeVisit);
-  static int add_activity_segment(const QJsonObject& activitySegment);
+  static void title_case(gb::string& title);
+  static void add_place_visit(const gb::JsonObject& placeVisit);
+  static int add_activity_segment(const gb::JsonObject& activitySegment);
 
   /* Data Members */
 
-  QVector<arglist_t> googletakeout_args;
+  std::vector<arglist_t> googletakeout_args;
 };
 
 #endif /* GOOGLETAKEOUT_H_INCLUDED_ */

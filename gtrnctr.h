@@ -26,16 +26,12 @@
 #ifndef GTRNCTR_H_INCLUDED_
 #define GTRNCTR_H_INCLUDED_
 
-#include <QList>                       // for QList
-#include <QString>                     // for QString
-#include <QStringList>                 // for QStringList
-#include <QVector>                     // for QVector
-#include <QXmlStreamAttributes>        // for QXmlStreamAttributes
+#include <vector>                     // for std::vector
+#include <string>                     // for std::string
 
-#include "defs.h"                      // for arglist_t, ff_cap, route_head, Waypoint, ARG_NOMINMAX, computed_trkdata, ff_type, ARGTYPE_BOOL, ARGTYPE_STRING
+#include "defs.h"                      // for arglist_t, ff_cap, route_head, Waypoint, computed_trkdata, ff_type, ARGTYPE_BOOL, ARGTYPE_STRING
 #include "format.h"                    // for Format
 #include "option.h"                    // for OptionBool, OptionString
-#include "src/core/datetime.h"         // for DateTime
 #include "src/core/file.h"             // for File
 #include "src/core/xmlstreamwriter.h"  // for XmlStreamWriter
 #include "xmlgeneric.h"                // for xg_cb_type, XmlGenericReader
@@ -44,7 +40,7 @@
 class GtrnctrFormat : public Format
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &gtc_args;
   }
@@ -54,7 +50,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       ff_cap_read 			/* waypoints */,
@@ -63,10 +59,10 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override;
+  void rd_init(std::string_view fname) override;
   void read() override;
   void rd_deinit() override;
-  void wr_init(const QString& fname) override;
+  void wr_init(std::string_view fname) override;
   void write() override;
   void wr_deinit() override;
 
@@ -74,9 +70,9 @@ private:
   /* Constants */
 
   static constexpr int kGtcMaxNameLen = 15;
-  static const QStringList gtc_sportlist;
-  static const QString activity_extension_ns_uri;
-  static const QString xsi_ns_uri;
+  static const std::vector<const char*> gtc_sportlist;
+  static const std::string activity_extension_ns_uri;
+  static const std::string xsi_ns_uri;
 
   /* Member Functions */
 
@@ -90,35 +86,35 @@ private:
   void gtc_crs_hdr(const route_head* rte);
   void gtc_crs_ftr(const route_head*  /* unused */);
 
-  void gtc_trk_s(const QString&  /* unused */, const QXmlStreamAttributes*  /* unused */);
-  void gtc_trk_ident(const QString& args, const QXmlStreamAttributes*  /* unused */);
-  void gtc_trk_lap_s(const QString&  /* unused */, const QXmlStreamAttributes*  /* unused */);
-  void gtc_trk_lap_e(const QString&  /* unused */, const QXmlStreamAttributes*  /* unused */);
-  void gtc_trk_pnt_s(const QString&  /* unused */, const QXmlStreamAttributes*  /* unused */);
-  void gtc_trk_pnt_e(const QString&  /* unused */, const QXmlStreamAttributes*  /* unused */);
-  void gtc_trk_utc(const QString& args, const QXmlStreamAttributes*  /* unused */);
-  void gtc_trk_lat(const QString& args, const QXmlStreamAttributes*  /* unused */);
-  void gtc_trk_long(const QString& args, const QXmlStreamAttributes*  /* unused */);
-  void gtc_trk_alt(const QString& args, const QXmlStreamAttributes*  /* unused */);
-  void gtc_trk_dist(const QString& args, const QXmlStreamAttributes*  /* unused */);
-  void gtc_trk_hr(const QString& args, const QXmlStreamAttributes*  /* unused */);
-  void gtc_trk_cad(const QString& args, const QXmlStreamAttributes*  /* unused */);
-  void gtc_trk_pwr(const QString& args, const QXmlStreamAttributes*  /* unused */);
-  void gtc_trk_spd(const QString& args, const QXmlStreamAttributes*  /* unused */);
-  void gtc_wpt_crs_s(const QString&  /* unused */, const QXmlStreamAttributes*  /* unused */);
-  void gtc_wpt_crs_e(const QString&  /* unused */, const QXmlStreamAttributes*  /* unused */);
-  void gtc_wpt_pnt_s(const QString&  /* unused */, const QXmlStreamAttributes*  /* unused */);
-  void gtc_wpt_pnt_e(const QString&  /* unused */, const QXmlStreamAttributes*  /* unused */);
-  void gtc_wpt_ident(const QString& args, const QXmlStreamAttributes*  /* unused */);
-  void gtc_wpt_lat(const QString& args, const QXmlStreamAttributes*  /* unused */);
-  void gtc_wpt_long(const QString& args, const QXmlStreamAttributes*  /* unused */);
-  void gtc_wpt_icon(const QString& args, const QXmlStreamAttributes*  /* unused */);
-  void gtc_wpt_notes(const QString& args, const QXmlStreamAttributes*  /* unused */);
+  void gtc_trk_s(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_ident(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_lap_s(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_lap_e(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_pnt_s(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_pnt_e(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_utc(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_lat(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_long(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_alt(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_dist(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_hr(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_cad(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_pwr(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_trk_spd(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_wpt_crs_s(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_wpt_crs_e(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_wpt_pnt_s(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_wpt_pnt_e(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_wpt_ident(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_wpt_lat(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_wpt_long(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_wpt_icon(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
+  void gtc_wpt_notes(const gb::string& args, const gpsbabel::XmlStreamAttributes& attrs);
 
   /* Data Members */
 
-  static const QStringList gtc_tags_to_ignore;
-  QString gtc_fname;
+  static const std::vector<const char*> gtc_tags_to_ignore;
+  std::string gtc_fname;
   gpsbabel::File* ofile{nullptr};
   gpsbabel::XmlStreamWriter* fout{nullptr};
   int lap_ct = 0;
@@ -129,8 +125,8 @@ private:
   int gtc_sport{};
   int gtc_course_flag{};
 
-  gpsbabel::DateTime gtc_least_time;
-  gpsbabel::DateTime gtc_most_time;
+  gb::DateTime gtc_least_time;
+  gb::DateTime gtc_most_time;
   double gtc_start_lat{};
   double gtc_start_long{};
   double gtc_end_lat{};
@@ -142,21 +138,13 @@ private:
   OptionBool opt_course;
   OptionBool opt_global_ns;
 
-  QVector<arglist_t> gtc_args = {
-    {
-      "course", &opt_course, "Write course rather than history, default yes",
-      "1", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "sport", &opt_sport, "Sport: Biking (deflt), Running, Other",
-      "Biking", ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    { "globalns", &opt_global_ns, "Write global extension namespace declarations",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> gtc_args = {
+    { .argstring = "course", .argval = &opt_course, .helpstring = "Write course rather than history, default yes", .defaultvalue = "1", .argtype = ARGTYPE_BOOL },
+    { .argstring = "sport", .argval = &opt_sport, .helpstring = "Sport: Biking (deflt), Running, Other", .defaultvalue = "Biking", .argtype = ARGTYPE_STRING },
+    { .argstring = "globalns", .argval = &opt_global_ns, .helpstring = "Write global extension namespace declarations", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
   };
 
-  QList<XmlGenericReader::xg_fmt_map_entry<GtrnctrFormat>> gtc_map = {
+  std::vector<XmlGenericReader::xg_fmt_map_entry<GtrnctrFormat>> gtc_map = {
     /* courses tcx v1 & v2 */
     { &GtrnctrFormat::gtc_trk_s, xg_cb_type::cb_start, "/Courses/Course" },
     { &GtrnctrFormat::gtc_trk_ident, xg_cb_type::cb_cdata, "/Courses/Course/Name"},

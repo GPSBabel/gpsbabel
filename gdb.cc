@@ -26,29 +26,23 @@
 
 #include "gdb.h"
 
-#include <QByteArray>               // for QByteArray, operator==
-#include <QDate>                    // for QDate
-#include <QDateTime>                // for QDateTime
-#include <QString>                  // for QString, operator!=, operator==
-#include <QTime>                    // for QTime
-#include <Qt>                       // for CaseInsensitive
-#include <QtGlobal>                 // for Q_UNUSED, qPrintable, foreach
-
 #include <cmath>                    // for fabs
 #include <cstdio>                   // for SEEK_SET
 #include <cstring>                  // for memset, strstr, strcmp
+#include <format>
 #include <iterator>                 // for next
+#include <string>
 
 #include "defs.h"                   // for Waypoint, gbWarning, route_head, gbFatal, UrlLink, bounds, UrlList, unknown_alt, xfree, waypt_add_to_bounds, waypt_init_bounds, route_add_wpt, route_disp_all, waypt_bounds_valid, xmalloc, gb_color, WaypointList, find_wa...
 #include "formspec.h"               // for FormatSpecificDataList
 #include "garmin_fs.h"              // for garmin_fs_t, garmin_ilink_t
 #include "garmin_tables.h"          // for gt_waypt_class_map_point, gt_color_index_by_rgb, gt_color_value, gt_waypt_classes_e, gt_find_desc_from_icon_number, gt_find_icon_number_from_desc, gt_gdb_display_mode_symbol, gt_get_icao_country, gt_waypt_class_user_waypoint, GDB, gt_display_mode_symbol
-#include "gbfile.h"                 // for gbfgetint32, gbfputint32, gbfgetc, gbfread, gbfwrite, gbfgetdbl, gbfputc, gbfile, gbfgetcstr, gbfgetnativecstr, gbfclose, gbfopen_le, gbfputint16, gbfcopyfrom, gbfputcstr, gbfrewind, gbfseek, gbftell, gbfgetint16, gbfgetuint32, gbfputdbl
+#include "gbfile.h"                 // for gbfgetint32, gbfputint32, gbfgetc, gbfread, gbfwrite, gbfgetdbl, gbfputc, gbfgetcstr, gbfclose, gbfgetnativecstr, gbfopen_le, gbfputint16, gbfile, gbfcopyfrom, gbfputcstr, gbfrewind, gbfseek, gbftell, gbfgetint16, gbfgetuint32, gbfputdbl
 #include "gbversion.h"              // for kVersion
 #include "grtcirc.h"                // for RAD, gcdist, radtometers
 #include "jeeps/gpsmath.h"          // for GPS_Math_Deg_To_Semi, GPS_Math_Semi_To_Deg
 #include "mkshort.h"                // for MakeShort
-#include "src/core/datetime.h"      // for DateTime
+#include "src/core/logging.h"
 
 
 #define GDB_DEF_CLASS		gt_waypt_class_user_waypoint
@@ -69,56 +63,38 @@ constexpr unsigned int GDB_DEBUG = 0x00;
 #define DBG(a, b)		if ((GDB_DEBUG & (a)) && (b))
 
 
-inline bool operator==(const GdbFormat::WptNameKey& lhs, const GdbFormat::WptNameKey& rhs) noexcept
-{
-  return lhs.shortname.compare(rhs.shortname, Qt::CaseInsensitive) == 0;
-}
-
-inline bool operator==(const GdbFormat::WptNamePosnKey& lhs, const GdbFormat::WptNamePosnKey& rhs) noexcept
-{
-  return
-    (lhs.shortname.compare(rhs.shortname, Qt::CaseInsensitive) == 0) &&
-    lhs.lat == rhs.lat &&
-    lhs.lon == rhs.lon;
-}
-
 void
 GdbFormat::gdb_flush_waypt_queue(WptNamePosnHash& Q)
 {
-
-  for (auto it = Q.cbegin(), end = Q.cend(); it != end; ++it) {
-    const Waypoint* wpt = it.value();
+  for (auto& [key, wpt] : Q) {
     if (wpt->extra_data) {
-      // wpt->extra_data may be holding a pointer to a QString, courtesy
-      // the grossness at the end of write_waypoint_cb().
-      delete static_cast<QString*>(wpt->extra_data);
+      delete (gb::string*)wpt->extra_data;
+      wpt->extra_data = nullptr;
     }
     delete wpt;
   }
-  Q = WptNamePosnHash();
+  Q.clear();
 }
 
 void
-GdbFormat::disp_summary(const gbfile* f) const
+GdbFormat::disp_summary([[maybe_unused]] const gbfile* f) const
 {
   if constexpr(GDB_DEBUG) {
-    int len = strlen(gbLogCStr(f->name));
+    int len = f->name.size();
 
-    gbWarning("%s\n", QByteArray(len + 21, '=').constData());
+    Warning() << std::string(len + 21, '=');
 
-    gbWarning("%s summary for \"%s\"\n",
-              (f->mode == 'r') ? "Reader" : "Writer", gbLogCStr(f->name));
+    Warning() << ((f->mode == 'r') ? "Reader" : "Writer")
+              << "summary for \"" << f->name << "\"";
 
-    gbWarning("%s\n", QByteArray(len + 21, '-').constData());
+    Warning() << std::string(len + 21, '-');
 
-    gbWarning("%d waypoint(s)\n", waypt_ct - waypth_ct);
-    gbWarning("%d hidden waypoint(s)\n", waypth_ct);
-    gbWarning("%d route(s) with total %d point(s)\n", rte_ct, rtept_ct);
-    gbWarning("%d track(s) with total %d point(s)\n", trk_ct, trkpt_ct);
+    Warning() << waypt_ct - waypth_ct << "waypoint(s)";
+    Warning() << waypth_ct << "hidden waypoint(s)";
+    Warning() << rte_ct << "route(s) with total" << rtept_ct << "point(s)";
+    Warning() << trk_ct << "track(s) with total" << trkpt_ct << "point(s)";
 
-    gbWarning("%s\n", QByteArray(len + 21, '-').constData());
-  } else {
-    Q_UNUSED(f);
+    Warning() << std::string(len + 21, '-');
   }
 }
 
@@ -132,8 +108,7 @@ GdbFormat::disp_summary(const gbfile* f) const
 #define FREAD_i16 gbfgetint16(fin)
 #define FREAD_DBL gbfgetdbl(fin)
 #define FREAD_LATLON GPS_Math_Semi_To_Deg(gbfgetint32(fin))
-
-#define FREAD_STR() gbfgetnativecstr(fin)
+#define FREAD_STR() gdb_fread_native_str(fin)
 
 // This is all very messy.  Some versions of GDB store strings as
 // 8859-1 strings and others as UTF8.  This wrapper tries to hide
@@ -144,57 +119,61 @@ GdbFormat::disp_summary(const gbfile* f) const
 // encoding issues on read and leaks because of the differences
 // in calling conventions on who owns/destroys the result.
 
-#define FREAD_CSTR_AS_QSTR gbfgetcstr(fin)
+#define FREAD_CSTR gbfgetcstr(fin)
 
-QString GdbFormat::fread_cstr() const
+std::string GdbFormat::gdb_fread_native_str(gbfile* file_in)
 {
-  QString rv;
-  QByteArray s = gbfgetnativecstr(fin);
-  // Historically we convert empty strings to null strings.
-  if (s.isEmpty() && !s.isNull()) {
-    s.clear();
-  }
-  if (gdb_ver >= kGDBVerUTF8) {
-    rv = QString::fromUtf8(s);
-  } else {
-    rv = QString::fromLatin1(s);
+  return gbfgetcstr(file_in);
+}
+
+gb::string GdbFormat::fread_cstr() const
+{
+  gb::string rv;
+  std::string s = gbfgetcstr(fin);
+  if (!s.empty()) {
+    if (gdb_ver >= kGDBVerUTF8) {
+      rv = s;
+    } else {
+      rv = gb::string::fromLatin1(s);
+    }
   }
 
   return rv;
 }
 
-QString
+std::string
 GdbFormat::gdb_fread_strlist() const
 {
-  QString res;
+  gb::string res;
 
   int count = FREAD_i32;
 
   while (count > 0) {
-    QString str = fread_cstr();
-    if (!str.isEmpty()) {
+    gb::string str = fread_cstr();
+    if (!str.empty()) {
       res = str;
     }
     count--;
   }
 
-  QString qres = res;
+  gb::string qres = res;
   return qres;
 }
 
 Waypoint* GdbFormat::gdb_find_wayptq(const WptNameHash& Q, const Waypoint* wpt)
 {
-  if (Q.contains(wpt->shortname)) {
-    return Q.value(wpt->shortname);
+  auto it = Q.find(WptNameKey(wpt->shortname));
+  if (it != Q.end()) {
+    return it->second;
   }
   return nullptr;
 }
 
 Waypoint* GdbFormat::gdb_find_wayptq(const WptNamePosnHash& Q, const Waypoint* wpt)
 {
-  auto key = WptNamePosnKey(wpt->shortname, wpt->latitude, wpt->longitude);
-  if (Q.contains(key)) {
-    return Q.value(key);
+  auto it = Q.find(WptNamePosnKey(wpt->shortname, wpt->latitude, wpt->longitude));
+  if (it != Q.end()) {
+    return it->second;
   }
   return nullptr;
 }
@@ -234,14 +213,14 @@ GdbFormat::gdb_add_route_waypt(route_head* rte, Waypoint* ref, const int wpt_cla
     double dist = radtometers(gcdist(ref->position(), tmp->position()));
 
     if (fabs(dist) > 100) {
-      gbFatal("Route point mismatch!\n" \
-              "  \"%s\" from waypoints differs to \"%s\"\n" \
-              "  from route table by more than %0.1f meters!\n", \
-              gbLogCStr(tmp->shortname), gbLogCStr(ref->shortname), dist);
+      gbFatal(FatalMsg() << "Route point mismatch!\n"
+                         << "  \"" << tmp->shortname << "\" from waypoints differs to \""
+                         << ref->shortname << "\"\n"
+                         << "  from route table by more than" << dist << "meters!");
     }
   }
   Waypoint* res = nullptr;
-  int turn_point = (gdb_roadbook && (wpt_class > gt_waypt_class_map_point) && !tmp->description.isEmpty());
+  int turn_point = (gdb_roadbook && (wpt_class > gt_waypt_class_map_point) && !tmp->description.empty());
   if (turn_point || !gdb_hide_rpt || (wpt_class < gt_waypt_class_map_point)) {
     res = new Waypoint(*tmp);
     route_add_wpt(rte, res);
@@ -250,47 +229,45 @@ GdbFormat::gdb_add_route_waypt(route_head* rte, Waypoint* ref, const int wpt_cla
   return res;
 }
 
-QString GdbFormat::gdb_to_ISO8601_duration(unsigned int seconds)
+gb::string GdbFormat::gdb_to_ISO8601_duration(unsigned int seconds)
 {
   if (seconds == 0u) {
-    return QString("PT0S");
+    return "PT0S";
   }
   unsigned int days = seconds / 86400u;
-  QString out = "P";
+  gb::string out = "P";
   if (days != 0) {
-    out.append(QStringLiteral("D%1").arg(days));
+    out += std::format("D{}", days);
     seconds -= 86400u * days;
   }
-  out.append(QString("T"));
+  out += 'T';
   unsigned int hours = seconds / 3600u;
   if (hours != 0) {
-    out.append(QStringLiteral("%1H").arg(hours));
+    out += std::format("{}H", hours);
     seconds -= 3600u * hours;
   }
   unsigned int minutes = seconds / 60u;
   if (minutes != 0) {
-    out.append(QStringLiteral("%1M").arg(minutes));
+    out += std::format("{}M", minutes);
     seconds -= 60u * minutes;
   }
   if (seconds != 0) {
-    out.append(QStringLiteral("%1S").arg(seconds));
+    out += std::format("{}S", seconds);
   }
   return out;
 }
 
 /*******************************************************************************/
-/* TOOLS AND MACROS FOR THE WRITER */
-/*-----------------------------------------------------------------------------*/
-void GdbFormat::gdb_write_cstr(QStringView a) const
+void GdbFormat::gdb_write_cstr(std::string_view a) const
 {
-  if (a.isEmpty()) {
+  if (a.empty()) {
     gbfputc(0, fout);
     return;
   }
   if (gdb_ver >= kGDBVerUTF8) {
-    gbfputcstr(a.toUtf8().constData(), fout);
+    gbfputcstr(a, fout);
   } else {
-    gbfputcstr(a.toLatin1().constData(), fout);
+    gbfputcstr(gb::string(a).toLatin1(), fout);
   }
 }
 
@@ -303,9 +280,9 @@ void GdbFormat::gdb_write_cstr(QStringView a) const
 #define FWRITE_LATLON(a) gbfputint32(GPS_Math_Deg_To_Semi((a)), fout)
 
 void
-GdbFormat::gdb_write_cstr_list(QStringView str) const
+GdbFormat::gdb_write_cstr_list(std::string_view str) const
 {
-  if (!str.isEmpty()) {
+  if (!str.empty()) {
     gbfputint32(1, fout);
     gdb_write_cstr(str);
   } else {
@@ -356,17 +333,16 @@ GdbFormat::read_file_header()
   	misinterpreted.
   */
   if (strcmp(buf, "MsRcf") != 0) {
-    gbFatal("Invalid file \"%s\"!\n", gbLogCStr(fin->name));
+    gbFatal(FatalMsg() << "Invalid file \"" << fin->name << "\"!");
   }
 
-  int reclen = FREAD_i32;
-  Q_UNUSED(reclen);
-  QByteArray drec = FREAD_STR();
-  if (drec.at(0) != 'D') {
-    gbFatal("Invalid file \"%s\"!\n", gbLogCStr(fin->name));
+  [[maybe_unused]] int reclen = FREAD_i32;
+  std::string drec = FREAD_STR();
+  if (drec.empty() || drec[0] != 'D') {
+    gbFatal(FatalMsg() << "Invalid file \"" << fin->name << "\"!");
   }
 
-  gdb_ver = drec.at(1) - 'k' + 1;
+  gdb_ver = drec[1] - 'k' + 1;
   if ((gdb_ver < kGDBVerMin) || (gdb_ver > kGDBVerMax)) {
     gbFatal("Unknown or/and unsupported GDB version (%d.0)!\n", gdb_ver);
   }
@@ -390,7 +366,7 @@ GdbFormat::read_file_header()
     gbWarning("File created with \"%s\"\n", name);
   }
 
-  QByteArray applicationField = FREAD_STR();
+  std::string applicationField = FREAD_STR();
   if (!((applicationField == "MapSource") || (applicationField == "BaseCamp"))) {
     gbFatal("Not a recognized signature in header\n");
   }
@@ -415,18 +391,20 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
   res->fs.FsChainAdd(gmsd);
   res->shortname = fread_cstr();
   wpt_class = (gt_waypt_classes_e) FREAD_i32;
-  garmin_fs_t::set_wpt_class(gmsd, wpt_class);
+  gmsd->wpt_class = wpt_class;
   if (wpt_class != 0) {
     waypth_ct++;
   }
 
-  garmin_fs_t::set_cc(gmsd, fread_cstr());
+  if (auto s = fread_cstr(); !s.empty()) {
+    gmsd->cc = s;
+  }
 
 #ifdef GMSD_EXPERIMENTAL
   FREAD(subclass, sizeof(subclass));
   if (gmsd && (wpt_class >= gt_waypt_class_map_point)) {
     memcpy(gmsd->subclass, subclass, sizeof(gmsd->subclass));
-    gmsd->flags.subclass = 1;
+    gmsd->subclass_set = true;
   }
 #else
   FREAD(buf, 22);
@@ -440,40 +418,36 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
       res->altitude = alt;
       if constexpr(GDB_DEBUG) {
         DBG(GDB_DBG_WPTe, true)
-        gbDebug("wpt \"%s\" (%d): Altitude = %.1f\n",
-                gbLogCStr(res->shortname), wpt_class, alt);
+        Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class << "): Altitude =" << alt;
       }
     }
   }
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_WPT, true)
-    gbDebug("wpt \"%s\": coordinates = %c%0.6f %c%0.6f\n",
-            gbLogCStr(res->shortname),
-            res->latitude < 0 ? 'S' : 'N', res->latitude,
-            res->longitude < 0 ? 'W' : 'E', res->longitude);
+    Debug() << "wpt \"" << res->shortname << "\": coordinates ="
+            << (res->latitude < 0 ? 'S' : 'N') << res->latitude
+            << (res->longitude < 0 ? 'W' : 'E') << res->longitude;
   }
   res->notes = fread_cstr();
   if constexpr(GDB_DEBUG) {
-    DBG(GDB_DBG_WPTe, !res->notes.isNull())
-    gbDebug("wpt \"%s\" (%d): notes = %s\n",
-            gbLogCStr(res->shortname), wpt_class,
-            gbLogCStr(QString(res->notes).replace("\r\n", ", ")));
+    DBG(GDB_DBG_WPTe, !res->notes.isEmpty())
+    Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
+            << "): notes =" << res->notes.replace("\r\n", ", ");
   }
   if (FREAD_C == 1) {
     res->set_proximity(FREAD_DBL);
     if constexpr(GDB_DEBUG) {
       DBG(GDB_DBG_WPTe, res->proximity_has_value())
-      gbDebug("wpt \"%s\" (%d): Proximity = %.1f\n",
-              gbLogCStr(res->shortname), wpt_class, res->proximity_value() / 1000);
+      Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
+              << "): Proximity =" << res->proximity_value() / 1000;
     }
   }
   int display = FREAD_i32;
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_WPTe, true)
-    gbDebug("wpt \"%s\" (%d): display = %d\n",
-            gbLogCStr(res->shortname), wpt_class, display);
+    Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class << "): display =" << display;
   }
-  switch (display) {			/* display value */
+  switch (display) {		/* display value */
   case gt_gdb_display_mode_symbol:
     display = gt_display_mode_symbol;
     break;
@@ -484,14 +458,20 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
     display = gt_display_mode_symbol_and_name;
     break;
   }
-  garmin_fs_t::set_display(gmsd, display);
+  gmsd->display = display;
 
   FREAD_i32;				/* color !not implemented! */
   int icon = FREAD_i32;
-  garmin_fs_t::set_icon(gmsd, icon);
-  garmin_fs_t::set_city(gmsd, fread_cstr());
-  garmin_fs_t::set_state(gmsd, fread_cstr());
-  garmin_fs_t::set_facility(gmsd, fread_cstr());
+  gmsd->icon = icon;
+  if (auto s = fread_cstr(); !s.empty()) {
+    gmsd->city = s;
+  }
+  if (auto s = fread_cstr(); !s.empty()) {
+    gmsd->state = s;
+  }
+  if (auto s = fread_cstr(); !s.empty()) {
+    gmsd->facility = s;
+  }
 
   FREAD(buf, 1);
 
@@ -499,8 +479,8 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
     res->set_depth(FREAD_DBL);
     if constexpr(GDB_DEBUG) {
       DBG(GDB_DBG_WPTe, res->depth_has_value())
-      gbDebug("wpt \"%s\" (%d): Depth = %.1f\n",
-              gbLogCStr(res->shortname), wpt_class, res->depth_value());
+      Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
+              << "): Depth =" << res->depth_value();
     }
   }
 
@@ -517,17 +497,17 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
     }
 
     if constexpr(GDB_DEBUG) {
-      QString temp = FREAD_CSTR_AS_QSTR;				/* undocumented & unused string */
-      DBG(GDB_DBG_WPTe, !temp.isEmpty())
-      gbDebug("wpt \"%s\" (%d): Unknown string = %s\n",
-              gbLogCStr(res->shortname), wpt_class, gbLogCStr(temp));
+      gb::string temp = FREAD_CSTR;				/* undocumented & unused string */
+      DBG(GDB_DBG_WPTe, !temp.empty())
+      Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
+              << "): Unknown string =" << temp;
     } else {
-      (void) FREAD_CSTR_AS_QSTR;				/* undocumented & unused string */
+      (void) FREAD_CSTR;				/* undocumented & unused string */
     }
 
-    QString linky = FREAD_CSTR_AS_QSTR;
+    gb::string linky = FREAD_CSTR;
     UrlLink l(linky);
-    if (!linky.isEmpty()) {
+    if (!linky.empty()) {
       res->AddUrlLink(l);
     }
     if (wpt_class != 0) {
@@ -537,59 +517,59 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
 
     waypt_flag = 0;
 
-    garmin_fs_t::set_addr(gmsd, fread_cstr());
+    if (auto s = fread_cstr(); !s.empty()) {
+      gmsd->addr = s;
+    }
 
     FREAD(buf, 1);
     unsigned int duration = gbfgetuint32(fin);
 
-    res->description = FREAD_CSTR_AS_QSTR;	/* instruction */
+    res->description = FREAD_CSTR;	/* instruction */
     if (wpt_class == gt_waypt_class_map_intersection || wpt_class == gt_waypt_class_map_line) {
-      garmin_fs_t::set_duration(gmsd, duration);
-      res->notes = QStringLiteral("[%1]").arg(gdb_to_ISO8601_duration(duration));
+      gmsd->duration = duration;
+      res->notes = std::format("[{}]", gdb_to_ISO8601_duration(duration));
       if constexpr(GDB_DEBUG) {
         DBG(GDB_DBG_WPTe, true)
-        gbDebug("wpt \"%s\" (%d): duration = %u\n",
-                gbLogCStr(res->shortname), wpt_class, duration);
+        Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class << "): duration =" << duration;
       }
     }
     int url_ct = FREAD_i32;
     for (int i = url_ct; (i); i--) {
-      QString str = FREAD_CSTR_AS_QSTR;
-      if (!str.isEmpty()) {
+      gb::string str = FREAD_CSTR;
+      if (!str.empty()) {
         waypt_add_url(res, str, nullptr);
         if constexpr(GDB_DEBUG) {
           DBG(GDB_DBG_WPTe, true)
-          gbDebug("wpt \"%s\" (%d): url(%d) = %s\n",
-                  gbLogCStr(res->shortname), wpt_class, url_ct - i, gbLogCStr(str));
+          Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
+                  << "): url(" << url_ct - i << ") =" << str;
         }
       }
     }
   }
 
   if constexpr(GDB_DEBUG) {
-    DBG(GDB_DBG_WPTe, !res->description.isNull())
-    gbDebug("wpt \"%s\" (%d): description = %s\n",
-            gbLogCStr(res->shortname), wpt_class, gbLogCStr(res->description));
+    DBG(GDB_DBG_WPTe, !res->description.isEmpty())
+    Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
+            << "): description =" << res->description;
     DBG(GDB_DBG_WPTe, res->urls.HasUrlLink())
-    gbDebug("wpt \"%s\" (%d): url = %s\n",
-            gbLogCStr(res->shortname), wpt_class, gbLogCStr(res->urls.GetUrlLink().url_));
+    Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
+            << "): url =" << res->urls.GetUrlLink().url_;
   }
   int category = FREAD_i16;
   if (category != 0) {
-    garmin_fs_t::set_category(gmsd, category);
+    gmsd->category = category;
   }
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_WPTe, category)
-    gbDebug("wpt \"%s\" (%d): category = %d\n",
-            gbLogCStr(res->shortname), wpt_class, category);
+    Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class << "): category =" << category;
   }
 
   if (FREAD_C == 1) {
     res->set_temperature(FREAD_DBL);
     if constexpr(GDB_DEBUG) {
       DBG(GDB_DBG_WPTe, res->temperature_has_value())
-      gbDebug("wpt \"%s\" (%d): temperature = %.1f\n",
-              gbLogCStr(res->shortname), wpt_class, res->temperature_value());
+      Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
+              << "): temperature =" << res->temperature_value();
     }
   }
 
@@ -606,31 +586,39 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
   /* VERSION DEPENDENT CODE */
   if (gdb_ver >= kGDBVer3) {
     if (FREAD_i32 == 1) {
-      garmin_fs_t::set_phone_nr(gmsd, fread_cstr());
+      if (auto s = fread_cstr(); !s.empty()) {
+        gmsd->phone_nr = s;
+      }
       (void) FREAD_STR();		/* ?? fax / mobile ?? */
     }
-    garmin_fs_t::set_country(gmsd, fread_cstr());
-    garmin_fs_t::set_postal_code(gmsd, fread_cstr());
+    if (auto s = fread_cstr(); !s.empty()) {
+      gmsd->country = s;
+    }
+    if (auto s = fread_cstr(); !s.empty()) {
+      gmsd->postal_code = s;
+    }
   }
 
   res->icon_descr = gt_find_desc_from_icon_number(icon, GDB);
 
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_WPTe, icon != kGDBDefIcon)
-    gbDebug("wpt \"%s\" (%d): icon = \"%s\" (MapSource symbol %d)\n",
-            gbLogCStr(res->shortname), wpt_class, gbLogCStr(res->icon_descr), icon);
+    Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
+            << "): icon = \"" << res->icon_descr << "\" (MapSource symbol " << icon << ")";
   }
-  QString str;
-  if (!(str = garmin_fs_t::get_cc(gmsd, nullptr)).isEmpty()) {
-    if (!(garmin_fs_t::has_country(gmsd))) {
-      garmin_fs_t::set_country(gmsd, gt_get_icao_country(str));
+  if (gmsd && gmsd->cc && !gmsd->cc->empty()) {
+    if (!gmsd->country || gmsd->country->empty()) {
+      const char* c = gt_get_icao_country(*gmsd->cc);
+      if (c && *c) {
+        gmsd->country = c;
+      }
     }
   }
-  if (gdb_roadbook && (wpt_class > gt_waypt_class_map_point) && !res->description.isEmpty()) {
+  if (gdb_roadbook && (wpt_class > gt_waypt_class_map_point) && !res->description.empty()) {
     wpt_class = gt_waypt_class_user_waypoint;
-    garmin_fs_t::set_wpt_class(gmsd, wpt_class);
+    gmsd->wpt_class = wpt_class;
 #ifdef GMSD_EXPERIMENTAL
-    garmin_fs_t::unset_subclass(gmsd);
+    gmsd->subclass_set = false;
 #endif
   }
   *waypt_class_out = wpt_class;
@@ -670,8 +658,7 @@ GdbFormat::read_route()
 
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_RTE, true)
-    gbDebug("rte \"%s\": loading route with %d point(s)...\n",
-            gbLogCStr(rte->rte_name), points);
+    Debug() << "rte \"" << rte->rte_name << "\": loading route with" << points << "point(s)...";
   }
 
   for (int i = 0; i < points; i++) {
@@ -698,9 +685,9 @@ GdbFormat::read_route()
     if ((buf[0] != 0x00) && (buf[0] != 0x01) && (buf[0] != 0x03)) {
       warnings++;
       if (warnings > 3) {
-        gbFatal("rte_pt \"%s\": too many warnings!\n", gbLogCStr(wpt->shortname));
+        gbFatal(FatalMsg() << "rte_pt \"" << wpt->shortname << "\": too many warnings!");
       }
-      gbWarning("rte_pt \"%s\" (class %d): possible error in route.\n", gbLogCStr(wpt->shortname), wpt_class);
+      Warning() << "rte_pt \"" << wpt->shortname << "\" (class" << wpt_class << "): possible error in route.";
       gbWarning("rte_pt (dump):");
       for (int idx = 0; idx < 18; idx++) {
         gbWarning(" %02x", (unsigned char)buf[idx]);
@@ -709,11 +696,11 @@ GdbFormat::read_route()
     }
 
     int links = FREAD_i32;
-    QList<garmin_ilink_t> il_list;
+    std::vector<garmin_ilink_t> il_list;
     if constexpr(GDB_DEBUG) {
       DBG(GDB_DBG_RTE, links)
-      gbDebug("rte_pt \"%s\" (%d): %d interlink step(s)\n",
-              gbLogCStr(wpt->shortname), wpt_class, links);
+      Debug() << "rte_pt \"" << wpt->shortname << "\" (" << wpt_class << "):"
+              << links << "interlink step(s)";
     }
     for (int j = 0; j < links; j++) {
       garmin_ilink_t il_step;
@@ -732,14 +719,13 @@ GdbFormat::read_route()
         wpt->altitude = il_step.alt;
       }
 
-      il_list.append(il_step);
+      il_list.push_back(il_step);
 
       if constexpr(GDB_DEBUG) {
         DBG(GDB_DBG_RTEe, true) {
-          gbDebug("rte_il \"%s\" (%d of %d): %c%0.6f %c%0.6f\n",
-                  gbLogCStr(wpt->shortname), j + 1, links,
-                  il_step.lat < 0 ? 'S' : 'N', il_step.lat,
-                  il_step.lon < 0 ? 'W' : 'E', il_step.lon);
+          Debug() << "rte_il \"" << wpt->shortname << "\" (" << j + 1 << "of" << links << "):"
+                  << (il_step.lat < 0 ? 'S' : 'N') << il_step.lat
+                  << (il_step.lon < 0 ? 'W' : 'E') << il_step.lon;
         }
       }
     }
@@ -768,10 +754,10 @@ GdbFormat::read_route()
         wpt = new Waypoint(*tmp);
       } else {
         if (waypt_bounds_valid(&bounds)) {
-          gbWarning("(has bounds)\n");
+          Warning() << "(has bounds)";
         }
 
-        gbWarning("Data corruption detected!\n");
+        Warning() << "Data corruption detected!";
         gbFatal("Sleeping route point without coordinates!\n");
       }
     }
@@ -785,10 +771,9 @@ GdbFormat::read_route()
     }
     if constexpr(GDB_DEBUG) {
       DBG(GDB_DBG_RTE, true)
-      gbDebug("rte_pt \"%s\": coordinates = %c%0.6f, %c%0.6f\n",
-              gbLogCStr(wpt->shortname),
-              wpt->latitude < 0 ? 'S' : 'N', wpt->latitude,
-              wpt->longitude < 0 ? 'W' : 'E', wpt->longitude);
+      Debug() << "rte_pt \"" << wpt->shortname << "\": coordinates ="
+              << (wpt->latitude < 0 ? 'S' : 'N') << wpt->latitude << ","
+              << (wpt->longitude < 0 ? 'W' : 'E') << wpt->longitude;
     }
     wpt = gdb_add_route_waypt(rte, wpt, wpt_class);
     if (wpt != nullptr) {
@@ -797,7 +782,7 @@ GdbFormat::read_route()
         gmsd = new garmin_fs_t(-1);
         wpt->fs.FsChainAdd(gmsd);
       }
-      garmin_fs_t::set_wpt_class(gmsd, wpt_class);
+      gmsd->wpt_class = wpt_class;
       gmsd->ilinks = il_list;
     }
 
@@ -814,11 +799,11 @@ GdbFormat::read_route()
     int autoroute = FREAD_C;
     if (autoroute == 1) {
       FREAD(tbuf, 6); /* unknown bytes */
-      int route_style = FREAD_C;
-      int calc_type = FREAD_i32;
-      int vehicle_type = FREAD_C;
-      int road_selection = FREAD_i32;
-      double driving_speed[5];
+      [[maybe_unused]] int route_style = FREAD_C;
+      [[maybe_unused]] int calc_type = FREAD_i32;
+      [[maybe_unused]] int vehicle_type = FREAD_C;
+      [[maybe_unused]] int road_selection = FREAD_i32;
+      [[maybe_unused]] double driving_speed[5];
       driving_speed[0] = FREAD_DBL;
       driving_speed[1] = FREAD_DBL;
       driving_speed[2] = FREAD_DBL;
@@ -831,12 +816,6 @@ GdbFormat::read_route()
                 "                            driving speeds (kph) %.0f, %.0f, %.0f, %.0f, %.0f\n",
                 route_style, calc_type, vehicle_type, road_selection,
                 driving_speed[0], driving_speed[1], driving_speed[2], driving_speed[3], driving_speed[4]);
-      } else {
-        Q_UNUSED(route_style);
-        Q_UNUSED(calc_type);
-        Q_UNUSED(vehicle_type);
-        Q_UNUSED(road_selection);
-        Q_UNUSED(driving_speed);
       }
     }
 
@@ -904,12 +883,11 @@ GdbFormat::read_track()
   if (gdb_ver >= kGDBVer3) {
     res->rte_urls.AddUrlLink(UrlLink(gdb_fread_strlist()));
   } else { /* if (gdb_ver <= kGDBVer2) */
-    res->rte_urls.AddUrlLink(UrlLink(FREAD_CSTR_AS_QSTR));
+    res->rte_urls.AddUrlLink(UrlLink(FREAD_CSTR));
   }
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_TRK, res->rte_urls.HasUrlLink())
-    gbDebug("trk \"%s\": url = %s\n",
-            gbLogCStr(res->rte_name), gbLogCStr(res->rte_urls.GetUrlLink().url_));
+    Debug() << "trk \"" << res->rte_name << "\": url =" << res->rte_urls.GetUrlLink().url_;
   }
   return res;
 }
@@ -917,7 +895,7 @@ GdbFormat::read_track()
 /*******************************************************************************/
 
 void
-GdbFormat::rd_init(const QString& fname)
+GdbFormat::rd_init(std::string_view fname)
 {
   fin = gbfopen_le(fname, "rb");
   ftmp = gbfopen_le(nullptr, "wb");
@@ -947,9 +925,9 @@ GdbFormat::rd_deinit()
 {
   disp_summary(fin);
   gdb_flush_waypt_queue(waypt_nameposn_in_hash);
-  waypt_name_in_hash = WptNameHash(); /* values already flushed */
+  waypt_name_in_hash.clear(); /* values already flushed */
   gdb_flush_waypt_queue(waypt_nameposn_in_hidden_hash);
-  waypt_name_in_hidden_hash = WptNameHash(); /* values already flushed */
+  waypt_name_in_hidden_hash.clear(); /* values already flushed */
   gbfclose(ftmp);
   gbfclose(fin);
 }
@@ -991,11 +969,11 @@ GdbFormat::read()
       if (!gdb_hide_wpt || (wpt_class == 0)) {
         waypt_add(wpt);
         auto* dupe = new Waypoint(*wpt);
-        waypt_nameposn_in_hash.insert(WptNamePosnKey(wpt->shortname, wpt->latitude, wpt->longitude), dupe);
-        waypt_name_in_hash.insert(wpt->shortname, dupe);
+        waypt_nameposn_in_hash[WptNamePosnKey(wpt->shortname, wpt->latitude, wpt->longitude)] = dupe;
+        waypt_name_in_hash[wpt->shortname] = dupe;
       } else {
-        waypt_nameposn_in_hidden_hash.insert(WptNamePosnKey(wpt->shortname, wpt->latitude, wpt->longitude), wpt);
-        waypt_name_in_hidden_hash.insert(wpt->shortname, wpt);
+        waypt_nameposn_in_hidden_hash[WptNamePosnKey(wpt->shortname, wpt->latitude, wpt->longitude)] = wpt;
+        waypt_name_in_hidden_hash[wpt->shortname] = wpt;
       }
       break;
     case 'R':
@@ -1054,7 +1032,7 @@ GdbFormat::read()
 
   if (incomplete) {
     gbWarning("------------------------------------------\n");
-    gbWarning("\"%s\"\n", gbLogCStr(fin->name));
+    Warning() << "\"" << fin->name << "\"";
     gbWarning("------------------------------------------\n");
     gbWarning("Please mail this information\n");
     gbWarning("and, if you can, the used GDB file\n");
@@ -1104,14 +1082,14 @@ GdbFormat::write_header()
    * This is our "Watermark" to show this file was created by GPSbabel.
    * The date/time used to be from CVS, and may be from git in the future.
    */
-  static const QDateTime gdb_release_dt = QDateTime(QDate(2011, 4, 14), QTime(1, 30, 1), QtUTC);
-  gdb_write_cstr(QStringLiteral("GPSBabel-%1").arg(gpsbabel::kVersion));
-  gdb_write_cstr(gdb_release_dt.toString(u"MMM dd yyyy"));
-  gdb_write_cstr(gdb_release_dt.toString(u"HH:mm:ss"));
+  static const gb::DateTime gdb_release_dt = gb::DateTime(gb::Date(2011, 4, 14), gb::Time(1, 30, 1));
+  gdb_write_cstr(std::format("GPSBabel-{}", gpsbabel::kVersion));
+  gdb_write_cstr(gdb_release_dt.toString("%b %d %Y"));
+  gdb_write_cstr(gdb_release_dt.toString("%H:%M:%S"));
 
   finalize_item(fsave, 'A');
 
-  gdb_write_cstr(u"MapSource");		/* MapSource magic */
+  gdb_write_cstr("MapSource");		/* MapSource magic */
 }
 
 /*-----------------------------------------------------------------------------*/
@@ -1132,7 +1110,7 @@ GdbFormat::gdb_check_waypt(Waypoint* wpt)
 
 void
 GdbFormat::write_waypoint(
-  const Waypoint* wpt, const QString& shortname, const garmin_fs_t* gmsd,
+  const Waypoint* wpt, std::string_view shortname, const garmin_fs_t* gmsd,
   const int icon, const int display)
 {
   char zbuf[32];
@@ -1147,14 +1125,14 @@ GdbFormat::write_waypoint(
 
   gdb_write_cstr(shortname);			/* unique (!!!) shortname */
   FWRITE_i32(wpt_class);			/* waypoint class */
-  gdb_write_cstr(garmin_fs_t::get_cc(gmsd, ""));		/* country code */
+  gdb_write_cstr(gmsd ? gmsd->cc.value_or("") : "");		/* country code */
 
   if (wpt_class != 0) {
     waypth_ct++;
   }
 
 #ifdef GMSD_EXPERIMENTAL
-  if (gmsd && gmsd->flags.subclass && (wpt_class >= gt_waypt_class_map_point)) {
+  if (gmsd && gmsd->subclass_set && (wpt_class >= gt_waypt_class_map_point)) {
     FWRITE(gmsd->subclass, sizeof(gmsd->subclass));
   } else
 #endif
@@ -1168,7 +1146,7 @@ GdbFormat::write_waypoint(
   FWRITE_LATLON(wpt->latitude);		/* latitude */
   FWRITE_LATLON(wpt->longitude);		/* longitude */
   FWRITE_DBL(wpt->altitude, unknown_alt);	/* altitude */
-  if (!wpt->notes.isEmpty()) {
+  if (!wpt->notes.empty()) {
     gdb_write_cstr(wpt->notes);
   } else {
     gdb_write_cstr(wpt->description);
@@ -1177,9 +1155,9 @@ GdbFormat::write_waypoint(
   FWRITE_i32(display);			/* display */
   FWRITE_i32(0);				/* color */
   FWRITE_i32(icon);			/* icon */
-  gdb_write_cstr(garmin_fs_t::get_city(gmsd, ""));	/* city */
-  gdb_write_cstr(garmin_fs_t::get_state(gmsd, ""));	/* state */
-  gdb_write_cstr(garmin_fs_t::get_facility(gmsd, ""));	/* facility */
+  gdb_write_cstr(gmsd ? gmsd->city.value_or("") : "");	/* city */
+  gdb_write_cstr(gmsd ? gmsd->state.value_or("") : "");	/* state */
+  gdb_write_cstr(gmsd ? gmsd->facility.value_or("") : "");	/* facility */
   FWRITE_C(0);				/* unknown */
   FWRITE_DBL(wpt->depth_value_or(unknown_alt), unknown_alt);	/* depth */
 
@@ -1187,25 +1165,25 @@ GdbFormat::write_waypoint(
   if (gdb_ver <= kGDBVer2) {
     FWRITE(zbuf, 3);
     FWRITE(zbuf, 4);
-    QString ld;
+    gb::string ld;
     if (wpt->HasUrlLink()) {
       const UrlLink& l = wpt->GetUrlLink();
       ld = l.url_;
     }
-    QString descr = (wpt_class < gt_waypt_class_map_point) ?
+    gb::string descr = (wpt_class < gt_waypt_class_map_point) ?
                     ld : wpt->description;
-    if ((descr != nullptr) && (wpt_class >= gt_waypt_class_map_point) && \
-        descr == CSTRc(wpt->shortname)) {
+    if (!descr.empty() && (wpt_class >= gt_waypt_class_map_point) && \
+        descr == wpt->shortname) {
       descr.clear();
     }
     gdb_write_cstr(descr);
   } else { /* if (gdb_ver > kGDBVer3) */
 //    url_link* url_next;
 //    const char* str;
-    QString str;
+    gb::string str;
 
     if (wpt_class < gt_waypt_class_map_point) {	/* street address */
-      str = garmin_fs_t::get_addr(gmsd, "");
+      str = gmsd ? gmsd->addr.value_or("") : "";
     } else {
       str = "";
     }
@@ -1214,48 +1192,36 @@ GdbFormat::write_waypoint(
 
     /* GBD doesn't have a native description field */
     /* here we misuse the instruction field */
-#if 1
-    QString d = wpt->description;
-    if (wpt->description == wpt->shortname) {
+    gb::string d = wpt->description;
+    if (d == wpt->shortname) {
       d.clear();
     }
-    if (str == wpt->notes) {
+    if (!d.empty() && d == wpt->notes) {
       d.clear();
     }
     gdb_write_cstr(d);				/* instruction */
-#else
-    str = wpt->description;
-    if (str && (strcmp(str, wpt->shortname) == 0)) {
-      str = NULL;
-    }
-    if (str && wpt->notes && (strcmp(str, wpt->notes) == 0)) {
-      str = NULL;
-    }
-    gdb_write_cstr(str);				/* instruction */
-#endif
 
     FWRITE_i32(wpt->urls.size());
-    foreach (UrlLink l, wpt->urls) {
+    for (const UrlLink& l : wpt->urls) {
       gdb_write_cstr(l.url_);
     }
   }
 
-  FWRITE_i16(garmin_fs_t::get_category(gmsd, gdb_category));
+  FWRITE_i16(gmsd ? gmsd->category.value_or(gdb_category) : gdb_category);
   FWRITE_DBL(wpt->temperature_value_or(0), 0);
-  FWRITE_TIME(wpt->GetCreationTime().toTime_t());
+  FWRITE_TIME(wpt->GetCreationTime().toSecsSinceEpoch());
 
   /* VERSION DEPENDENT CODE */
   if (gdb_ver >= kGDBVer3) {
-    QString str = garmin_fs_t::get_phone_nr(gmsd, "");
-    if (!str.isEmpty()) {
+    if (gmsd && gmsd->phone_nr && !gmsd->phone_nr->empty()) {
       FWRITE_i32(1);
-      gdb_write_cstr(str);
+      gdb_write_cstr(*gmsd->phone_nr);
       gdb_write_cstr();
     } else {
       FWRITE_i32(0);
     }
-    gdb_write_cstr(garmin_fs_t::get_country(gmsd, ""));
-    gdb_write_cstr(garmin_fs_t::get_postal_code(gmsd, ""));
+    gdb_write_cstr(gmsd ? gmsd->country.value_or("") : "");
+    gdb_write_cstr(gmsd ? gmsd->postal_code.value_or("") : "");
   }
 }
 
@@ -1263,7 +1229,7 @@ void
 GdbFormat::route_compute_bounds(const route_head* rte, bounds* bounds)
 {
   waypt_init_bounds(bounds);
-  foreach (Waypoint* wpt, rte->waypoint_list) {
+  for (Waypoint* wpt : rte->waypoint_list) {
     gdb_check_waypt(wpt);
     waypt_add_to_bounds(bounds, wpt);
   }
@@ -1286,7 +1252,7 @@ GdbFormat::route_write_bounds(bounds* bounds) const
 }
 
 void
-GdbFormat::write_route(const route_head* rte, const QString& rte_name)
+GdbFormat::write_route(const route_head* rte, std::string_view rte_name)
 {
   bounds bounds;
   char zbuf[32];
@@ -1333,14 +1299,14 @@ GdbFormat::write_route(const route_head* rte, const QString& rte_name)
     const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
 
     /* extra_data may contain a modified shortname */
-    gdb_write_cstr((wpt->extra_data) ? *static_cast<QString*>(wpt->extra_data) : wpt->shortname);
+    gdb_write_cstr((wpt->extra_data) ? *static_cast<gb::string*>(wpt->extra_data) : wpt->shortname);
 
     int wpt_class = wpt->wpt_flags.fmt_use;			/* trick */
 
     FWRITE_i32(wpt_class);				/* waypoint class */
-    gdb_write_cstr(garmin_fs_t::get_cc(gmsd, ""));			/* country */
+    gdb_write_cstr(gmsd ? gmsd->cc.value_or("") : "");			/* country */
 #ifdef GMSD_EXPERIMENTAL
-    if (gmsd && gmsd->flags.subclass && (wpt_class >= gt_waypt_class_map_point)) {
+    if (gmsd && gmsd->subclass_set && (wpt_class >= gt_waypt_class_map_point)) {
       FWRITE(gmsd->subclass, sizeof(gmsd->subclass));
     } else
 #endif
@@ -1407,7 +1373,7 @@ GdbFormat::write_route(const route_head* rte, const QString& rte_name)
 }
 
 void
-GdbFormat::write_track(const route_head* trk, const QString& trk_name)
+GdbFormat::write_track(const route_head* trk, std::string_view trk_name)
 {
   int points = trk->rte_waypt_ct();
 
@@ -1418,14 +1384,14 @@ GdbFormat::write_track(const route_head* trk, const QString& trk_name)
 
   FWRITE_i32(points);	/* total number of waypoints in waypoint list */
 
-  foreach (const Waypoint* wpt, trk->waypoint_list) {
+  for (const Waypoint* wpt : trk->waypoint_list) {
 
     trkpt_ct++;	/* increase informational number of written route points */
 
     FWRITE_LATLON(wpt->latitude);
     FWRITE_LATLON(wpt->longitude);
     FWRITE_DBL(wpt->altitude, unknown_alt);
-    FWRITE_TIME(wpt->GetCreationTime().toTime_t());
+    FWRITE_TIME(wpt->GetCreationTime().toSecsSinceEpoch());
     double d = wpt->depth_value_or(unknown_alt);
     FWRITE_DBL(d, unknown_alt);
     d = wpt->temperature_value_or(-99999);
@@ -1497,7 +1463,7 @@ GdbFormat::write_waypoint_cb(const Waypoint* refpt)
     auto* wpt = new Waypoint(*refpt);
 
     gdb_check_waypt(wpt);
-    waypt_nameposn_out_hash.insert(WptNamePosnKey(wpt->shortname, wpt->latitude, wpt->longitude), wpt);
+    waypt_nameposn_out_hash[WptNamePosnKey(wpt->shortname, wpt->latitude, wpt->longitude)] = wpt;
 
     gbfile* fsave = fout;
     fout = ftmp;
@@ -1505,22 +1471,22 @@ GdbFormat::write_waypoint_cb(const Waypoint* refpt)
     /* prepare the waypoint */
     const garmin_fs_t* gmsd = garmin_fs_t::find(wpt);
 
-    int wpt_class = garmin_fs_t::get_wpt_class(gmsd, -1);
+    int wpt_class = (gmsd && gmsd->wpt_class) ? *gmsd->wpt_class : -1;
     if (wpt_class == -1) {
       wpt_class = (route_flag) ? GDB_DEF_HIDDEN_CLASS : GDB_DEF_CLASS;
     }
     wpt->wpt_flags.fmt_use = wpt_class; 	/* trick, we need this for the route(s) */
 
-    int icon = garmin_fs_t::get_icon(gmsd, -1);
+    int icon = (gmsd && gmsd->icon) ? *gmsd->icon : -1;
     if (icon < 0) {
-      if (wpt->icon_descr.isNull()) {
+      if (wpt->icon_descr.isEmpty()) {
         icon = kGDBDefIcon;
       } else {
         icon = gt_find_icon_number_from_desc(wpt->icon_descr, GDB);
       }
     }
 
-    switch (garmin_fs_t::get_display(gmsd, -1)) {		/* display */
+    switch (gmsd ? gmsd->display.value_or(-1) : -1) {		/* display */
     case -1:
       if (wpt_class < 8) {
         display = gt_gdb_display_mode_symbol_and_name;
@@ -1539,20 +1505,20 @@ GdbFormat::write_waypoint_cb(const Waypoint* refpt)
       break;
     }
 
-    QString name = wpt->shortname;
+    gb::string name = wpt->shortname;
 
-    if (global_opts.synthesize_shortnames || name.isEmpty()) {
+    if (global_opts.synthesize_shortnames || name.empty()) {
       name = wpt->notes;
-      if (name.isEmpty()) {
+      if (name.empty()) {
         name = wpt->description;
       }
-      if (name.isEmpty()) {
+      if (name.empty()) {
         name = wpt->shortname;
       }
     }
 
     name = short_h->mkshort(name);
-    wpt->extra_data = new QString(name);
+    wpt->extra_data = new gb::string(name);
     write_waypoint(wpt, name, gmsd, icon, display);
 
     finalize_item(fsave, 'W');
@@ -1566,9 +1532,9 @@ GdbFormat::write_route_cb(const route_head* rte)
     return;
   }
 
-  QString name;
-  if (rte->rte_name.isNull()) {
-    name = short_h->mkshort(QString::asprintf("Route%04d", rte->rte_num));
+  gb::string name;
+  if (rte->rte_name.empty()) {
+    name = short_h->mkshort(gb::string::asprintf("Route%04d", rte->rte_num));
   } else {
     name = short_h->mkshort(rte->rte_name);
   }
@@ -1588,9 +1554,9 @@ GdbFormat::write_track_cb(const route_head* trk)
     return;
   }
 
-  QString name;
-  if (trk->rte_name.isNull()) {
-    name = short_h->mkshort(QString::asprintf("Track%04d", trk->rte_num));
+  gb::string name;
+  if (trk->rte_name.empty()) {
+    name = short_h->mkshort(gb::string::asprintf("Track%04d", trk->rte_num));
   } else {
     name = short_h->mkshort(trk->rte_name);
   }
@@ -1607,7 +1573,7 @@ GdbFormat::write_track_cb(const route_head* trk)
 /*-----------------------------------------------------------------------------*/
 
 void
-GdbFormat::wr_init(const QString& fname)
+GdbFormat::wr_init(std::string_view fname)
 {
   fout = gbfopen_le(fname, "wb");
   ftmp = gbfopen_le(nullptr, "wb");
@@ -1675,6 +1641,6 @@ GdbFormat::write()
   track_disp_all(write_track_cb_lambda, nullptr, nullptr);
 
   FWRITE_i32(2);			/* finalize gdb with empty map segment */
-  gdb_write_cstr(u"V");
+  gdb_write_cstr("V");
   FWRITE_C(1);
 }

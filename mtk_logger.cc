@@ -59,29 +59,21 @@
 #include <cerrno>              // for errno
 #include <cmath>               // for fabs
 #include <cstdarg>             // for va_end, va_start
-#include <cstring>             // for memcmp, memset, strncmp, strlen, memmove, strchr, strcpy, strerror, strstr
 #include <cstdlib>             // for strtoul
+#include <cstring>             // for memcmp, memset, strncmp, strlen, memmove, strchr, strcpy, strerror, strstr
+#include <filesystem>
+#include <chrono>
+#include <format>
 #if __WIN32__
 #include <io.h>                // for _chsize
 #else
 #include <unistd.h>            // for ftruncate
 #endif
-
-#include <QByteArray>          // for QByteArray
-#include <QChar>               // for QChar
-#include <QDateTime>           // for QDateTime
-#include <QDir>                // for QDir
-#include <QFile>               // for QFile
-#include <QLatin1Char>         // for QLatin1Char
-#include <QMessageLogContext>  // for QtMsgType
-#include <QStringLiteral>      // for qMakeStringPrivate, QStringLiteral
-#include <QThread>             // for QThread
-#include <QtGlobal>            // for qPrintable
+#include <thread>
 
 #include "defs.h"
 #include "gbfile.h"            // for gbfprintf, gbfputc, gbfputs, gbfclose, gbfopen, gbfile
 #include "gbser.h"             // for gbser_read_line, gbser_set_port, gbser_OK, gbser_deinit, gbser_init, gbser_print, gbser_TIMEOUT
-#include "src/core/datetime.h" // for DateTime
 #include "src/core/logging.h"  // for Fatal, Warning
 
 
@@ -104,7 +96,7 @@ void MtkLoggerBase::dbg(int l, const char* msg, ...)
   if (global_opts.debug_level >= l) {
     va_list ap;
     va_start(ap, msg);
-    gbVLegacyLog(QtDebugMsg, msg, ap);
+    gbVLegacyLog(msg, ap);
     va_end(ap);
   }
 }
@@ -115,11 +107,11 @@ void MtkLoggerBase::dbg(int l, const char* msg, ...)
 //
 // It returns a temporary C string - it's totally kludged in to replace
 // TEMP_DATA_BIN being string constants.
-QString MtkLoggerBase::GetTempName(bool backup)
+std::string MtkLoggerBase::GetTempName(bool backup)
 {
   const char kData[]= "data.bin";
   const char kDataBackup[]= "data_old.bin";
-  return QDir::tempPath() + QDir::separator() + (backup ? kDataBackup : kData);
+  return gb::path_to_utf8(std::filesystem::temp_directory_path() / (backup ? kDataBackup : kData));
 }
 #define TEMP_DATA_BIN GetTempName(false)
 #define TEMP_DATA_BIN_OLD GetTempName(true)
@@ -200,8 +192,15 @@ int MtkLoggerBase::do_cmd(const char* cmd, const char* expect, char** rslt, time
           }
           // printf("Data segment: #%s#\n", &line[expect_len+1]);
           if (rslt) {
-            *rslt = (char*) xmalloc(len-3-expect_len+1);
-            strcpy(*rslt, &line[expect_len+1]);
+            // Size the buffer from the segment itself.  The old size,
+            // len-3-expect_len+1, assumed the line ended in a three
+            // character checksum.  A device that sends a matching line
+            // without one made strcpy() write two bytes past the end of
+            // the allocation.
+            const char* segment = &line[expect_len+1];
+            const size_t segment_len = strlen(segment);
+            *rslt = (char*) xmalloc(segment_len + 1);
+            memcpy(*rslt, segment, segment_len + 1);
           }
         }
         done = 1;
@@ -209,7 +208,13 @@ int MtkLoggerBase::do_cmd(const char* cmd, const char* expect, char** rslt, time
         /* A quick parser for ACK packets */
         if (!cmd_erase && strncmp(line, "$PMTK001,", 9) == 0 && line[9] != '\0') {
           char* pType = &line[9];
-          char* pRslt = strchr(&line[9], ',') + 1;
+          // The result is what follows the comma that ends the type
+          // field.  If there is no such comma strchr() returns null, and
+          // adding one to a null pointer is undefined behaviour: it does
+          // not stay null, so the check below would not catch it and the
+          // dereference would fault.  Find the comma first.
+          char* comma = strchr(&line[9], ',');
+          char* pRslt = comma ? comma + 1 : nullptr;
           if (memcmp(&cmd[5], pType, 3) == 0 && pRslt != nullptr && *pRslt != '\0') {
             int pAck = *pRslt - '0';
             if (pAck != 3 && pAck >= 0 && pAck < 4) {  // Erase will return '2'
@@ -234,13 +239,13 @@ int MtkLoggerBase::do_cmd(const char* cmd, const char* expect, char** rslt, time
 /*******************************************************************************
 * %%%        global callbacks called by gpsbabel main process              %%% *
 *******************************************************************************/
-void MtkLoggerBase::mtk_rd_init_m241(const QString& fname)
+void MtkLoggerBase::mtk_rd_init_m241(std::string_view fname)
 {
   mtk_device = HOLUX_M241;
   mtk_rd_init(fname);
 }
 
-void MtkLoggerBase::mtk_rd_init(const QString& fname)
+void MtkLoggerBase::mtk_rd_init(std::string_view fname)
 {
   int rc;
   char* model;
@@ -248,8 +253,8 @@ void MtkLoggerBase::mtk_rd_init(const QString& fname)
   port = fname;
 
   errno = 0;
-  dbg(1, "Opening port %s...\n", qPrintable(port));
-  if ((fd = gbser_init(qPrintable(port))) == nullptr) {
+  Debug(1) << "Opening port " << port << "...";
+  if ((fd = gbser_init(port)) == nullptr) {
     gbFatal(FatalMsg() << "Can't initialise port" << port << strerror(errno));
   }
 
@@ -302,7 +307,7 @@ void MtkLoggerBase::mtk_rd_deinit()
   dbg(3, "Closing port...\n");
   gbser_deinit(fd);
   fd = nullptr;
-  port = nullptr;
+  port.clear();
 }
 
 int MtkLoggerBase::mtk_erase()
@@ -329,11 +334,11 @@ int MtkLoggerBase::mtk_erase()
 
   dbg(1, "Start flash erase..\n");
   do_cmd(CMD_LOG_DISABLE, "PMTK001,182,5,3", nullptr, 1);
-  QThread::usleep(10 * 1000);
+  std::this_thread::sleep_for(std::chrono::milliseconds(10));
 
   // Erase log....
   do_cmd(CMD_LOG_ERASE, "PMTK001,182,6", nullptr, 30);
-  QThread::usleep(100 * 1000);
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
   if ((log_status & 2)) {  // auto-log were enabled before..re-enable log.
     int err = do_cmd(CMD_LOG_ENABLE, "PMTK001,182,4,3", nullptr, 2);
@@ -370,12 +375,11 @@ void MtkLoggerBase::mtk_read()
   fseek(dout, 0L,SEEK_END);
   unsigned long dsize = ftell(dout);
   if (dsize > 1024) {
-    dbg(1, "Temp %s file exists. with size %lu\n", gbLogCStr(TEMP_DATA_BIN),
-        dsize);
+    Debug(1) << "Temp " << TEMP_DATA_BIN << " file exists. with size " << dsize;
     dpos = 0;
     init_scan = 1;
   }
-  dbg(1, "Download %s -> %s\n", qPrintable(port), gbLogCStr(TEMP_DATA_BIN));
+  Debug(1) << "Download " << port << " -> " << TEMP_DATA_BIN;
 
   // check log status - is logging disabled ?
   do_cmd(CMD_LOG_STATUS, "PMTK182,3,7,", &fusage, 2);
@@ -386,12 +390,12 @@ void MtkLoggerBase::mtk_read()
     fusage = nullptr;
   }
 
-  QThread::usleep(10 * 1000);
+  std::this_thread::sleep_for(std::chrono::milliseconds(10));
   if (true || log_enabled) {
     i = do_cmd(CMD_LOG_DISABLE, "PMTK001,182,5,3", nullptr, 2);
     dbg(3, " ---- LOG DISABLE ---- %s\n", i==0?"Success":"Fail");
   }
-  QThread::usleep(100 * 1000);
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
   unsigned int addr_max = 0;
   // get flash usage, current log address..cmd only works if log disabled.
@@ -411,11 +415,12 @@ void MtkLoggerBase::mtk_read()
   dbg(1, "Download %dkB from device\n", (addr_max+1) >> 10);
 
   if (dsize > addr_max) {
-    dbg(1, "Temp %s file (%ld) is larger than data size %d. Data erased since last download !\n", gbLogCStr(TEMP_DATA_BIN), dsize, addr_max);
+    Debug(1) << "Temp " << TEMP_DATA_BIN << " file (" << dsize << ") is larger than data size " << addr_max
+             << ". Data erased since last download !";
     fclose(dout);
     dsize = 0;
     init_scan = 0;
-    QFile::rename(TEMP_DATA_BIN, TEMP_DATA_BIN_OLD);
+    std::filesystem::rename(TEMP_DATA_BIN, TEMP_DATA_BIN_OLD);
     dout = ufopen(TEMP_DATA_BIN, "wb");
     if (dout == nullptr) {
       gbFatal(FatalMsg() << "Can't create temporary file " << TEMP_DATA_BIN);
@@ -519,7 +524,7 @@ mtk_retry:
           if (line[15] != '3') {
             // fixme - we should timeout here when no log data has been received...
             dbg(2, "\nLog req. failed (%c)\n", line[15]);
-            QThread::usleep(10 * 1000);
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
             retry_cnt++;
             goto mtk_retry;
           }
@@ -535,9 +540,9 @@ mtk_retry:
         fseek(dout, addr, SEEK_SET);
         if (fread(line, 1, rcvd_bsize, dout) == rcvd_bsize && memcmp(line, data, rcvd_bsize) == 0) {
           dpos = addr;
-          dbg(2, "%s same at %d\n", gbLogCStr(TEMP_DATA_BIN), addr);
+          Debug(2) << TEMP_DATA_BIN << " same at " << addr;
         } else {
-          dbg(2, "%s differs at %d\n", gbLogCStr(TEMP_DATA_BIN), addr);
+          Debug(2) << TEMP_DATA_BIN << " differs at " << addr;
           init_scan = 0;
           addr = dpos;
           bsize = read_bsize;
@@ -613,13 +618,13 @@ int MtkLoggerBase::add_trackpoint(int idx, unsigned long bmask, data_item* itm)
 
   if (global_opts.masked_objective& TRKDATAMASK && (trk_head == nullptr || (mtk_info.track_event & MTK_EVT_START))) {
     trk_head = new route_head;
-    trk_head->rte_name = QStringLiteral("track-%1").arg(1 + track_count());
+    trk_head->rte_name = std::format("track-{}", 1 + track_count());
 
-    QString spds;
+    gb::string spds;
     if (mtk_info.speed > 0) {
-      spds = QString::asprintf(" when moving above %.0f km/h", mtk_info.speed/10.);
+      spds = gb::string::asprintf(" when moving above %.0f km/h", mtk_info.speed/10.);
     }
-    trk_head->rte_desc = QString::asprintf("Log every %.0f sec, %.0f m",
+    trk_head->rte_desc = gb::string::asprintf("Log every %.0f sec, %.0f m",
                                            mtk_info.period/10.,
                                            mtk_info.distance/10.);
     trk_head->rte_desc += spds;
@@ -708,7 +713,7 @@ int MtkLoggerBase::add_trackpoint(int idx, unsigned long bmask, data_item* itm)
     /* Button press -- create waypoint, start count at 1 */
     auto* w = new Waypoint(*trk);
 
-    w->shortname = QStringLiteral("WP%1").arg(waypt_count() + 1, 6, 10, QLatin1Char('0'));
+    w->shortname = std::format("WP{:06d}", waypt_count() + 1);
     waypt_add(w);
   }
   // In theory we would not add the waypoint to the list of
@@ -717,7 +722,7 @@ int MtkLoggerBase::add_trackpoint(int idx, unsigned long bmask, data_item* itm)
   // trackpoint unless we include/duplicate it.
 
   if (global_opts.masked_objective & TRKDATAMASK) {
-    trk->shortname = QString::asprintf("TP%06d", idx);
+    trk->shortname = gb::string::asprintf("TP%06d", idx);
 
     track_add_wpt(trk_head, trk);
   } else {
@@ -728,17 +733,16 @@ int MtkLoggerBase::add_trackpoint(int idx, unsigned long bmask, data_item* itm)
 
 
 /********************** MTK Logger -- CSV output *************************/
-void MtkLoggerBase::mtk_csv_init(const QString& csv_fname, unsigned long bitmask)
+void MtkLoggerBase::mtk_csv_init(std::string_view csv_fname, unsigned long bitmask)
 {
   FILE* cf;
 
-  dbg(1, "Opening csv output file %s...\n", gbLogCStr(csv_fname));
+  Debug(1) << "Opening csv output file " << csv_fname << "...";
 
   // can't use gbfopen here - it will gbFatal() if file doesn't exist
   if ((cf = ufopen(csv_fname, "r")) != nullptr) {
     fclose(cf);
-    Warning() << "CSV file " << gbLogCStr(csv_fname) <<
-                 "already exists ! Cowardly refusing to overwrite";
+    Warning() << "CSV file" << csv_fname << "already exists ! Cowardly refusing to overwrite";
     return;
   }
 
@@ -835,10 +839,10 @@ int MtkLoggerBase::csv_line(gbfile* csvFile, int idx, unsigned long bmask, data_
               , (itm->rcr&0x0004)?"D":"", (itm->rcr&0x0008)?"B":"");
 
   if (bmask & (1U<<UTC)) {
-    QDateTime dt = QDateTime::fromSecsSinceEpoch(itm->timestamp, QtUTC);
+    gb::DateTime dt = gb::DateTime::fromSecsSinceEpoch(itm->timestamp);
     dt = dt.addMSecs(itm->timestamp_ms);
 
-    QString timestamp = dt.toUTC().toString(u"yyyy/MM/dd,hh:mm:ss.zzz");
+    gb::string timestamp = dt.toUTC().toString("%Y/%m/%d,%H:%M:%S.zzz");
     gbfputs(timestamp, csvFile);
     gbfputc(',', csvFile);
   }
@@ -885,17 +889,17 @@ int MtkLoggerBase::csv_line(gbfile* csvFile, int idx, unsigned long bmask, data_
 
   if (bmask & (1U<<SID)) {
     for (int l = 0; l < itm->sat_count; l++) {
-      QString s = QString::asprintf("%s%.2d",
-                                    itm->sat_data[l].used ? "#" : "",
-                                    itm->sat_data[l].id);
+      gb::string s = gb::string::asprintf("%s%.2d",
+                                           itm->sat_data[l].used ? "#" : "",
+                                           itm->sat_data[l].id);
       if (bmask & (1U<<ELEVATION)) {
-        s += QString::asprintf("-%.2d", itm->sat_data[l].elevation);
+        s += gb::string::asprintf("-%.2d", itm->sat_data[l].elevation);
       }
       if (bmask & (1U<<AZIMUTH)) {
-        s += QString::asprintf("-%.2d", itm->sat_data[l].azimut);
+        s += gb::string::asprintf("-%.2d", itm->sat_data[l].azimut);
       }
       if (bmask & (1U<<SNR)) {
-        s += QString::asprintf("-%.2d", itm->sat_data[l].snr);
+        s += gb::string::asprintf("-%.2d", itm->sat_data[l].snr);
       }
 
       if (l) {
@@ -1256,15 +1260,15 @@ int MtkLoggerBase::mtk_log_len(unsigned int bitmask)
 
 /********************** File-in interface ********************************/
 
-void MtkLoggerBase::file_init_m241(const QString& fname)
+void MtkLoggerBase::file_init_m241(std::string_view fname)
 {
   mtk_device = HOLUX_M241;
   file_init(fname);
 }
 
-void MtkLoggerBase::file_init(const QString& fname)
+void MtkLoggerBase::file_init(std::string_view fname)
 {
-  dbg(4, "Opening file %s...\n", gbLogCStr(fname));
+  Debug(4) << "Opening file " << fname << "...";
   if (fl = ufopen(fname, "rb"), nullptr == fl) {
     gbFatal(FatalMsg() << "Can't open file" <<  fname);
   }
@@ -1391,7 +1395,7 @@ void MtkLoggerBase::file_read()
 
   mtk_info.logLen = mtk_log_len(mtk_info.bitmask);
   dbg(3, "Log item size %d bytes\n", mtk_info.logLen);
-  if (!csv_file.isEmpty()) {
+  if (!csv_file.empty()) {
     mtk_csv_init(csv_file, mtk_info.bitmask);
   }
 

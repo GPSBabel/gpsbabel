@@ -57,9 +57,7 @@
 #include <cstdio>    // for FILE
 #include <ctime>     // for time_t
 
-#include <QList>     // for QList
-#include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 
 #include "defs.h"
 #include "format.h"  // for Format
@@ -217,7 +215,7 @@ protected:
 
   void* fd{};  /* serial fd */
   FILE* fl{};  /* bin.file fd */
-  QString port; /* serial port name */
+  std::string port; /* serial port name */
   OptionBool OPT_erase;  /* erase ? command option */
   OptionBool OPT_erase_only;  /* erase_only ? command option */
   OptionBool OPT_log_enable;  /* enable ? command option */
@@ -237,34 +235,16 @@ protected:
 
 // Arguments for log fetch 'mtk' command..
 
-  QVector<arglist_t> mtk_sargs = {
-    {
-      "erase", &OPT_erase, "Erase device data after download",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "erase_only", &OPT_erase_only, "Only erase device data, do not download anything",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "log_enable", &OPT_log_enable, "Enable logging after download",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "csv",   &csv_file, "MTK compatible CSV output file",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
-    {
-      "block_size_kb", &OPT_block_size_kb, "Size of blocks in KB to request from device",
-      "1", ARGTYPE_INT, "1", "64", nullptr
-    },
+  std::vector<arglist_t> mtk_sargs = {
+    { .argstring = "erase", .argval = &OPT_erase, .helpstring = "Erase device data after download", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "erase_only", .argval = &OPT_erase_only, .helpstring = "Only erase device data, do not download anything", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "log_enable", .argval = &OPT_log_enable, .helpstring = "Enable logging after download", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "csv", .argval = &csv_file, .helpstring = "MTK compatible CSV output file", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
+    { .argstring = "block_size_kb", .argval = &OPT_block_size_kb, .helpstring = "Size of blocks in KB to request from device", .defaultvalue = "1", .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = "64" },
   };
 
-  QVector<arglist_t> mtk_fargs = {
-    {
-      "csv",   &csv_file, "MTK compatible CSV output file",
-      nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> mtk_fargs = {
+    { .argstring = "csv", .argval = &csv_file, .helpstring = "MTK compatible CSV output file", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
   };
 
   route_head* trk_head = nullptr;
@@ -272,23 +252,23 @@ protected:
   gbfile* cd{};
 
   [[gnu::format(printf, 2, 3)]] static void dbg(int l, const char* msg, ...);
-  static QString GetTempName(bool backup);
+  static std::string GetTempName(bool backup);
   int do_send_cmd(const char* cmd, int cmdLen);
   int do_cmd(const char* cmd, const char* expect, char** rslt, time_t timeout_sec);
-  void mtk_rd_init_m241(const QString& fname);
-  void mtk_rd_init(const QString& fname);
+  void mtk_rd_init_m241(std::string_view fname);
+  void mtk_rd_init(std::string_view fname);
   void mtk_rd_deinit();
   int mtk_erase();
   void mtk_read();
   int add_trackpoint(int idx, long unsigned int bmask, data_item* itm);
-  void mtk_csv_init(const QString& csv_fname, long unsigned int bitmask);
+  void mtk_csv_init(std::string_view csv_fname, long unsigned int bitmask);
   void mtk_csv_deinit();
   static int csv_line(gbfile* csvFile, int idx, long unsigned int bmask, data_item* itm);
   int mtk_parse(unsigned char* data, int dataLen, unsigned int bmask);
   int mtk_parse_info(const unsigned char* data, int dataLen);
   int mtk_log_len(unsigned int bitmask);
-  void file_init_m241(const QString& fname);
-  void file_init(const QString& fname);
+  void file_init_m241(std::string_view fname);
+  void file_init(std::string_view fname);
   void file_deinit();
   void holux245_init();
   int is_holux_string(const unsigned char* data, int dataLen);
@@ -298,7 +278,7 @@ protected:
 class MtkFormat : public Format, private MtkLoggerBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &mtk_sargs;
   }
@@ -308,12 +288,12 @@ public:
     return ff_type_serial;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return { ff_cap_read, ff_cap_read, ff_cap_none };
   }
 
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {
     mtk_rd_init(fname);
   }
@@ -332,7 +312,7 @@ public:
 class MtkM241Format : public Format, private MtkLoggerBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &mtk_sargs;
   }
@@ -342,12 +322,12 @@ public:
     return ff_type_serial;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return { ff_cap_none, ff_cap_read, ff_cap_none };
   }
 
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {
     mtk_rd_init_m241(fname);
   }
@@ -366,7 +346,7 @@ public:
 class MtkFileFormat : public Format, private MtkLoggerBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &mtk_fargs;
   }
@@ -376,12 +356,12 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return { ff_cap_read, ff_cap_read, ff_cap_none };
   }
 
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {
     file_init(fname);
   }
@@ -400,7 +380,7 @@ public:
 class MtkM241FileFormat : public Format, private MtkLoggerBase
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &mtk_fargs;
   }
@@ -410,12 +390,12 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return { ff_cap_read, ff_cap_read, ff_cap_none };
   }
 
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {
     file_init_m241(fname);
   }

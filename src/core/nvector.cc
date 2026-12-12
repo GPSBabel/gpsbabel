@@ -31,11 +31,9 @@
 namespace gpsbabel
 {
 
-LatLon::LatLon(double latitude, double longitude) : lat(latitude), lon(longitude)
-{
-  
-  
-}
+#if UNUSED
+LatLon::LatLon(double latitude, double longitude) : lat(latitude), lon(longitude) { }
+#endif // UNUSED
 
 NVector::NVector(double latitude_degrees, double longitude_degrees)
 {
@@ -61,7 +59,7 @@ NVector::NVector(const Vector3D& v)
   y_ = v.gety();
   z_ = v.getz();
 }
-
+#if UNUSED
 std::pair<NVector, double> PVector::toNVectorAndHeight() const
 {
   // This implements equation 23.
@@ -94,6 +92,7 @@ std::pair<NVector, double> PVector::toNVectorAndHeight() const
 
   return {Vector3D(nx, ny, nz), height};
 }
+#endif
 
 double NVector::latitude() const
 {
@@ -111,6 +110,7 @@ double NVector::longitude() const
   return longitude_degrees;
 }
 
+#if UNUSED
 // great circle distance in radians
 double NVector::distance_radians(const NVector& n_EA_E, const NVector& n_EB_E)
 {
@@ -134,6 +134,7 @@ double NVector::distance(double latitude_a_degrees, double longitude_a_degrees, 
   double result = distance(n_EA_E, n_EB_E);
   return result;
 }
+#endif // UNUSED
 
 double NVector::euclideanDistance(const NVector& n_EA_E, const NVector& n_EB_E)
 {
@@ -141,6 +142,7 @@ double NVector::euclideanDistance(const NVector& n_EA_E, const NVector& n_EB_E)
   return (n_EA_E - n_EB_E).norm() * MEAN_EARTH_RADIUS_METERS;
 }
 
+#if UNUSED
 double NVector::azimuth_radians(const NVector& n_EA_E, const NVector& n_EB_E, double height_a, double height_b)
 {
   PVector p_EA_E(n_EA_E, height_a);
@@ -209,6 +211,7 @@ double NVector::azimuth_true_degrees(double latitude_a_degrees, double longitude
   }
   return result;
 }
+#endif // UNUSED
 
 #if 0
 // This interpolation is nonlinear!
@@ -285,6 +288,7 @@ NVector NVector::linepart(const NVector& n_EA_E, const NVector& n_EB_E, double f
 }
 #endif
 
+#if UNUSED
 LatLon NVector::linepart(double latitude_a_degrees, double longitude_a_degrees,
                          double latitude_b_degrees, double longitude_b_degrees,
                          double fraction)
@@ -451,5 +455,6 @@ PVector::PVector(const Vector3D& v)
   y_ = v.gety();
   z_ = v.getz();
 }
+#endif // UNUSED
 
 } // namespace gpsbabel

@@ -24,14 +24,19 @@
 #define GARMIN_TABLES_H
 
 #include <cstdint>              // for uint32_t
-#include <QString>              // for QString
+#include <span>                 // for std::span
+
 #include "defs.h"               // for grid_type
 
 
 enum garmin_formats_e {MAPSOURCE, PCX, GARMIN_SERIAL, GDB};
 
-QString gt_find_desc_from_icon_number(int icon, garmin_formats_e garmin_format);
-int gt_find_icon_number_from_desc(const QString& desc, garmin_formats_e garmin_format);
+gb::string gt_find_desc_from_icon_number(int icon, garmin_formats_e garmin_format);
+int gt_find_icon_number_from_desc(std::string_view desc, garmin_formats_e garmin_format);
+inline int gt_find_icon_number_from_desc(const char* desc, garmin_formats_e garmin_format)
+{
+  return gt_find_icon_number_from_desc(std::string_view(desc ? desc : ""), garmin_format);
+}
 
 enum gt_waypt_classes_e {
   gt_waypt_class_user_waypoint = 0,
@@ -49,10 +54,10 @@ enum gt_waypt_classes_e {
   gt_waypt_class_map_line
 };
 
-extern const QStringList gt_waypt_class_names;
+extern const std::vector<const char*> gt_waypt_class_names;
 
-const char* gt_get_icao_country(const QString& cc);
-const char* gt_get_icao_cc(const QString& country, const QString& shortname);
+const char* gt_get_icao_country(std::string_view cc);
+const char* gt_get_icao_cc(std::string_view country, std::string_view shortname);
 
 /* this order is used by most devices */
 enum gt_display_modes_e {
@@ -61,7 +66,7 @@ enum gt_display_modes_e {
   gt_display_mode_symbol_and_comment
 };
 
-extern const QStringList gt_display_mode_names;
+extern const std::span<const char* const> gt_display_mode_names;
 
 enum gt_gdb_display_modes_e {
   gt_gdb_display_mode_symbol = 0,
@@ -71,14 +76,14 @@ enum gt_gdb_display_modes_e {
 
 unsigned char gt_switch_display_mode_value(unsigned char display_mode, int protoid, char device);
 
-grid_type gt_lookup_grid_type(const QString& grid_name);
-QString gt_get_mps_grid_longname(grid_type grid);
-int gt_lookup_datum_index(const QString& datum_str);
-QString gt_get_mps_datum_name(int datum_index);
+grid_type gt_lookup_grid_type(std::string_view grid_name);
+const char* gt_get_mps_grid_longname(grid_type grid);
+int gt_lookup_datum_index(std::string_view datum_str);
+const char* gt_get_mps_datum_name(int datum_index);
 uint32_t gt_color_value(unsigned int garmin_index);
-uint32_t gt_color_value_by_name(const QString& name);
-int gt_color_index_by_name(const QString& name);
+uint32_t gt_color_value_by_name(std::string_view name);
+int gt_color_index_by_name(std::string_view name);
 int gt_color_index_by_rgb(int rgb);
-QString gt_color_name(unsigned int garmin_index);
+gb::string gt_color_name(unsigned int garmin_index);
 
 #endif

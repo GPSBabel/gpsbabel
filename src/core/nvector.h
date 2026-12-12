@@ -47,6 +47,7 @@ constexpr double WGS84_ECCENTRICITY_SQUARED = 1.0 - (WGS84_ASPECT_RATIO * WGS84_
 constexpr double kRadiansPerDegree = std::numbers::pi / 180.0;
 constexpr double kDegreesPerRadian = 1.0/kRadiansPerDegree;
 
+#if UNUSED
 class PVector;
 
 class LatLon
@@ -57,6 +58,7 @@ public:
   double lat;
   double lon;
 };
+#endif // UNUSED
 
 class NVector : public Vector3D
 {
@@ -69,6 +71,7 @@ public:
   [[nodiscard]] double latitude() const;
   [[nodiscard]] double longitude() const;
 
+#if UNUSED
   static double distance_radians(const NVector& n_EA_E, const NVector& n_EB_E);
   static double distance(const NVector& n_EA_E, const  NVector& n_EB_E);
   static double distance(double latitude_a_degrees, double longitude_a_degrees, double latitude_b_degrees, double longitude_b_degrees);
@@ -77,15 +80,19 @@ public:
   static double azimuth(double latitude_a_degrees, double longitude_a_degrees, double latitude_b_degrees, double longitude_b_degrees, double height_a = 0.0, double height_b = 0.0);
   static double azimuth_true_degrees(const NVector& n_EA_E, const NVector& n_EB_E, double height_a = 0.0, double height_b = 0.0);
   static double azimuth_true_degrees(double latitude_a_degrees, double longitude_a_degrees, double latitude_b_degrees, double longitude_b_degrees, double height_a = 0.0, double height_b = 0.0);
+#endif // UNUSED
   static NVector linepart(const NVector& n_EA_E, const NVector& n_EB_E, double fraction);
+#if UNUSED
   static LatLon linepart(double latitude_a_degrees, double longitude_a_degrees, double latitude_b_degrees, double longitude_b_degrees, double fraction);
   static NVector crossTrackProjection(const NVector& n_EA_E, const NVector& n_EB_E, const NVector& n_EY_E);
   static LatLon crossTrackProjection(double latitude_a_degrees, double longitude_a_degrees, double latitude_b_degrees, double longitude_b_degrees, double latitude_x_degrees, double longitude_x_degrees);
   static double crossTrackDistance(const NVector& n_EA_E, const NVector& n_EB_E, const NVector& n_EX_E);
   static double crossTrackDistance(double latitude_a_degrees, double longitude_a_degrees, double latitude_b_degrees, double longitude_b_degrees, double latitude_x_degrees, double longitude_x_degrees);
+#endif // UNUSED
   static double euclideanDistance(const NVector& n_EA_E, const NVector& n_EB_E);
 };
 
+#if UNUSED
 class PVector : public Vector3D
 {
 public:
@@ -95,6 +102,7 @@ public:
 
   [[nodiscard]] std::pair<NVector, double> toNVectorAndHeight() const;
 };
+#endif // UNUSED
 
 } // namespace gpsbabel
 #endif // NVECTOR_H

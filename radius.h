@@ -22,11 +22,9 @@
 #ifndef RADIUS_H_INCLUDED_
 #define RADIUS_H_INCLUDED_
 
-#include <QList>     // for QList
-#include <QString>    // for QString
-#include <QVector>    // for QVector
+#include <vector>    // for std::vector
 
-#include "defs.h"     // for arglist_t, ARG_NOMINMAX, ARGTYPE_FLOAT, ARGTYPE_REQUIRED, ARGTYPE_BOOL, ARGTYPE_INT, ARGTYPE_STRING, Waypoint
+#include "defs.h"     // for arglist_t, ARGTYPE_FLOAT, ARGTYPE_REQUIRED, ARGTYPE_BOOL, ARGTYPE_INT, ARGTYPE_STRING, Waypoint
 #include "filter.h"   // for Filter
 #include "option.h"  // for OptionString, OptionBool
 
@@ -35,7 +33,7 @@
 class RadiusFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -66,35 +64,14 @@ private:
 
   Waypoint* home_pos{};
 
-  QVector<arglist_t> args = {
-    {
-      "lat", &latopt, "Latitude for center point (D.DDDDD)",
-      nullptr, ARGTYPE_FLOAT | ARGTYPE_REQUIRED, ARG_NOMINMAX, nullptr
-    },
-    {
-      "lon", &lonopt, "Longitude for center point (D.DDDDD)",
-      nullptr, ARGTYPE_FLOAT | ARGTYPE_REQUIRED, ARG_NOMINMAX, nullptr
-    },
-    {
-      "distance", &distopt, "Maximum distance from center",
-      nullptr, ARGTYPE_STRING | ARGTYPE_REQUIRED, ARG_NOMINMAX, nullptr
-    },
-    {
-      "exclude", &exclopt, "Exclude points close to center",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "nosort", &nosort, "Inhibit sort by distance to center",
-      nullptr, ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "maxcount", &maxctarg,"Output no more than this number of points",
-      nullptr, ARGTYPE_INT, "1", nullptr, nullptr
-    },
-    {
-      "asroute", &routename,"Put resulting waypoints in route of this name",
-      nullptr, ARGTYPE_STRING, nullptr, nullptr, nullptr
-    },
+  std::vector<arglist_t> args = {
+    { .argstring = "lat", .argval = &latopt, .helpstring = "Latitude for center point (D.DDDDD)", .defaultvalue = nullptr, .argtype = ARGTYPE_FLOAT | ARGTYPE_REQUIRED },
+    { .argstring = "lon", .argval = &lonopt, .helpstring = "Longitude for center point (D.DDDDD)", .defaultvalue = nullptr, .argtype = ARGTYPE_FLOAT | ARGTYPE_REQUIRED },
+    { .argstring = "distance", .argval = &distopt, .helpstring = "Maximum distance from center", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING | ARGTYPE_REQUIRED },
+    { .argstring = "exclude", .argval = &exclopt, .helpstring = "Exclude points close to center", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "nosort", .argval = &nosort, .helpstring = "Inhibit sort by distance to center", .defaultvalue = nullptr, .argtype = ARGTYPE_BOOL },
+    { .argstring = "maxcount", .argval = &maxctarg, .helpstring = "Output no more than this number of points", .defaultvalue = nullptr, .argtype = ARGTYPE_INT, .minvalue = "1", .maxvalue = nullptr },
+    { .argstring = "asroute", .argval = &routename, .helpstring = "Put resulting waypoints in route of this name", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING, .minvalue = nullptr, .maxvalue = nullptr },
   };
 
 };

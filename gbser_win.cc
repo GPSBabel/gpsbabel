@@ -26,8 +26,6 @@
 #include <windows.h>
 #include <setupapi.h>
 
-#include <QByteArray>
-
 #include <cassert>
 #include <cstdarg>
 #include <cstdio>
@@ -153,7 +151,7 @@ fix_win_serial_name_r(const char* comname, char* obuf, size_t len)
 {
   if (!gbser_is_serial(comname) ||
       ((strlen(comname) == 5) && (comname[4] == ':')) ||
-      ((strlen(comname) == 4) && qstrnicmp(comname, "com", 3) == 0)
+      ((strlen(comname) == 4) && gb::case_ignore_starts_with(comname, "com"))
      ) {
     strncpy(obuf, comname, len);
   } else {
@@ -181,7 +179,7 @@ const char* fix_win_serial_name(const char* comname)
  */
 void* gbser_init(const char* port_name)
 {
-  gbser_handle* h = (gbser_handle*) xcalloc(1, sizeof(*h));
+  auto* h = new gbser_handle{};
   const char* xname = fix_win_serial_name(port_name);
 
   gbser_db(2, "Translated port name: \"%s\"\n", xname);
@@ -207,7 +205,7 @@ failed:
   if (comport) {
     CloseHandle(h->comport);
   }
-  xfree(h);
+  delete h;
 
   return NULL;
 }
@@ -220,7 +218,7 @@ void gbser_deinit(void* handle)
 
   CloseHandle(h->comport);
 
-  xfree(h);
+  delete h;
 }
 
 int gbser_set_port(void* handle, unsigned speed, unsigned bits, unsigned parity, unsigned stop)
@@ -404,7 +402,7 @@ int gbser_is_serial(const char* port_name)
     port_name += pfx_l;
   }
 
-  if (qstrnicmp(port_name, com, com_l) != 0) {
+  if (!gb::case_ignore_starts_with(port_name, com)) {
     return 0;
   }
 

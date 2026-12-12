@@ -1,5 +1,5 @@
 /*
-    Copyright (C) 2019-2021 Robert Lipe, gpsbabel.org
+    Copyright (C) 2019-2026 Robert Lipe, gpsbabel.org
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -17,73 +17,35 @@
 
  */
 
-
-#include <QtGlobal>          // for qint64
-
-#include <QByteArrayView>    // for QByteArrayView
-#include <QFile>             // for QFile
-#include <QFlags>            // for QFlags
-#include <QIODevice>         // for QIODevice
-#include <QIODeviceBase>           // for QIODeviceBase::OpenMode
-#include <QStringConverter>  // for QStringConverter, QStringConverter::Utf8, QStringConverter::Encoding, QStringConverter::Utf16
-
-#include <optional>          // for optional
-
-#include "defs.h"            // for gbFatal, list_codecs
 #include "src/core/textstream.h"
-#include "src/core/file.h"   // for File
 
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+
+#include "defs.h"
+#include "src/core/codec.h"
+#include "src/core/file.h"
+#include "src/core/logging.h"
 
 namespace gpsbabel
 {
 
-void TextStream::open(const QString& fname, QIODevice::OpenMode mode, const char* codec_name)
+void TextStream::open(std::string_view fname, int mode, std::string_view codec_name)
 {
-  std::optional<QStringConverter::Encoding> encoding = QStringConverter::encodingForName(codec_name);
-  bool use_stringconverter = encoding.has_value();
+  close();
 
-  /* When reading autodetect unicode.
-   * The requested codec may not be supported by QStringConverter,
-   * but autodetection may switch to a converter that is.
-   */
-  if (!use_stringconverter && (mode & QFile::ReadOnly)) {
-    auto scanfile = gpsbabel::File(fname);
-    scanfile.open(mode);
-    char data[4];
-    qint64 bytesread = scanfile.read(data, 4);
-    scanfile.close();
-    encoding = QStringConverter::encodingForData(QByteArrayView(data, bytesread));
-    if (encoding.has_value()) {
-      use_stringconverter = true;
-    }
+  if (!codec_name.empty()) {
+    codec_ = gb::get_codec(codec_name);
+  } else {
+    codec_ = gb::get_codec("UTF-8");
   }
 
-  if (use_stringconverter) {
-    file_ = new gpsbabel::File(fname);
-    file_->open(mode);
-    setDevice(file_);
-    setEncoding(encoding.value());
-
-    if (mode & QFile::ReadOnly) {
-      if (encoding.value() == QStringConverter::Utf8) {
-        setAutoDetectUnicode(true);
-      }
-    }
-
-    if (mode & QFile::WriteOnly) {
-      // enable bom for all UTF codecs except UTF-8
-      if (encoding.value() != QStringConverter::Utf8) {
-        setGenerateByteOrderMark(true);
-      }
-    }
-  } else {
-    device_ = new gpsbabel::CodecDevice(fname, codec_name);
-    bool status = device_->open(mode);
-    if (!status) {
-      gbFatal("device not open %d\n", status);
-    }
-    setDevice(device_);
-    setEncoding(QStringConverter::Utf16);
+  file_ = std::make_unique<gpsbabel::File>(fname);
+  bool status = file_->open(mode);
+  if (!status) {
+    gbFatal(FatalMsg() << "Cannot open file " << fname);
   }
 }
 
@@ -92,14 +54,64 @@ void TextStream::close()
   flush();
   if (file_ != nullptr) {
     file_->close();
-    delete file_;
-    file_ = nullptr;
+    file_.reset();
   }
-  if (device_ != nullptr) {
-    device_->close();
-    delete device_;
-    device_ = nullptr;
+  codec_ = nullptr;
+}
+
+void TextStream::flush()
+{
+  if (file_ != nullptr) {
+    file_->flush();
   }
+}
+
+std::optional<gb::string> TextStream::readLine()
+{
+  if (file_ == nullptr || file_->atEnd()) {
+    return std::nullopt;
+  }
+  gb::string line = file_->readLine();
+  if (line.empty() && file_->atEnd()) {
+    return std::nullopt;
+  }
+
+  // Strip trailing newline characters
+  while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) {
+    line.pop_back();
+  }
+
+  if (codec_ != nullptr) {
+    return codec_->to_utf8(line);
+  }
+  return line;
+}
+
+
+TextStream& TextStream::writeFormatted(std::string_view sv)
+{
+  if (file_ != nullptr) {
+    std::string encoded;
+    std::string_view data_to_write = sv;
+    if (codec_ != nullptr && codec_->name() != "UTF-8") {
+      encoded = codec_->from_utf8(sv);
+      data_to_write = encoded;
+    }
+
+    if (field_width_ > 0 && static_cast<int>(data_to_write.size()) < field_width_) {
+      std::string pad(field_width_ - data_to_write.size(), ' ');
+      file_->write(pad.data(), pad.size());
+      file_->write(data_to_write.data(), data_to_write.size());
+    } else {
+      file_->write(data_to_write.data(), data_to_write.size());
+    }
+  }
+  return *this;
+}
+
+TextStream& TextStream::operator<<(double v)
+{
+  return writeFormatted(gb::string::number(v, fixed_notation_ ? 'f' : 'g', precision_));
 }
 
 } // namespace gpsbabel

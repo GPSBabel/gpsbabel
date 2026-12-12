@@ -23,11 +23,9 @@
 #ifndef VALIDATE_H_INCLUDED_
 #define VALIDATE_H_INCLUDED_
 
-#include <QList>     // for QList
-#include <QString>   // for QString
-#include <QVector>   // for QVector
+#include <vector>   // for std::vector
 
-#include "defs.h"    // for route_head (ptr only), ARGTYPE_BOOL, ARG_NOMINMAX
+#include "defs.h"    // for route_head (ptr only), ARGTYPE_BOOL
 #include "filter.h"  // for Filter
 #include "option.h"  // for OptionBool
 
@@ -36,7 +34,7 @@
 class ValidateFilter:public Filter
 {
 public:
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &args;
   }
@@ -51,15 +49,9 @@ private:
   int total_segment_ct{};
   int head_ct{};
   const char* segment_type{};
-  QVector<arglist_t> args = {
-    {
-      "checkempty", &opt_checkempty, "Check for empty input",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
-    {
-      "debug", &opt_debug, "Output debug messages instead of possibly issuing a fatal error",
-      "0", ARGTYPE_BOOL, ARG_NOMINMAX, nullptr
-    },
+  std::vector<arglist_t> args = {
+    { .argstring = "checkempty", .argval = &opt_checkempty, .helpstring = "Check for empty input", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
+    { .argstring = "debug", .argval = &opt_debug, .helpstring = "Output debug messages instead of possibly issuing a fatal error", .defaultvalue = "0", .argtype = ARGTYPE_BOOL },
   };
 
   void validate_head(const route_head* /*unused*/);

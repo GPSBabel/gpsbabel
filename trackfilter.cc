@@ -25,32 +25,19 @@ static constexpr bool TRACKF_DBG = false;
 #include <algorithm>                       // for_each, sort, stable_sort
 #include <cassert>                         // for assert
 #include <cmath>                           // for nan
+#include <cstdint>
 #include <cstdlib>                         // for abs
 #include <ctime>                           // for gmtime, strftime, time_t, tm
+#include <format>
 #include <iterator>                        // for next
+#include <regex>
 #include <utility>                         // for as_const
-
-#include <QByteArray>                      // for QByteArray
-#include <QChar>                           // for QChar
-#include <QDate>                           // for QDate
-#include <QDateTime>                       // for QDateTime
-#include <QDebug>
-#include <QLatin1String>                   // for QLatin1String
-#include <QList>                           // for QList<>::iterator, QList, QList<>::const_iterator
-#include <QRegularExpression>              // for QRegularExpression, QRegularExpression::CaseInsensitiveOption, QRegularExpression::PatternOptions
-#include <QRegularExpressionMatch>         // for QRegularExpressionMatch
-#include <QString>                         // for QString
-#ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
-#include <QTimeZone>                       // for QTimeZone
-#endif
-#include <Qt>                              // for UTC, CaseInsensitive
-#include <QtGlobal>                        // for foreach, qPrintable, QAddConst<>::Type, qint64
+#include <vector>                          // for vector
 
 #include "defs.h"
 #include "trackfilter.h"
 
 #include "grtcirc.h"                       // for RAD, gcdist, radtometers, heading_true_degrees
-#include "src/core/datetime.h"             // for DateTime
 #include "src/core/logging.h"              // for FatalMsg
 
 
@@ -72,23 +59,25 @@ int TrackFilter::trackfilter_opt_count()
   return res;
 }
 
-qint64 TrackFilter::trackfilter_parse_time_opt(const QString& arg)
+int64_t TrackFilter::trackfilter_parse_time_opt(std::string_view arg)
 {
-  qint64 result = 0;
+  int64_t result = 0;
 
-  static const QRegularExpression re(R"(^([+-]?\d+)([wdhmsz])(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?$)", QRegularExpression::CaseInsensitiveOption);
-  assert(re.isValid());
-  QRegularExpressionMatch match = re.match(arg);
-  if (match.hasMatch()) {
-    int lastindex = match.lastCapturedIndex();
+  static const std::regex re(R"(^([+-]?\d+)([wdhmsz])(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?(?:([+-]?\d+)([wdhmsz]))?$)", std::regex::icase);
+  std::smatch match;
+  std::string s_arg(arg);
+  if (std::regex_match(s_arg, match, re)) {
+    int lastindex = 1;
+    for (int i = 1; i < (int)match.size(); i += 2) {
+      if (match[i].length() > 0) lastindex = i + 1;
+    }
     for (int idx = 1; idx < lastindex; idx += 2) {
-      bool ok;
-      qint64 partial = match.captured(idx).toLong(&ok);
-      if (!ok) {
-        gbFatal("time: invalid quantity in move option \"%s\"!\n", gbLogCStr(match.captured(idx)));
-      }
+      bool ok = true;
+      int64_t partial = 0;
+      try { partial = std::stoll(match[idx].str()); } catch(...) { ok = false; }
+      if (!ok) gbFatal(FatalMsg() << "time: invalid quantity in move option \"" << match[idx].str() << "\"!");
 
-      switch (match.captured(idx+1).at(0).toLower().toLatin1()) {
+      switch (std::tolower(static_cast<unsigned char>(match[idx+1].str().front()))) {
       case 'w':
         partial *= SECONDS_PER_DAY * 1000 * 7;
         break;
@@ -107,7 +96,7 @@ qint64 TrackFilter::trackfilter_parse_time_opt(const QString& arg)
       case 'z':
         break;
       default:
-        gbFatal("time: invalid unit in move option \"%s\"!\n", gbLogCStr(match.captured(idx+1)));
+        gbFatal(FatalMsg() << "time: invalid unit in move option \"" << match[idx+1].str() << "\"!");
       }
 
       result += partial;
@@ -115,10 +104,10 @@ qint64 TrackFilter::trackfilter_parse_time_opt(const QString& arg)
     }
 
     if constexpr(TRACKF_DBG) {
-      qDebug() << "time option: shift =" << result / 1000.0 << "seconds";
+      Debug() << "time option: shift =" << result / 1000.0 << "seconds";
     }
   } else {
-    gbFatal("time: invalid value in move option \"%s\"!\n", gbLogCStr(arg));
+    gbFatal(FatalMsg() << "time: invalid value in move option \"" << arg << "\"!");
   }
 
   return result;
@@ -139,23 +128,24 @@ fix_type TrackFilter::trackfilter_parse_fix(int* nsats)
   if (!opt_fix) {
     return fix_unknown;
   }
-  if (!QString::compare(opt_fix, QLatin1String("pps"), Qt::CaseInsensitive)) {
+  std::string option_fix = opt_fix.get();
+  if (gb::case_ignore_equal(option_fix, "pps")) {
     *nsats = 4;
     return fix_pps;
   }
-  if (!QString::compare(opt_fix, QLatin1String("dgps"), Qt::CaseInsensitive)) {
+  if (gb::case_ignore_equal(option_fix, "dgps")) {
     *nsats = 4;
     return fix_dgps;
   }
-  if (!QString::compare(opt_fix, QLatin1String("3d"), Qt::CaseInsensitive)) {
+  if (gb::case_ignore_equal(option_fix, "3d")) {
     *nsats = 4;
     return fix_3d;
   }
-  if (!QString::compare(opt_fix, QLatin1String("2d"), Qt::CaseInsensitive)) {
+  if (gb::case_ignore_equal(option_fix, "2d")) {
     *nsats = 3;
     return fix_2d;
   }
-  if (!QString::compare(opt_fix, QLatin1String("none"), Qt::CaseInsensitive)) {
+  if (gb::case_ignore_equal(option_fix, "none")) {
     *nsats = 0;
     return fix_none;
   }
@@ -163,7 +153,7 @@ fix_type TrackFilter::trackfilter_parse_fix(int* nsats)
   return fix_unknown;
 }
 
-QDateTime TrackFilter::trackfilter_get_first_time(const route_head* track)
+gb::DateTime TrackFilter::trackfilter_get_first_time(const route_head* track)
 {
   if (track->waypoint_list.empty()) {
     return {};
@@ -172,7 +162,7 @@ QDateTime TrackFilter::trackfilter_get_first_time(const route_head* track)
   }
 }
 
-QDateTime TrackFilter::trackfilter_get_last_time(const route_head* track)
+gb::DateTime TrackFilter::trackfilter_get_last_time(const route_head* track)
 {
   if (track->waypoint_list.empty()) {
     return {};
@@ -190,12 +180,19 @@ void TrackFilter::trackfilter_fill_track_list_cb(const route_head* track) 	/* ca
   }
 
   if (opt_name) {
-    QRegularExpression regex(QRegularExpression::wildcardToRegularExpression(opt_name),
-                             QRegularExpression::CaseInsensitiveOption);
-    if (!regex.isValid()) {
+    const std::string& glob = opt_name.get();
+    std::string rx;
+    for (char c : glob) {
+      if (c == '*') rx += ".*";
+      else if (c == '?') rx += ".";
+      else if (std::string("[](){}*+?|^$.\\").find(c) != std::string::npos) { rx += '\\'; rx += c; }
+      else rx += c;
+    }
+    std::regex regex;
+    try { regex = std::regex(rx, std::regex::icase); } catch (...) {
       gbFatal(FatalMsg() << "track: name option is an invalid expression.");
     }
-    if (!regex.match(track->rte_name).hasMatch()) {
+    if (!std::regex_search(track->rte_name, regex)) {
       track_del_head(const_cast<route_head*>(track));
       return;
     }
@@ -203,7 +200,7 @@ void TrackFilter::trackfilter_fill_track_list_cb(const route_head* track) 	/* ca
 
   const Waypoint* prev = nullptr;
 
-  foreach (const Waypoint* wpt, track->waypoint_list) {
+  for (const Waypoint* wpt : track->waypoint_list) {
     if (!(opt_merge && opt_discard) && need_time && (!wpt->creation_time.isValid())) {
       gbFatal("init: Found track point at %f,%f without time!\n",
             wpt->latitude, wpt->longitude);
@@ -211,15 +208,15 @@ void TrackFilter::trackfilter_fill_track_list_cb(const route_head* track) 	/* ca
 
     if (need_time && (prev != nullptr) && (prev->GetCreationTime() > wpt->GetCreationTime())) {
       if (!opt_merge) {
-        QString t1 = prev->CreationTimeXML();
-        QString t2 = wpt->CreationTimeXML();
-        gbFatal("init: Track points badly ordered (timestamp %s > %s)!\n", gbLogCStr(t1), gbLogCStr(t2));
+        gb::string t1 = prev->CreationTimeXML();
+        gb::string t2 = wpt->CreationTimeXML();
+        gbFatal(FatalMsg() << "init: Track points badly ordered (timestamp " << t1 << " > " << t2 << ")!");
       }
     }
     prev = wpt;
   }
 
-  track_list.append(const_cast<route_head*>(track));
+  track_list.push_back(const_cast<route_head*>(track));
 }
 
 void TrackFilter::trackfilter_minpoint_list_cb(const route_head* track)
@@ -234,52 +231,45 @@ void TrackFilter::trackfilter_minpoint_list_cb(const route_head* track)
 * track title producers
 *******************************************************************************/
 
-void TrackFilter::trackfilter_split_init_rte_name(route_head* track, const gpsbabel::DateTime& dt)
+void TrackFilter::trackfilter_split_init_rte_name(route_head* track, const gb::DateTime& dt)
 {
-  QString datetimestring;
+  gb::string datetimestring;
 
   if (opt_interval) {
-    datetimestring = dt.toUTC().toString(u"yyyyMMddhhmmss");
+    datetimestring = dt.toUTC().toString("%Y%m%d%H%M%S");
   } else {
-    datetimestring = dt.toUTC().toString(u"yyyyMMdd");
+    datetimestring = dt.toUTC().toString("%Y%m%d");
   }
 
-  if (!opt_title.isEmpty()) {
+  if (!opt_title.empty()) {
     if (opt_title.get().contains('%')) {
       // Uggh.  strftime format exposed to user.
 
-      time_t time = dt.toTime_t();
-      std::tm tm = *gmtime(&time);
-      char buff[128];
-      strftime(buff, sizeof(buff), opt_title.get().toUtf8(), &tm);
-      track->rte_name = buff;
+      track->rte_name = dt.toUTC().toString(opt_title.get());
     } else {
-      track->rte_name = QStringLiteral("%1-%2").arg(opt_title.get(), datetimestring);
+      track->rte_name = std::format("{}-{}", opt_title.get(), datetimestring);
     }
-  } else if (!track->rte_name.isEmpty()) {
-    track->rte_name = QStringLiteral("%1-%2").arg(track->rte_name, datetimestring);
+  } else if (!track->rte_name.empty()) {
+    // Preserve existing name and append date string (original behavior)
+    track->rte_name = std::format("{}-{}", track->rte_name, datetimestring);
   } else {
     track->rte_name = datetimestring;
   }
 }
 
-void TrackFilter::trackfilter_pack_init_rte_name(route_head* track, const gpsbabel::DateTime& default_time)
+void TrackFilter::trackfilter_pack_init_rte_name(route_head* track, const gb::DateTime& default_time)
 {
   if (opt_title.get().contains('%')) {
     // Uggh.  strftime format exposed to user.
 
-    gpsbabel::DateTime dt;
+    gb::DateTime dt;
     if (track->rte_waypt_empty()) {
       dt = default_time;
     } else {
       const auto* wpt = track->waypoint_list.front();
       dt = wpt->GetCreationTime();
     }
-    time_t t = dt.toTime_t();
-    std::tm tm = *gmtime(&t);
-    char buff[128];
-    strftime(buff, sizeof(buff), opt_title.get().toUtf8(), &tm);
-    track->rte_name = buff;
+    track->rte_name = dt.toUTC().toString(opt_title.get());
   } else {
     track->rte_name = opt_title;
   }
@@ -295,37 +285,36 @@ void TrackFilter::trackfilter_title()
     return;
   }
 
-  if (opt_title.isEmpty()) {
+  if (opt_title.empty()) {
     gbFatal("title: Missing your title!\n");
   }
   for (auto* track : std::as_const(track_list)) {
-    trackfilter_pack_init_rte_name(track, QDateTime::fromMSecsSinceEpoch(0, QtUTC));
+    trackfilter_pack_init_rte_name(track, gb::DateTime::fromMSecsSinceEpoch(0));
   }
 }
 
 /*******************************************************************************
-* option "pack" (default)
+* option "pack"
 *******************************************************************************/
 
 void TrackFilter::trackfilter_pack()
 {
-  if (!track_list.isEmpty()) {
+  if (!track_list.empty()) {
     int i;
     int j;
 
-    for (i = 1, j = 0; i < track_list.size(); i++, j++) {
+    for (i = 1, j = 0; static_cast<size_t>(i) < track_list.size(); i++, j++) {
       auto prev_last_time = trackfilter_get_last_time(track_list.at(j));
       auto curr_first_time = trackfilter_get_first_time(track_list.at(i));
       if (prev_last_time >= curr_first_time) {
-        gbFatal("pack: Tracks overlap in time! %s >= %s at %d\n",
-              gbLogCStr(prev_last_time.toString()),
-              gbLogCStr(curr_first_time.toString()), i);
+        gbFatal(FatalMsg() << "pack: Tracks overlap in time! " << prev_last_time.toString()
+                           << " >= " << curr_first_time.toString() << " at " << i);
       }
     }
 
     /* we fill up the first track by all other track points */
 
-    route_head* master = track_list.first();
+    route_head* master = track_list.front();
 
     if (!master->waypoint_list.empty()) {
       std::for_each(std::next(master->waypoint_list.cbegin()), master->waypoint_list.cend(),
@@ -333,13 +322,14 @@ void TrackFilter::trackfilter_pack()
     }
 
     while (track_list.size() > 1) {
-      route_head* curr = track_list.takeAt(1);
+      route_head* curr = track_list[1];
+      track_list.erase(track_list.begin() + 1);
 
       // Steal all the waypoints
       WaypointList curr_wpts;
       track_swap_wpts(curr, curr_wpts);
       // And add them to the master
-      foreach (Waypoint* wpt, curr_wpts) {
+      for (Waypoint* wpt : curr_wpts) {
         wpt->wpt_flags.new_trkseg = 0;
         track_add_wpt(master, wpt);
       }
@@ -354,34 +344,34 @@ void TrackFilter::trackfilter_pack()
 
 void TrackFilter::trackfilter_merge()
 {
-  if (!track_list.isEmpty()) {
-    route_head* master = track_list.first();
+  if (!track_list.empty()) {
+    route_head* master = track_list.front();
 
     int original_waypt_count = track_waypt_count();
 
-    QList<Waypoint*> buff;
+    std::vector<Waypoint*> buff;
 
-    auto it = track_list.cbegin();
-    while (it != track_list.cend()) { /* put all points into temp buffer */
+    auto it = track_list.begin();
+    while (it != track_list.end()) { /* put all points into temp buffer */
       route_head* track = *it;
       // steal all the wpts
       WaypointList wpts;
       track_swap_wpts(track, wpts);
       // add them to the buff or delete them
-      foreach (Waypoint* wpt, wpts) {
+      for (Waypoint* wpt : wpts) {
         if (wpt->creation_time.isValid()) {
           // we will put the merged points in one track segment,
           // as it isn't clear how track segments in the original tracks
           // should relate to the merged track.
           wpt->wpt_flags.new_trkseg = 0;
-          buff.append(wpt);
+          buff.push_back(wpt);
         } else {
           delete wpt;
         }
       }
-      if (it != track_list.cbegin()) {
+      if (it != track_list.begin()) {
         track_del_head(track);
-        it = static_cast<RouteList::const_iterator>(track_list.erase(it));
+        it = track_list.erase(it);
       } else {
         ++it;
       }
@@ -391,24 +381,30 @@ void TrackFilter::trackfilter_merge()
 
     const Waypoint* prev = nullptr;
 
-    for (auto* wpt : buff) {
-      if ((prev == nullptr) || (prev->GetCreationTime() != wpt->GetCreationTime())) {
-        track_add_wpt(master, wpt);
-        prev = wpt;
-      } else {
+    for (Waypoint* wpt : buff) {
+      if (prev && (prev->GetCreationTime() == wpt->GetCreationTime())) {
+        /* Drop identical timestamp */
         delete wpt;
+        continue;
+      }
+      prev = wpt;
+      track_add_wpt(master, wpt);
+    }
+
+    /* throw away all remaining track headers */
+
+    if (track_list.size() > 1) {
+      auto it2 = std::next(track_list.begin());
+      while (it2 != track_list.end()) {
+        route_head* track = *it2;
+        track_del_head(track);
+        it2 = track_list.erase(it2);
       }
     }
 
-    if (master->rte_waypt_empty()) {
+    if (original_waypt_count && (track_waypt_count() == 0)) {
       track_del_head(master);
       track_list.clear();
-    }
-
-    if (global_opts.verbose_status > 0) {
-      gbInfo("merge: %d track point(s) merged, %d dropped.\n", track_waypt_count(), original_waypt_count - track_waypt_count());
-    }
-    if ((original_waypt_count > 0) && (track_waypt_count() == 0)) {
       gbWarning("merge: All %d track points have been dropped!\n", original_waypt_count);
     }
   }
@@ -422,8 +418,8 @@ void TrackFilter::trackfilter_split()
 {
   if (track_list.size() > 1) {
     gbFatal("split: Cannot split more than one track, please pack (or merge) before!\n");
-  } else if (!track_list.isEmpty()) {
-    route_head* master = track_list.first();
+  } else if (!track_list.empty()) {
+    route_head* master = track_list.front();
     if (master->rte_waypt_ct() <= 1) {
       return;
     }
@@ -433,19 +429,19 @@ void TrackFilter::trackfilter_split()
 
     /* check additional options */
 
-    opt_interval = !opt_split.isEmpty();
+    opt_interval = !opt_split.empty();
     if (opt_interval) {
-      static const QRegularExpression re(R"(^([+-]?(?:\d+(?:\.\d*)?|\.\d+))([dhms])$)", QRegularExpression::CaseInsensitiveOption);
-      assert(re.isValid());
-      QRegularExpressionMatch match = re.match(opt_split);
-      if (match.hasMatch()) {
-        bool ok;
-        interval = match.captured(1).toDouble(&ok);
+      static const std::regex re(R"(^([+-]?(?:\d+(?:\.\d*)?|\.\d+))([dhms])$)", std::regex::icase);
+      std::smatch match;
+      std::string s_opt(opt_split.get_view());
+      if (std::regex_match(s_opt, match, re)) {
+        bool ok = true;
+        try { interval = std::stod(match[1].str()); } catch (...) { ok = false; }
         if (!ok || interval <= 0.0) {
-          gbFatal("invalid time interval specified \"%s\", must be a positive number.\n", gbLogCStr(match.captured(1)));
+          gbFatal(FatalMsg() << "invalid time interval specified \"" << match[1].str() << "\", must be a positive number.");
         }
 
-        switch (match.captured(2).at(0).toLower().toLatin1()) {
+        switch (std::tolower(static_cast<unsigned char>(match[2].str().front()))) {
         case 'd':
           interval *= SECONDS_PER_DAY;
           break;
@@ -465,23 +461,24 @@ void TrackFilter::trackfilter_split()
           gbDebug("interval %f seconds\n", interval);
         }
       } else {
-        gbFatal("invalid timer interval specified \"%s\", must be a positive number, followed by 'd' for days, 'h' for hours, 'm' for minutes or 's' for seconds.\n", gbLogCStr(opt_split));
+        gbFatal(FatalMsg() << "invalid timer interval specified \"" << opt_split
+                           << "\", must be a positive number, followed by 'd' for days, 'h' for hours, 'm' for minutes or 's' for seconds.");
       }
     }
 
-    opt_distance = !opt_sdistance.isEmpty();
+    opt_distance = !opt_sdistance.empty();
     if (opt_distance) {
-      static const QRegularExpression re(R"(^([+-]?(?:\d+(?:\.\d*)?|\.\d+))([km])$)", QRegularExpression::CaseInsensitiveOption);
-      assert(re.isValid());
-      QRegularExpressionMatch match = re.match(opt_sdistance);
-      if (match.hasMatch()) {
-        bool ok;
-        distance = match.captured(1).toDouble(&ok);
+      static const std::regex re(R"(^([+-]?(?:\d+(?:\.\d*)?|\.\d+))([km])$)", std::regex::icase);
+      std::smatch match;
+      std::string s_dist(opt_sdistance.get_view());
+      if (std::regex_match(s_dist, match, re)) {
+        bool ok = true;
+        try { distance = std::stod(match[1].str()); } catch (...) { ok = false; }
         if (!ok || distance <= 0.0) {
-          gbFatal("invalid time distance specified \"%s\", must be a positive number.\n", gbLogCStr(match.captured(1)));
+          gbFatal(FatalMsg() << "invalid time distance specified \"" << match[1].str() << "\", must be a positive number.");
         }
 
-        switch (match.captured(2).at(0).toLower().toLatin1()) {
+        switch (std::tolower(static_cast<unsigned char>(match[2].str().front()))) {
         case 'k': /* kilometers */
           distance *= 1000.0;
           break;
@@ -496,7 +493,8 @@ void TrackFilter::trackfilter_split()
           gbDebug("distance %f meters\n", distance);
         }
       } else {
-        gbFatal("invalid distance specified \"%s\", must be a positive number followed by 'k' for kilometers or 'm' for miles.\n", gbLogCStr(opt_sdistance.get()));
+        gbFatal(FatalMsg() << "invalid distance specified \"" << opt_sdistance.get()
+                           << "\", must be a positive number followed by 'k' for kilometers or 'm' for miles.");
       }
     }
 
@@ -524,7 +522,7 @@ void TrackFilter::trackfilter_split()
                          wpt->GetCreationTime().toLocalTime().date();
         if constexpr(TRACKF_DBG) {
           if (new_track_flag) {
-            gbDebug("new day %s\n", gbLogCStr(wpt->GetCreationTime().toLocalTime().date().toString(Qt::ISODate)));
+            Debug() << "new day" << wpt->GetCreationTime().toLocalTime().date().toString();
           }
         }
       } else {
@@ -557,7 +555,7 @@ void TrackFilter::trackfilter_split()
         curr = new route_head;
         trackfilter_split_init_rte_name(curr, wpt->GetCreationTime());
         track_add_head(curr);
-        track_list.append(curr);
+        track_list.push_back(curr);
       }
       wpt->wpt_flags.new_trkseg = 0;
       track_add_wpt(curr, wpt);
@@ -571,7 +569,7 @@ void TrackFilter::trackfilter_split()
 
 void TrackFilter::trackfilter_move()
 {
-  qint64 delta = trackfilter_parse_time_opt(opt_move);
+  int64_t delta = trackfilter_parse_time_opt(opt_move);
   if (delta == 0) {
     return;
   }
@@ -579,7 +577,7 @@ void TrackFilter::trackfilter_move()
   int timeless_points = 0;
 
   for (auto* track : std::as_const(track_list)) {
-    foreach (Waypoint* wpt, track->waypoint_list) {
+    for (Waypoint* wpt : track->waypoint_list) {
       if (wpt->creation_time.isValid()) {
         wpt->creation_time = wpt->creation_time.addMSecs(delta);
       } else {
@@ -602,14 +600,14 @@ void TrackFilter::trackfilter_synth()
 {
   PositionDeg last_course_pos;
   PositionDeg last_speed_pos;
-  gpsbabel::DateTime last_speed_time;
+  gb::DateTime last_speed_time;
   int nsats = 0;
 
   fix_type fix = trackfilter_parse_fix(&nsats);
 
   for (auto* track : std::as_const(track_list)) {
     bool first = true;
-    foreach (Waypoint* wpt, track->waypoint_list) {
+    for (Waypoint* wpt : track->waypoint_list) {
       if (opt_fix) {
         wpt->fix = fix;
         if (wpt->sat == 0) {
@@ -663,33 +661,32 @@ void TrackFilter::trackfilter_synth()
 * option: "start" / "stop"
 *******************************************************************************/
 
-QDateTime TrackFilter::trackfilter_range_check(const QString& timestr)
+gb::DateTime TrackFilter::trackfilter_range_check(std::string_view timestr)
 {
-  QDateTime result;
+  gb::DateTime result;
 
-  QString fmtstart("00000101000000.000");
-  fmtstart.replace(0, timestr.size(), timestr);
+  std::string fmtstart("00000101000000.000");
+  if (timestr.size() <= fmtstart.size()) {
+    fmtstart.replace(0, timestr.size(), timestr);
+  }
 
-  static const QRegularExpression re(R"(^\d{14}\.\d{3}$)");
-  assert(re.isValid());
-  QRegularExpressionMatch match = re.match(fmtstart);
-  if (match.hasMatch()) {
-    // QTime::fromString zzz expects exactly 3 digits representing milliseconds.
-    result = QDateTime::fromString(match.captured(0), u"yyyyMMddHHmmss.zzz");
-#ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
-    result.setTimeZone(QTimeZone::UTC);
-#else
-    result.setTimeSpec(Qt::UTC);
-#endif
-    if (!result.isValid()) {
-      gbFatal("range-check: Invalid timestamp \"%s\"!\n", gbLogCStr(timestr));
+  static const std::regex re(R"(^\d{14}\.\d{3}$)");
+  std::smatch match;
+  if (std::regex_match(fmtstart, match, re)) {
+    int year = 0, mon = 0, mday = 0, hour = 0, min = 0, sec = 0, msec = 0;
+    if (sscanf(match[0].str().c_str(), "%4d%2d%2d%2d%2d%2d.%3d",
+               &year, &mon, &mday, &hour, &min, &sec, &msec) == 7) {
+      gb::Date date(year, mon, mday);
+      gb::Time time(hour, min, sec, msec);
+      if (date.isValid() && time.isValid()) {
+        result = gb::DateTime(date, time);
+      }
     }
-
-    if constexpr(TRACKF_DBG) {
-      qDebug() << "range-check: " << result;
+    if (!result.isValid()) {
+      gbFatal(FatalMsg() << "range-check: Invalid timestamp \"" << timestr << "\"!");
     }
   } else {
-    gbFatal("range-check: Invalid value for option \"%s\"!\n", gbLogCStr(timestr));
+    gbFatal(FatalMsg() << "range-check: Invalid value for option \"" << timestr << "\"!");
   }
 
   return result;
@@ -697,8 +694,8 @@ QDateTime TrackFilter::trackfilter_range_check(const QString& timestr)
 
 void TrackFilter::trackfilter_range()
 {
-  QDateTime start; // constructed such that isValid() is false, unlike gpsbabel::DateTime!
-  QDateTime stop;  // constructed such that isValid() is false, unlike gpsbabel::DateTime!
+  gb::DateTime start; // constructed such that isValid() is false
+  gb::DateTime stop;  // constructed such that isValid() is false
 
   if (opt_start) {
     start = trackfilter_range_check(opt_start);
@@ -710,11 +707,11 @@ void TrackFilter::trackfilter_range()
 
   int original_waypt_count = track_waypt_count();
 
-  auto it = track_list.cbegin();
-  while (it != track_list.cend()) {
+  auto it = track_list.begin();
+  while (it != track_list.end()) {
     route_head* track = *it;
 
-    foreach (Waypoint* wpt, track->waypoint_list) {
+    for (Waypoint* wpt : track->waypoint_list) {
       bool inside;
       if (wpt->creation_time.isValid()) {
         bool after_start = !start.isValid() || (wpt->GetCreationTime() >= start);
@@ -735,7 +732,7 @@ void TrackFilter::trackfilter_range()
 
     if (track->rte_waypt_empty()) {
       track_del_head(track);
-      it = static_cast<RouteList::const_iterator>(track_list.erase(it));
+      it = track_list.erase(it);
     } else {
       ++it;
     }
@@ -752,10 +749,10 @@ void TrackFilter::trackfilter_range()
 
 void TrackFilter::trackfilter_seg2trk()
 {
-  if (!track_list.isEmpty()) {
-    QList<route_head*> new_track_list;
+  if (!track_list.empty()) {
+    std::vector<route_head*> new_track_list;
     for (auto* src : std::as_const(track_list)) {
-      new_track_list.append(src);
+      new_track_list.push_back(src);
       route_head* dest = src;
       route_head* insert_point = src;
       int trk_seg_num = 1;
@@ -766,28 +763,28 @@ void TrackFilter::trackfilter_seg2trk()
       track_swap_wpts(src, src_wpts);
 
       // and add them back to the original or a new route_head.
-      foreach (Waypoint* wpt, src_wpts) {
+      for (Waypoint* wpt : src_wpts) {
         if (wpt->wpt_flags.new_trkseg && !first) {
 
           dest = new route_head;
           dest->rte_num = src->rte_num;
           /* name in the form TRACKNAME #n */
-          if (!src->rte_name.isEmpty()) {
-            dest->rte_name = QStringLiteral("%1 #%2").arg(src->rte_name).arg(++trk_seg_num);
+          if (!src->rte_name.empty()) {
+            dest->rte_name = std::format("{} #{}", src->rte_name, ++trk_seg_num);
           }
 
           /* Insert after original track or after last newly
            * created track */
           track_insert_head(dest, insert_point);
           insert_point = dest;
-          new_track_list.append(dest);
+          new_track_list.push_back(dest);
         }
 
         track_add_wpt(dest, wpt);
         first = false;
       }
     }
-    track_list = new_track_list;
+    track_list = std::move(new_track_list);
   }
 }
 
@@ -797,23 +794,24 @@ void TrackFilter::trackfilter_seg2trk()
 
 void TrackFilter::trackfilter_trk2seg()
 {
-  if (!track_list.isEmpty()) {
-    route_head* master = track_list.first();
+  if (!track_list.empty()) {
+    route_head* master = track_list.front();
 
     while (track_list.size() > 1) {
-      route_head* curr = track_list.takeAt(1);
+      route_head* curr = track_list[1];
+      track_list.erase(track_list.begin() + 1);
 
       // steal all the wpts
       WaypointList curr_wpts;
       track_swap_wpts(curr, curr_wpts);
       // and add them to the master
       bool first = true;
-      foreach (Waypoint* wpt, curr_wpts) {
-        track_add_wpt(master, wpt);
+      for (Waypoint* wpt : curr_wpts) {
         if (first) {
           wpt->wpt_flags.new_trkseg = 1;
-          first = false;
         }
+        track_add_wpt(master, wpt);
+        first = false;
       }
       track_del_head(curr);
     }
@@ -824,44 +822,48 @@ void TrackFilter::trackfilter_trk2seg()
 * option: "faketime"
 *******************************************************************************/
 
-TrackFilter::faketime_t TrackFilter::trackfilter_faketime_check(const QString& timestr)
+TrackFilter::faketime_t TrackFilter::trackfilter_faketime_check(std::string_view timestr)
 {
   faketime_t result;
 
-  static const QRegularExpression re(R"(^(f?)(\d{0,14})(?:\+(\d+(?:\.\d*)?|\.\d+))?$)");
-  assert(re.isValid());
-  QRegularExpressionMatch match = re.match(timestr);
-  if (match.hasMatch()) {
-    result.force = match.capturedLength(1) > 0;
+  static const std::regex re(R"(^(f?)(\d{0,14})(?:\+(\d+(?:\.\d*)?|\.\d+))?$)");
+  std::smatch match;
+  std::string s_time(timestr);
+  if (std::regex_match(s_time, match, re)) {
+    result.force = match[1].length() > 0;
 
-    QString start = match.captured(2);
-    QString fmtstart("00000101000000");
+    std::string start = match[2].str();
+    std::string fmtstart("00000101000000");
     fmtstart.replace(0, start.size(), start);
-    result.start = QDateTime::fromString(fmtstart, u"yyyyMMddHHmmss");
-#ifdef LIGHTWEIGHT_TIMEZONES_SUPPORTED
-    result.start.setTimeZone(QTimeZone::UTC);
-#else
-    result.start.setTimeSpec(Qt::UTC);
-#endif
+    int year = 0, mon = 0, mday = 0, hour = 0, min = 0, sec = 0;
+    if (sscanf(fmtstart.c_str(), "%4d%2d%2d%2d%2d%2d",
+               &year, &mon, &mday, &hour, &min, &sec) == 6) {
+      gb::Date date(year, mon, mday);
+      gb::Time time(hour, min, sec);
+      if (date.isValid() && time.isValid()) {
+        result.start = gb::DateTime(date, time);
+      }
+    }
     if (!result.start.isValid()) {
-      gbFatal("faketime-check: Invalid timestamp \"%s\"!\n", gbLogCStr(start));
+      gbFatal(FatalMsg() << "faketime-check: Invalid timestamp \"" << start << "\"!");
     }
 
-    if (match.capturedLength(3) > 0) {
-      bool ok;
-      result.step = llround(1000.0 * match.captured(3).toDouble(&ok));
+    if (match[3].length() > 0) {
+      bool ok = true;
+      try { result.step = llround(1000.0 * std::stod(match[3].str())); } catch (...) { ok = false; }
       if (!ok) {
-        gbFatal("faketime-check: Invalid step \"%s\"!\n", gbLogCStr(match.captured(3)));
+        gbFatal(FatalMsg() << "faketime-check: Invalid step \"" << match[3].str() << "\"!");
       }
     } else {
       result.step = 0;
     }
 
     if constexpr(TRACKF_DBG) {
-      qDebug() << "faketime option: force =" << result.force << ", timestamp =" << result.start << ", step =" << result.step << "milliseconds";
+      Debug() << "faketime option: force =" << result.force << ", timestamp ="
+              << result.start.toPrettyString() << ", step =" << result.step << "milliseconds";
     }
   } else {
-    gbFatal("faketime-check: Invalid value for faketime option \"%s\"!\n", gbLogCStr(timestr));
+    gbFatal(FatalMsg() << "faketime-check: Invalid value for faketime option \"" << timestr << "\"!");
   }
 
   return result;
@@ -873,7 +875,7 @@ void TrackFilter::trackfilter_faketime()
   faketime_t faketime = trackfilter_faketime_check(opt_faketime);
 
   for (auto* track : std::as_const(track_list)) {
-    foreach (Waypoint* wpt, track->waypoint_list) {
+    for (Waypoint* wpt : track->waypoint_list) {
 
       if (!wpt->creation_time.isValid() || faketime.force) {
         wpt->creation_time = faketime.start;
@@ -991,7 +993,7 @@ void TrackFilter::process()
 {
   RteHdFunctor<TrackFilter> trackfilter_minpoint_list_cb_f(this, &TrackFilter::trackfilter_minpoint_list_cb);
 
-  if (track_list.isEmpty()) {
+  if (track_list.empty()) {
     return;  /* no track(s), no fun */
   }
 
@@ -1042,7 +1044,7 @@ void TrackFilter::process()
     deinit();       /* reinitialize */
     init();
 
-    if (track_list.isEmpty()) {
+    if (track_list.empty()) {
       return;  /* no more track(s), no more fun */
     }
   }
@@ -1066,7 +1068,7 @@ void TrackFilter::process()
     deinit();	/* reinitialize */
     init();
 
-    if (track_list.isEmpty()) {
+    if (track_list.empty()) {
       return;  /* no more track(s), no more fun */
     }
   }

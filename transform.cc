@@ -22,10 +22,9 @@
 
 #include <cctype>           // for toupper
 
-#include <QtGlobal>         // for foreach
-
 #include "defs.h"
 #include "transform.h"
+#include "src/core/logging.h"
 
 
 #if FILTERS_ENABLED
@@ -42,11 +41,11 @@ void TransformFilter::transform_waypoints()
     track_add_head(rte);
     break;
   }
-  foreach (Waypoint* wpt, *global_waypoint_list) {
+  for (Waypoint* wpt : *global_waypoint_list) {
 
     wpt = new Waypoint(*wpt);
     if (timeless) {
-      wpt->SetCreationTime(gpsbabel::DateTime());
+      wpt->SetCreationTime(gb::DateTime());
     }
     switch (current_target) {
     case 'R':
@@ -62,14 +61,14 @@ void TransformFilter::transform_waypoints()
 void TransformFilter::transform_rte_disp_hdr_cb(const route_head* rte)
 {
   current_namepart = RPT;
-  if (!rte->rte_name.isEmpty() && use_src_name) {
+  if (!rte->rte_name.empty() && use_src_name) {
     current_namepart = rte->rte_name;
   }
   if (current_target == 'T') {
     current_trk = new route_head;
     track_add_head(current_trk);
-    if (!rte->rte_name.isEmpty()) {
-      current_trk->rte_desc = QStringLiteral("Generated from route %1").arg(rte->rte_name);
+    if (!rte->rte_name.empty()) {
+      current_trk->rte_desc = "Generated from route " + rte->rte_name;
       current_trk->rte_name = rte->rte_name; /* name the new trk */
     }
   }
@@ -78,13 +77,13 @@ void TransformFilter::transform_rte_disp_hdr_cb(const route_head* rte)
 void TransformFilter::transform_trk_disp_hdr_cb(const route_head* trk)
 {
   current_namepart = RPT;
-  if (!trk->rte_name.isEmpty() && use_src_name) {
+  if (!trk->rte_name.empty() && use_src_name) {
     current_namepart = trk->rte_name;
   }
   if (current_target == 'R') {
     current_rte = new route_head;
     route_add_head(current_rte);
-    if (!trk->rte_name.isEmpty()) {
+    if (!trk->rte_name.empty()) {
       current_rte->rte_desc = "Generated from track ";
       current_rte->rte_desc += trk->rte_name;
       current_rte->rte_name = trk->rte_name; /* name the new rte */
@@ -96,7 +95,7 @@ void TransformFilter::transform_any_disp_wpt_cb(const Waypoint* wpt)
 {
   auto* temp = new Waypoint(*wpt);
   if (timeless) {
-    temp->SetCreationTime(gpsbabel::DateTime());
+    temp->SetCreationTime(gb::DateTime());
   }
   if (current_target == 'R') {
     route_add_wpt(current_rte, temp, current_namepart, name_digits);
@@ -136,56 +135,59 @@ void TransformFilter::process()
   use_src_name = opt_rpt_name;
 
   name_digits = 3;
-  if (!rpt_name_digits.isEmpty()) {
+  if (!rpt_name_digits.empty()) {
     name_digits = rpt_name_digits.get_result();
   }
 
-  if (opt_waypts) {
+  if (opt_waypts && !opt_waypts.empty()) {
     current_target = 'W';
-    if (opt_waypts.get().startsWith('R', Qt::CaseInsensitive)) {
+    char first_char = std::toupper(static_cast<unsigned char>(opt_waypts[0]));
+    if (first_char == 'R') {
       transform_routes();
       if (delete_after) {
         route_flush_all_routes();
       }
-    } else if (opt_waypts.get().startsWith('T', Qt::CaseInsensitive)) {
+    } else if (first_char == 'T') {
       transform_tracks();
       if (delete_after) {
         route_flush_all_tracks();
       }
     } else {
-      gbFatal("Invalid option value (%s)!\n", gbLogCStr(opt_waypts));
+      gbFatal(FatalMsg() << "Invalid option value (" << opt_waypts << ")!");
     }
   }
-  if (opt_routes) {
+  if (opt_routes && !opt_routes.empty()) {
     current_target = 'R';
-    if (opt_routes.get().startsWith('W', Qt::CaseInsensitive)) {
+    char first_char = std::toupper(static_cast<unsigned char>(opt_routes[0]));
+    if (first_char == 'W') {
       transform_waypoints();
       if (delete_after) {
         waypt_flush_all();
       }
-    } else if (opt_routes.get().startsWith('T', Qt::CaseInsensitive)) {
+    } else if (first_char == 'T') {
       transform_tracks();
       if (delete_after) {
         route_flush_all_tracks();
       }
     } else {
-      gbFatal("Invalid option value (%s)!\n", gbLogCStr(opt_routes));
+      gbFatal(FatalMsg() << "Invalid option value (" << opt_routes << ")!");
     }
   }
-  if (opt_tracks) {
+  if (opt_tracks && !opt_tracks.empty()) {
     current_target = 'T';
-    if (opt_tracks.get().startsWith('W', Qt::CaseInsensitive)) {
+    char first_char = std::toupper(static_cast<unsigned char>(opt_tracks[0]));
+    if (first_char == 'W') {
       transform_waypoints();
       if (delete_after) {
         waypt_flush_all();
       }
-    } else if (opt_tracks.get().startsWith('R', Qt::CaseInsensitive)) {
+    } else if (first_char == 'R') {
       transform_routes();
       if (delete_after) {
         route_flush_all_routes();
       }
     } else {
-      gbFatal("Invalid option value (%s)!\n", gbLogCStr(opt_tracks));
+      gbFatal(FatalMsg() << "Invalid option value (" << opt_tracks << ")!");
     }
   }
 }

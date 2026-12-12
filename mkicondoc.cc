@@ -3,26 +3,26 @@
 
 #include <algorithm>             // for sort
 #include <cstdio>                // for printf
-
-#include <QString>               // for QString, operator<
-#include <QVector>               // for QVector<>::iterator, QVector
+#include <string_view>           // for string_view
+#include <vector>                // for vector
 
 #include "garmin_icon_tables.h"  // for icon_mapping_t, garmin_icon_table, garmin_smart_icon_table
 
 
 int main()
 {
-  QVector<icon_mapping_t> table;
-  table.append(garmin_icon_table);
-  table.append(garmin_smart_icon_table);
+  std::vector<icon_mapping_t> table;
+  table.reserve(garmin_icon_table.size() + garmin_smart_icon_table.size());
+  table.insert(table.end(), garmin_icon_table.begin(), garmin_icon_table.end());
+  table.insert(table.end(), garmin_smart_icon_table.begin(), garmin_smart_icon_table.end());
 
-  auto sort_lambda = [](const icon_mapping_t& a, const icon_mapping_t& b)->bool {
-    return a.icon < b.icon;
+  auto sort_lambda = [](const icon_mapping_t& a, const icon_mapping_t& b) -> bool {
+    return std::string_view(a.icon) < std::string_view(b.icon);
   };
   std::sort(table.begin(), table.end(), sort_lambda);
 
   for (const auto& entry : table) {
-    printf("    <member>%s</member>\n", qPrintable(entry.icon));
+    printf("    <member>%s</member>\n", entry.icon);
   }
 
   return 0;

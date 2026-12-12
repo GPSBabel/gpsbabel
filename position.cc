@@ -21,15 +21,13 @@
 
 #include "position.h"
 
-#include <cmath>                // for abs
+#include <cmath>                // for abs, llround
+#include <cstdint>              // for int64_t
 #include <cstdlib>              // for abs
-
-#include <QList>                // for QList
-#include <QtGlobal>             // for qRound64, qint64
+#include <vector>               // for std::vector
 
 #include "defs.h"
 #include "grtcirc.h"            // for gcdist, radtometers
-#include "src/core/datetime.h"  // for DateTime
 
 #if FILTERS_ENABLED
 
@@ -37,12 +35,12 @@
 void PositionFilter::position_runqueue(const WaypointList& waypt_list, int qtype)
 {
   if (!waypt_list.empty()) {
-    QList<WptRecord> qlist;
+    std::vector<WptRecord> qlist;
 
     for (auto* const waypointp : waypt_list) {
-      qlist.append(WptRecord(waypointp));
+      qlist.emplace_back(waypointp);
     }
-    int nelems = qlist.size();
+    int nelems = static_cast<int>(qlist.size());
 
     for (int i = 0 ; i < nelems ; ++i) {
       if (!qlist.at(i).deleted) {
@@ -55,7 +53,7 @@ void PositionFilter::position_runqueue(const WaypointList& waypt_list, int qtype
 
             if (dist <= pos_dist) {
               if (check_time) {
-                qint64 diff_time = std::abs(qlist.at(j).wpt->creation_time.msecsTo(qlist.at(i).wpt->creation_time));
+                int64_t diff_time = std::abs(qlist.at(j).wpt->creation_time.msecsTo(qlist.at(i).wpt->creation_time));
                 if (diff_time >= max_diff_time) {
                   continue;
                 }
@@ -119,7 +117,7 @@ void PositionFilter::init()
 
   if (timeopt) {
     check_time = true;
-    max_diff_time = qRound64(timeopt.get_result() * 1000.0);
+    max_diff_time = std::llround(timeopt.get_result() * 1000.0);
   }
 }
 

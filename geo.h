@@ -19,16 +19,13 @@
 #ifndef GEO_H_INCLUDED_
 #define GEO_H_INCLUDED_
 
-#include <QList>             // for QList
-#include <QString>           // for QString
-#include <QVector>           // for QVector
-#include <QXmlStreamReader>  // for QXmlStreamReader
-#include <QXmlStreamWriter>  // for QXmlStreamWriter
+#include <vector>            // for std::vector
 
 #include "defs.h"
 #include "format.h"          // for Format
 #include "geocache.h"        // for Geocache, Geocache::container_t
 #include "option.h"          // for OptionBool, OptionString
+#include "tinyxml2.h"        // for tinyxml2::XMLDocument, XMLElement
 
 
 class GeoFormat : public Format
@@ -36,7 +33,7 @@ class GeoFormat : public Format
 public:
   using Format::Format;
 
-  QVector<arglist_t>* get_args() override
+  std::vector<arglist_t>* get_args() override
   {
     return &geo_args;
   }
@@ -46,15 +43,14 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return { (ff_cap)(ff_cap_read | ff_cap_write), ff_cap_none, ff_cap_none };
   }
-
-  void rd_init(const QString& fname) override
+  void rd_init(std::string_view fname) override
   {}
   void read() override;
-  void wr_init(const QString& fname) override
+  void wr_init(std::string_view fname) override
   {}
   void write() override;
 
@@ -62,16 +58,16 @@ private:
 
   /* Member Functions */
 
-  static void GeoReadLoc(QXmlStreamReader& reader);
-  void geo_waypt_pr(const Waypoint* waypointp, QXmlStreamWriter& writer);
-  static Geocache::container_t wpt_container(const QString& args);
+  static void GeoReadLoc(tinyxml2::XMLDocument& doc);
+  void geo_waypt_pr(const Waypoint* waypointp, tinyxml2::XMLElement* parent, tinyxml2::XMLDocument& doc);
+  static Geocache::container_t wpt_container(std::string_view args);
 
   /* Data Members */
 
   OptionString deficon;
 
-  QVector<arglist_t> geo_args = {
-    {"deficon", &deficon, "Default icon name", nullptr, ARGTYPE_STRING, ARG_NOMINMAX, nullptr },
+  std::vector<arglist_t> geo_args = {
+    { .argstring = "deficon", .argval = &deficon, .helpstring = "Default icon name", .defaultvalue = nullptr, .argtype = ARGTYPE_STRING },
   };
 };
 #endif // GEO_H_INCLUDED_

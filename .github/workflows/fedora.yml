@@ -15,9 +15,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - IMAGE: '37'
-            CMAKE_PREFIX_PATH: '/usr/lib64/cmake/Qt6'
-            OPTS: ''
           - IMAGE: '38'
             CMAKE_PREFIX_PATH: '/usr/lib64/cmake/Qt6'
             OPTS: ''

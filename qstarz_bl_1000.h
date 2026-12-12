@@ -26,14 +26,13 @@
 #ifndef QSTARZ_BL1000_H_INCLUDED_
 #define QSTARZ_BL1000_H_INCLUDED_
 
-#include <QDataStream>         // for QDataStream
-#include <QString>             // for QString
-#include <QVector>             // for QVector
-#include <QtGlobal>            // for qint8, quint16, quint8
+#include <cstdint>             // for int8_t, uint16_t, uint8_t
+#include <vector>              // for std::vector
 
 #include "defs.h"              // for ff_cap, ff_cap_read, ff_cap_none, ff_type, ff_type_file, route_head
 #include "format.h"            // for Format
 #include "formspec.h"          // for FormatSpecificData, kFsQstarzBl1000
+#include "src/core/file.h"     // for File
 
 struct qstarz_bl_1000_fsdata : FormatSpecificData {
   qstarz_bl_1000_fsdata() : FormatSpecificData(kFsQstarzBl1000) {}
@@ -47,9 +46,9 @@ struct qstarz_bl_1000_fsdata : FormatSpecificData {
   float accelerationX{}; // horizonal acceleration value measured in acceleration due to gravity or g
   float accelerationY{}; // vertical acceleration value measured in acceleration due to gravity or g
   float accelerationZ{}; // depth acceleration value measured in acceleration due to gravity or g
-  quint16 maxSNR{};
-  qint8 satTotal{}; // satellite count (view)
-  quint8 batteryPercent{};
+  uint16_t maxSNR{};
+  int8_t satTotal{}; // satellite count (view)
+  uint8_t batteryPercent{};
 };
 
 class QstarzBL1000Format : public Format
@@ -62,7 +61,7 @@ public:
     return ff_type_file;
   }
 
-  QVector<ff_cap> get_cap() const override
+  std::vector<ff_cap> get_cap() const override
   {
     return {
       ff_cap_read,  // waypoints
@@ -71,9 +70,9 @@ public:
     };
   }
 
-  void rd_init(const QString& fname) override {}
+  void rd_init(std::string_view fname) override {}
   void read() override;
-  void qstarz_bl_1000_read(QDataStream& stream);
-  void qstarz_bl_1000_read_record(QDataStream& stream, route_head* track_route);
+  void qstarz_bl_1000_read(gpsbabel::File& file);
+  void qstarz_bl_1000_read_record(const uint8_t* rec, route_head* track_route);
 };
 #endif
