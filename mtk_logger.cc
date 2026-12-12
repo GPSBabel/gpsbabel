@@ -111,7 +111,7 @@ std::string MtkLoggerBase::GetTempName(bool backup)
 {
   const char kData[]= "data.bin";
   const char kDataBackup[]= "data_old.bin";
-  return std::filesystem::temp_directory_path() / (backup ? kDataBackup : kData);
+  return gb::path_to_utf8(std::filesystem::temp_directory_path() / (backup ? kDataBackup : kData));
 }
 #define TEMP_DATA_BIN GetTempName(false)
 #define TEMP_DATA_BIN_OLD GetTempName(true)

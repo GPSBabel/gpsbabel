@@ -19,14 +19,13 @@
 
 #include "src/core/xmlstreamwriter.h"
 
-#include <cassert>
+#include <algorithm>
 #include <string>
 #include <string_view>
 #include <utility>
 
 #include "defs.h"
 #include "src/core/file.h"
-#include "src/core/logging.h"
 
 namespace gpsbabel
 {
@@ -69,8 +68,14 @@ void XmlStreamWriter::writeIndent()
   if (auto_formatting_) {
     rawWrite("\n");
     if (indent_spaces_ > 0 && depth_ > 0) {
-      std::string pad(depth_ * indent_spaces_, ' ');
-      rawWrite(pad);
+      static constexpr char kSpaces[64] =
+        "                                                               ";
+      size_t remaining = static_cast<size_t>(depth_) * static_cast<size_t>(indent_spaces_);
+      while (remaining > 0) {
+        size_t chunk = std::min(remaining, sizeof(kSpaces) - 1);
+        rawWrite(std::string_view(kSpaces, chunk));
+        remaining -= chunk;
+      }
     }
   }
 }
@@ -94,40 +99,66 @@ static bool is_xml_valid_char(unsigned char c)
 
 void XmlStreamWriter::escapeAndWriteText(std::string_view text)
 {
-  for (char c : text) {
+  size_t span_start = 0;
+  for (size_t i = 0; i < text.size(); ++i) {
+    const char c = text[i];
+    std::string_view esc;
+    bool skip = false;
     if (!is_xml_valid_char(static_cast<unsigned char>(c))) {
-      continue;
+      skip = true;
+    } else {
+      switch (c) {
+      case '&': esc = "&amp;"; break;
+      case '<': esc = "&lt;"; break;
+      case '>': esc = "&gt;"; break;
+      case '"': esc = "&quot;"; break;
+      default: continue;
+      }
     }
-    switch (c) {
-    case '&': rawWrite("&amp;"); break;
-    case '<': rawWrite("&lt;"); break;
-    case '>': rawWrite("&gt;"); break;
-    case '"': rawWrite("&quot;"); break;
-    default:
-      rawWrite(std::string_view(&c, 1));
-      break;
+    if (i > span_start) {
+      rawWrite(text.substr(span_start, i - span_start));
     }
+    if (!skip) {
+      rawWrite(esc);
+    }
+    span_start = i + 1;
+  }
+  if (span_start < text.size()) {
+    rawWrite(text.substr(span_start));
   }
 }
 
 void XmlStreamWriter::escapeAndWriteAttr(std::string_view text)
 {
-  for (char c : text) {
+  size_t span_start = 0;
+  for (size_t i = 0; i < text.size(); ++i) {
+    const char c = text[i];
+    std::string_view esc;
+    bool skip = false;
     if (!is_xml_valid_char(static_cast<unsigned char>(c))) {
-      continue;
+      skip = true;
+    } else {
+      switch (c) {
+      case '&': esc = "&amp;"; break;
+      case '<': esc = "&lt;"; break;
+      case '>': esc = "&gt;"; break;
+      case '"': esc = "&quot;"; break;
+      case '\t': esc = "&#x9;"; break;
+      case '\n': esc = "&#xA;"; break;
+      case '\r': esc = "&#xD;"; break;
+      default: continue;
+      }
     }
-    switch (c) {
-    case '&': rawWrite("&amp;"); break;
-    case '<': rawWrite("&lt;"); break;
-    case '>': rawWrite("&gt;"); break;
-    case '"': rawWrite("&quot;"); break;
-    case '\t': rawWrite("&#x9;"); break;
-    case '\n': rawWrite("&#xA;"); break;
-    case '\r': rawWrite("&#xD;"); break;
-    default:
-      rawWrite(std::string_view(&c, 1));
-      break;
+    if (i > span_start) {
+      rawWrite(text.substr(span_start, i - span_start));
     }
+    if (!skip) {
+      rawWrite(esc);
+    }
+    span_start = i + 1;
+  }
+  if (span_start < text.size()) {
+    rawWrite(text.substr(span_start));
   }
 }
 
@@ -232,6 +263,14 @@ void XmlStreamWriter::writeEmptyElement(XmlStringView name)
   rawWrite(name.view());
   empty_tag_open_ = true;
   last_was_text_ = false;
+
+  if (!pending_namespaces_.empty()) {
+    auto ns_list = std::move(pending_namespaces_);
+    pending_namespaces_.clear();
+    for (const auto& [ns_uri, prefix] : ns_list) {
+      writeNamespace(ns_uri, prefix);
+    }
+  }
 }
 
 void XmlStreamWriter::writeAttribute(XmlStringView name, XmlStringView value)

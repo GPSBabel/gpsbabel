@@ -20,10 +20,8 @@
 #define SRC_CORE_TEXTSTREAM_INCLUDED_H_
 
 #include <concepts>
-#include <cstdio>
-#include <iomanip>
+#include <memory>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <string_view>
 
@@ -50,6 +48,10 @@ class TextStream
 public:
   TextStream() = default;
   ~TextStream() { close(); }
+  TextStream(const TextStream&) = delete;
+  TextStream& operator=(const TextStream&) = delete;
+  TextStream(TextStream&&) noexcept = default;
+  TextStream& operator=(TextStream&&) noexcept = default;
 
   void open(std::string_view fname, int mode, std::string_view codec = "UTF-8");
   void open_for_read(std::string_view fname, std::string_view codec = "UTF-8")
@@ -130,7 +132,7 @@ public:
 private:
   TextStream& writeFormatted(std::string_view sv);
 
-  gpsbabel::File* file_{nullptr};
+  std::unique_ptr<gpsbabel::File> file_;
   const gb::Codec* codec_{nullptr};
   int field_width_{0};
   int precision_{6};

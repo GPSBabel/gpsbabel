@@ -162,9 +162,9 @@ xfopen(std::string_view fname, const char* type)
 FILE*
 ufopen(std::string_view fname, const char* mode)
 {
-#if __WIN32__
-  std::filesystem::path p(fname);
-  std::filesystem::path m(mode);
+#ifdef _WIN32
+  std::filesystem::path p = gb::utf8_to_path(fname);
+  std::filesystem::path m = gb::utf8_to_path(mode);
   return _wfopen(p.c_str(), m.c_str());
 #else
   std::string s(fname);

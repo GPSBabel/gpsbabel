@@ -25,8 +25,6 @@
 #include <algorithm>                   // for remove_if, replace
 #include <cctype>                      // for isspace
 #include <cmath>                       // for fabs
-#include <cstdarg>                     // for va_start, va_end, va_list
-#include <cstdio>                      // for vsnprintf
 #include <cstdlib>                     // for strtod
 #include <cstring>                     // for strlen, strchr, strncmp, strcmp, memmove, strcpy, strcspn, strncpy
 #include <string_view>                 // for string_view
@@ -34,36 +32,7 @@
 
 #include "defs.h"
 #include "src/core/gbtypes.h"          // for gb::string
-
-static gb::string gb_string_asprintf(const char* fmt, ...) {
-  va_list args;
-  va_start(args, fmt);
-  va_list args_copy;
-  va_copy(args_copy, args);
-  const int len = vsnprintf(nullptr, 0, fmt, args_copy);
-  va_end(args_copy);
-  if (len <= 0) {
-    va_end(args);
-    return gb::string();
-  }
-  std::vector<char> buf(static_cast<size_t>(len) + 1);
-  vsnprintf(buf.data(), buf.size(), fmt, args);
-  va_end(args);
-  return gb::string(buf.data(), static_cast<size_t>(len));
-}
-
-static gb::string replace_all(gb::string text, const gb::string& find, const gb::string& rep) {
-  if (find.empty()) return text;
-  size_t pos = 0;
-  while ((pos = text.find(find, pos)) != gb::string::npos) {
-    text = text.replace(pos, find.length(), rep);
-    pos += rep.length();
-  }
-  return text;
-}
-
-#include "csv_util.h"
-#include "src/core/logging.h"  // for Warning
+#include "src/core/logging.h"          // for Warning
 
 
 /*********************************************************************/
@@ -134,7 +103,7 @@ csv_enquote(const gb::string& str, const gb::string& enclosure)
 {
   gb::string retval = str;
   if (!enclosure.empty()) {
-    retval = enclosure + replace_all(retval, enclosure, enclosure + enclosure) + enclosure;
+    retval = enclosure + retval.replace(enclosure, enclosure + enclosure) + enclosure;
   }
   return retval;
 }
@@ -163,7 +132,7 @@ csv_dequote(const gb::string& string, const gb::string& enclosure)
       /* strip the enclosures */
       retval = retval.substr(elen, retval.size() - (elen * 2));
       /* replace any contained escaped enclosures */
-      retval = retval = replace_all(retval, enclosure + enclosure, enclosure);
+      retval = retval.replace(enclosure + enclosure, enclosure);
     }
   }
 
@@ -673,7 +642,7 @@ dec_to_human(std::string_view format, std::string_view dirs, double val)
     const std::string subformat(format.substr(percent, spec.end - percent));
     switch (spec.conversion) {
     case 'c':
-      buff += gb_string_asprintf(subformat.c_str(), dir_char);
+      buff += gb::string::asprintf(subformat.c_str(), dir_char);
       break;
     case 'd':
     case 'i':
@@ -684,7 +653,7 @@ dec_to_human(std::string_view format, std::string_view dirs, double val)
       if (index > 2) {
         gbFatal("too many format specifiers\n");
       }
-      buff += gb_string_asprintf(subformat.c_str(), intvals[index]);
+      buff += gb::string::asprintf(subformat.c_str(), intvals[index]);
       index++;
       break;
     case 'e':
@@ -698,7 +667,7 @@ dec_to_human(std::string_view format, std::string_view dirs, double val)
       if (index > 2) {
         gbFatal("too many format specifiers\n");
       }
-      buff += gb_string_asprintf(subformat.c_str(), dblvals[index]);
+      buff += gb::string::asprintf(subformat.c_str(), dblvals[index]);
       index++;
       break;
     default:

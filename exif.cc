@@ -943,7 +943,7 @@ ExifFormat::exif_waypt_from_exif_app(ExifApp* app)
 
   if (opt_filename) {
     // No directory, no extension.
-    wpt->shortname = std::filesystem::path(fin_->name).stem();
+    wpt->shortname = gb::path_to_utf8(gb::utf8_to_path(fin_->name).stem());
   }
 
   return wpt;

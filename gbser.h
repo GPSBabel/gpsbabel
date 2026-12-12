@@ -23,6 +23,7 @@
 #define GBSER_H_INCLUDED_
 
 #include <cstddef> // for size_t
+#include <string_view>
 
 #define gbser_OK         0
 #define gbser_NOTHING   -1

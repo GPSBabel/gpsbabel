@@ -1,5 +1,5 @@
 /*
-    Qt JSON API shims for GPSBabel.
+    JSON wrapper around nlohmann::json for GPSBabel.
 
     Copyright (C) 2026 Robert Lipe, gpsbabel.org
 
@@ -32,6 +32,64 @@ namespace gb {
 
 class JsonArray;
 class JsonObject;
+class JsonValue;
+
+// Non-owning mutable reference proxy for nlohmann::json elements.
+// Avoids UB static_cast<JsonValue&>(nlohmann::json&) downcasts.
+class JsonValueRef {
+public:
+  explicit JsonValueRef(nlohmann::json& ref) : ref_(ref) {}
+
+  template <typename T>
+  JsonValueRef& operator=(T&& val) {
+    ref_ = std::forward<T>(val);
+    return *this;
+  }
+
+  template <typename T>
+  bool operator==(const T& rhs) const {
+    return ref_ == rhs;
+  }
+
+  operator nlohmann::json&() noexcept { return ref_; }
+  operator const nlohmann::json&() const noexcept { return ref_; }
+
+  [[nodiscard]] bool is_null() const { return ref_.is_null(); }
+  [[nodiscard]] bool is_boolean() const { return ref_.is_boolean(); }
+  [[nodiscard]] bool is_number() const { return ref_.is_number(); }
+  [[nodiscard]] bool is_string() const { return ref_.is_string(); }
+  [[nodiscard]] bool is_array() const { return ref_.is_array(); }
+  [[nodiscard]] bool is_object() const { return ref_.is_object(); }
+  [[nodiscard]] bool empty() const { return ref_.empty(); }
+  [[nodiscard]] size_t size() const { return ref_.size(); }
+
+  [[nodiscard]] bool toBool(bool defaultValue = false) const {
+    return ref_.is_boolean() ? ref_.get<bool>() : defaultValue;
+  }
+  [[nodiscard]] double toDouble(double defaultValue = 0.0) const {
+    return ref_.is_number() ? ref_.get<double>() : defaultValue;
+  }
+  [[nodiscard]] int toInt(int defaultValue = 0) const {
+    return ref_.is_number() ? ref_.get<int>() : defaultValue;
+  }
+  [[nodiscard]] gb::string toString(const gb::string& defaultValue = "") const {
+    return ref_.is_string() ? gb::string(ref_.get<std::string>()) : defaultValue;
+  }
+  [[nodiscard]] JsonArray toArray() const;
+  [[nodiscard]] JsonObject toObject() const;
+
+  void append(const nlohmann::json& val) { ref_.push_back(val); }
+  bool contains(std::string_view key) const { return ref_.find(key) != ref_.end(); }
+
+  JsonValueRef operator[](const std::string& key) { return JsonValueRef(ref_[key]); }
+  JsonValueRef operator[](const gb::string& key) { return JsonValueRef(ref_[static_cast<const std::string&>(key)]); }
+  JsonValueRef operator[](std::string_view key) { return JsonValueRef(ref_[std::string(key)]); }
+  JsonValueRef operator[](const char* key) { return JsonValueRef(ref_[key]); }
+  JsonValueRef operator[](size_t index) { return JsonValueRef(ref_[index]); }
+
+private:
+  nlohmann::json& ref_;
+};
 
 class JsonValue : public nlohmann::json {
 public:
@@ -90,9 +148,8 @@ public:
     return JsonValue();
   }
 
-  JsonValue& operator[](const std::string& key) {
-    auto& ref = nlohmann::json::operator[](key);
-    return static_cast<JsonValue&>(ref);
+  JsonValueRef operator[](const std::string& key) {
+    return JsonValueRef(nlohmann::json::operator[](key));
   }
 
   JsonValue operator[](const gb::string& key) const {
@@ -101,9 +158,8 @@ public:
     return JsonValue();
   }
 
-  JsonValue& operator[](const gb::string& key) {
-    auto& ref = nlohmann::json::operator[](key);
-    return static_cast<JsonValue&>(ref);
+  JsonValueRef operator[](const gb::string& key) {
+    return JsonValueRef(nlohmann::json::operator[](static_cast<const std::string&>(key)));
   }
 
   JsonValue operator[](std::string_view key) const {
@@ -112,9 +168,8 @@ public:
     return JsonValue();
   }
 
-  JsonValue& operator[](std::string_view key) {
-    auto& ref = nlohmann::json::operator[](std::string(key));
-    return static_cast<JsonValue&>(ref);
+  JsonValueRef operator[](std::string_view key) {
+    return JsonValueRef(nlohmann::json::operator[](std::string(key)));
   }
 
   JsonValue operator[](const char* key) const {
@@ -123,19 +178,17 @@ public:
     return JsonValue();
   }
 
-  JsonValue& operator[](const char* key) {
-    auto& ref = nlohmann::json::operator[](key);
-    return static_cast<JsonValue&>(ref);
+  JsonValueRef operator[](const char* key) {
+    return JsonValueRef(nlohmann::json::operator[](key));
   }
 
   JsonValue operator[](size_t index) const {
-    if (index < size()) return JsonValue(nlohmann::json::operator[](index));
+    if (is_array() && index < size()) return JsonValue(nlohmann::json::operator[](index));
     return JsonValue();
   }
 
-  JsonValue& operator[](size_t index) {
-    auto& ref = nlohmann::json::operator[](index);
-    return static_cast<JsonValue&>(ref);
+  JsonValueRef operator[](size_t index) {
+    return JsonValueRef(nlohmann::json::operator[](index));
   }
 };
 
@@ -151,11 +204,8 @@ public:
   public:
     using BaseIter::BaseIter;
     IteratorAdapter(const BaseIter& it) : BaseIter(it) {}
-    auto& operator*() const {
-      return static_cast<JsonValue&>(BaseIter::operator*());
-    }
-    auto* operator->() const {
-      return static_cast<JsonValue*>(BaseIter::operator->());
+    JsonValueRef operator*() const {
+      return JsonValueRef(BaseIter::operator*());
     }
     bool operator==(const IteratorAdapter& other) const {
       return static_cast<const BaseIter&>(*this) == static_cast<const BaseIter&>(other);
@@ -170,11 +220,8 @@ public:
   public:
     using BaseIter::BaseIter;
     ConstIteratorAdapter(const BaseIter& it) : BaseIter(it) {}
-    const auto& operator*() const {
-      return static_cast<const JsonValue&>(BaseIter::operator*());
-    }
-    const auto* operator->() const {
-      return static_cast<const JsonValue*>(BaseIter::operator->());
+    JsonValue operator*() const {
+      return JsonValue(BaseIter::operator*());
     }
     bool operator==(const ConstIteratorAdapter& other) const {
       return static_cast<const BaseIter&>(*this) == static_cast<const BaseIter&>(other);
@@ -203,6 +250,16 @@ public:
   JsonObject(const nlohmann::json& other) : JsonValue(other) {}
   JsonObject(nlohmann::json&& other) noexcept : JsonValue(std::move(other)) {}
 };
+
+inline JsonArray JsonValueRef::toArray() const {
+  if (ref_.is_array()) return JsonArray(ref_);
+  return JsonArray();
+}
+
+inline JsonObject JsonValueRef::toObject() const {
+  if (ref_.is_object()) return JsonObject(ref_);
+  return JsonObject();
+}
 
 inline JsonArray JsonValue::toArray() const {
   if (is_array()) return JsonArray(*this);

@@ -52,10 +52,10 @@ void LogStream::flush()
 {
   if (!flushed_) {
     flushed_ = true;
-    if (!enabled_) {
+    if (!enabled_ || !oss_) {
       return;
     }
-    std::string s = oss_.str();
+    std::string s = oss_->str();
     if (!s.empty()) {
       std::cerr << current_log_context << ": " << s;
       if (s.back() != '\n') {

@@ -74,26 +74,38 @@ inline uint32_t next_utf8(std::string_view sv, size_t& i)
   }
   if ((c & 0xE0) == 0xC0) {
     if (i < sv.size()) {
-      auto c2 = static_cast<unsigned char>(sv[i++]);
+      auto c2 = static_cast<unsigned char>(sv[i]);
       if ((c2 & 0xC0) == 0x80) {
-        return ((c & 0x1F) << 6) | (c2 & 0x3F);
+        uint32_t cp = ((c & 0x1F) << 6) | (c2 & 0x3F);
+        if (cp >= 0x80) {
+          ++i;
+          return cp;
+        }
       }
     }
   } else if ((c & 0xF0) == 0xE0) {
     if (i + 1 < sv.size()) {
-      auto c2 = static_cast<unsigned char>(sv[i++]);
-      auto c3 = static_cast<unsigned char>(sv[i++]);
+      auto c2 = static_cast<unsigned char>(sv[i]);
+      auto c3 = static_cast<unsigned char>(sv[i + 1]);
       if ((c2 & 0xC0) == 0x80 && (c3 & 0xC0) == 0x80) {
-        return ((c & 0x0F) << 12) | ((c2 & 0x3F) << 6) | (c3 & 0x3F);
+        uint32_t cp = ((c & 0x0F) << 12) | ((c2 & 0x3F) << 6) | (c3 & 0x3F);
+        if (cp >= 0x800 && (cp < 0xD800 || cp > 0xDFFF)) {
+          i += 2;
+          return cp;
+        }
       }
     }
   } else if ((c & 0xF8) == 0xF0) {
     if (i + 2 < sv.size()) {
-      auto c2 = static_cast<unsigned char>(sv[i++]);
-      auto c3 = static_cast<unsigned char>(sv[i++]);
-      auto c4 = static_cast<unsigned char>(sv[i++]);
+      auto c2 = static_cast<unsigned char>(sv[i]);
+      auto c3 = static_cast<unsigned char>(sv[i + 1]);
+      auto c4 = static_cast<unsigned char>(sv[i + 2]);
       if ((c2 & 0xC0) == 0x80 && (c3 & 0xC0) == 0x80 && (c4 & 0xC0) == 0x80) {
-        return ((c & 0x07) << 18) | ((c2 & 0x3F) << 12) | ((c3 & 0x3F) << 6) | (c4 & 0x3F);
+        uint32_t cp = ((c & 0x07) << 18) | ((c2 & 0x3F) << 12) | ((c3 & 0x3F) << 6) | (c4 & 0x3F);
+        if (cp >= 0x10000 && cp <= 0x10FFFF) {
+          i += 3;
+          return cp;
+        }
       }
     }
   }

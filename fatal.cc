@@ -22,7 +22,6 @@
 #include <cstdarg>             // for va_end, va_list, va_start
 #include <cstdio>              // for fprintf, stderr, fflush, vfprintf
 #include <cstdlib>             // for exit
-#include <iostream>
 
 #include "defs.h"              // for gbFatal, gbDebug, gbInfo, gbVLegacyLog, gbWarning
 #include "src/core/logging.h"

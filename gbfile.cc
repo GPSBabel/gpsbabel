@@ -84,9 +84,10 @@ gzapi_open(gbfile* self, const char* mode)
     SET_BINARY_MODE(fd);
     self->handle.gz = gzdopen(fileno(fd), openmode);
   } else {
-#if __WIN32__
-    // On Windows, convert to wchar_t[] and use gzopen_w().
-    self->handle.gz = gzopen_w((const wchar_t*) self->name.utf16(), openmode);
+#ifdef _WIN32
+    // On Windows, convert UTF-8 to wchar_t[] and use gzopen_w().
+    std::filesystem::path wpath = gb::utf8_to_path(self->name);
+    self->handle.gz = gzopen_w(wpath.c_str(), openmode);
 #else
     // On other platforms, convert to native locale (UTF-8 or other 8-bit).
     self->handle.gz = gzopen(self->name.c_str(), openmode);

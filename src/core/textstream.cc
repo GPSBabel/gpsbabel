@@ -19,10 +19,8 @@
 
 #include "src/core/textstream.h"
 
-#include <cstdint>
-#include <iomanip>
+#include <memory>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <string_view>
 
@@ -44,7 +42,7 @@ void TextStream::open(std::string_view fname, int mode, std::string_view codec_n
     codec_ = gb::get_codec("UTF-8");
   }
 
-  file_ = new gpsbabel::File(fname);
+  file_ = std::make_unique<gpsbabel::File>(fname);
   bool status = file_->open(mode);
   if (!status) {
     gbFatal(FatalMsg() << "Cannot open file " << fname);
@@ -56,14 +54,16 @@ void TextStream::close()
   flush();
   if (file_ != nullptr) {
     file_->close();
-    delete file_;
-    file_ = nullptr;
+    file_.reset();
   }
   codec_ = nullptr;
 }
 
 void TextStream::flush()
 {
+  if (file_ != nullptr) {
+    file_->flush();
+  }
 }
 
 std::optional<gb::string> TextStream::readLine()

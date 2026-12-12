@@ -32,25 +32,30 @@ set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 add_executable(gpsbabel)
 
-# Find the QtCore library
-find_package(Qt6 REQUIRED COMPONENTS Core Core5Compat)
-list(APPEND QT_LIBRARIES Qt6::Core Qt6::Core5Compat)
-if(${Qt6Core_VERSION} VERSION_LESS 6.4)
-  message(FATAL_ERROR "Qt version ${Qt6Core_VERSION} found, but version 6.4 or newer is required.")
-else()
-  message(STATUS "Using Qt6 version ${Qt6Core_VERSION}")
-endif()
-if(${Qt6Core_VERSION} VERSION_GREATER_EQUAL 6.5)
-  target_compile_definitions(gpsbabel PRIVATE LIGHTWEIGHT_TIMEZONES_SUPPORTED)
+find_package(nlohmann_json 3.11 QUIET)
+if(NOT nlohmann_json_FOUND)
+  include(FetchContent)
+  FetchContent_Declare(
+    nlohmann_json
+    GIT_REPOSITORY https://github.com/nlohmann/json.git
+    GIT_TAG v3.12.0
+  )
+  FetchContent_MakeAvailable(nlohmann_json)
 endif()
 
-include(FetchContent)
-FetchContent_Declare(
-  nlohmann_json
-  GIT_REPOSITORY https://github.com/nlohmann/json.git
-  GIT_TAG v3.12.0
+# Embed style/*.style into the gpsbabel binary so installed builds can open
+# :/style/<name>.style regardless of current working directory.
+file(GLOB EMBEDDED_STYLE_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/style/*.style")
+set(EMBEDDED_STYLES_CC "${CMAKE_CURRENT_BINARY_DIR}/embedded_styles.cc")
+add_custom_command(
+  OUTPUT "${EMBEDDED_STYLES_CC}"
+  COMMAND ${CMAKE_COMMAND}
+    -DSTYLE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/style
+    -DOUTPUT_FILE=${EMBEDDED_STYLES_CC}
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_styles.cmake
+  DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_styles.cmake" ${EMBEDDED_STYLE_FILES}
+  COMMENT "Embedding style/*.style resources"
 )
-FetchContent_MakeAvailable(nlohmann_json)
 
 option(GPSBABEL_ENABLE_PCH "enable precompiled headers." ON)
 if (GPSBABEL_ENABLE_PCH)
@@ -304,8 +309,7 @@ if(UNIX)
 endif()
 
 if(WIN32)
-  target_compile_definitions(gpsbabel PRIVATE __WIN32__)
-  qt_disable_unicode_defines(gpsbabel)
+  target_compile_definitions(gpsbabel PRIVATE __WIN32__ NOMINMAX)
   if(CMAKE_BUILD_TYPE STREQUAL Debug)
     target_compile_definitions(gpsbabel PRIVATE _DEBUG)
   endif()
@@ -330,7 +334,7 @@ if(MSVC)
   endif()
   target_compile_definitions(gpsbabel PRIVATE _CRT_SECURE_NO_WARNINGS)
   target_compile_definitions(gpsbabel PRIVATE _CRT_NONSTDC_NO_WARNINGS)
-  target_compile_options(gpsbabel PRIVATE /MP -wd4100 -wd4267 -wd5030)
+  target_compile_options(gpsbabel PRIVATE /MP /utf-8 -wd4100 -wd4267 -wd5030)
 endif()
 
 if(APPLE)
@@ -363,7 +367,7 @@ separate_arguments(GPSBABEL_EXTRA_LINK_OPTIONS)
 target_link_options(gpsbabel PRIVATE ${GPSBABEL_EXTRA_LINK_OPTIONS})
 
 set(SOURCES
-  ${SOURCES} ${ALL_FMTS} ${FILTERS} ${SUPPORT} ${SHAPE} ${ZLIB} ${JEEPS}
+  ${SOURCES} ${ALL_FMTS} ${FILTERS} ${SUPPORT} ${SHAPE} ${ZLIB} ${JEEPS} ${RESOURCES} ${EMBEDDED_STYLES_CC}
 )
 
 list(SORT SOURCES)
@@ -389,7 +393,6 @@ message(STATUS "Include Directories are: \"${IncDirs}\"")
 # In case we ever update the garmin_icons mkicondoc helps
 # update the related document table.
 add_executable(mkicondoc EXCLUDE_FROM_ALL mkicondoc.cc)
-target_link_libraries(mkicondoc PRIVATE ${QT_LIBRARIES})
 
 set(TESTS
   arc-project

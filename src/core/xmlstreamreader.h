@@ -147,7 +147,7 @@ public:
     if (case_sensitive) {
       return value_.compare(other);
     }
-    return gb::case_ignore_equal(value_, other) ? 0 : 1;
+    return gb::case_ignore_compare(value_, other);
   }
 
   int compare(const char* other, bool case_sensitive = true) const

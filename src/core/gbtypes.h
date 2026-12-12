@@ -44,7 +44,25 @@
 #include <utility>
 #include <vector>
 
+#ifdef _WIN32
+#include "strptime.h"
+#endif
+
 namespace gb {
+
+// Convert a UTF-8 byte string to std::filesystem::path without going through
+// the Windows ANSI code page (ACP).
+inline std::filesystem::path utf8_to_path(std::string_view s)
+{
+  return std::filesystem::path(
+    std::u8string_view(reinterpret_cast<const char8_t*>(s.data()), s.size()));
+}
+
+inline std::string path_to_utf8(const std::filesystem::path& p)
+{
+  auto u8 = p.u8string();
+  return std::string(reinterpret_cast<const char*>(u8.data()), u8.size());
+}
 
 namespace detail {
 
@@ -73,6 +91,7 @@ public:
   string(std::string_view sv) : std::string(sv) {}
   string(const char* c) : std::string(c ? c : "") {}
   string(const std::string& s) : std::string(s) {}
+  string(std::string&& s) noexcept : std::string(std::move(s)) {}
 
 private:
   // A value may only be handed to a C variadic function if it has an
@@ -149,6 +168,7 @@ private:
     int conversions{0};                  // number of conversion specifications
     int stars{0};                        // number of '*' width/precision specifiers
     bool writes_through_pointer{false};  // '%n'
+    bool incomplete_spec{false};         // trailing '%' or length modifier with no conversion
     char bad_conversion{'\0'};           // a conversion we do not allow, if any
   };
 
@@ -266,6 +286,7 @@ private:
       }
       printf_spec spec;
       if (!parse_printf_spec(fmt, percent, &spec)) {
+        info.incomplete_spec = true;
         break;
       }
       i = spec.end;
@@ -293,6 +314,12 @@ private:
     if (info.writes_through_pointer) {
       if (reason != nullptr) {
         *reason = "format string contains '%n', which writes through a pointer";
+      }
+      return false;
+    }
+    if (info.incomplete_spec) {
+      if (reason != nullptr) {
+        *reason = "format string contains an incomplete '%' conversion specification";
       }
       return false;
     }
@@ -353,14 +380,14 @@ private:
       // above guarantees that there is nothing for printf to read.
       return asprintf_c(fmt ? fmt : "");
     } else {
-      return asprintf_c(fmt, unwrap_arg(args)...);
+      return asprintf_c(fmt ? fmt : "", unwrap_arg(args)...);
     }
   }
 
 
 
   operator std::string_view() const noexcept { return std::string_view(data(), size()); }
-  operator std::filesystem::path() const { return std::filesystem::path(std::string_view(data(), size())); }
+  operator std::filesystem::path() const { return utf8_to_path(std::string_view(data(), size())); }
 
   // std::string calls this empty(), which reads as a verb as well as an
   // adjective.  isEmpty() is the name the call sites already use, and it
@@ -709,19 +736,9 @@ private:
     return number(static_cast<double>(val), format, precision);
   }
 
-  static gb::string number(int val) {
-    return gb::string(std::to_string(val));
-  }
-
-  static gb::string number(unsigned int val) {
-    return gb::string(std::to_string(val));
-  }
-
-  static gb::string number(int64_t val) {
-    return gb::string(std::to_string(val));
-  }
-
-  static gb::string number(uint64_t val) {
+  template <typename T>
+  requires (std::is_integral_v<T> && !std::is_same_v<T, bool> && !std::is_same_v<T, char>)
+  static gb::string number(T val) {
     return gb::string(std::to_string(val));
   }
 };
@@ -757,19 +774,22 @@ namespace detail {
 // in the buffer it was given, and the only way to notice is to check the
 // return value.  Grow the buffer until the result fits.
 inline gb::string strftime_safe(const char* fmt, const struct tm& tm_buf) {
+  if (fmt == nullptr || fmt[0] == '\0') {
+    return gb::string();
+  }
+  char stack_buf[128];
+  if (const size_t n = strftime(stack_buf, sizeof(stack_buf), fmt, &tm_buf); n > 0) {
+    return gb::string(stack_buf, n);
+  }
   constexpr size_t kMaxBufSize = 64 * 1024;
-  size_t size = 128;
-  for (;;) {
+  for (size_t size = 256; size <= kMaxBufSize; size *= 2) {
     std::vector<char> buf(size);
     const size_t n = strftime(buf.data(), buf.size(), fmt, &tm_buf);
     if (n > 0) {
       return gb::string(buf.data(), n);
     }
-    if (size >= kMaxBufSize) {
-      return gb::string();
-    }
-    size *= 2;
   }
+  return gb::string();
 }
 
 } // namespace detail
@@ -970,10 +990,25 @@ public:
     const char* remaining = strptime(s.c_str(), format, &stm);
     if (remaining && stm.tm_hour != -1 && stm.tm_min != -1 && stm.tm_sec != -1) {
       if (*remaining == '.') {
-        char* endptr = nullptr;
-        double frac = strtod(remaining, &endptr);
-        if (endptr && *endptr == '\0') {
+        const char* p = remaining + 1;
+        if (*p == '\0') {
+          return Time(stm.tm_hour, stm.tm_min, stm.tm_sec, 0);
+        }
+        double frac = 0.0;
+        double div = 10.0;
+        while (*p >= '0' && *p <= '9') {
+          frac += (*p - '0') / div;
+          div *= 10.0;
+          ++p;
+        }
+        if (*p == '\0') {
           int msec = static_cast<int>(std::round(frac * 1000.0));
+          if (msec >= 1000) {
+            int64_t total_ms = (static_cast<int64_t>(stm.tm_hour) * 3600 +
+                                static_cast<int64_t>(stm.tm_min) * 60 +
+                                static_cast<int64_t>(stm.tm_sec)) * 1000 + msec;
+            return fromMSecsSinceStartOfDay(total_ms);
+          }
           return Time(stm.tm_hour, stm.tm_min, stm.tm_sec, msec);
         }
       } else if (*remaining == '\0') {
@@ -1226,15 +1261,52 @@ public:
   }
 
   DateTime addSecs(int64_t secs) const {
-    return addMSecs(secs * 1000);
+    return addMSecs(secs_to_msecs(secs));
   }
 
   DateTime addDays(int64_t days) const {
-    return addMSecs(days * 24 * 60 * 60 * 1000);
+    constexpr int64_t kSecsPerDay = 86400;
+    constexpr int64_t kMaxDays = std::numeric_limits<int64_t>::max() / (kSecsPerDay * 1000);
+    constexpr int64_t kMinDays = std::numeric_limits<int64_t>::min() / (kSecsPerDay * 1000);
+    if (days > kMaxDays) {
+      return addMSecs(std::numeric_limits<int64_t>::max());
+    }
+    if (days < kMinDays) {
+      return addMSecs(std::numeric_limits<int64_t>::min());
+    }
+    return addMSecs(days * kSecsPerDay * 1000);
   }
   // Mimic QDateTime's toPrettyString with trailing .000 stripped
 
   // Break a time down into the zone it is to be displayed in.
+  // For UTC, compute fields arithmetically so pre-1970 and post-3000 dates
+  // work on Windows (where MSVC gmtime_s fails for time_t < 0).
+  [[nodiscard]] bool fill_tm(struct tm& tm_buf) const {
+    if (is_utc_) {
+      Date d = date();
+      Time t = time();
+      if (!d.isValid() || !t.isValid()) {
+        return false;
+      }
+      const int64_t jdn = d.toJulianDay();
+      const int64_t jan1_jdn = Date(d.year(), 1, 1).toJulianDay();
+      tm_buf = {};
+      tm_buf.tm_year = d.year() - 1900;
+      tm_buf.tm_mon = d.month() - 1;
+      tm_buf.tm_mday = d.day();
+      tm_buf.tm_hour = t.hour();
+      tm_buf.tm_min = t.minute();
+      tm_buf.tm_sec = t.second();
+      tm_buf.tm_wday = static_cast<int>(((jdn + 1) % 7 + 7) % 7);
+      tm_buf.tm_yday = static_cast<int>(jdn - jan1_jdn);
+      tm_buf.tm_isdst = 0;
+      return true;
+    }
+    const auto [secs, msec] = get_time_parts();
+    (void)msec;
+    return broken_down_time(static_cast<time_t>(secs), false, tm_buf);
+  }
+
   // gmtime_r() and friends are C APIs that insist on a time_t.
   [[nodiscard]] static bool broken_down_time(time_t t, bool is_utc, struct tm& tm_buf) {
 #ifdef _WIN32
@@ -1273,16 +1345,33 @@ public:
   gb::string toString(std::string_view fmt = "%Y-%m-%dT%H:%M:%SZ") const {
     if (!valid_) return "";
     const auto [secs, msec] = get_time_parts();
+    (void)secs;
     struct tm tm_buf{};
-    if (!broken_down_time(static_cast<time_t>(secs), is_utc_, tm_buf)) return "";
+    if (!fill_tm(tm_buf)) return "";
     std::string fmt_str = zulu_designator(fmt);
     if (fmt.find(".zzz") != std::string_view::npos || fmt.find("%f") != std::string_view::npos) {
-      char ms_buf[16];
-      snprintf(ms_buf, sizeof(ms_buf), "%03d", msec);
+      std::string ms_str = std::format("{:03d}", msec);
       gb::string s = fmt_str;
-      s = s.replace(".zzz", std::string(".") + ms_buf);
-      s = s.replace("%f", ms_buf);
-      return detail::strftime_safe(s.c_str(), tm_buf);
+      s = s.replace(".zzz", "." + ms_str);
+      // Replace unescaped %f without corrupting %%f.
+      std::string out;
+      out.reserve(s.size() + 8);
+      for (size_t i = 0; i < s.size(); ++i) {
+        if (s[i] == '%' && i + 1 < s.size()) {
+          if (s[i + 1] == '%') {
+            out += "%%";
+            ++i;
+            continue;
+          }
+          if (s[i + 1] == 'f') {
+            out += ms_str;
+            ++i;
+            continue;
+          }
+        }
+        out += s[i];
+      }
+      return detail::strftime_safe(out.c_str(), tm_buf);
     }
     return detail::strftime_safe(fmt_str.c_str(), tm_buf);
   }
@@ -1290,21 +1379,19 @@ public:
   gb::string toPrettyString() const {
     if (!valid_) return "";
     const auto [secs, msec] = get_time_parts();
+    (void)secs;
     struct tm tm_buf{};
-    if (!broken_down_time(static_cast<time_t>(secs), is_utc_, tm_buf)) return "";
+    if (!fill_tm(tm_buf)) return "";
 
     const char* zulu = is_utc_ ? "Z" : "";
-    char buf[64];
     if (msec != 0) {
-      snprintf(buf, sizeof(buf), "%04d-%02d-%02dT%02d:%02d:%02d.%03d%s",
+      return gb::string(std::format("{:04d}-{:02d}-{:02d}T{:02d}:{:02d}:{:02d}.{:03d}{}",
                tm_buf.tm_year + 1900, tm_buf.tm_mon + 1, tm_buf.tm_mday,
-               tm_buf.tm_hour, tm_buf.tm_min, tm_buf.tm_sec, msec, zulu);
-    } else {
-      snprintf(buf, sizeof(buf), "%04d-%02d-%02dT%02d:%02d:%02d%s",
-               tm_buf.tm_year + 1900, tm_buf.tm_mon + 1, tm_buf.tm_mday,
-               tm_buf.tm_hour, tm_buf.tm_min, tm_buf.tm_sec, zulu);
+               tm_buf.tm_hour, tm_buf.tm_min, tm_buf.tm_sec, msec, zulu));
     }
-    return gb::string(buf);
+    return gb::string(std::format("{:04d}-{:02d}-{:02d}T{:02d}:{:02d}:{:02d}{}",
+             tm_buf.tm_year + 1900, tm_buf.tm_mon + 1, tm_buf.tm_mday,
+             tm_buf.tm_hour, tm_buf.tm_min, tm_buf.tm_sec, zulu));
   }
 
   DateTime(TimePoint tp, bool valid = true, bool is_utc = true)
@@ -1352,8 +1439,12 @@ public:
       auto [p4, e4] = std::from_chars(p + 11, p + 13, hr);
       auto [p5, e5] = std::from_chars(p + 14, p + 16, mn);
       auto [p6, e6] = std::from_chars(p + 17, p + 19, sc);
-      if (e1 == std::errc() && e2 == std::errc() && e3 == std::errc() &&
-          e4 == std::errc() && e5 == std::errc() && e6 == std::errc()) {
+      if (e1 == std::errc() && p1 == p + 4 &&
+          e2 == std::errc() && p2 == p + 7 &&
+          e3 == std::errc() && p3 == p + 10 &&
+          e4 == std::errc() && p4 == p + 13 &&
+          e5 == std::errc() && p5 == p + 16 &&
+          e6 == std::errc() && p6 == p + 19) {
         double fsec = 0.0;
         size_t idx = 19;
         if (idx < dateTimeString.size() && dateTimeString[idx] == '.') {
@@ -1388,7 +1479,7 @@ public:
         Time time(hr, mn, sc);
         DateTime dt(date, time);
         if (fsec > 0.0) {
-          dt = dt.addMSecs(lround(fsec * 1000.0));
+          dt = dt.addMSecs(std::lround(fsec * 1000.0));
         }
         if (off_sec != 0) {
           dt = dt.addSecs(-off_sec);
@@ -1414,6 +1505,9 @@ public:
         sscanf(offset.c_str(), "%d:%d", &off_hr, &off_min);
       } else {
         size_t t_pos = timestr.find('T');
+        if (t_pos == std::string::npos) {
+          t_pos = timestr.find(' ');
+        }
         if (t_pos != std::string::npos) {
           size_t minus_pos = timestr.find('-', t_pos);
           if (minus_pos != std::string::npos) {
@@ -1429,9 +1523,12 @@ public:
     double fsec = 0;
     size_t dot_pos = timestr.find('.');
     if (dot_pos != std::string::npos) {
-      std::string frac = timestr.substr(dot_pos);
+      double div = 10.0;
+      for (size_t k = dot_pos + 1; k < timestr.size() && timestr[k] >= '0' && timestr[k] <= '9'; ++k) {
+        fsec += (timestr[k] - '0') / div;
+        div *= 10.0;
+      }
       timestr.resize(dot_pos);
-      sscanf(frac.c_str(), "%le", &fsec);
     }
 
     int year = 0, mon = 1, mday = 1, hour = 0, min = 0, sec = 0;
@@ -1460,7 +1557,7 @@ public:
       Time time(hour, min, sec);
       DateTime dt(date, time);
       if (fsec > 0.0) {
-        dt = dt.addMSecs(lround(fsec * 1000.0));
+        dt = dt.addMSecs(std::lround(fsec * 1000.0));
       }
       if (off_hr != 0 || off_min != 0) {
         dt = dt.addSecs(-off_sign * off_hr * 3600 - off_sign * off_min * 60);
@@ -1499,14 +1596,10 @@ public:
       if (stm.tm_min == -1) stm.tm_min = 0;
       if (stm.tm_sec == -1) stm.tm_sec = 0;
 
-#ifdef _WIN32
-      time_t t = _mkgmtime(&stm);
-#else
-      time_t t = timegm(&stm);
-#endif
-      if (t != -1) {
-        dt = fromSecsSinceEpoch(t);
-      }
+      // Construct arithmetically rather than via timegm/_mkgmtime so
+      // 1969-12-31T23:59:59Z and all pre-1970 UTC dates work on Windows too.
+      dt = DateTime(Date(stm.tm_year + 1900, stm.tm_mon + 1, stm.tm_mday),
+                    Time(stm.tm_hour, stm.tm_min, stm.tm_sec));
     }
     return dt;
   }

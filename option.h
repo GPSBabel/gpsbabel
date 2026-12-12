@@ -19,6 +19,7 @@
 #ifndef OPTION_H_INCLUDED_
 #define OPTION_H_INCLUDED_
 
+#include <ostream>
 #include <string>
 #include <string_view>
 #include "src/core/gbtypes.h"

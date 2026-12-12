@@ -1996,7 +1996,7 @@ void KmlFormat::wr_position(Waypoint* wpt)
 {
   static gb::DateTime last_valid_fix;
 
-  wr_init(posnfilenametmp.native());
+  wr_init(gb::path_to_utf8(posnfilenametmp));
 
   if (!posn_trk_head) {
     posn_trk_head = new route_head;

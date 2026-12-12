@@ -19,13 +19,12 @@
 #ifndef SRC_CORE_LOGGING_H_
 #define SRC_CORE_LOGGING_H_
 
-#include <iostream>
+#include <optional>
+#include <ostream>
 #include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
-
-#include "src/core/gbtypes.h"
 
 namespace gpsbabel {
 
@@ -43,10 +42,17 @@ enum class LogLevel {
 class LogStream {
 public:
   explicit LogStream(LogLevel level, bool enabled = true)
-      : level_(level), enabled_(enabled) {}
+      : level_(level), enabled_(enabled) {
+    if (enabled_) {
+      oss_.emplace();
+    }
+  }
 
   ~LogStream() {
-    flush();
+    try {
+      flush();
+    } catch (...) {
+    }
   }
 
   LogStream(const LogStream&) = delete;
@@ -63,7 +69,10 @@ public:
 
   LogStream& operator=(LogStream&& other) noexcept {
     if (this != &other) {
-      flush();
+      try {
+        flush();
+      } catch (...) {
+      }
       oss_ = std::move(other.oss_);
       level_ = other.level_;
       space_ = other.space_;
@@ -79,10 +88,7 @@ public:
     std::swap(space_, other.space_);
     std::swap(flushed_, other.flushed_);
     std::swap(enabled_, other.enabled_);
-    auto s1 = oss_.str();
-    auto s2 = other.oss_.str();
-    oss_.str(s2);
-    other.oss_.str(s1);
+    oss_.swap(other.oss_);
   }
 
   LogStream& nospace() {
@@ -99,8 +105,8 @@ public:
   }
 
   LogStream& maybeSpace() {
-    if (space_ && oss_.tellp() > 0) {
-      oss_ << ' ';
+    if (space_ && oss_ && oss_->tellp() > 0) {
+      *oss_ << ' ';
     }
     return *this;
   }
@@ -108,43 +114,43 @@ public:
   template <typename T>
   requires (requires(std::ostream& os, const T& t) { os << t; })
   LogStream& operator<<(const T& val) {
-    if (enabled_) {
+    if (enabled_ && oss_) {
       maybeSpace();
-      oss_ << val;
+      *oss_ << val;
     }
     return *this;
   }
 
   LogStream& operator<<(std::string_view sv) {
-    if (enabled_) {
+    if (enabled_ && oss_) {
       maybeSpace();
-      oss_ << sv;
+      *oss_ << sv;
     }
     return *this;
   }
 
   LogStream& operator<<(std::ios_base& (*manip)(std::ios_base&)) {
-    if (enabled_) {
-      manip(oss_);
+    if (enabled_ && oss_) {
+      manip(*oss_);
     }
     return *this;
   }
 
   LogStream& operator<<(std::ostream& (*manip)(std::ostream&)) {
-    if (enabled_) {
-      manip(oss_);
+    if (enabled_ && oss_) {
+      manip(*oss_);
     }
     return *this;
   }
 
   std::string str() const {
-    return oss_.str();
+    return oss_ ? oss_->str() : std::string();
   }
 
   void flush();
 
 private:
-  std::ostringstream oss_;
+  std::optional<std::ostringstream> oss_;
   LogLevel level_;
   bool space_{true};
   bool flushed_{false};

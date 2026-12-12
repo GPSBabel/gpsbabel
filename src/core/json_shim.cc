@@ -1,5 +1,5 @@
 /*
-    Qt JSON API shims for GPSBabel.
+    JSON wrapper around nlohmann::json for GPSBabel.
 
     Copyright (C) 2026 Robert Lipe, gpsbabel.org
 
@@ -20,8 +20,10 @@
  */
 
 #include "json_shim.h"
+
 #include <array>
 #include <charconv>
+#include <cmath>
 #include <string>
 #include <string_view>
 
@@ -76,9 +78,17 @@ void dump_value(const nlohmann::json& j, std::string& out, int indent_step, int 
     out += "]";
   } else if (j.is_number_float()) {
     double v = j.get<double>();
-    std::array<char, 64> buf;
-    auto [ptr, ec] = std::to_chars(buf.data(), buf.data() + buf.size(), v);
-    out.append(buf.data(), ptr - buf.data());
+    if (!std::isfinite(v)) {
+      out += "null";
+    } else {
+      std::array<char, 64> buf;
+      auto [ptr, ec] = std::to_chars(buf.data(), buf.data() + buf.size(), v);
+      if (ec == std::errc()) {
+        out.append(buf.data(), ptr - buf.data());
+      } else {
+        out += j.dump();
+      }
+    }
   } else {
     out += j.dump();
   }

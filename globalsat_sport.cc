@@ -80,18 +80,28 @@ int get_timezone_offset_seconds(std::string_view tz_str, time_t t)
   std::string saved_tz = old_tz ? old_tz : "";
   bool had_tz = (old_tz != nullptr);
 
+#if defined(_WIN32)
+  _putenv_s("TZ", tz_name.c_str());
+  _tzset();
+
+  struct tm tm_buf;
+  localtime_s(&tm_buf, &t);
+  long offset = -_timezone;
+  if (tm_buf.tm_isdst > 0) offset += 3600;
+
+  if (had_tz) {
+    _putenv_s("TZ", saved_tz.c_str());
+  } else {
+    _putenv_s("TZ", "");
+  }
+  _tzset();
+#else
   setenv("TZ", tz_name.c_str(), 1);
   tzset();
 
   struct tm tm_buf;
-#if defined(_WIN32)
-  localtime_s(&tm_buf, &t);
-  long offset = -_timezone;
-  if (tm_buf.tm_isdst > 0) offset += 3600;
-#else
   localtime_r(&t, &tm_buf);
   int offset = tm_buf.tm_gmtoff;
-#endif
 
   if (had_tz) {
     setenv("TZ", saved_tz.c_str(), 1);
@@ -99,6 +109,7 @@ int get_timezone_offset_seconds(std::string_view tz_str, time_t t)
     unsetenv("TZ");
   }
   tzset();
+#endif
 
   return offset;
 }

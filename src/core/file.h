@@ -20,6 +20,7 @@
 #ifndef SRC_CORE_FILE_INCLUDED_H_
 #define SRC_CORE_FILE_INCLUDED_H_
 
+#include <cerrno>
 #include <concepts>
 #include <cstdint>
 #include <cstdio>
@@ -27,6 +28,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -38,6 +40,8 @@
 // Mimic gbfile open services
 
 namespace gb {
+
+std::optional<std::string_view> find_embedded_style(std::string_view path);
 
 class File {
 public:
@@ -54,6 +58,7 @@ public:
   gb::string fileName() const { return filename_; }
 
   bool open(int mode) {
+    close();
     mode_ = mode;
     std::ios_base::openmode m = (mode & WriteOnly) ? std::ios_base::out : std::ios_base::in;
     if (!(mode & Text)) {
@@ -63,22 +68,26 @@ public:
     if (filename_ == "-") {
       is_stdio_ = true;
       status_ = true;
-    } else {
-      std::string path_str(filename_);
-      if (path_str.rfind(":/style/", 0) == 0) {
-        path_str = path_str.substr(2); // "style/..."
+    } else if (!(mode & WriteOnly) && filename_.starts_with(":/style/")) {
+      mem_data_ = find_embedded_style(filename_);
+      mem_pos_ = 0;
+      status_ = mem_data_.has_value();
+      if (!status_) {
+        errno = ENOENT;
       }
-      fs_.open(path_str, m);
+    } else {
+      fs_.open(gb::utf8_to_path(filename_), m);
       status_ = fs_.is_open();
     }
 
     if (!status_) {
       std::error_code ec(errno, std::generic_category());
       std::string err = ec.message();
+      std::filesystem::path fpath = gb::utf8_to_path(filename_);
       gbFatal(FatalMsg().nospace().noquote() << "Cannot open '" <<
         (gpsbabel_testmode() ?
-          std::filesystem::path(filename_).filename().string() :
-          std::filesystem::absolute(std::filesystem::path(filename_)).lexically_normal().string()) <<
+          gb::path_to_utf8(fpath.filename()) :
+          gb::path_to_utf8(std::filesystem::absolute(fpath).lexically_normal())) <<
         "' for " <<
         (mode & WriteOnly ? "write" : "read") <<
         ".  Error was '" <<
@@ -105,54 +114,104 @@ public:
     if (!is_stdio_ && fs_.is_open()) {
       fs_.close();
     }
+    is_stdio_ = false;
+    mem_data_.reset();
+    mem_pos_ = 0;
     status_ = false;
   }
 
+  void flush() {
+    if (is_stdio_) {
+      std::cout.flush();
+    } else if (fs_.is_open()) {
+      fs_.flush();
+    }
+  }
+
   gb::string readAll() {
+    if (mem_data_) {
+      gb::string out(mem_data_->substr(mem_pos_));
+      mem_pos_ = mem_data_->size();
+      return out;
+    }
     if (is_stdio_) {
       std::istreambuf_iterator<char> begin(std::cin), end;
       return gb::string(std::string(begin, end));
-    } else {
-      if (!fs_.is_open()) return gb::string();
-      fs_.seekg(0, std::ios::end);
-      size_t size = fs_.tellg();
-      gb::string buffer(size, ' ');
-      fs_.seekg(0);
-      fs_.read(&buffer[0], size);
-      return buffer;
     }
+    if (!fs_.is_open()) {
+      return gb::string();
+    }
+    fs_.seekg(0, std::ios::end);
+    std::streampos pos = fs_.tellg();
+    if (pos < 0) {
+      fs_.clear();
+      std::istreambuf_iterator<char> begin(fs_), end;
+      return gb::string(std::string(begin, end));
+    }
+    const auto size = static_cast<size_t>(pos);
+    gb::string buffer(size, '\0');
+    fs_.seekg(0);
+    fs_.read(buffer.data(), static_cast<std::streamsize>(size));
+    buffer.resize(static_cast<size_t>(fs_.gcount()));
+    return buffer;
   }
 
   gb::string readLine() {
+    if (mem_data_) {
+      if (mem_pos_ >= mem_data_->size()) {
+        return gb::string();
+      }
+      size_t nl = mem_data_->find('\n', mem_pos_);
+      size_t end = (nl == std::string_view::npos) ? mem_data_->size() : (nl + 1);
+      gb::string out(mem_data_->substr(mem_pos_, end - mem_pos_));
+      mem_pos_ = end;
+      return out;
+    }
     std::string line;
     if (is_stdio_) {
       std::getline(std::cin, line);
+      if (!std::cin.eof()) {
+        line += '\n';
+      }
     } else {
-      if (!fs_.is_open()) return gb::string();
+      if (!fs_.is_open()) {
+        return gb::string();
+      }
       std::getline(fs_, line);
-      // Keep newline for compatibility with QFile if needed,
-      // but QFile::readLine usually keeps it. Let's add it back if we didn't hit EOF.
-      if (!fs_.eof()) line += '\n';
+      // Preserve the trailing newline when we haven't hit EOF.
+      if (!fs_.eof()) {
+        line += '\n';
+      }
     }
-    return gb::string(line);
+    return gb::string(std::move(line));
   }
 
   size_t read(char* data, size_t maxSize) {
-    if (is_stdio_) {
-      std::cin.read(data, maxSize);
-      return std::cin.gcount();
-    } else {
-      if (!fs_.is_open()) return 0;
-      fs_.read(data, maxSize);
-      return fs_.gcount();
+    if (mem_data_) {
+      size_t avail = mem_data_->size() - mem_pos_;
+      size_t n = std::min(avail, maxSize);
+      if (n > 0) {
+        std::memcpy(data, mem_data_->data() + mem_pos_, n);
+        mem_pos_ += n;
+      }
+      return n;
     }
+    if (is_stdio_) {
+      std::cin.read(data, static_cast<std::streamsize>(maxSize));
+      return static_cast<size_t>(std::cin.gcount());
+    }
+    if (!fs_.is_open()) {
+      return 0;
+    }
+    fs_.read(data, static_cast<std::streamsize>(maxSize));
+    return static_cast<size_t>(fs_.gcount());
   }
 
   void write(std::string_view data) {
     if (is_stdio_) {
-      std::cout.write(data.data(), data.size());
+      std::cout.write(data.data(), static_cast<std::streamsize>(data.size()));
     } else {
-      fs_.write(data.data(), data.size());
+      fs_.write(data.data(), static_cast<std::streamsize>(data.size()));
     }
   }
 
@@ -162,13 +221,20 @@ public:
 
 
   bool atEnd() const {
-    if (is_stdio_) return std::cin.eof();
+    if (mem_data_) {
+      return mem_pos_ >= mem_data_->size();
+    }
+    if (is_stdio_) {
+      return std::cin.eof();
+    }
     return fs_.eof();
   }
 
 private:
   gb::string filename_;
   std::fstream fs_;
+  std::optional<std::string_view> mem_data_;
+  size_t mem_pos_ = 0;
   bool is_stdio_ = false;
   bool status_ = false;
   int mode_ = 0;
