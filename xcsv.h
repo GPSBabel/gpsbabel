@@ -342,7 +342,7 @@ private:
   }
 
   /* convert excel time (days since 1900) to time_t and back again */
-  static constexpr int64_t excel_to_timetms(double a)
+  static int64_t excel_to_timetms(double a)
   {
     return static_cast<int64_t>(std::round((a - 25569.0) * 86400000.0));
   }

@@ -777,14 +777,39 @@ inline gb::string strftime_safe(const char* fmt, const struct tm& tm_buf) {
   if (fmt == nullptr || fmt[0] == '\0') {
     return gb::string();
   }
+  // glibc's strftime("%Y") omits leading zeros for years < 1000 (e.g. "1"
+  // instead of "0001"), whereas BSD/macOS and Qt zero-pad to 4 digits.
+  // Expand unescaped %Y ourselves so all platforms agree.
+  std::string expanded_fmt;
+  const char* active_fmt = fmt;
+  if (std::strstr(fmt, "%Y") != nullptr) {
+    const std::string yr = std::format("{:04d}", tm_buf.tm_year + 1900);
+    expanded_fmt.reserve(std::strlen(fmt) + 8);
+    for (const char* p = fmt; *p != '\0'; ++p) {
+      if (*p == '%' && p[1] != '\0') {
+        if (p[1] == '%') {
+          expanded_fmt += "%%";
+          ++p;
+          continue;
+        }
+        if (p[1] == 'Y') {
+          expanded_fmt += yr;
+          ++p;
+          continue;
+        }
+      }
+      expanded_fmt += *p;
+    }
+    active_fmt = expanded_fmt.c_str();
+  }
   char stack_buf[128];
-  if (const size_t n = strftime(stack_buf, sizeof(stack_buf), fmt, &tm_buf); n > 0) {
+  if (const size_t n = strftime(stack_buf, sizeof(stack_buf), active_fmt, &tm_buf); n > 0) {
     return gb::string(stack_buf, n);
   }
   constexpr size_t kMaxBufSize = 64 * 1024;
   for (size_t size = 256; size <= kMaxBufSize; size *= 2) {
     std::vector<char> buf(size);
-    const size_t n = strftime(buf.data(), buf.size(), fmt, &tm_buf);
+    const size_t n = strftime(buf.data(), buf.size(), active_fmt, &tm_buf);
     if (n > 0) {
       return gb::string(buf.data(), n);
     }

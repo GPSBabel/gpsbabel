@@ -152,14 +152,14 @@ private:
       return new lowranceusr4_fsdata(*this);
     }
 
-    uint uid_unit{0};
-    uint uid_unit2{0};
+    unsigned int uid_unit{0};
+    unsigned int uid_unit2{0};
     int uid_seq_low{0};
     int uid_seq_high{0};
-    uint UUID1{0};
-    uint UUID2{0};
-    uint UUID3{0};
-    uint UUID4{0};
+    unsigned int UUID1{0};
+    unsigned int UUID2{0};
+    unsigned int UUID3{0};
+    unsigned int UUID4{0};
     int  flags{0};
     int  color{0};
     const char* color_desc{nullptr};
@@ -385,8 +385,8 @@ private:
 
   static bool same_points(const Waypoint* A, const Waypoint* B);
   void register_waypt(const Waypoint* wpt);
-  static const Waypoint* lowranceusr4_find_waypt(uint uid_unit, int uid_seq_low, int uid_seq_high);
-  static const Waypoint* lowranceusr4_find_global_waypt(uint id1, uint id2, uint id3, uint id4);
+  static const Waypoint* lowranceusr4_find_waypt(unsigned int uid_unit, int uid_seq_low, int uid_seq_high);
+  static const Waypoint* lowranceusr4_find_global_waypt(unsigned int id1, unsigned int id2, unsigned int id3, unsigned int id4);
   gb::string lowranceusr4_readstr(gbfile* file, int bytes_per_char) const;
   void lowranceusr4_writestr(std::string_view buf, gbfile* file, int bytes_per_char) const;
   static gb::DateTime lowranceusr4_get_timestamp(unsigned int jd_number, unsigned int msecs);

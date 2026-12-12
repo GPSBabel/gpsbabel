@@ -141,7 +141,7 @@ LowranceusrFormat::register_waypt(const Waypoint* wpt)
 /* end borrowed from raymarine.c */
 
 const Waypoint*
-LowranceusrFormat::lowranceusr4_find_waypt(uint uid_unit, int uid_seq_low, int uid_seq_high)
+LowranceusrFormat::lowranceusr4_find_waypt(unsigned int uid_unit, int uid_seq_low, int uid_seq_high)
 {
   // Iterate with waypt_disp_all?
   for (const Waypoint* waypointp : std::as_const(*global_waypoint_list)) {
@@ -162,7 +162,7 @@ LowranceusrFormat::lowranceusr4_find_waypt(uint uid_unit, int uid_seq_low, int u
 }
 
 const Waypoint*
-LowranceusrFormat::lowranceusr4_find_global_waypt(uint id1, uint id2, uint id3, uint id4)
+LowranceusrFormat::lowranceusr4_find_global_waypt(unsigned int id1, unsigned int id2, unsigned int id3, unsigned int id4)
 {
   // Iterate with waypt_disp_all?
   for (const Waypoint* waypointp : std::as_const(*global_waypoint_list)) {
@@ -641,8 +641,8 @@ LowranceusrFormat::lowranceusr4_parse_waypt(Waypoint* wpt_tmp)
 
   /* Creation date/time */
   /* The date is a Julian day number, and the time is a unix timestamp. */
-  uint create_date = gbfgetint32(file_in);
-  uint create_time = gbfgetint32(file_in);
+  unsigned int create_date = gbfgetint32(file_in);
+  unsigned int create_time = gbfgetint32(file_in);
 
   // Julian date 2440487 is 1/1/1970.  If that's the date we're working
   // with, as a practical matter, we have no date, so don't even compute
@@ -878,9 +878,9 @@ LowranceusrFormat::lowranceusr4_parse_route()
   if (reading_version <= 4) {
     /* Use UID based sequence numbers for route */
     for (int j = 0; j < num_legs; ++j) {
-      uint uid_unit = gbfgetint32(file_in);
-      uint uid_seq_low = gbfgetint32(file_in);
-      uint uid_seq_high = gbfgetint32(file_in);
+      unsigned int uid_unit = gbfgetint32(file_in);
+      unsigned int uid_seq_low = gbfgetint32(file_in);
+      unsigned int uid_seq_high = gbfgetint32(file_in);
       const Waypoint* wpt_tmp = lowranceusr4_find_waypt(uid_unit, uid_seq_low, uid_seq_high);
       if (wpt_tmp) {
         Debug(2) << "parse_route: added leg #" << j << " routepoint "
@@ -1278,7 +1278,7 @@ LowranceusrFormat::read()
     (void) byte;
 
     /* AND the serial number of the unit that created the file */
-    uint serial_num = gbfgetint32(file_in);
+    unsigned int serial_num = gbfgetint32(file_in);
     Debug(1) << "device serial number: " << serial_num;
 
     /* AND a comment on the file contents */

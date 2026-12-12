@@ -57,9 +57,12 @@ public:
     return *this;
   }
 
-  template <typename T>
-  bool operator==(const T& rhs) const {
-    return ref_ == rhs;
+  bool operator==(std::string_view rhs) const {
+    return ref_.is_string() && ref_.get_ref<const std::string&>() == rhs;
+  }
+
+  bool operator==(const char* rhs) const {
+    return rhs != nullptr && *this == std::string_view(rhs);
   }
 
   operator nlohmann::json&() noexcept { return ref_; }
