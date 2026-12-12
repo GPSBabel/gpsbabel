@@ -307,7 +307,7 @@ void MtkLoggerBase::mtk_rd_deinit()
   dbg(3, "Closing port...\n");
   gbser_deinit(fd);
   fd = nullptr;
-  port = nullptr;
+  port.clear();
 }
 
 int MtkLoggerBase::mtk_erase()

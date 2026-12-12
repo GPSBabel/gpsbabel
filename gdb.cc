@@ -1202,7 +1202,7 @@ GdbFormat::write_waypoint(
     gdb_write_cstr(d);				/* instruction */
 
     FWRITE_i32(wpt->urls.size());
-    for (UrlLink l : wpt->urls) {
+    for (const UrlLink& l : wpt->urls) {
       gdb_write_cstr(l.url_);
     }
   }
