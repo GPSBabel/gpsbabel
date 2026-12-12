@@ -77,29 +77,26 @@ std::vector<gb::JsonObject> GoogleTakeoutFormat::GoogleTakeoutInputStream::readJ
   if (global_opts.debug_level >= 2) {
     Debug(2) << "Reading from JSON " << source;
   }
-  auto* ifd = new gb::File(source);
+  gb::File ifd(source);
   /*
-   * Deliberately not QIODevice::Text: it translates line endings on read, so
+   * Deliberately not gb::File::Text: it translates line endings on read, so
    * the parser would not see the bytes that are actually on disk. JSON treats
    * CR and LF alike as whitespace, so the translation gains nothing.
    */
-  ifd->open(gb::File::ReadOnly);
+  ifd.open(gb::File::ReadOnly);
   /*
-   * Hand the bytes to the parser. Decoding to QString and re-encoding with
-   * toUtf8() copies the whole buffer an extra time and, worse, launders invalid
-   * UTF-8: the decode substitutes U+FFFD, so a corrupt file parses
-   * "successfully" and the damage lands silently in the output. Parsing the
-   * QByteArray reports gb::JsonParseError::IllegalUTF8String instead.
+   * Hand the raw bytes to the parser so invalid UTF-8 is reported as a parse
+   * error rather than silently laundered into U+FFFD.
    */
   std::string error_msg;
-  gb::JsonObject root = gb::parse_json(ifd->readAll(), error_msg);
+  gb::JsonObject root = gb::parse_json(ifd.readAll(), error_msg);
   if (!error_msg.empty()) {
-    gbFatal(FatalMsg().nospace() << "JSON parse error in " << ifd->fileName() << ": " << error_msg);
+    gbFatal(FatalMsg().nospace() << "JSON parse error in " << ifd.fileName() << ": " << error_msg);
   }
 
   const gb::JsonValue timelineObjectsIn = root.value(TIMELINE_OBJECTS);
   if (timelineObjectsIn.is_null()) {
-    gbFatal(FatalMsg().nospace() << ifd->fileName() << " is missing required \"" << TIMELINE_OBJECTS << "\" section");
+    gbFatal(FatalMsg().nospace() << ifd.fileName() << " is missing required \"" << TIMELINE_OBJECTS << "\" section");
   }
 
   const gb::JsonArray timelineJson = timelineObjectsIn.toArray();
@@ -108,11 +105,10 @@ std::vector<gb::JsonObject> GoogleTakeoutFormat::GoogleTakeoutInputStream::readJ
     if (val.is_object()) {
       timeline.push_back(val.toObject());
     } else {
-      gbFatal(FatalMsg().nospace() << ifd->fileName() << " has non-object in timelineObjects");
+      gbFatal(FatalMsg().nospace() << ifd.fileName() << " has non-object in timelineObjects");
     }
   }
-  ifd->close();
-  delete ifd;
+  ifd.close();
   if (timeline.empty()) {
     Warning().nospace() << source << " does not contain any timelineObjects";
   }

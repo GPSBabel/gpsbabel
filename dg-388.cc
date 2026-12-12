@@ -192,9 +192,7 @@ Dg388Format::read()
     if (buf.flag == FLAG_WAYPOINT) {
       /* Manual waypoint: give it a sequential name */
       waypoint_count++;
-      char wpt_name[32];
-      snprintf(wpt_name, sizeof(wpt_name), "WPT-%03d", waypoint_count);
-      wpt->shortname = wpt_name;
+      wpt->shortname = std::format("WPT-{:03d}", waypoint_count);
       waypt_add(wpt);
     } else {
       /* Track point (flag == FLAG_AUTO or any other value) */

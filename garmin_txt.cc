@@ -473,9 +473,7 @@ GarminTxtFormat::route_disp_hdr_cb(const route_head* rte)
   print_string("\r\nRoute\t%s\t", rte->rte_name);
   print_distance(cur_info->length, false, true, 0);
   print_course(cur_info->first_wpt, cur_info->last_wpt);
-  char count_buf[64];
-  snprintf(count_buf, sizeof(count_buf), "\t%d waypoints\t", cur_info->count);
-  *fout << count_buf;
+  *fout << std::format("\t{} waypoints\t", cur_info->count);
   if (rte->rte_urls.HasUrlLink()) {
     print_string("%s\r\n", rte->rte_urls.GetUrlLink().url_);
   } else {

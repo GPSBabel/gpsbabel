@@ -148,7 +148,7 @@ GpxFormat::tag_gpx(const gpsbabel::XmlStreamAttributes& attr)
    */
   for (const auto& a : attr.list()) {
     std::string_view name = a.name();
-    if (name.rfind("xmlns:", 0) == 0) {
+    if (name.starts_with("xmlns:")) {
       gb::string qname(name);
       bool found = false;
       for (const auto& [k, v] : gpx_namespace_attribute) {
@@ -297,13 +297,13 @@ GpxFormat::start_something_else(std::string_view el, const gpsbabel::XmlStreamAt
   // matching QXmlStreamReader's attributes presentation order.
   for (const auto& a : attr.list()) {
     std::string_view name = a.name();
-    if (name.rfind("xmlns", 0) != 0) {
+    if (!name.starts_with("xmlns")) {
       new_tag->attributes.emplace_back(std::string(name), std::string(a.value()));
     }
   }
   for (const auto& a : attr.list()) {
     std::string_view name = a.name();
-    if (name.rfind("xmlns", 0) == 0) {
+    if (name.starts_with("xmlns")) {
       new_tag->attributes.emplace_back(std::string(name), std::string(a.value()));
     }
   }

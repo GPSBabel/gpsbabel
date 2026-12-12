@@ -472,9 +472,7 @@ private:
     }
 
     // Didn't find it in table, default to leave it as the number found
-    char buf[32];
-    snprintf(buf, sizeof(buf), "icon-%d", icon);
-    return buf;
+    return std::format("icon-{}", icon);
   }
 
   template <typename T>

@@ -233,9 +233,8 @@ GarminFitFormat::fit_parse_definition_message(uint8_t header)
   // second byte is endianness
   def.endian = fit_getuint8();
   if (def.endian > 1) {
-    char errbuf[128];
-    snprintf(errbuf, sizeof(errbuf), "Bad endian field 0x%x at file position 0x%lx.", def.endian, static_cast<long>(gbftell(fin) - 1));
-    throw ReaderException(errbuf);
+    throw ReaderException(std::format("Bad endian field 0x{:x} at file position 0x{:x}.",
+                                      def.endian, static_cast<long>(gbftell(fin) - 1)));
   }
   fit_data.endian = def.endian;
 
@@ -668,9 +667,7 @@ GarminFitFormat::fit_parse_data(const fit_message_def& def, int time_offset)
     auto* lappt = new Waypoint;
     lappt->latitude = GPS_Math_Semi_To_Deg(endlat);
     lappt->longitude = GPS_Math_Semi_To_Deg(endlon);
-    char lapname[32];
-    snprintf(lapname, sizeof(lapname), "LAP%03d", ++lap_ct);
-    lappt->shortname = lapname;
+    lappt->shortname = std::format("LAP{:03d}", ++lap_ct);
     waypt_add(lappt);
   }
   break;
@@ -750,10 +747,8 @@ GarminFitFormat::fit_parse_data_message(uint8_t header)
   if (it != fit_data.message_def.end()) {
     fit_parse_data(it->second, 0);
   } else {
-    char errbuf[128];
-    snprintf(errbuf, sizeof(errbuf), "Message %d hasn't been defined before being used at file position 0x%lx.",
-             local_id, static_cast<long>(gbftell(fin) - 1));
-    throw ReaderException(errbuf);
+    throw ReaderException(std::format("Message {} hasn't been defined before being used at file position 0x{:x}.",
+                                      local_id, static_cast<long>(gbftell(fin) - 1)));
   }
 }
 
@@ -765,10 +760,8 @@ GarminFitFormat::fit_parse_compressed_message(uint8_t header)
   if (it != fit_data.message_def.end()) {
     fit_parse_data(it->second, header & 0x1f);
   } else {
-    char errbuf[128];
-    snprintf(errbuf, sizeof(errbuf), "Compressed message %d hasn't been defined before being used at file position 0x%lx.",
-             local_id, static_cast<long>(gbftell(fin) - 1));
-    throw ReaderException(errbuf);
+    throw ReaderException(std::format("Compressed message {} hasn't been defined before being used at file position 0x{:x}.",
+                                      local_id, static_cast<long>(gbftell(fin) - 1)));
   }
 }
 

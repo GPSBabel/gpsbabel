@@ -97,9 +97,7 @@ OziFormat::ozi_get_time_str(const Waypoint* waypointp)
 {
   if (waypointp->creation_time.isValid()) {
     double time = (waypt_time(waypointp) / SECONDS_PER_DAY) + DAYS_SINCE_1990;
-    char buf[64];
-    snprintf(buf, sizeof(buf), "%.7f", time);
-    return gb::string(buf);
+    return std::format("{:.7f}", time);
   }
   return gb::string();
 }

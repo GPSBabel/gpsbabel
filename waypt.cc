@@ -649,9 +649,7 @@ WaypointList::waypt_add(Waypoint* wpt)
     } else if (!wpt->notes.empty()) {
       wpt->shortname = wpt->notes;
     } else {
-      char numbuf[32];
-      snprintf(numbuf, sizeof(numbuf), "WPT%03ld", static_cast<long>(waypt_count()));
-      wpt->shortname = numbuf;
+      wpt->shortname = std::format("WPT{:03d}", waypt_count());
       wpt->wpt_flags.shortname_is_synthetic = 1;
     }
   }
@@ -674,9 +672,7 @@ WaypointList::add_rte_waypt(int waypt_ct, Waypoint* wpt, bool synth, std::string
   wpt->NormalizePosition();
 
   if (synth && wpt->shortname.empty() && !wpt->wpt_flags.has_shortname) {
-    char numbuf[64];
-    snprintf(numbuf, sizeof(numbuf), "%.*s%0*d", static_cast<int>(namepart.size()), namepart.data(), number_digits, waypt_ct);
-    wpt->shortname = numbuf;
+    wpt->shortname = std::format("{}{:0{}d}", namepart, waypt_ct, number_digits);
     wpt->wpt_flags.shortname_is_synthetic = 1;
   }
 }

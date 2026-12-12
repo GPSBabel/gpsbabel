@@ -976,9 +976,7 @@ LowranceusrFormat::lowranceusr_parse_icons()
       wpt_tmp->altitude = unknown_alt;
 
       /* shortname */
-      char buf[64];
-      snprintf(buf, sizeof(buf), "Event Marker %d", i + 1);
-      wpt_tmp->shortname = buf;
+      wpt_tmp->shortname = std::format("Event Marker {}", i + 1);
 
       /* symbol */
       wpt_tmp->icon_descr = lowranceusr_find_desc_from_icon_number(icon_number);

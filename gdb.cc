@@ -119,7 +119,7 @@ GdbFormat::disp_summary([[maybe_unused]] const gbfile* f) const
 // encoding issues on read and leaks because of the differences
 // in calling conventions on who owns/destroys the result.
 
-#define FREAD_CSTR_AS_QSTR gbfgetcstr(fin)
+#define FREAD_CSTR gbfgetcstr(fin)
 
 std::string GdbFormat::gdb_fread_native_str(gbfile* file_in)
 {
@@ -497,15 +497,15 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
     }
 
     if constexpr(GDB_DEBUG) {
-      gb::string temp = FREAD_CSTR_AS_QSTR;				/* undocumented & unused string */
+      gb::string temp = FREAD_CSTR;				/* undocumented & unused string */
       DBG(GDB_DBG_WPTe, !temp.empty())
       Debug() << "wpt \"" << res->shortname << "\" (" << wpt_class
               << "): Unknown string =" << temp;
     } else {
-      (void) FREAD_CSTR_AS_QSTR;				/* undocumented & unused string */
+      (void) FREAD_CSTR;				/* undocumented & unused string */
     }
 
-    gb::string linky = FREAD_CSTR_AS_QSTR;
+    gb::string linky = FREAD_CSTR;
     UrlLink l(linky);
     if (!linky.empty()) {
       res->AddUrlLink(l);
@@ -524,7 +524,7 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
     FREAD(buf, 1);
     unsigned int duration = gbfgetuint32(fin);
 
-    res->description = FREAD_CSTR_AS_QSTR;	/* instruction */
+    res->description = FREAD_CSTR;	/* instruction */
     if (wpt_class == gt_waypt_class_map_intersection || wpt_class == gt_waypt_class_map_line) {
       gmsd->duration = duration;
       res->notes = std::format("[{}]", gdb_to_ISO8601_duration(duration));
@@ -535,7 +535,7 @@ GdbFormat::read_waypoint(gt_waypt_classes_e* waypt_class_out)
     }
     int url_ct = FREAD_i32;
     for (int i = url_ct; (i); i--) {
-      gb::string str = FREAD_CSTR_AS_QSTR;
+      gb::string str = FREAD_CSTR;
       if (!str.empty()) {
         waypt_add_url(res, str, nullptr);
         if constexpr(GDB_DEBUG) {
@@ -883,7 +883,7 @@ GdbFormat::read_track()
   if (gdb_ver >= kGDBVer3) {
     res->rte_urls.AddUrlLink(UrlLink(gdb_fread_strlist()));
   } else { /* if (gdb_ver <= kGDBVer2) */
-    res->rte_urls.AddUrlLink(UrlLink(FREAD_CSTR_AS_QSTR));
+    res->rte_urls.AddUrlLink(UrlLink(FREAD_CSTR));
   }
   if constexpr(GDB_DEBUG) {
     DBG(GDB_DBG_TRK, res->rte_urls.HasUrlLink())

@@ -215,9 +215,7 @@ QstarzBL1000Format::qstarz_bl_1000_read_record(const uint8_t* rec, route_head* t
 
   if (qstarz_bl_1000_is_waypoint_type(type)) {
     if (global_opts.synthesize_shortnames) {
-      char numbuf[32];
-      snprintf(numbuf, sizeof(numbuf), "WP%03ld", static_cast<long>(waypt_count() + 1));
-      waypoint->shortname = numbuf;
+      waypoint->shortname = std::format("WP{:03d}", waypt_count() + 1);
       waypoint->wpt_flags.shortname_is_synthetic = 1;
     }
     waypt_add(waypoint);

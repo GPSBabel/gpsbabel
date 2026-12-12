@@ -611,31 +611,29 @@ pretty_deg_format(double lat, double lon, char fmt, const char* sep, bool html)
   if (sep == nullptr) {
     sep = " ";  /* default " " */
   }
-  char buf[256];
   const char* deg = html ? "&deg;" : "";
   const char* deg_sep = html ? "&deg;" : " ";
   if (fmt == 'd') { /* ddd */
-    snprintf(buf, sizeof(buf), "%c%.5f%s%s%c%.5f%s",
-             latsig, fabs(lat), deg, sep,
-             lonsig, fabs(lon), deg);
+    return std::format("{}{:.5f}{}{}{}{:.5f}{}",
+                       latsig, fabs(lat), deg, sep,
+                       lonsig, fabs(lon), deg);
   } else if (fmt == 's') { /* dms */
     // Round to the printed tenth of a second first, so that 59.96" carries
     // into the minutes instead of being printed as 60.0".
     long lattenths = std::lround(fabs(lat) * 36000.0);
     long lontenths = std::lround(fabs(lon) * 36000.0);
-    snprintf(buf, sizeof(buf), "%c%ld%s%02ld'%04.1f\"%s%c%ld%s%02ld'%04.1f\"",
-             latsig, lattenths / 36000, deg_sep, lattenths / 600 % 60, lattenths % 600 / 10.0, sep,
-             lonsig, lontenths / 36000, deg_sep, lontenths / 600 % 60, lontenths % 600 / 10.0);
+    return std::format("{}{}{}{:02d}'{:04.1f}\"{}{}{}{}{:02d}'{:04.1f}\"",
+                       latsig, lattenths / 36000, deg_sep, lattenths / 600 % 60, lattenths % 600 / 10.0, sep,
+                       lonsig, lontenths / 36000, deg_sep, lontenths / 600 % 60, lontenths % 600 / 10.0);
   } else { /* default dmm */
     // Round to the printed thousandth of a minute first, so that 59.9996'
     // carries into the degrees instead of being printed as 60.000.
     long latthousandths = std::lround(fabs(lat) * 60000.0);
     long lonthousandths = std::lround(fabs(lon) * 60000.0);
-    snprintf(buf, sizeof(buf), "%c%ld%s%06.3f%s%c%ld%s%06.3f",
-             latsig, latthousandths / 60000, deg_sep, latthousandths % 60000 / 1000.0, sep,
-             lonsig, lonthousandths / 60000, deg_sep, lonthousandths % 60000 / 1000.0);
+    return std::format("{}{}{}{:06.3f}{}{}{}{}{:06.3f}",
+                       latsig, latthousandths / 60000, deg_sep, latthousandths % 60000 / 1000.0, sep,
+                       lonsig, lonthousandths / 60000, deg_sep, lonthousandths % 60000 / 1000.0);
   }
-  return gb::string(buf);
 }
 
 

@@ -50,9 +50,7 @@ garmin_fs_t::convert_category(std::string_view category_name)
   if (global_opts.inifile != nullptr) {
     // Do we have a gpsbabel.ini that maps category names to category #'s?
     for (int i = 0; i < 16; i++) {
-      char key[16];
-      snprintf(key, sizeof(key), "%d", i + 1);
-      auto c = inifile_readstr(global_opts.inifile, std::string_view(kGmsdSectionCategories), std::string_view(key));
+      auto c = inifile_readstr(global_opts.inifile, std::string_view(kGmsdSectionCategories), std::to_string(i + 1));
       if (c.has_value() && gb::case_ignore_equal(*c, category_name)) {
         category = (1 << i);
         return category;
@@ -81,15 +79,11 @@ garmin_fs_t::get_category_names(uint16_t categories)
     if ((categories & 1) != 0) {
       std::optional<gb::string> c;
       if (global_opts.inifile != nullptr) {
-        char key[16];
-        snprintf(key, sizeof(key), "%d", i + 1);
-        c = inifile_readstr(global_opts.inifile, std::string_view(kGmsdSectionCategories), std::string_view(key));
+        c = inifile_readstr(global_opts.inifile, std::string_view(kGmsdSectionCategories), std::to_string(i + 1));
       }
 
       if (!c.has_value()) {
-        char buf[32];
-        snprintf(buf, sizeof(buf), "Category %d", i + 1);
-        categoryList.emplace_back(buf);
+        categoryList.emplace_back(std::format("Category {}", i + 1));
       } else {
         categoryList.push_back(*c);
       }

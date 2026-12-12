@@ -150,12 +150,8 @@ void GeoFormat::geo_waypt_pr(const Waypoint* waypointp, tinyxml2::XMLElement* pa
   wpt->InsertEndChild(name);
 
   tinyxml2::XMLElement* coord = doc.NewElement("coord");
-  char lat_buf[32];
-  char lon_buf[32];
-  snprintf(lat_buf, sizeof(lat_buf), "%f", waypointp->latitude);
-  snprintf(lon_buf, sizeof(lon_buf), "%f", waypointp->longitude);
-  coord->SetAttribute("lat", lat_buf);
-  coord->SetAttribute("lon", lon_buf);
+  coord->SetAttribute("lat", std::format("{:.6f}", waypointp->latitude).c_str());
+  coord->SetAttribute("lon", std::format("{:.6f}", waypointp->longitude).c_str());
   wpt->InsertEndChild(coord);
 
   tinyxml2::XMLElement* type_elem = doc.NewElement("type");

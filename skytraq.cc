@@ -604,9 +604,7 @@ SkytraqBase::make_trackpoint(read_state* st, double lat, double lon, double alt)
 {
   auto* wpt = new Waypoint;
 
-  char name_buf[16];
-  snprintf(name_buf, sizeof(name_buf), "TP%04u", ++st->tpn);
-  wpt->shortname = name_buf;
+  wpt->shortname = std::format("TP{:04d}", ++st->tpn);
 
   wpt->latitude       = lat;
   wpt->longitude      = lon;

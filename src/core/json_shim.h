@@ -40,7 +40,18 @@ class JsonValueRef {
 public:
   explicit JsonValueRef(nlohmann::json& ref) : ref_(ref) {}
 
+  JsonValueRef& operator=(const nlohmann::json& val) {
+    ref_ = val;
+    return *this;
+  }
+
+  JsonValueRef& operator=(nlohmann::json&& val) {
+    ref_ = std::move(val);
+    return *this;
+  }
+
   template <typename T>
+  requires (!std::is_base_of_v<nlohmann::json, std::decay_t<T>>)
   JsonValueRef& operator=(T&& val) {
     ref_ = std::forward<T>(val);
     return *this;

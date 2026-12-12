@@ -1358,9 +1358,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
                                          &east, &north, &zone, &zonec, unicsv_datum_idx)) {
       unicsv_fatal_outside(wpt);
     }
-    char zone_buf[16];
-    snprintf(zone_buf, sizeof(zone_buf), "%02d", zone);
-    *fout << zone_buf << unicsv_fieldsep
+    *fout << std::format("{:02d}", zone) << unicsv_fieldsep
           << zonec  << unicsv_fieldsep
           << gpsbabel::qSetRealNumberPrecision(0) << east << unicsv_fieldsep
           << north;

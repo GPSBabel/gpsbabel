@@ -446,10 +446,9 @@ writetime_of_day(std::string_view format, const gb::Time& t)
   stm.tm_year = 70;
   gb::string fmt_str(format);
   if (fmt_str.find(".zzz") != std::string::npos || fmt_str.find("%f") != std::string::npos) {
-    char ms_buf[16];
-    snprintf(ms_buf, sizeof(ms_buf), "%03d", t.msec());
-    fmt_str = fmt_str.replace(".zzz", std::string(".") + ms_buf);
-    fmt_str = fmt_str.replace("%f", std::string(ms_buf));
+    const std::string ms_str = std::format("{:03d}", t.msec());
+    fmt_str = fmt_str.replace(".zzz", "." + ms_str);
+    fmt_str = fmt_str.replace("%f", ms_str);
   }
   return gb::detail::strftime_safe(fmt_str.c_str(), stm);
 }

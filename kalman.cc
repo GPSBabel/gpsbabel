@@ -52,9 +52,9 @@ static inline std::string mat_to_str(const Matrix& m)
 
 std::string Kalman::toString(const Waypoint& wpt)
 {
-  char buf[128];
-  snprintf(buf, sizeof(buf), " lat: %.7f lon: %.7f ", wpt.latitude, wpt.longitude);
-  return "\"" + wpt.GetCreationTime().toUTC().toString("%a %b %-d %H:%M:%S %Y GMT") + "\" \"" + std::string(wpt.shortname) + "\"" + buf;
+  return std::format("\"{}\" \"{}\" lat: {:.7f} lon: {:.7f} ",
+                     wpt.GetCreationTime().toUTC().toString("%a %b %-d %H:%M:%S %Y GMT"),
+                     wpt.shortname, wpt.latitude, wpt.longitude);
 }
 
 std::vector<arglist_t>* Kalman::get_args() {

@@ -117,36 +117,31 @@ void GoogleTimelineFormat::read()
   if (global_opts.debug_level >= 4) {
     Debug(4) << "reading " << fname;
   }
-  auto* ifd = new gb::File(fname);
+  gb::File ifd(fname);
   /*
-   * Deliberately not QIODevice::Text: it translates line endings on read, so
+   * Deliberately not gb::File::Text: it translates line endings on read, so
    * the parser would not see the bytes that are actually on disk. JSON treats
    * CR and LF alike as whitespace, so the translation gains nothing.
    */
-  ifd->open(gb::File::ReadOnly);
+  ifd.open(gb::File::ReadOnly);
   /*
-   * Hand the raw bytes to the JSON parser. Decoding to String first and
-   * re-encoding with toUtf8() both copies the whole buffer an extra time and,
-   * more importantly, launders invalid UTF-8: the decode substitutes U+FFFD, so
-   * a corrupt file parses "successfully" and the damage lands silently in the
-   * output. Parsing the QByteArray directly reports JsonParseError::IllegalUTF8String
-   * instead.
+   * Hand the raw bytes to the JSON parser so invalid UTF-8 is reported as a
+   * parse error rather than silently laundered into U+FFFD.
    */
   std::string error_msg;
-  gb::JsonObject root = gb::parse_json(ifd->readAll(), error_msg);
+  gb::JsonObject root = gb::parse_json(ifd.readAll(), error_msg);
 
   if (!error_msg.empty()) {
-    gbFatal(FatalMsg().nospace() << "JSON parse error in " << ifd->fileName() << ": " << error_msg);
+    gbFatal(FatalMsg().nospace() << "JSON parse error in " << ifd.fileName() << ": " << error_msg);
   }
 
   const gb::JsonValue segmentsIn = root.value(SEMANTIC_SEGMENTS);
   if (!segmentsIn.is_array()) {
-    gbFatal(FatalMsg().nospace() << ifd->fileName() << " is missing the required \"" << SEMANTIC_SEGMENTS
+    gbFatal(FatalMsg().nospace() << ifd.fileName() << " is missing the required \"" << SEMANTIC_SEGMENTS
             << "\" array. If this is an older Google Takeout export (a \"timelineObjects\" "
                "array, or per-year folders), use the \"googletakeout\" format instead.");
   }
-  ifd->close();
-  delete ifd;
+  ifd.close();
 
   const gb::JsonArray segments = segmentsIn.toArray();
   int visits = 0;

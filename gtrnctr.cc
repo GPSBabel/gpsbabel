@@ -435,9 +435,7 @@ GtrnctrFormat::gtc_trk_pnt_e([[maybe_unused]] const gb::string& args, [[maybe_un
       /* Add the first point of an ActivityLap as
       a waypoint as well as a trackpoint. */
       auto* wpt_lap_s = new Waypoint(*wpt_tmp);
-      char lap_name[32];
-      snprintf(lap_name, sizeof(lap_name), "LAP%03d", lap_ct);
-      wpt_lap_s->shortname = lap_name;
+      wpt_lap_s->shortname = std::format("LAP{:03d}", lap_ct);
       waypt_add(wpt_lap_s);
       lap_s = 0;
     }
@@ -530,9 +528,7 @@ GtrnctrFormat::gtc_wpt_pnt_e([[maybe_unused]] const gb::string& args, [[maybe_un
   if (wpt_tmp->longitude != 0. && wpt_tmp->latitude != 0.) {
     /* Add the begin position of a CourseLap as
     a waypoint. */
-    char lap_name[32];
-    snprintf(lap_name, sizeof(lap_name), "LAP%03d", lap_ct);
-    wpt_tmp->shortname = lap_name;
+    wpt_tmp->shortname = std::format("LAP{:03d}", lap_ct);
     waypt_add(wpt_tmp);
   } else {
     delete wpt_tmp;
