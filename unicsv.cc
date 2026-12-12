@@ -1004,7 +1004,7 @@ UnicsvFormat::unicsv_parse_one_line(const gb::string& ibuf)
         // Grid references may also be quoted as a pair of numbers: eastings then northings in metres, measured from the southwest corner of the SV square.
         double bnge;
         double bngn;
-        char bngz[3];
+        char bngz[3]{};
         if (! GPS_Math_EN_To_UKOSNG_Map(
               bng_easting, bng_northing,
               &bnge, &bngn, bngz)) {
@@ -1334,7 +1334,7 @@ UnicsvFormat::unicsv_waypt_disp_cb(const Waypoint* wpt)
   break;
 
   case grid_bng: {
-    char map[3];
+    char map[3]{};
     double north;
     double east;
 

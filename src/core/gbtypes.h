@@ -1302,8 +1302,7 @@ public:
       tm_buf.tm_isdst = 0;
       return true;
     }
-    const auto [secs, msec] = get_time_parts();
-    (void)msec;
+    const int64_t secs = get_time_parts().first;
     return broken_down_time(static_cast<time_t>(secs), false, tm_buf);
   }
 
@@ -1344,8 +1343,7 @@ public:
 
   gb::string toString(std::string_view fmt = "%Y-%m-%dT%H:%M:%SZ") const {
     if (!valid_) return "";
-    const auto [secs, msec] = get_time_parts();
-    (void)secs;
+    const int msec = get_time_parts().second;
     struct tm tm_buf{};
     if (!fill_tm(tm_buf)) return "";
     std::string fmt_str = zulu_designator(fmt);
@@ -1378,8 +1376,7 @@ public:
 
   gb::string toPrettyString() const {
     if (!valid_) return "";
-    const auto [secs, msec] = get_time_parts();
-    (void)secs;
+    const int msec = get_time_parts().second;
     struct tm tm_buf{};
     if (!fill_tm(tm_buf)) return "";
 
