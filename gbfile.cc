@@ -295,6 +295,9 @@ stdapi_seek(gbfile* self, int32_t offset, int whence)
 static gbsize_t
 stdapi_read(void* buf, const gbsize_t size, const gbsize_t members, gbfile* self)
 {
+  if (size == 0 || members == 0) {
+    return 0;
+  }
   int error_number;
   gbsize_t result = fread(buf, size, members, self->handle.std);
 
@@ -307,6 +310,9 @@ stdapi_read(void* buf, const gbsize_t size, const gbsize_t members, gbfile* self
 static gbsize_t
 stdapi_write(const void* buf, const gbsize_t size, const gbsize_t members, gbfile* self)
 {
+  if (size == 0 || members == 0) {
+    return 0;
+  }
   return fwrite(buf, size, members, self->handle.std);
 }
 

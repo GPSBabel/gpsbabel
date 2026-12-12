@@ -316,7 +316,7 @@ if(WIN32)
   set(SOURCES ${SOURCES} gbser_win.cc)
   set(HEADERS ${HEADERS} gbser_win.h)
   set(JEEPS ${JEEPS} jeeps/gpsusbwin.cc)
-  set(LIBS ${LIBS} setupapi)
+  set(LIBS ${LIBS} setupapi shell32)
   set(RESOURCES ${RESOURCES} win32/gpsbabel.rc)
 endif()
 

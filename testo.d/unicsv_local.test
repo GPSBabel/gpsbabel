@@ -2,7 +2,19 @@
 # poor proxy for that: macOS has zoneinfo but no tzselect, so these tests
 # were silently skipped there and only ran where tzselect happens to live.
 # Ask the system whether it knows the zone instead.
-if [ "$(TZ='America/Los_Angeles' date +%Z 2>/dev/null)" != 'America/Los_Angeles' ] ; then
+# Native Windows (MSVC CRT) does not understand IANA TZ names like
+# America/Los_Angeles even when MSYS2's `date` does, so skip on MINGW/MSYS/CYGWIN.
+case "$(uname -s 2>/dev/null)" in
+  MINGW*|MSYS*|CYGWIN*) _has_iana_tz=0 ;;
+  *)
+    if [ "$(TZ='America/Los_Angeles' date +%Z 2>/dev/null)" != 'America/Los_Angeles' ] ; then
+      _has_iana_tz=1
+    else
+      _has_iana_tz=0
+    fi
+    ;;
+esac
+if [ "${_has_iana_tz}" = "1" ] ; then
     export TZ='America/Los_Angeles'
 
     echo "  including local timezone tests"

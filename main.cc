@@ -31,6 +31,7 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <shellapi.h>
 #else
 #include <sys/utsname.h>
 #ifdef __APPLE__
@@ -831,7 +832,28 @@ main(int argc, char* argv[])
   waypt_init();
   route_init();
 
+#ifdef _WIN32
+  std::vector<gb::string> args;
+  int wargc = 0;
+  if (LPWSTR* wargv = CommandLineToArgvW(GetCommandLineW(), &wargc); wargv != nullptr) {
+    args.reserve(static_cast<size_t>(wargc));
+    for (int i = 0; i < wargc; ++i) {
+      int needed = WideCharToMultiByte(CP_UTF8, 0, wargv[i], -1, nullptr, 0, nullptr, nullptr);
+      if (needed > 1) {
+        std::string utf8(static_cast<size_t>(needed - 1), '\0');
+        WideCharToMultiByte(CP_UTF8, 0, wargv[i], -1, utf8.data(), needed, nullptr, nullptr);
+        args.emplace_back(std::move(utf8));
+      } else {
+        args.emplace_back();
+      }
+    }
+    LocalFree(wargv);
+  } else {
+    args.assign(argv, argv + argc);
+  }
+#else
   std::vector<gb::string> args(argv, argv + argc);
+#endif
   rc = run(prog_name, std::move(args));
 
   route_deinit();

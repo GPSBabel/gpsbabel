@@ -778,12 +778,14 @@ inline gb::string strftime_safe(const char* fmt, const struct tm& tm_buf) {
     return gb::string();
   }
   // glibc's strftime("%Y") omits leading zeros for years < 1000 (e.g. "1"
-  // instead of "0001"), whereas BSD/macOS and Qt zero-pad to 4 digits.
-  // Expand unescaped %Y ourselves so all platforms agree.
+  // instead of "0001"), and MSVC's strftime() rejects the POSIX/GNU "%-d"
+  // flag with an invalid-parameter abort. Expand unescaped %Y and %-d
+  // ourselves so all platforms agree.
   std::string expanded_fmt;
   const char* active_fmt = fmt;
-  if (std::strstr(fmt, "%Y") != nullptr) {
+  if (std::strstr(fmt, "%Y") != nullptr || std::strstr(fmt, "%-d") != nullptr) {
     const std::string yr = std::format("{:04d}", tm_buf.tm_year + 1900);
+    const std::string mday = std::to_string(tm_buf.tm_mday);
     expanded_fmt.reserve(std::strlen(fmt) + 8);
     for (const char* p = fmt; *p != '\0'; ++p) {
       if (*p == '%' && p[1] != '\0') {
@@ -795,6 +797,11 @@ inline gb::string strftime_safe(const char* fmt, const struct tm& tm_buf) {
         if (p[1] == 'Y') {
           expanded_fmt += yr;
           ++p;
+          continue;
+        }
+        if (p[1] == '-' && p[2] == 'd') {
+          expanded_fmt += mday;
+          p += 2;
           continue;
         }
       }
