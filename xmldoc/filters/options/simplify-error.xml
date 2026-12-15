@@ -17,3 +17,6 @@ that point is removed. If you are using the relative method, the error is the
 ratio between the crosstrack error and the horizontal accuracy (derived from
 HDOP data).
 </para>
+<para>
+<emphasis role="bold">Tradeoff:</emphasis> Smaller <option>error</option> values (e.g., <literal>0.005k</literal> or <literal>5m</literal>) keep curves faithful while still stripping redundant straightaway points; larger values shrink file size further at the cost of cutting corners. Unlike <option>count</option>, the final point count varies with track length and curvature.
+</para>

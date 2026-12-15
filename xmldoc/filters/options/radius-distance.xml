@@ -8,6 +8,9 @@ will be kept and points further away will be removed (unless the
 <option>exclude</option> option is specified.)
 </para>
 <para>
+<emphasis role="bold">Tradeoff:</emphasis> Tight radii return focused nearby results (sorted closest-first by default, which pairs well with <option>maxcount</option> for devices with waypoint limits); wider radii capture more candidates at the cost of larger output files.
+</para>
+<para>
 The units may be specified by appending a suffix to the supplied number:
 </para>
 <simplelist type="vert">

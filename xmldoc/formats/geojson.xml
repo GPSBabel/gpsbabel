@@ -1,5 +1,5 @@
 <para>
-This module supports a subset of the <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://geojson.org/">GeoJSON</link> format.
+This module supports a subset of the <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://geojson.org/">GeoJSON</link> format.
 </para>
 <para>
 GeoJSON is a poor fit for GPSBabel's internal data structures as GPSBabel
@@ -23,8 +23,8 @@ an awkward implementation.
 </para>
 <para>
 Initial development was free-handed by looking at the <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://tools.ietf.org/html/rfc7946 ">GeoJSON RFC</link>. Corner cases were handled by
-using <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.gdal.org/ogr2ogr.html">GDAL's ogr2ogr</link>
+using <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://gdal.org/en/stable/programs/ogr2ogr.html">GDAL's ogr2ogr</link>
 to convert GPX to JSON and compare the output. The results were then
- <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://geojsonlint.com/">JSON validated</link> and viewed on
- <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://geojson.io/">JSON web viewer</link>.
+ <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://geojsonlint.com/">JSON validated</link> and viewed on
+ <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://geojson.io/">JSON web viewer</link>.
 </para>

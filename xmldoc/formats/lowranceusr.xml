@@ -1,17 +1,17 @@
 <para>
-Many <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.lowrance.com">Lowrance</link> systems have the ability
+Many <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.lowrance.com/">Lowrance</link> systems have the ability
 to output their data to an external storage device.
 Early models (such as iFinder Hunt) supported an MMC card.
 Newer models (HDS, Hook, Hook2, etc.) support either an SD card or a microSD card.
 When exported, the data is saved to the card as a
 file.  Some models have the ability to export data in GPX format but the
-format native to <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.lowrance.com">Lowrance</link> units is called USR.
+format native to <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.lowrance.com/">Lowrance</link> units is called USR.
 Typically the file created by the export operation will have a ".usr" suffix if is a
 native format or a ".gpx" suffix if it is a GPX format file.
 </para>
 
 <para>
-<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.lowrance.com">Lowrance</link> units currently use five different versions of USR files.
+<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.lowrance.com/">Lowrance</link> units currently use five different versions of USR files.
 These different USR versions store the four internal elements (waypoints, routes, trails, and event marker icons)
 using different formats.  Some units do not support all four elements (typically event marker icons are not supported).
 Some USR formats also have multiple element versions (i.e. USR version 4 has two different formats for storing

@@ -7,5 +7,8 @@ points will be inserted between them.
 This value is always specified in units of seconds. Examples: 31, 1.5.
 </para>
 <para>
+<emphasis role="bold">Tradeoff:</emphasis> Shorter <option>time</option> intervals (e.g., 1–5 seconds) create smooth, uniform timestamps for geotagging or playback, while larger intervals keep file sizes smaller. Note that interpolated timestamps and positions are spaced linearly along the great-circle segment between the original points.
+</para>
+<para>
 Either this option or the <option>distance</option> must be specified.
 </para>

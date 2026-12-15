@@ -13,7 +13,7 @@ log session from the button press we would lose a trackpoint unless we include/d
 
 </para>
 <para>
-<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.transystem.com.tw/p-gps-iblue747.htm">Transystem i-Blue 747</link>
+Transystem i-Blue 747
 </para>
 <example xml:id="mtk-bin-on-linux">
   <title>Convert MTK binary trackpoints to GPX</title>

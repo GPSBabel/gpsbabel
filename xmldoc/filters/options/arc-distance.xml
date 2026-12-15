@@ -8,6 +8,9 @@ without being discarded.  Points that are closer to the arc are kept, while
 points that are further away are discarded.
 </para>
 <para>
+<emphasis role="bold">Tradeoff:</emphasis> Too small a <option>distance</option> can drop legitimate waypoints sitting slightly off the route (such as trailhead parking or GPS drift), while too large a <option>distance</option> pulls in unrelated points from nearby parallel roads.
+</para>
+<para>
 The units may be specified by appending a suffix to the supplied number:
 </para>
 <simplelist type="vert">

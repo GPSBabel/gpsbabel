@@ -24,7 +24,7 @@ Less frequently, someone will build on FreeBSD, OpenBSD, Solaris,
 etc.  Clang/LLVM, GNU C++, and MSVC are regularly exercised via automation.
 </para>
     <para>
-You can grab a release from the <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.gpsbabel.org/download.html">GPSBabel download page</link>, but if you're going to be doing any development, you'll find that working from the <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://github.com/gpsbabel/gpsbabel">GPSBabel Github repo</link> is easier. Checkouts via Git, HTTPS, SSH, and Subversion are supported.
+You can grab a release from the <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.gpsbabel.org/download.html">GPSBabel download page</link>, but if you're going to be doing any development, you'll find that working from the <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://github.com/gpsbabel/gpsbabel">GPSBabel GitHub repo</link> is easier. Checkouts via Git (HTTPS or SSH) are supported.
 </para>
     <para>There are external requirements for building.</para>
     <variablelist>
@@ -81,7 +81,7 @@ Qt provides a lovely IDE (Integrated Development Environment) with an
 editor and debugger. Its use is strongly encouraged for those new to C++.
 Once you have Qt correctly installed, just opening the <filename>
 CMakeLists.txt</filename> from
-the File-&gt;Open menu in an already-running instance of <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.qt.io/development-tools">Qt Creator</link> is the fastest and easiest way for most
+the File-&gt;Open menu in an already-running instance of <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.qt.io/development/tools">Qt Creator</link> is the fastest and easiest way for most
 people to get to development because it handles things like build dependencies
 changing and class and method compilation.
   </para>

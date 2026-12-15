@@ -1,11 +1,20 @@
 <para>
 The resampling filter can be used to change the sample rate of a track.  It is intended to be used with track points that have been sampled at a constant rate. It can be used to change the sample rate by a rational factor.  It can also be used to smooth a track with or without changing the sample rate.  The filter works across the antimeridian.
 </para>
+<mediaobject>
+  <alt>Effect of the Resample Filter interpolating and smoothing a track</alt>
+  <imageobject role="pdf">
+    <imagedata fileref="resample_track.png" format="PNG" width="100%" scalefit="1"/>
+  </imageobject>
+  <imageobject role="html">
+    <imagedata fileref="resample_track.gif" format="GIF" width="100%" scalefit="1"/>
+  </imageobject>
+</mediaobject>
 
 <example xml:id="example_resample_filter_interpolate">
 <title>Interpolation with the resampling filter</title>
 <para>
-This examples doubles the sample rate.  The data is filtered after interpolation regardless of the order of the options.
+This example doubles the sample rate.  The data is filtered after interpolation regardless of the order of the options.
 </para>
 <para><userinput>gpsbabel -t -i unicsv -f data.csv -x resample,interpolate=2,average=2 -o unicsv,utc=0 -F fast.csv</userinput></para>
 </example>
@@ -13,7 +22,7 @@ This examples doubles the sample rate.  The data is filtered after interpolation
 <example xml:id="example_resample_filter_decimate">
 <title>Decimation with the resampling filter</title>
 <para>
-This examples reduces the sample rate by a factor of two.  The data is filtered before decimation regardless of the order of the options.
+This example reduces the sample rate by a factor of two.  The data is filtered before decimation regardless of the order of the options.
 </para>
 <para><userinput>gpsbabel -t -i unicsv -f data.csv -x resample,average=4,decimate=2 -o unicsv,utc=0 -F slow.csv</userinput></para>
 </example>
@@ -21,7 +30,7 @@ This examples reduces the sample rate by a factor of two.  The data is filtered 
 <example xml:id="example_resample_filter_average">
 <title>Averaging with the resampling filter</title>
 <para>
-This examples averages the adjacent points.  A running average filter of length two samples is applied in the forward and reverse directions.
+This example averages the adjacent points.  A running average filter of length two samples is applied in the forward and reverse directions.
 </para>
 <para><userinput>gpsbabel -t -i unicsv -f data.csv -x resample,average=2 -o unicsv,utc=0 -F smooth.csv</userinput></para>
 </example>

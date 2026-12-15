@@ -1,3 +1,6 @@
 <para>
-This options is used to control the amount of filtering.  The value of this option is the length of the running average filter that is used to smooth the data.  The running average filter is applied once in the forward direction and once in the backwards direction. If using this option the minimum value is two.
+This option is used to control the amount of filtering. The value of this option is the length of the running average filter that is used to smooth the data. The running average filter is applied once in the forward direction and once in the backward direction. If using this option, the minimum value is two.
+</para>
+<para>
+<emphasis role="bold">Tradeoff:</emphasis> Larger values smooth out GPS jitter more strongly, but can round off sharp turns or flatten brief speed/elevation peaks; <literal>average=2</literal> provides gentle smoothing while keeping corners crisp.
 </para>

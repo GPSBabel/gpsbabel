@@ -4,5 +4,8 @@ simplified route.  For example, if you specify "count=50", all resulting
 routes will contain 50 points or fewer.
 </para>
 <para>
+<emphasis role="bold">Tradeoff:</emphasis> <option>count</option> guarantees a hard upper limit on points (ideal for GPS receivers or web services with fixed limits), but on long or very twisty tracks a small <option>count</option> forces larger shortcuts across curves. When you care more about path fidelity than an exact point budget, consider using <option>error</option> instead.
+</para>
+<para>
 You must specify either this option or the <option>error</option> option.
 </para>
