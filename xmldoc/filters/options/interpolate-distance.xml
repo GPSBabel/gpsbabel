@@ -18,5 +18,8 @@ The units may be specified by appending a suffix to the supplied number:
 If no units are specified, the units are assumed to be miles.
 </para>
 <para>
+<emphasis role="bold">Tradeoff:</emphasis> Smaller <option>distance</option> values produce denser, more uniform tracks (helpful for elevation lookups or distance-based analysis), but increase output file size. Because inserted points follow a great-circle line between adjacent recorded points, interpolation cannot reconstruct unrecorded turns inside a gap.
+</para>
+<para>
 Either this option or the <option>time</option> must be specified.
 </para>

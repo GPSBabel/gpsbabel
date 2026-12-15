@@ -4,6 +4,15 @@ which is a series of connected line segments similar to a route or a track
 but without any associated data other than the coordinates.  Optionally, it
 can move each non-deleted waypoint over the closest segment of the arc.
 </para>
+<mediaobject>
+  <alt>Effect of the Arc Filter keeping waypoints within a corridor along an arc</alt>
+  <imageobject role="pdf">
+    <imagedata fileref="arc_corridor.png" format="PNG" width="100%" scalefit="1"/>
+  </imageobject>
+  <imageobject role="html">
+    <imagedata fileref="arc_corridor.gif" format="GIF" width="100%" scalefit="1"/>
+  </imageobject>
+</mediaobject>
 
 <para>
 The arc may be defined in a file whose name must be provided with the

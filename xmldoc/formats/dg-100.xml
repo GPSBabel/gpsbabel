@@ -9,7 +9,7 @@
   regardless of whether they were recorded automatically or manually.
 </para>
 <para>
-  <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.globalsat.com.tw/eng/product_detail_00000090.htm">GlobalSat DG-100</link>
+  <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.globalsat.com.tw/en/a4-10605/DG-100.html">GlobalSat DG-100</link>
 </para>
 <example xml:id="dg-100-on-linux">
   <title>Command showing DG-100 download and erase on Linux</title>
@@ -25,7 +25,7 @@
   internally it uses a Prolific PL-2303 chip to do this.  So you must have
   drivers installed on your computer to recognize the PL-2303 and provide
   that data as a serial port to software like GPSBabel.   Such software
-  comes with the unit for Windows.  Prolific provides software for macOS/X,
+  comes with the unit for Windows.  Prolific provides software for macOS,
   but unfortunately their driver has a defect which makes it unstable with
   GPSBabel.
 </para>

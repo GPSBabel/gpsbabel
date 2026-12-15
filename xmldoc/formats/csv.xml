@@ -8,7 +8,7 @@ purpose use, you'll probably be more happy with our
       <para> CSV is also the correct format for
 	<trademark>Lowrance MapCreate</trademark>,
 their commercial mapping program, or GDM6 (their free waypoint
-manager) for iFinder which is available at <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.lowrance.com/Software/GDM6/Default.asp">lowrance.com</link>
+manager) for iFinder which is available at lowrance.com
          </para>
     <para>
 	On write, this format writes simple "latitude, longitude, name" lines, but

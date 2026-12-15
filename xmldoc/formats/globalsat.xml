@@ -2,9 +2,9 @@
   Serial download protocol for the <trademark>GlobalSat Sport gh625XT</trademark> training watch.
 </para>
 <para>
-The GlobalSat Sport GPS training device present themselves as USBserial devices.
-To get the training just connect the device using the supplied
-USB cable to your computer and the device will show up as a serial device.
+The GlobalSat Sport GPS training device presents itself as a USB-serial device.
+To download your training data, just connect the device using the supplied
+USB cable to your computer and it will show up as a serial device.
 </para>
 <!-- para>
   <ulink url="http://www.globalsat.com.tw/products-page_new.php?menu=2\&gs_en_product_id=5\&gs_en_product_cnt_id=32">GlobalSat sport gh625XT</ulink>

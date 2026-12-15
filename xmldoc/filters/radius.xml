@@ -7,10 +7,19 @@ specified point will be removed from the dataset.
 By default, all remaining points are sorted so that points closer to the
 center appear earlier in the output file.
 </para>
+<mediaobject>
+  <alt>Effect of the Radius Filter keeping waypoints within a given distance of a center point</alt>
+  <imageobject role="pdf">
+    <imagedata fileref="radius_circle.png" format="PNG" width="100%" scalefit="1"/>
+  </imageobject>
+  <imageobject role="html">
+    <imagedata fileref="radius_circle.gif" format="GIF" width="100%" scalefit="1"/>
+  </imageobject>
+</mediaobject>
 <example xml:id="radius_to_find_points_close">
  <title>Using the radius filter to find points close to a given point</title>
- <para>This example command line would include only points within 1 1/2 miles
-       of N30.000 W 90.000</para>
+ <para>This example command line would include only points within 1.5 miles
+       of N30.000 W90.000:</para>
 
-<para><userinput>gpsbabel -i geo -f 1.loc -x radius,distance=1.5M,lat=30.0,lon=-90.0 -o mapsend -F 2.wpt</userinput></para>
+<para><userinput>gpsbabel -i gpx -f points.gpx -x radius,distance=1.5M,lat=30.0,lon=-90.0 -o gpx -F nearby.gpx</userinput></para>
 </example>

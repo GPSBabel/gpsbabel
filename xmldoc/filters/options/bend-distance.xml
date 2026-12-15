@@ -1,5 +1,6 @@
 <para>Distance in meters to the original point where the new points will be added.</para>
 
 <para>The new points will be created at this distance. The first one in the
-direction of the previous point, ant the second one in the direction
+direction of the previous point, and the second one in the direction
 of the next point in the route.</para>
+<para><emphasis role="bold">Tradeoff:</emphasis> Larger <option>distance</option> values give earlier advance-turn cues when moving quickly, but if <option>distance</option> is more than half the spacing between consecutive turns, the inserted points can overshoot or crowd adjacent segments. Simplify noisy routes first so <option>bend</option> only acts on real turns.</para>

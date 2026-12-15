@@ -1,7 +1,7 @@
 <para>This is one of the most capable and expressive formats of all the file
-formats supported by GPSBabel.  It is described at <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.topografix.com/gpx.asp">topografix.com</link> and is
+formats supported by GPSBabel.  It is described at <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.topografix.com/gpx.asp">topografix.com</link> and is
 supported by EasyGPS, ExpertGPS, and many other programs described at
-<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.topografix.com/gpx_resources.asp">topografix.com</link>
+<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.topografix.com/gpx_resources.asp">topografix.com</link>
 </para>
 <para>
 GPSBabel's reader of this module attempts to preserve tags it doesn't

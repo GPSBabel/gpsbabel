@@ -1,7 +1,7 @@
 <para>
 GPSBabel supports reading and writing of tracks in the .fit
 format used by products based on the Garmin
-<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.thisisant.com/">ANT+ protocol</link>.
+<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://developer.garmin.com/ant-program">ANT+ protocol</link>.
 </para>
 <para>
 As in case of <link linkend="fmt_gtrnctr">Garmin Training Center</link>,

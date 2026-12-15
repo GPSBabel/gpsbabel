@@ -25,7 +25,7 @@ Following a list of devices which should be supported by this module
   <entry>
     <simplelist>
   	<member><link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://navin.com.tw/miniHomer.htm">Navin</link></member>
-  	<member><link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.znex.de/minihomer-details.html">Z:NEX</link></member>
+  	<member><link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.znex.de/product/minihomer-2-8/">Z:NEX</link></member>
     </simplelist>
   </entry>
   <entry>miniHomer</entry>

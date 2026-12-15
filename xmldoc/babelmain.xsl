@@ -53,12 +53,11 @@
       <xsl:call-template name="body.attributes"/>
   {block name=body}{literal}
     <style>
-      h1, h2, h3, h4, h5, h6 { color: #0054a6; }
-      a { color: #0054a6; font-weight: bold; text-decoration: none; }
       .note, .warning, .tip, .important, .caution {
-        border: 1px solid #cccccc;
-        background-color: #f9f9f9;
-        padding: 10px;
+        border: 1px solid #93c5fd;
+        border-radius: 4px;
+        background-color: rgba(255, 255, 255, 0.75);
+        padding: 10px 12px;
         margin: 1em 0;
       }
       th { background-color: #f0f0f0; }

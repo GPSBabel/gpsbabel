@@ -1,6 +1,6 @@
 <para>Serial download protocol for the <trademark>GlobalSat DG-200</trademark>GPS data loggers.</para>
 <para>
-<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.usglobalsat.com/p-677-dg-200-gps-data-logger.aspx">GlobalSat DG-200</link>
+<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.globalsat.com.tw/en/a4-10604/DG-200.html">GlobalSat DG-200</link>
 </para>
 <example xml:id="dg-200-on-linux">
   <title>Command showing DG-200 download and erase on Linux</title>
@@ -16,7 +16,7 @@
   internally it uses a Prolific PL-2303 chip to do this.  So you must have
   drivers installed on your computer to recognize the PL-2303 and provide
   that data as a serial port to software like GPSBabel.   Such software
-  comes with the unit for Windows.  Prolific provides software for macOS/X,
+  comes with the unit for Windows.  Prolific provides software for macOS,
   but unfortunately their driver has a defect which makes it unstable with
   GPSBabel.
 </para>

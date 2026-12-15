@@ -8,14 +8,9 @@ task declarations in other formats.
 <section xml:id="fmt_igc_notes">
 <title>IGC Data Format Notes</title>
 <para>
-Refer to Appendix 1 of
-<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.fai.org:81/gliding/gnss/tech_spec_gnss.asp">http://www.fai.org:81/gliding/gnss/tech_spec_gnss.asp</link>
-for the specification of the IGC data format.
-</para>
-<para>
-A sample list of software applications that use data in IGC format can be
-found at
-<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.fai.org:81/gliding/gnss/gnss_analysis_software.pdf">http://www.fai.org:81/gliding/gnss/gnss_analysis_software.pdf</link>
+Refer to Appendix 1 of the IGC GNSS Flight Recorder Technical Specification on the
+<link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.fai.org/igc-documents">FAI IGC Documents</link>
+page for the specification of the IGC data format and related flight-analysis software.
 </para>
 <para>
 GPSBabel can be used to translate data in IGC format to and from various other

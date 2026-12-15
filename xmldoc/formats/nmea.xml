@@ -7,40 +7,31 @@ that work with NMEA-0183 formatted data include:
 </para>
 <simplelist columns="3" type="vert">
 <member>
-  <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://homepages.tig.com.au/~robk/datalogger.html">GPS Data Logger</link>
+  <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://opencpn.org/">OpenCPN</link> &amp; marine chartplotters
 </member>
 <member>
-  <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.gpstm.com/eng/features_eng.htm ">GPS TrackMaker</link>
+  <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://qgis.org/">QGIS</link>
 </member>
 <member>
-  <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.gpsmaster.nl/ ">GPSMaster</link>
+  <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://gpsd.gitlab.io/gpsd/">gpsd</link>
 </member>
 <member>
-  <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.silcom.com/~rwhately/index.html">NMEAlog</link>
+  <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.u-blox.com/">u-blox</link> &amp; USB/Bluetooth GNSS receivers
 </member>
 <member>
-  <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.visualgps.net/VisualGPSce/default.htm">VisualGPS</link>
+  <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://trackmaker.com/">GPS TrackMaker</link>
+</member>
+<member>
+  <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.gpsmaster.nl/">GPSMaster</link>
 </member>
 <member>
   <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.gpsu.co.uk/">GPS Utility</link>
 </member>
 <member>
-  <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.kolumbus.fi/eino.uikkanen/geoconvgb/index.htm">GeoConv</link>
+  <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="https://www.sparkfun.com/">SparkFun GNSS Loggers</link>
 </member>
 <member>
-  <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.commlinx.com.au/GPS_recorder.htm">CommLinx GPS recorder</link>
-</member>
-<member>
-  <link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="http://www.sparkfun.com/">SparkFun GPS Datalogger</link>
-</member>
-<member>
-  AMOD 3080 GPS
-</member>
-<member>
-  Wintec WPL-1000 GPS
-</member>
-<member>
-  Sony GPS_CS1
+  Sony GPS_CS1 / AMOD 3080 / Wintec WPL-1000
 </member>
 </simplelist>
 <para>

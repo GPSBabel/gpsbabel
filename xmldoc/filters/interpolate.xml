@@ -6,6 +6,15 @@ line (actually a great circle) between the adjacent points.  You
 must specify either the
 <option>distance</option> or the <option>time</option> option.
 </para>
+<mediaobject>
+  <alt>Effect of the Interpolate Filter filling sparse track gaps at uniform distance or time intervals</alt>
+  <imageobject role="pdf">
+    <imagedata fileref="interpolate_gap.png" format="PNG" width="100%" scalefit="1"/>
+  </imageobject>
+  <imageobject role="html">
+    <imagedata fileref="interpolate_gap.gif" format="GIF" width="100%" scalefit="1"/>
+  </imageobject>
+</mediaobject>
 <example xml:id="example_interpolate_filter">
 <title>Using the interpolate filter</title>
 <para>

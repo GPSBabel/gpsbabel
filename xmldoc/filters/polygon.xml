@@ -18,6 +18,15 @@ same.  Here's a square:
 Polygons may include islands and holes.  To include an
 island or a hole, just append it to the main polygon.
 </para>
+<mediaobject>
+  <alt>Effect of the Polygon Filter including points inside a polygon and excluding holes</alt>
+  <imageobject role="pdf">
+    <imagedata fileref="polygon_hole.png" format="PNG" width="100%" scalefit="1"/>
+  </imageobject>
+  <imageobject role="html">
+    <imagedata fileref="polygon_hole.gif" format="GIF" width="100%" scalefit="1"/>
+  </imageobject>
+</mediaobject>
 <screen>
 # A square polygon with a triangular hole
 41.0000       -85.0000

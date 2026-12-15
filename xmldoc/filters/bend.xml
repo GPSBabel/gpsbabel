@@ -15,6 +15,15 @@ to decide where to turn to in an intersection.</para>
 <para>This filter tries to solve that problem by creating a waypoint before and after
 there is a change in direction. That way, the course pointer will
 point to the direction you should turn to ahead of time.</para>
+<mediaobject>
+  <alt>Effect of the Bend Filter replacing a sharp corner with pre- and post-turn waypoints</alt>
+  <imageobject role="pdf">
+    <imagedata fileref="bend_corner.png" format="PNG" width="100%" scalefit="1"/>
+  </imageobject>
+  <imageobject role="html">
+    <imagedata fileref="bend_corner.gif" format="GIF" width="100%" scalefit="1"/>
+  </imageobject>
+</mediaobject>
 
 <para>For this filter to work correctly, the route should be simple enough
 that there is only one waypoint inside each curve or intersection.

@@ -10,11 +10,22 @@ to preserve the shape of the original route as much as possible.
 </para>
 <para>
 The quality of the results will vary depending on the density of points
-in the original route and the length of the original route.
+in the original route and the length of the original route. Setting
+<option>count</option> too low or <option>error</option> too high will
+aggressively cut across curves ("cowpath" shortcuts), whereas tighter bounds
+preserve curves at the cost of keeping more points.
 </para>
+<mediaobject>
+  <alt>Effect of the Simplify Filter reducing 16 points to 8 key points while preserving turns</alt>
+  <imageobject role="pdf">
+    <imagedata fileref="simplify_crosstrack.png" format="PNG" width="100%" scalefit="1"/>
+  </imageobject>
+  <imageobject role="html">
+    <imagedata fileref="simplify_crosstrack.gif" format="GIF" width="100%" scalefit="1"/>
+  </imageobject>
+</mediaobject>
 <para>
-For example, suppose you have a route from Street Atlas 2003 that you
-wish to use with a Magellan GPS receiver that only supports up to 50 points
-in a route:
+For example, suppose you have a detailed GPX track or route that you
+wish to simplify down to at most 50 key points for a device or web map:
 </para>
-<para><userinput>gpsbabel -r -i saroute -f RoadTrip.anr -x simplify,count=50 -o magellan  -F grocery.rte</userinput></para>
+<para><userinput>gpsbabel -r -i gpx -f route.gpx -x simplify,count=50 -o gpx -F simple_route.gpx</userinput></para>
