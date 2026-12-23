@@ -230,7 +230,7 @@ GeoJsonFormat::read()
         track_add_head(route);
         for (auto&& coordinate : coordinates) {
           auto* waypoint = waypoint_from_coordinates(coordinate.toArray());
-          route_add_wpt(route, waypoint);
+          track_add_wpt(route, waypoint);
         }
       }
     }
