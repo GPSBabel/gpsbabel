@@ -11,6 +11,8 @@ compare ${REFERENCE}/track/segmented_tracks~geojson.json ${TMPDIR}/track.json
 
 gpsbabel -i geojson -f ${REFERENCE}/track/geojson.geojson -o gpx -F ${TMPDIR}/geojson.gpx
 compare ${REFERENCE}/track/geojson.gpx  ${TMPDIR}/geojson.gpx
+# the points of a MultiLineString have to be counted as track points.
+gpsbabel -i geojson -f ${REFERENCE}/track/geojson.geojson -x validate
 
 # exercise elevation
 gpsbabel -i gpx -f ${REFERENCE}/wptsequence.gpx -x nuketypes,routes,tracks -o geojson -F ${TMPDIR}/wptsequence~gpx.json
